@@ -266,6 +266,24 @@ String name = root.getString("name");
 RiffleObject nested = root.getObject("nested");
 ```
 
+- `RiffleAccessor` reads one object by absolute path. `/` is the accessor's root, a slash segment is always a map key, and brackets always select a zero-based array element: `/settings/0` is the key `0`, while `/settings[0]` is an index. Dots are ordinary key characters, so `/schema.version` is one key. This is the same syntax diagnostics and conformance fixtures use (spec §10.1).
+
+```java
+RiffleAccessor accessor = new RiffleAccessor(root);
+String host = accessor.getString("/servers[0]/host");
+int port = accessor.getInt("/servers[1]/port");
+int value = accessor.getInt("/matrix[0][1]");
+String version = accessor.getString("/schema.version");
+
+RifflePath path = RifflePath.root().key("servers").index(0).key("host");
+assert host.equals(accessor.getString(path));
+```
+
+- Every `RiffleAccessor` method has a `String` overload and a `RifflePath` overload. `get` and the typed getters report an absent member, a wrong kind, an invalid path, or an out-of-range index as a `RiffleAccessException`. `find` and `exists` treat only an absent member as empty or false; every other error is still reported. A path is validated in full before the value tree is touched, so `/absent[]` is an invalid path rather than a missing member. Indexes run from `0` through `2147483647`.
+- A parsed value carries its document path and location, so an error from a subtree accessor names the value where it sits in the original document. A value tree built in code has no such metadata; its errors name the path relative to the accessor.
+
+> **Breaking diagnostic change:** path text is now absolute slash-and-bracket notation. `servers[0].host` is now `/servers[0]/host`, the root is `/` instead of `(root)`, and a key that holds a dot is now written literally, so `"schema.version"` is now `/schema.version`. Accessors that read values are unaffected; only the rendered path text changed.
+
 ### Conversions
 Every conversion is strict and follows spec §13. The match is against the whole string, however the value was written, so `port : 8080` and `port : "8080"` both read as 8080.
 
@@ -316,6 +334,7 @@ RiffleValue port = RiffleJavaValues.fromJava((Object) 8080);
 | `INVALID_FORMAT` | the string does not match the requested grammar |
 | `OUT_OF_RANGE` | the string matches the grammar but is outside the range |
 | `INVALID_VALUE` | an application-defined conversion failed |
+| `INVALID_PATH` | a path is not an addressable absolute path |
 
 - Messages never include scalar values, so secrets in configuration do not reach logs.
 - A schema adds two more failure types, `RiffleSchemaException` for a broken schema and
@@ -397,24 +416,24 @@ RiffleObject filled = schema.applyDefaults(Riffle.parse("name : gateway\nurl : h
 `examples/service.riffle` is invalid against that schema, and the loop above prints:
 
 ```
-examples/service.riffle:1:8: port: expected at least 1
-examples/service.riffle:5:5: env.region: the key does not match the pattern `[A-Z_][A-Z0-9_]*`
-examples/service.riffle:6:5: env.lower_key: the key does not match the pattern `[A-Z_][A-Z0-9_]*`
-examples/service.riffle:8:1: extra: is not a declared key
-examples/service.riffle:1:1: name: is required
-examples/service.riffle:1:1: (root): at most one of `command`, `url` may be present
+examples/service.riffle:1:8: /port: expected at least 1
+examples/service.riffle:5:5: /env/region: the key does not match the pattern `[A-Z_][A-Z0-9_]*`
+examples/service.riffle:6:5: /env/lower_key: the key does not match the pattern `[A-Z_][A-Z0-9_]*`
+examples/service.riffle:8:1: /extra: is not a declared key
+examples/service.riffle:1:1: /name: is required
+examples/service.riffle:1:1: /: at most one of `command`, `url` may be present
 ```
 
 - The categories are the stable ones listed in SCHEMA_SPEC.md §10. The category, path, line, and the number of
   problems are normative; the column and the wording of a reason are not. Paths render in the syntax of
-  LANGUAGE_SPEC.md §10.1, and the root is `(root)`.
+  LANGUAGE_SPEC.md §10.1, and the root is `/`.
 - `RiffleSchema` is immutable and thread-safe, so one schema can validate every document a program reads. The
   three forms load one schema - a `String`, a `Reader` (which it does not close), or a UTF-8 `Path` - and the
   same three forms parse a document. A broken schema is a `RiffleSchemaException`; invalid configuration is a
   `RiffleValidationException`; both carry the same ordered problem list.
 - Loading a schema is three phases - the version, then structure against the meta-schema, then semantics - and
   a failing phase stops the later ones. A problem in a schema document names a path **in the schema**, such as
-  `root.keys.port.default`, not a path in any configuration file.
+  `/root/keys/port/default`, not a path in any configuration file.
 - `applyDefaults` inserts an absent optional member's `default` after the entries the document already had, in
   the order the schema declares them, and recurses into the values it inserted. It inserts nothing into a
   document that has any problem, and it never reorders, removes, or coerces an entry that was present.

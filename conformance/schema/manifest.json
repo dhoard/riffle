@@ -68,12 +68,12 @@
       "problems": [
         {
           "category": "INVALID_DEFAULT",
-          "path": "root.keys.port.default",
+          "path": "/root/keys/port/default",
           "line": 9
         },
         {
           "category": "INVALID_DEFAULT",
-          "path": "root.keys.name.default",
+          "path": "/root/keys/name/default",
           "line": 15
         }
       ]
@@ -85,7 +85,7 @@
       "problems": [
         {
           "category": "INVALID_PATTERN",
-          "path": "root.pattern",
+          "path": "/root/pattern",
           "line": 4
         }
       ]
@@ -97,27 +97,27 @@
       "problems": [
         {
           "category": "INVALID_CONSTRAINT",
-          "path": "root.keys.a",
+          "path": "/root/keys/a",
           "line": 5
         },
         {
           "category": "INVALID_CONSTRAINT",
-          "path": "root.keys.b",
+          "path": "/root/keys/b",
           "line": 13
         },
         {
           "category": "INVALID_CONSTRAINT",
-          "path": "root.keys.c",
+          "path": "/root/keys/c",
           "line": 20
         },
         {
           "category": "INVALID_CONSTRAINT",
-          "path": "root.keys.d",
+          "path": "/root/keys/d",
           "line": 28
         },
         {
           "category": "INVALID_CONSTRAINT",
-          "path": "root.keys.e",
+          "path": "/root/keys/e",
           "line": 37
         }
       ]
@@ -129,7 +129,7 @@
       "problems": [
         {
           "category": "INVALID_CONSTRAINT",
-          "path": "root.keys.a",
+          "path": "/root/keys/a",
           "line": 5
         }
       ]
@@ -141,7 +141,7 @@
       "problems": [
         {
           "category": "INVALID_CONSTRAINT",
-          "path": "root",
+          "path": "/root",
           "line": 2
         }
       ]
@@ -153,7 +153,7 @@
       "problems": [
         {
           "category": "INVALID_CONSTRAINT",
-          "path": "root",
+          "path": "/root",
           "line": 2
         }
       ]
@@ -165,7 +165,7 @@
       "problems": [
         {
           "category": "UNKNOWN_KEY",
-          "path": "root.minLength",
+          "path": "/root/minLength",
           "line": 4
         }
       ]
@@ -177,7 +177,7 @@
       "problems": [
         {
           "category": "MISSING",
-          "path": "riffleSchema",
+          "path": "/riffleSchema",
           "line": 1
         }
       ]
@@ -189,7 +189,7 @@
       "problems": [
         {
           "category": "OUT_OF_RANGE",
-          "path": "root.minLength",
+          "path": "/root/minLength",
           "line": 4
         }
       ]
@@ -201,12 +201,12 @@
       "problems": [
         {
           "category": "INVALID_CONSTRAINT",
-          "path": "root",
+          "path": "/root",
           "line": 2
         },
         {
           "category": "INVALID_CONSTRAINT",
-          "path": "root.items",
+          "path": "/root/items",
           "line": 5
         }
       ]
@@ -218,7 +218,7 @@
       "problems": [
         {
           "category": "INVALID_CONSTRAINT",
-          "path": "definitions.name",
+          "path": "/definitions/name",
           "line": 3
         }
       ]
@@ -230,7 +230,7 @@
       "problems": [
         {
           "category": "INVALID_CONSTRAINT",
-          "path": "root",
+          "path": "/root",
           "line": 2
         }
       ]
@@ -242,7 +242,7 @@
       "problems": [
         {
           "category": "INVALID_RULE",
-          "path": "root.rules[0]",
+          "path": "/root/rules[0]",
           "line": 25
         }
       ]
@@ -254,7 +254,7 @@
       "problems": [
         {
           "category": "INVALID_ROOT",
-          "path": "root",
+          "path": "/root",
           "line": 2
         }
       ]
@@ -266,22 +266,22 @@
       "problems": [
         {
           "category": "UNKNOWN_KEY",
-          "path": "root.keys.a.minValue",
+          "path": "/root/keys/a/minValue",
           "line": 11
         },
         {
           "category": "OUT_OF_RANGE",
-          "path": "root.keys.b.minKeys",
+          "path": "/root/keys/b/minKeys",
           "line": 15
         },
         {
           "category": "MISSING",
-          "path": "root.keys.c.items",
+          "path": "/root/keys/c/items",
           "line": 17
         },
         {
           "category": "UNKNOWN_KEY",
-          "path": "root.tyep",
+          "path": "/root/tyep",
           "line": 21
         }
       ]
@@ -293,17 +293,17 @@
       "problems": [
         {
           "category": "INVALID_CONSTRAINT",
-          "path": "root.keys.shape.cases.circle",
+          "path": "/root/keys/shape/cases/circle",
           "line": 9
         },
         {
           "category": "INVALID_CONSTRAINT",
-          "path": "root.keys.mode",
+          "path": "/root/keys/mode",
           "line": 31
         },
         {
           "category": "INVALID_CONSTRAINT",
-          "path": "root.keys.value.map",
+          "path": "/root/keys/value/map",
           "line": 39
         }
       ]
@@ -315,22 +315,22 @@
       "problems": [
         {
           "category": "UNKNOWN_DEFINITION",
-          "path": "definitions.nowhere.type",
+          "path": "/definitions/nowhere/type",
           "line": 15
         },
         {
           "category": "UNUSED_DEFINITION",
-          "path": "definitions.away",
+          "path": "/definitions/away",
           "line": 11
         },
         {
           "category": "UNUSED_DEFINITION",
-          "path": "definitions.nowhere",
+          "path": "/definitions/nowhere",
           "line": 14
         },
         {
           "category": "CIRCULAR_DEFINITION",
-          "path": "definitions.left.type",
+          "path": "/definitions/left/type",
           "line": 4
         }
       ]
@@ -342,7 +342,7 @@
       "problems": [
         {
           "category": "UNKNOWN_KEY",
-          "path": "version",
+          "path": "/version",
           "line": 5
         }
       ]
@@ -354,7 +354,7 @@
       "problems": [
         {
           "category": "NOT_ALLOWED",
-          "path": "root.type",
+          "path": "/root/type",
           "line": 3
         }
       ]
@@ -366,7 +366,7 @@
       "problems": [
         {
           "category": "UNSUPPORTED_VERSION",
-          "path": "riffleSchema",
+          "path": "/riffleSchema",
           "line": 1
         }
       ]
@@ -378,7 +378,7 @@
       "problems": [
         {
           "category": "UNUSED_DEFINITION",
-          "path": "definitions.unused",
+          "path": "/definitions/unused",
           "line": 3
         }
       ]
@@ -391,7 +391,7 @@
       "problems": [
         {
           "category": "RULE_VIOLATION",
-          "path": "stage",
+          "path": "/stage",
           "line": 2
         }
       ]
@@ -411,22 +411,22 @@
       "problems": [
         {
           "category": "RULE_VIOLATION",
-          "path": "(root)",
+          "path": "/",
           "line": 1
         },
         {
           "category": "RULE_VIOLATION",
-          "path": "(root)",
+          "path": "/",
           "line": 1
         },
         {
           "category": "RULE_VIOLATION",
-          "path": "(root)",
+          "path": "/",
           "line": 1
         },
         {
           "category": "RULE_VIOLATION",
-          "path": "(root)",
+          "path": "/",
           "line": 1
         }
       ]
@@ -439,22 +439,22 @@
       "problems": [
         {
           "category": "INVALID_FORMAT",
-          "path": "port",
+          "path": "/port",
           "line": 1
         },
         {
           "category": "INVALID_FORMAT",
-          "path": "options.verbose",
+          "path": "/options/verbose",
           "line": 3
         },
         {
           "category": "INVALID_FORMAT",
-          "path": "options.level",
+          "path": "/options/level",
           "line": 4
         },
         {
           "category": "MISSING",
-          "path": "name",
+          "path": "/name",
           "line": 1
         }
       ]
@@ -481,7 +481,7 @@
       "problems": [
         {
           "category": "INVALID_SIZE",
-          "path": "(root)",
+          "path": "/",
           "line": 1
         }
       ]
@@ -494,12 +494,12 @@
       "problems": [
         {
           "category": "PATTERN_MISMATCH",
-          "path": "Other",
+          "path": "/Other",
           "line": 2
         },
         {
           "category": "WRONG_KIND",
-          "path": "extra",
+          "path": "/extra",
           "line": 3
         }
       ]
@@ -519,7 +519,7 @@
       "problems": [
         {
           "category": "INVALID_FORMAT",
-          "path": "mode",
+          "path": "/mode",
           "line": 1
         }
       ]
@@ -539,7 +539,7 @@
       "problems": [
         {
           "category": "WRONG_KIND",
-          "path": "label",
+          "path": "/label",
           "line": 2
         }
       ]
@@ -566,12 +566,12 @@
       "problems": [
         {
           "category": "WRONG_KIND",
-          "path": "children[0].children[0].children[0]",
+          "path": "/children[0]/children[0]/children[0]",
           "line": 8
         },
         {
           "category": "MISSING",
-          "path": "children[0].children[0].name",
+          "path": "/children[0]/children[0]/name",
           "line": 6
         }
       ]
@@ -591,7 +591,7 @@
       "problems": [
         {
           "category": "INVALID_FORMAT",
-          "path": "enabled",
+          "path": "/enabled",
           "line": 3
         }
       ]
@@ -604,7 +604,7 @@
       "problems": [
         {
           "category": "OUT_OF_RANGE",
-          "path": "count",
+          "path": "/count",
           "line": 3
         }
       ]
@@ -617,17 +617,17 @@
       "problems": [
         {
           "category": "INVALID_LENGTH",
-          "path": "text",
+          "path": "/text",
           "line": 1
         },
         {
           "category": "BLANK",
-          "path": "text",
+          "path": "/text",
           "line": 1
         },
         {
           "category": "PATTERN_MISMATCH",
-          "path": "text",
+          "path": "/text",
           "line": 1
         }
       ]
@@ -640,7 +640,7 @@
       "problems": [
         {
           "category": "WRONG_KIND",
-          "path": "text",
+          "path": "/text",
           "line": 1
         }
       ]
@@ -660,12 +660,12 @@
       "problems": [
         {
           "category": "NOT_ALLOWED",
-          "path": "stage",
+          "path": "/stage",
           "line": 2
         },
         {
           "category": "NOT_ALLOWED",
-          "path": "codes",
+          "path": "/codes",
           "line": 3
         }
       ]
@@ -678,7 +678,7 @@
       "problems": [
         {
           "category": "RULE_VIOLATION",
-          "path": "(root)",
+          "path": "/",
           "line": 1
         }
       ]
@@ -691,7 +691,7 @@
       "problems": [
         {
           "category": "WRONG_KIND",
-          "path": "env",
+          "path": "/env",
           "line": 3
         }
       ]
@@ -704,32 +704,32 @@
       "problems": [
         {
           "category": "OUT_OF_RANGE",
-          "path": "port",
+          "path": "/port",
           "line": 1
         },
         {
           "category": "PATTERN_MISMATCH",
-          "path": "env.region",
+          "path": "/env/region",
           "line": 5
         },
         {
           "category": "PATTERN_MISMATCH",
-          "path": "env.lower_key",
+          "path": "/env/lower_key",
           "line": 6
         },
         {
           "category": "UNKNOWN_KEY",
-          "path": "extra",
+          "path": "/extra",
           "line": 8
         },
         {
           "category": "MISSING",
-          "path": "name",
+          "path": "/name",
           "line": 1
         },
         {
           "category": "RULE_VIOLATION",
-          "path": "(root)",
+          "path": "/",
           "line": 1
         }
       ]
@@ -742,7 +742,7 @@
       "problems": [
         {
           "category": "BLANK",
-          "path": "name",
+          "path": "/name",
           "line": 1
         }
       ]
@@ -755,7 +755,7 @@
       "problems": [
         {
           "category": "INVALID_FORMAT",
-          "path": "port",
+          "path": "/port",
           "line": 2
         }
       ]
@@ -768,7 +768,7 @@
       "problems": [
         {
           "category": "OUT_OF_RANGE",
-          "path": "port",
+          "path": "/port",
           "line": 2
         }
       ]
@@ -781,7 +781,7 @@
       "problems": [
         {
           "category": "PATTERN_MISMATCH",
-          "path": "url",
+          "path": "/url",
           "line": 2
         }
       ]
@@ -801,7 +801,7 @@
       "problems": [
         {
           "category": "WRONG_KIND",
-          "path": "name",
+          "path": "/name",
           "line": 1
         }
       ]
@@ -814,22 +814,22 @@
       "problems": [
         {
           "category": "OUT_OF_RANGE",
-          "path": "primary.port",
+          "path": "/primary/port",
           "line": 3
         },
         {
           "category": "UNKNOWN_KEY",
-          "path": "primary.extra",
+          "path": "/primary/extra",
           "line": 4
         },
         {
           "category": "BLANK",
-          "path": "all[0].host",
+          "path": "/all[0]/host",
           "line": 8
         },
         {
           "category": "OUT_OF_RANGE",
-          "path": "all[0].port",
+          "path": "/all[0]/port",
           "line": 9
         }
       ]
@@ -842,7 +842,7 @@
       "problems": [
         {
           "category": "MISSING",
-          "path": "primary.port",
+          "path": "/primary/port",
           "line": 1
         }
       ]
@@ -862,7 +862,7 @@
       "problems": [
         {
           "category": "WRONG_KIND",
-          "path": "shape",
+          "path": "/shape",
           "line": 1
         }
       ]
@@ -875,7 +875,7 @@
       "problems": [
         {
           "category": "MISSING",
-          "path": "shape.radius",
+          "path": "/shape/radius",
           "line": 1
         }
       ]
@@ -888,7 +888,7 @@
       "problems": [
         {
           "category": "MISSING",
-          "path": "shape.kind",
+          "path": "/shape/kind",
           "line": 1
         }
       ]
@@ -901,7 +901,7 @@
       "problems": [
         {
           "category": "NOT_ALLOWED",
-          "path": "shape.kind",
+          "path": "/shape/kind",
           "line": 2
         }
       ]
@@ -928,7 +928,7 @@
       "problems": [
         {
           "category": "DUPLICATE",
-          "path": "values[1]",
+          "path": "/values[1]",
           "line": 3
         }
       ]
@@ -941,7 +941,7 @@
       "problems": [
         {
           "category": "DUPLICATE",
-          "path": "servers[2]",
+          "path": "/servers[2]",
           "line": 11
         }
       ]
@@ -961,7 +961,7 @@
       "problems": [
         {
           "category": "DUPLICATE",
-          "path": "values[1]",
+          "path": "/values[1]",
           "line": 7
         }
       ]

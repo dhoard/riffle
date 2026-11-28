@@ -233,7 +233,7 @@ class WriterTest {
                 .contains(file.toString());
         assertThatThrownBy(() -> parsed.get("port").asObject())
                 .isInstanceOf(RiffleAccessException.class)
-                .hasMessage(file + ":1:8: port: expected map but was string");
+                .hasMessage(file + ":1:8: /port: expected map but was string");
     }
 
     @Test

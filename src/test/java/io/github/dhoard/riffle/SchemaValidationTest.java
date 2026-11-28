@@ -78,9 +78,9 @@ class SchemaValidationTest {
         assertThat(failure.problems())
                 .extracting(RiffleProblem::category, SchemaValidationTest::pathText)
                 .containsExactly(
-                        tuple(RiffleValidationError.OUT_OF_RANGE, "port"),
-                        tuple(RiffleValidationError.MISSING, "name"),
-                        tuple(RiffleValidationError.RULE_VIOLATION, "(root)"));
+                        tuple(RiffleValidationError.OUT_OF_RANGE, "/port"),
+                        tuple(RiffleValidationError.MISSING, "/name"),
+                        tuple(RiffleValidationError.RULE_VIOLATION, "/"));
     }
 
     @Test
@@ -96,8 +96,8 @@ class SchemaValidationTest {
         assertThat(failure.problems())
                 .extracting(RiffleProblem::category, SchemaValidationTest::pathText)
                 .containsExactly(
-                        tuple(RiffleValidationError.INVALID_FORMAT, "early"),
-                        tuple(RiffleValidationError.MISSING, "late"));
+                        tuple(RiffleValidationError.INVALID_FORMAT, "/early"),
+                        tuple(RiffleValidationError.MISSING, "/late"));
     }
 
     @Test
@@ -130,7 +130,7 @@ class SchemaValidationTest {
 
         assertThat(failure.problems()).singleElement().satisfies(problem -> {
             assertThat(problem.category()).isEqualTo(RiffleValidationError.DUPLICATE);
-            assertThat(problem.path().toString()).isEqualTo("codes[2]");
+            assertThat(problem.path().toString()).isEqualTo("/codes[2]");
             assertThat(problem.location()).map(RiffleLocation::line).contains(4);
         });
     }
@@ -189,7 +189,7 @@ class SchemaValidationTest {
         assertThat(schema.validate(Riffle.parse(distinct))).isEmpty();
         assertThat(schema.validate(Riffle.parse(equal))).singleElement().satisfies(problem -> {
             assertThat(problem.category()).isEqualTo(RiffleValidationError.DUPLICATE);
-            assertThat(problem.path().toString()).isEqualTo("values[1]");
+            assertThat(problem.path().toString()).isEqualTo("/values[1]");
         });
     }
 
@@ -207,7 +207,7 @@ class SchemaValidationTest {
 
         assertThat(failure.problems()).singleElement().satisfies(problem -> {
             assertThat(problem.category()).isEqualTo(RiffleValidationError.OUT_OF_RANGE);
-            assertThat(problem.path().toString()).isEqualTo("servers[1].port");
+            assertThat(problem.path().toString()).isEqualTo("/servers[1]/port");
             assertThat(problem.location()).map(RiffleLocation::line).contains(6);
         });
     }
@@ -224,7 +224,7 @@ class SchemaValidationTest {
 
         assertThat(failure.problems()).singleElement().satisfies(problem -> {
             assertThat(problem.category()).isEqualTo(RiffleValidationError.WRONG_KIND);
-            assertThat(problem.path().toString()).isEqualTo("env");
+            assertThat(problem.path().toString()).isEqualTo("/env");
         });
     }
 
@@ -249,7 +249,7 @@ class SchemaValidationTest {
 
         assertThat(failure.problems()).singleElement().satisfies(problem -> {
             assertThat(problem.category()).isEqualTo(RiffleValidationError.OUT_OF_RANGE);
-            assertThat(problem.path().toString()).isEqualTo("shape.side");
+            assertThat(problem.path().toString()).isEqualTo("/shape/side");
         });
     }
 
@@ -291,10 +291,10 @@ class SchemaValidationTest {
         assertThat(failure.problems())
                 .extracting(RiffleProblem::category, SchemaValidationTest::pathText)
                 .containsExactly(
-                        tuple(RiffleValidationError.OUT_OF_RANGE, "port"),
-                        tuple(RiffleValidationError.BLANK, "name"),
-                        tuple(RiffleValidationError.NOT_ALLOWED, "mode"),
-                        tuple(RiffleValidationError.RULE_VIOLATION, "(root)"));
+                        tuple(RiffleValidationError.OUT_OF_RANGE, "/port"),
+                        tuple(RiffleValidationError.BLANK, "/name"),
+                        tuple(RiffleValidationError.NOT_ALLOWED, "/mode"),
+                        tuple(RiffleValidationError.RULE_VIOLATION, "/"));
     }
 
     @Test

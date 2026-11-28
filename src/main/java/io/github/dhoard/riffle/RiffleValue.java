@@ -24,7 +24,7 @@ public sealed interface RiffleValue permits RiffleContainer, RiffleString {
 
     /**
      * Returns the key path of this value within its parsed document, such as
-     * {@code capabilities.reasoning[2]}.
+     * {@code /capabilities/reasoning[2]}.
      *
      * @return the path; the root path for a document root; empty for values constructed in code
      */

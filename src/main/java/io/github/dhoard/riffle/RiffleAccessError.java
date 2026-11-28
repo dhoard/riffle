@@ -11,5 +11,7 @@ public enum RiffleAccessError {
     /** The string matches the grammar but is outside the requested range. */
     OUT_OF_RANGE,
     /** An application-defined conversion failed. */
-    INVALID_VALUE
+    INVALID_VALUE,
+    /** An access path is not an addressable absolute path. */
+    INVALID_PATH
 }

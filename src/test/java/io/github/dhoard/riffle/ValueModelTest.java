@@ -116,9 +116,9 @@ class ValueModelTest {
 
     @Test
     void pathsRenderInThePathSyntaxOfTheSpecification() {
-        assertThat(RifflePath.root()).hasToString("(root)");
-        assertThat(RifflePath.root().key("a").index(2).key("b")).hasToString("a[2].b");
-        assertThat(RifflePath.root().key("not a key")).hasToString("\"not a key\"");
+        assertThat(RifflePath.root()).hasToString("/");
+        assertThat(RifflePath.root().key("a").index(2).key("b")).hasToString("/a[2]/b");
+        assertThat(RifflePath.root().key("not a key")).hasToString("/\"not a key\"");
     }
 
     @Test

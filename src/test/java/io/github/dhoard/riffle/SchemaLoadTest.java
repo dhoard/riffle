@@ -292,7 +292,7 @@ class SchemaLoadTest {
 
         assertThat(failure.problems()).singleElement().satisfies(problem -> {
             assertThat(problem.category()).isEqualTo(RiffleValidationError.BLANK);
-            assertThat(problem.path().toString()).isEqualTo("\"display.name\"");
+            assertThat(problem.path().toString()).isEqualTo("/display.name");
         });
     }
 

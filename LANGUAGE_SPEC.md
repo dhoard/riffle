@@ -383,16 +383,50 @@ The error location for a mismatch SHOULD point to the offending element or token
 
 ### 10.1 Path syntax
 
-When a diagnostic names the value it is about, it uses a **path**: a sequence of key segments and array-index segments that addresses one value inside the document. The syntax is normative, because conformance manifests and schema problems address values with it too.
+When a diagnostic names the value it is about, it uses an **absolute path**: a slash-delimited sequence of map-key segments and bracket-delimited array-index segments that addresses one value relative to a root. The syntax is normative, because conformance manifests and schema problems address values with it, and an implementation that reads values by path MUST accept exactly this syntax.
 
-- A key segment is written **bare** when it matches `[A-Za-z0-9_][A-Za-z0-9_-]*`, and **quoted** with the escaping of §5.2 otherwise. A dot is a path separator, so a key that holds a dot is always quoted.
-- Key segments after the first are preceded by `.`.
-- An array-index segment is `[n]` in decimal and follows the segment that addressed the array.
-- The root is the empty path, and is displayed as `(root)`.
+```ebnf
+path     = "/" [ member { "/" member } ] ;
+member   = key { index } ;
+key      = keyStart { keyChar } ;
+keyStart = ASCII-letter | digit | "_" ;
+keyChar  = keyStart | "." | "-" ;
+index    = "[" ( "0" | nonzero { digit } ) "]" ;
+digit    = "0" | nonzero ;
+nonzero  = "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" ;
+```
 
-A path is therefore unambiguous. `"a.b"` is the single key `a.b`, `a.b` is the key `b` inside the key `a`, and `servers[0]."a.b"` is the `a.b` entry of the first element of `servers`. The key alphabet of §6.2 differs from the bare path alphabet only by the dot, so a dot is the only reason a key **of a conforming document** is ever quoted in a path. A path may also name something that no conforming document could hold, as the access errors of §13.3 do when a caller asks for a key that is absent; the rule above quotes such a segment.
+| Path | Meaning |
+| --- | --- |
+| `/` | Root |
+| `/server/host` | Nested map member |
+| `/servers` | Array itself |
+| `/servers[0]` | First element |
+| `/servers[0]/host` | Member of the first element |
+| `/matrix[0][1]` | Element of a nested array |
+| `/schema.version` | Literal dotted key |
+| `/settings/0` | Literal map key `0` |
+| `/settings[0]` | Array index zero |
+| `/a..b` | Literal key `a..b` |
 
-Errors raised while reading a parsed value use the access categories of §13.3.
+- The root is `/`, in documents, diagnostics, and conformance fixtures alike. The empty string is not a path. Apart from `/`, a path MUST NOT end with `/` and MUST NOT contain `//`.
+- A slash segment always selects a map key, and brackets always select a zero-based array element. The segment kind MUST NOT be inferred from the runtime value: `/servers/0` names the key `0` of the map `servers` and fails with `WRONG_KIND` when `servers` is an array, while `/servers[0]` names the first element of an array.
+- Indexes may follow one another and may follow a key directly: `/matrix[0][1]` is one member with two indexes. An index is `[n]` in ASCII decimal with no sign, no leading zeros, and no whitespace; `[-1]`, `[+1]`, `[01]`, `[1.0]`, and `[ 0 ]` are not indexes.
+- A dot is an ordinary key character, not a separator. `/schema.version` is the single key `schema.version`, and `/a..b` is the single key `a..b`.
+- A key MUST match the key alphabet of §6.2 exactly: `[A-Za-z0-9_][A-Za-z0-9_.-]*`. A path therefore cannot express an empty key, a leading `.` or `-`, a slash, a bracket, a quote, whitespace, a percent sign, or a non-ASCII character. Standalone `.` and `..` are not keys.
+- There is no trimming, case-folding, normalization, percent-decoding, URI or URL interpretation, query string, fragment, JSON Pointer escape, wildcard, or filter. `/server%20host`, `/server/host?x=1`, `/server/host#top`, and `/servers/*` are not paths.
+- Address indexes are supported from `0` through `2147483647` inclusive. An index whose decimal value is larger MUST be reported as `OUT_OF_RANGE` (§13.3), without overflow or truncation, and not as `MISSING`. A representable index outside the actual array is `MISSING`.
+- An implementation MUST validate the whole textual path, including every index range, before it reads any value. A malformed suffix is therefore reported even when an earlier segment is absent.
+- A path is relative to the value it is resolved against: `/` names that value, which need not be the root of the document it was parsed from.
+- For an addressable path, parsing and rendering round-trip: the text of a path of §10.1 parses to the same segments, and rendering those segments produces the same text. Rendering is canonical: exactly one `/` before the first member and between members, and an index immediately after the member it indexes with no padding.
+
+A key of a conforming document is always valid in a path, so a valid document address never needs quoting.
+
+#### Diagnostic-only paths
+
+The value model can also name a key that no conforming document could hold, because the direct object accessors of an implementation accept an arbitrary key. Such a segment is rendered **quoted** after the slash, using the escapes of §5.2, so a diagnostic can show what was asked for: `/"display name"`, `/"a/b"`, and `/"a[b]"`. Quoting is display syntax only; a quoted key segment is not an accepted path. An implementation MAY also hold a structured path that begins with an index, which has no textual address; rendering it as `/[0]` is likewise diagnostic-only and does not parse. These diagnostic forms preserve the existing direct-getter contract and do not widen the document key syntax of §6.2.
+
+Errors raised while reading a value use the access categories and path rules of §13.3.
 
 ## 11. Canonical serialization
 
@@ -478,12 +512,13 @@ Access errors use these stable categories. The categories are portable; how a ho
 | `MISSING` | A required key or index is absent |
 | `WRONG_KIND` | A string was requested but the value is a map or array, or the reverse |
 | `INVALID_FORMAT` | The string does not match the requested interpretation's grammar |
-| `OUT_OF_RANGE` | The string matches the grammar but is outside the requested range |
+| `OUT_OF_RANGE` | The string matches the grammar but is outside the requested range, or a path index exceeds the supported address range |
 | `INVALID_VALUE` | An application-defined conversion failed |
+| `INVALID_PATH` | A path is not an addressable absolute path of §10.1 |
 
-Access errors report the path of the value in the syntax of §10.1 and, when the value was parsed, its location; a value built in code rather than parsed has neither, and an implementation omits what it does not have. A missing member is reported at the path it would have had.
+Reading a value by path applies each segment to the value before it. A key segment requires a map and an index segment requires an array; applying the wrong kind of segment is `WRONG_KIND`, not `MISSING`. A representable index outside the array is `MISSING`. A path index above `2147483647` is `OUT_OF_RANGE`, and a malformed path, a key outside the path alphabet, or a negative or otherwise unaddressable structured segment is `INVALID_PATH`. An implementation that offers an optional read or an existence test MUST suppress only `MISSING`; every other category is still reported.
 
-Access diagnostics MUST NOT contain scalar values.
+Access errors report the path of the value in the syntax of §10.1 and, when the value was parsed, its location; a value built in code rather than parsed has neither, and an implementation omits what it does not have. A missing member is reported at the path it would have had. When a value is read through a subtree, the reported path is the value's path in the parsed document, not the path supplied to that read; an implementation that has no such metadata reports the path relative to the value it read. Access diagnostics MUST NOT contain scalar values.
 
 ## 14. JSON interoperability boundaries
 
@@ -617,7 +652,7 @@ This appendix describes the Java reference implementation only. It is informativ
 | decimal | `BigDecimal`, through `asDecimal()`, normalized with `stripTrailingZeros()` |
 | boolean | `boolean`, through `asBoolean()` |
 
-Java columns count UTF-16 code units; other host languages may count Unicode code points or bytes. Parsing a `Path` uses a strict UTF-8 decoder and reports malformed input as `INVALID_UTF8`. Parsing a Java `String` rejects unpaired surrogates with the same category. Access errors are `RiffleAccessException`, whose `category()` returns a `RiffleAccessError` with the categories of §13.3. A path of §10.1 is a `RifflePath`: `RiffleValue.path()` and `RiffleAccessException.path()` return an `Optional<RifflePath>`, and `RifflePath.toString()` renders the syntax of §10.1. The schema types are documented in `SCHEMA_SPEC.md`, not here.
+Java columns count UTF-16 code units; other host languages may count Unicode code points or bytes. Parsing a `Path` uses a strict UTF-8 decoder and reports malformed input as `INVALID_UTF8`. Parsing a Java `String` rejects unpaired surrogates with the same category. Access errors are `RiffleAccessException`, whose `category()` returns a `RiffleAccessError` with the categories of §13.3. A path of §10.1 is a `RifflePath`: `RiffleValue.path()` and `RiffleAccessException.path()` return an `Optional<RifflePath>`, `RifflePath.parse(String)` reads an absolute path, and `RifflePath.toString()` renders it. `RiffleAccessor` reads a `RiffleObject` by either the text or the structured form of a path, with `get`, `find`, `exists`, and the same typed getters as the direct accessors. The schema types are documented in `SCHEMA_SPEC.md`, not here.
 
 The optional `RiffleJavaValues` adapter maps strings, maps, and arrays to `String`, `Map<String, Object>`, and `List<Object>`. In the other direction it also accepts `Integer`, `Long`, `BigDecimal`, and `Boolean`, which become text that the matching accessor accepts. A `BigDecimal` is rendered in plain notation up to 256 characters and in scientific notation beyond that. The adapter rejects `null`.
 

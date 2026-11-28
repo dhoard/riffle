@@ -7,7 +7,7 @@ import java.util.Optional;
  *
  * <p>The message has the form {@code location: path: reason}; the location is omitted for
  * values that were constructed in code rather than parsed, and the path is omitted when it
- * is unknown. The root path is shown as {@code (root)}.</p>
+ * is unknown. The root path is shown as {@code /}.</p>
  */
 public final class RiffleAccessException extends RiffleException {
     private static final long serialVersionUID = 1L;
@@ -68,7 +68,7 @@ public final class RiffleAccessException extends RiffleException {
     }
 
     /**
-     * Returns the key path of the value, such as {@code capabilities.reasoning[2]}.
+     * Returns the absolute key path of the value, such as {@code /capabilities/reasoning[2]}.
      *
      * @return the path; the root path for a document root; empty when unknown
      */

@@ -161,7 +161,7 @@ class SchemaDefaultsTest {
 
         assertThat(failure.problems()).singleElement().satisfies(problem -> {
             assertThat(problem.category()).isEqualTo(RiffleValidationError.INVALID_DEFAULT);
-            assertThat(problem.path().toString()).isEqualTo("root.keys.port.default");
+            assertThat(problem.path().toString()).isEqualTo("/root/keys/port/default");
         });
     }
 

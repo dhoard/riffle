@@ -86,7 +86,7 @@ public final class RiffleProblem implements Serializable {
 
     /**
      * Formats the problem as {@code location: path: reason}, omitting the location when it is not
-     * known. The path always appears, and the root renders as {@code (root)}.
+     * known. The path always appears, and the root renders as {@code /}.
      */
     @Override
     public String toString() {

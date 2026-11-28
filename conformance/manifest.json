@@ -11,52 +11,52 @@
       "expectedCanonical": "canonical/strings-expected.riffle",
       "semantics": [
         {
-          "path": "empty",
+          "path": "/empty",
           "kind": "string",
           "value": ""
         },
         {
-          "path": "stringTrue",
+          "path": "/stringTrue",
           "kind": "string",
           "value": "true"
         },
         {
-          "path": "stringNull",
+          "path": "/stringNull",
           "kind": "string",
           "value": "null"
         },
         {
-          "path": "bareWithHash",
+          "path": "/bareWithHash",
           "kind": "string",
           "value": "https://example.org/a#fragment"
         },
         {
-          "path": "bareWithSlashes",
+          "path": "/bareWithSlashes",
           "kind": "string",
           "value": "path//segment"
         },
         {
-          "path": "displayName",
+          "path": "/displayName",
           "kind": "string",
           "value": "Jane Doe"
         },
         {
-          "path": "escaped",
+          "path": "/escaped",
           "kind": "string",
           "value": "line one\nline two ☺"
         },
         {
-          "path": "literalAt",
+          "path": "/literalAt",
           "kind": "string",
           "value": "@int 123"
         },
         {
-          "path": "equals",
+          "path": "/equals",
           "kind": "string",
           "value": "a=b"
         },
         {
-          "path": "absent",
+          "path": "/absent",
           "kind": "missing"
         }
       ]
@@ -68,77 +68,77 @@
       "expectedCanonical": "canonical/eol-quoted-strings-expected.riffle",
       "semantics": [
         {
-          "path": "literal",
+          "path": "/literal",
           "kind": "string",
           "value": "He said \"hello\""
         },
         {
-          "path": "escaped",
+          "path": "/escaped",
           "kind": "string",
           "value": "He said \"hello\""
         },
         {
-          "path": "padded",
+          "path": "/padded",
           "kind": "string",
           "value": "  padded  "
         },
         {
-          "path": "literalQuotes",
+          "path": "/literalQuotes",
           "kind": "string",
           "value": "\"quoted\""
         },
         {
-          "path": "trailingQuote",
+          "path": "/trailingQuote",
           "kind": "string",
           "value": "hello\""
         },
         {
-          "path": "empty",
+          "path": "/empty",
           "kind": "string",
           "value": ""
         },
         {
-          "path": "hashComment",
+          "path": "/hashComment",
           "kind": "string",
           "value": "a # b"
         },
         {
-          "path": "slashComment",
+          "path": "/slashComment",
           "kind": "string",
           "value": "a // b"
         },
         {
-          "path": "escapedBoundary",
+          "path": "/escapedBoundary",
           "kind": "string",
           "value": "a\" # text"
         },
         {
-          "path": "bareQuotes",
+          "path": "/bareQuotes",
           "kind": "string",
           "value": "He said \"hello\""
         },
         {
-          "path": "escapedBackslash",
+          "path": "/escapedBackslash",
           "kind": "string",
           "value": "line \\n"
         },
         {
-          "path": "escapedNewline",
+          "path": "/escapedNewline",
           "kind": "string",
           "value": "line \n"
         },
         {
-          "path": "canonicalLiteral",
+          "path": "/canonicalLiteral",
           "kind": "string",
           "value": "  He said \"hello\"  "
         },
         {
-          "path": "list[0]",
+          "path": "/list[0]",
           "kind": "string",
           "value": "one \"two\""
         },
         {
-          "path": "list[1]",
+          "path": "/list[1]",
           "kind": "string",
           "value": "a # b"
         }
@@ -151,80 +151,80 @@
       "expectedCanonical": "canonical/arrays-expected.riffle",
       "semantics": [
         {
-          "path": "mixed[0]",
+          "path": "/mixed[0]",
           "kind": "string",
           "value": "text"
         },
         {
-          "path": "mixed[1]",
+          "path": "/mixed[1]",
           "kind": "string",
           "value": "1"
         },
         {
-          "path": "mixed[2]",
+          "path": "/mixed[2]",
           "kind": "string",
           "value": "0.5"
         },
         {
-          "path": "mixed[3]",
+          "path": "/mixed[3]",
           "kind": "string",
           "value": "true"
         },
         {
-          "path": "mixed[4].key",
+          "path": "/mixed[4]/key",
           "kind": "string",
           "value": "value"
         },
         {
-          "path": "mixed[5][0]",
+          "path": "/mixed[5][0]",
           "kind": "string",
           "value": "nested"
         },
         {
-          "path": "emptyNested[0]",
+          "path": "/emptyNested[0]",
           "kind": "array"
         },
         {
-          "path": "emptyNested[1]",
+          "path": "/emptyNested[1]",
           "kind": "map"
         }
       ],
       "accessors": [
         {
-          "path": "mixed[1]",
+          "path": "/mixed[1]",
           "as": "integer32",
           "value": "1"
         },
         {
-          "path": "mixed[2]",
+          "path": "/mixed[2]",
           "as": "decimal",
           "value": "5E-1"
         },
         {
-          "path": "mixed[3]",
+          "path": "/mixed[3]",
           "as": "boolean",
           "value": "true"
         },
         {
-          "path": "mixed[4]",
+          "path": "/mixed[4]",
           "as": "map"
         },
         {
-          "path": "mixed[5]",
+          "path": "/mixed[5]",
           "as": "array"
         },
         {
-          "path": "mixed[4]",
+          "path": "/mixed[4]",
           "as": "string",
           "error": "WRONG_KIND"
         },
         {
-          "path": "mixed[0]",
+          "path": "/mixed[0]",
           "as": "map",
           "error": "WRONG_KIND"
         },
         {
-          "path": "mixed[9]",
+          "path": "/mixed[9]",
           "as": "string",
           "error": "MISSING"
         }
@@ -237,39 +237,39 @@
       "expectedCanonical": "canonical/nested-expected.riffle",
       "semantics": [
         {
-          "path": "server.endpoints[0].host",
+          "path": "/server/endpoints[0]/host",
           "kind": "string",
           "value": "a.example"
         },
         {
-          "path": "server.endpoints[0].port",
+          "path": "/server/endpoints[0]/port",
           "kind": "string",
           "value": "8080"
         },
         {
-          "path": "server.endpoints[1].port",
+          "path": "/server/endpoints[1]/port",
           "kind": "string",
           "value": "9000"
         },
         {
-          "path": "server.options.retries",
+          "path": "/server/options/retries",
           "kind": "string",
           "value": "3"
         },
         {
-          "path": "server.options.labels[1]",
+          "path": "/server/options/labels[1]",
           "kind": "string",
           "value": "secondary"
         }
       ],
       "accessors": [
         {
-          "path": "server.endpoints[0].port",
+          "path": "/server/endpoints[0]/port",
           "as": "integer32",
           "value": "8080"
         },
         {
-          "path": "server.options.absent",
+          "path": "/server/options/absent",
           "as": "integer32",
           "error": "MISSING"
         }
@@ -282,37 +282,37 @@
       "expectedCanonical": "canonical/comments-expected.riffle",
       "semantics": [
         {
-          "path": "url",
+          "path": "/url",
           "kind": "string",
           "value": "https://example.com/a#frag"
         },
         {
-          "path": "pattern",
+          "path": "/pattern",
           "kind": "string",
           "value": "path//segment"
         },
         {
-          "path": "slashes",
+          "path": "/slashes",
           "kind": "string",
           "value": "a // b"
         },
         {
-          "path": "value",
+          "path": "/value",
           "kind": "string",
           "value": "hello # part of the value"
         },
         {
-          "path": "count",
+          "path": "/count",
           "kind": "string",
           "value": "42"
         },
         {
-          "path": "list[1]",
+          "path": "/list[1]",
           "kind": "string",
           "value": "second"
         },
         {
-          "path": "empty",
+          "path": "/empty",
           "kind": "map"
         }
       ]
@@ -324,26 +324,26 @@
       "expectedCanonical": "canonical/block-comments-expected.riffle",
       "semantics": [
         {
-          "path": "name",
+          "path": "/name",
           "kind": "string",
           "value": "keeper"
         },
         {
-          "path": "service.host",
+          "path": "/service/host",
           "kind": "string",
           "value": "real"
         },
         {
-          "path": "service.port",
+          "path": "/service/port",
           "kind": "missing"
         },
         {
-          "path": "values[0]",
+          "path": "/values[0]",
           "kind": "string",
           "value": "first"
         },
         {
-          "path": "values[1]",
+          "path": "/values[1]",
           "kind": "string",
           "value": "fourth"
         }
@@ -356,27 +356,27 @@
       "expectedCanonical": "canonical/unicode-expected.riffle",
       "semantics": [
         {
-          "path": "emoji",
+          "path": "/emoji",
           "kind": "string",
           "value": "💡"
         },
         {
-          "path": "escaped",
+          "path": "/escaped",
           "kind": "string",
           "value": "💡 é"
         },
         {
-          "path": "bom",
+          "path": "/bom",
           "kind": "string",
           "value": "﻿inside"
         },
         {
-          "path": "noncharacter",
+          "path": "/noncharacter",
           "kind": "string",
           "value": "￿"
         },
         {
-          "path": "keyWithUnicode",
+          "path": "/keyWithUnicode",
           "kind": "string",
           "value": "café"
         }
@@ -390,7 +390,7 @@
       "expectedCanonical": "canonical/bom-expected.riffle",
       "semantics": [
         {
-          "path": "first",
+          "path": "/first",
           "kind": "string",
           "value": "value"
         }
@@ -403,12 +403,12 @@
       "expectedCanonical": "canonical/crlf-expected.riffle",
       "semantics": [
         {
-          "path": "first",
+          "path": "/first",
           "kind": "string",
           "value": "value"
         },
         {
-          "path": "second",
+          "path": "/second",
           "kind": "string",
           "value": "2"
         }
@@ -421,54 +421,54 @@
       "expectedCanonical": "canonical/whitespace-expected.riffle",
       "semantics": [
         {
-          "path": "bare",
+          "path": "/bare",
           "kind": "string",
           "value": "value"
         },
         {
-          "path": "empty",
+          "path": "/empty",
           "kind": "string",
           "value": ""
         },
         {
-          "path": "quoted",
+          "path": "/quoted",
           "kind": "string",
           "value": "  padded  "
         },
         {
-          "path": "emptyMap",
+          "path": "/emptyMap",
           "kind": "map"
         },
         {
-          "path": "emptyArray",
+          "path": "/emptyArray",
           "kind": "array"
         },
         {
-          "path": "map.inner",
+          "path": "/map/inner",
           "kind": "string",
           "value": "value"
         },
         {
-          "path": "array[0]",
+          "path": "/array[0]",
           "kind": "string",
           "value": "one"
         },
         {
-          "path": "array[1]",
+          "path": "/array[1]",
           "kind": "string",
           "value": "two"
         },
         {
-          "path": "rawBlock",
+          "path": "/rawBlock",
           "kind": "string",
           "value": "one\ntwo"
         },
         {
-          "path": "commented",
+          "path": "/commented",
           "kind": "missing"
         },
         {
-          "path": "last",
+          "path": "/last",
           "kind": "string",
           "value": "done"
         }
@@ -488,346 +488,346 @@
       "expectedCanonical": "canonical/interpretation-expected.riffle",
       "semantics": [
         {
-          "path": "port",
+          "path": "/port",
           "kind": "string",
           "value": "8080"
         },
         {
-          "path": "quotedPort",
+          "path": "/quotedPort",
           "kind": "string",
           "value": "8080"
         },
         {
-          "path": "scale",
+          "path": "/scale",
           "kind": "string",
           "value": "1.50"
         },
         {
-          "path": "leadingSpace",
+          "path": "/leadingSpace",
           "kind": "string",
           "value": " 5"
         },
         {
-          "path": "map",
+          "path": "/map",
           "kind": "map"
         },
         {
-          "path": "array",
+          "path": "/array",
           "kind": "array"
         },
         {
-          "path": "absent",
+          "path": "/absent",
           "kind": "missing"
         }
       ],
       "accessors": [
         {
-          "path": "port",
+          "path": "/port",
           "as": "integer32",
           "value": "8080"
         },
         {
-          "path": "port",
+          "path": "/port",
           "as": "integer64",
           "value": "8080"
         },
         {
-          "path": "port",
+          "path": "/port",
           "as": "decimal",
           "value": "808E1"
         },
         {
-          "path": "port",
+          "path": "/port",
           "as": "string",
           "value": "8080"
         },
         {
-          "path": "quotedPort",
+          "path": "/quotedPort",
           "as": "integer32",
           "value": "8080"
         },
         {
-          "path": "negativeZero",
+          "path": "/negativeZero",
           "as": "integer64",
           "value": "0"
         },
         {
-          "path": "negativeZero",
+          "path": "/negativeZero",
           "as": "decimal",
           "value": "0E0"
         },
         {
-          "path": "int32Max",
+          "path": "/int32Max",
           "as": "integer32",
           "value": "2147483647"
         },
         {
-          "path": "int32Min",
+          "path": "/int32Min",
           "as": "integer32",
           "value": "-2147483648"
         },
         {
-          "path": "int32Over",
+          "path": "/int32Over",
           "as": "integer32",
           "error": "OUT_OF_RANGE"
         },
         {
-          "path": "int32Over",
+          "path": "/int32Over",
           "as": "integer64",
           "value": "2147483648"
         },
         {
-          "path": "int32Under",
+          "path": "/int32Under",
           "as": "integer32",
           "error": "OUT_OF_RANGE"
         },
         {
-          "path": "int32Under",
+          "path": "/int32Under",
           "as": "integer64",
           "value": "-2147483649"
         },
         {
-          "path": "int64Max",
+          "path": "/int64Max",
           "as": "integer64",
           "value": "9223372036854775807"
         },
         {
-          "path": "int64Min",
+          "path": "/int64Min",
           "as": "integer64",
           "value": "-9223372036854775808"
         },
         {
-          "path": "int64Over",
+          "path": "/int64Over",
           "as": "integer64",
           "error": "OUT_OF_RANGE"
         },
         {
-          "path": "int64Over",
+          "path": "/int64Over",
           "as": "integer32",
           "error": "OUT_OF_RANGE"
         },
         {
-          "path": "int64Under",
+          "path": "/int64Under",
           "as": "integer64",
           "error": "OUT_OF_RANGE"
         },
         {
-          "path": "int64Over",
+          "path": "/int64Over",
           "as": "decimal",
           "value": "9223372036854775808E0"
         },
         {
-          "path": "plus",
+          "path": "/plus",
           "as": "integer32",
           "error": "INVALID_FORMAT"
         },
         {
-          "path": "plus",
+          "path": "/plus",
           "as": "integer64",
           "error": "INVALID_FORMAT"
         },
         {
-          "path": "plus",
+          "path": "/plus",
           "as": "decimal",
           "error": "INVALID_FORMAT"
         },
         {
-          "path": "leadingZero",
+          "path": "/leadingZero",
           "as": "integer32",
           "error": "INVALID_FORMAT"
         },
         {
-          "path": "leadingZero",
+          "path": "/leadingZero",
           "as": "integer64",
           "error": "INVALID_FORMAT"
         },
         {
-          "path": "leadingZero",
+          "path": "/leadingZero",
           "as": "decimal",
           "error": "INVALID_FORMAT"
         },
         {
-          "path": "underscore",
+          "path": "/underscore",
           "as": "integer32",
           "error": "INVALID_FORMAT"
         },
         {
-          "path": "underscore",
+          "path": "/underscore",
           "as": "integer64",
           "error": "INVALID_FORMAT"
         },
         {
-          "path": "underscore",
+          "path": "/underscore",
           "as": "decimal",
           "error": "INVALID_FORMAT"
         },
         {
-          "path": "hex",
+          "path": "/hex",
           "as": "integer32",
           "error": "INVALID_FORMAT"
         },
         {
-          "path": "hex",
+          "path": "/hex",
           "as": "integer64",
           "error": "INVALID_FORMAT"
         },
         {
-          "path": "hex",
+          "path": "/hex",
           "as": "decimal",
           "error": "INVALID_FORMAT"
         },
         {
-          "path": "leadingSpace",
+          "path": "/leadingSpace",
           "as": "integer32",
           "error": "INVALID_FORMAT"
         },
         {
-          "path": "leadingSpace",
+          "path": "/leadingSpace",
           "as": "integer64",
           "error": "INVALID_FORMAT"
         },
         {
-          "path": "leadingSpace",
+          "path": "/leadingSpace",
           "as": "decimal",
           "error": "INVALID_FORMAT"
         },
         {
-          "path": "decimalLooking",
+          "path": "/decimalLooking",
           "as": "integer64",
           "error": "INVALID_FORMAT"
         },
         {
-          "path": "decimalLooking",
+          "path": "/decimalLooking",
           "as": "decimal",
           "value": "12E0"
         },
         {
-          "path": "exponent",
+          "path": "/exponent",
           "as": "integer64",
           "error": "INVALID_FORMAT"
         },
         {
-          "path": "exponent",
+          "path": "/exponent",
           "as": "decimal",
           "value": "1E3"
         },
         {
-          "path": "upperExponent",
+          "path": "/upperExponent",
           "as": "decimal",
           "value": "-25E1"
         },
         {
-          "path": "scale",
+          "path": "/scale",
           "as": "decimal",
           "value": "15E-1"
         },
         {
-          "path": "noLeadingDigit",
+          "path": "/noLeadingDigit",
           "as": "decimal",
           "error": "INVALID_FORMAT"
         },
         {
-          "path": "noFraction",
+          "path": "/noFraction",
           "as": "decimal",
           "error": "INVALID_FORMAT"
         },
         {
-          "path": "notANumber",
+          "path": "/notANumber",
           "as": "decimal",
           "error": "INVALID_FORMAT"
         },
         {
-          "path": "exponentMax",
+          "path": "/exponentMax",
           "as": "decimal",
           "value": "1E2147483648"
         },
         {
-          "path": "exponentMaxNormalized",
+          "path": "/exponentMaxNormalized",
           "as": "decimal",
           "value": "1E2147483648"
         },
         {
-          "path": "exponentOver",
+          "path": "/exponentOver",
           "as": "decimal",
           "error": "OUT_OF_RANGE"
         },
         {
-          "path": "exponentMin",
+          "path": "/exponentMin",
           "as": "decimal",
           "value": "1E-2147483647"
         },
         {
-          "path": "exponentMinNormalized",
+          "path": "/exponentMinNormalized",
           "as": "decimal",
           "value": "1E-2147483647"
         },
         {
-          "path": "exponentUnder",
+          "path": "/exponentUnder",
           "as": "decimal",
           "error": "OUT_OF_RANGE"
         },
         {
-          "path": "zeroHugeExponent",
+          "path": "/zeroHugeExponent",
           "as": "decimal",
           "value": "0E0"
         },
         {
-          "path": "yes",
+          "path": "/yes",
           "as": "boolean",
           "value": "true"
         },
         {
-          "path": "no",
+          "path": "/no",
           "as": "boolean",
           "value": "false"
         },
         {
-          "path": "capitalized",
+          "path": "/capitalized",
           "as": "boolean",
           "error": "INVALID_FORMAT"
         },
         {
-          "path": "word",
+          "path": "/word",
           "as": "boolean",
           "error": "INVALID_FORMAT"
         },
         {
-          "path": "digit",
+          "path": "/digit",
           "as": "boolean",
           "error": "INVALID_FORMAT"
         },
         {
-          "path": "map",
+          "path": "/map",
           "as": "string",
           "error": "WRONG_KIND"
         },
         {
-          "path": "map",
+          "path": "/map",
           "as": "integer64",
           "error": "WRONG_KIND"
         },
         {
-          "path": "array",
+          "path": "/array",
           "as": "boolean",
           "error": "WRONG_KIND"
         },
         {
-          "path": "port",
+          "path": "/port",
           "as": "map",
           "error": "WRONG_KIND"
         },
         {
-          "path": "port",
+          "path": "/port",
           "as": "array",
           "error": "WRONG_KIND"
         },
         {
-          "path": "absent",
+          "path": "/absent",
           "as": "string",
           "error": "MISSING"
         },
         {
-          "path": "absent",
+          "path": "/absent",
           "as": "integer64",
           "error": "MISSING"
         }
@@ -840,94 +840,94 @@
       "expectedCanonical": "canonical/raw-blocks-expected.riffle",
       "semantics": [
         {
-          "path": "certificate",
+          "path": "/certificate",
           "kind": "string",
           "value": "-----BEGIN CERTIFICATE-----\nMIIBszCCAVmgAwIBAgIU\n-----END CERTIFICATE-----"
         },
         {
-          "path": "query",
+          "path": "/query",
           "kind": "string",
           "value": "SELECT * FROM users\nWHERE name LIKE '%\\_admin'"
         },
         {
-          "path": "empty",
+          "path": "/empty",
           "kind": "string",
           "value": ""
         },
         {
-          "path": "oneLine",
+          "path": "/oneLine",
           "kind": "string",
           "value": "8080"
         },
         {
-          "path": "trailingNewline",
+          "path": "/trailingNewline",
           "kind": "string",
           "value": "line\n"
         },
         {
-          "path": "surroundingBlanks",
+          "path": "/surroundingBlanks",
           "kind": "string",
           "value": "\nmiddle\n"
         },
         {
-          "path": "relative",
+          "path": "/relative",
           "kind": "string",
           "value": "  deeper\nflush"
         },
         {
-          "path": "whitespace",
+          "path": "/whitespace",
           "kind": "string",
           "value": "keep  \na\tb\n  \n\nend"
         },
         {
-          "path": "literal",
+          "path": "/literal",
           "kind": "string",
           "value": "# not a comment\n// text\n/#\n#/\n{ [ } ] @int 1 \\n\n\"\"\"x\nx\"\"\"\n\"\"\" y"
         },
         {
-          "path": "flush",
+          "path": "/flush",
           "kind": "string",
           "value": "one\ntwo"
         },
         {
-          "path": "tabs",
+          "path": "/tabs",
           "kind": "string",
           "value": "first\nsecond"
         },
         {
-          "path": "singleLineQuotes",
+          "path": "/singleLineQuotes",
           "kind": "string",
           "value": "\"\"abc\"\""
         },
         {
-          "path": "list[0]",
+          "path": "/list[0]",
           "kind": "string",
           "value": "a\nb"
         },
         {
-          "path": "list[1]",
+          "path": "/list[1]",
           "kind": "string",
           "value": "plain"
         },
         {
-          "path": "nested.inner",
+          "path": "/nested/inner",
           "kind": "string",
           "value": "c\nd"
         }
       ],
       "accessors": [
         {
-          "path": "oneLine",
+          "path": "/oneLine",
           "as": "integer32",
           "value": "8080"
         },
         {
-          "path": "oneLine",
+          "path": "/oneLine",
           "as": "string",
           "value": "8080"
         },
         {
-          "path": "flush",
+          "path": "/flush",
           "as": "integer32",
           "error": "INVALID_FORMAT"
         }
@@ -940,21 +940,21 @@
       "expectedCanonical": "canonical/raw-block-comments-expected.riffle",
       "semantics": [
         {
-          "path": "commented",
+          "path": "/commented",
           "kind": "missing"
         },
         {
-          "path": "after",
+          "path": "/after",
           "kind": "string",
           "value": "value"
         },
         {
-          "path": "raw",
+          "path": "/raw",
           "kind": "string",
           "value": "/#\nnot a comment\n#/"
         },
         {
-          "path": "last",
+          "path": "/last",
           "kind": "string",
           "value": "end"
         }
@@ -967,7 +967,7 @@
       "expectedCanonical": "canonical/raw-block-crlf-expected.riffle",
       "semantics": [
         {
-          "path": "text",
+          "path": "/text",
           "kind": "string",
           "value": "a\n\nb"
         }
@@ -980,7 +980,7 @@
       "expectedCanonical": "canonical/quote-character-expected.riffle",
       "semantics": [
         {
-          "path": "quote",
+          "path": "/quote",
           "kind": "string",
           "value": "\""
         }
@@ -993,23 +993,28 @@
       "expectedCanonical": "canonical/quoted-keys-expected.riffle",
       "semantics": [
         {
-          "path": "\"schema.version\"",
+          "path": "/schema.version",
           "kind": "string",
           "value": "1"
         },
         {
-          "path": "chatgpt-oauth",
+          "path": "/chatgpt-oauth",
           "kind": "string",
           "value": "open"
         },
         {
-          "path": "A",
+          "path": "/A",
           "kind": "string",
           "value": "upper"
         },
         {
-          "path": "dotted.key",
+          "path": "/dotted/key",
           "kind": "missing"
+        },
+        {
+          "path": "/dotted.key",
+          "kind": "string",
+          "value": "value"
         }
       ]
     },

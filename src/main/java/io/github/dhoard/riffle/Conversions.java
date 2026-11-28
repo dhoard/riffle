@@ -139,10 +139,18 @@ final class Conversions {
 
     /** Reports that {@code value} has a different kind than the requested one. */
     static RiffleAccessException wrongKind(RiffleValue value, String type) {
+        return wrongKind(value, type, null);
+    }
+
+    /**
+     * Reports that {@code value} has a different kind than the requested one, naming
+     * {@code fallbackPath} when the value carries no path.
+     */
+    static RiffleAccessException wrongKind(RiffleValue value, String type, RifflePath fallbackPath) {
         return new RiffleAccessException(
                 RiffleAccessError.WRONG_KIND,
                 "expected " + type + " but was " + kind(value),
-                value.path().orElse(null),
+                value.path().orElse(fallbackPath),
                 value.location().orElse(null));
     }
 

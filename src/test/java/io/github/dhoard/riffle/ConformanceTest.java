@@ -15,7 +15,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.DynamicTest;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
 
 /** Runs every manifest case against the Java parser and canonical writer. */
@@ -130,9 +129,9 @@ class ConformanceTest {
 
     /** Returns the interpreted value in the manifest's text form; collections return their kind. */
     private static String read(RiffleObject root, String path, String as) {
-        RiffleValue value = find(root, parsePath(path))
-                .orElseThrow(
-                        () -> new RiffleAccessException(RiffleAccessError.MISSING, "missing", parsePath(path), null));
+        RiffleValue value = find(root, path)
+                .orElseThrow(() ->
+                        new RiffleAccessException(RiffleAccessError.MISSING, "missing", RifflePath.parse(path), null));
         return switch (as) {
             case "string" -> value.asString();
             case "integer32" -> Integer.toString(value.asInt());
@@ -150,127 +149,12 @@ class ConformanceTest {
 
     /** Resolves a path of language-spec §10.1 against a parsed value tree. */
     private static Optional<RiffleValue> find(RiffleObject root, String path) {
-        return find(root, parsePath(path));
+        return new RiffleAccessor(root).find(path);
     }
 
-    private static Optional<RiffleValue> find(RiffleValue start, RifflePath path) {
-        RiffleValue current = start;
-        for (RifflePath.Segment segment : path.segments()) {
-            RiffleValue next = null;
-            if (segment instanceof RifflePath.Key key && current instanceof RiffleObject object) {
-                next = object.entries().get(key.key());
-            } else if (segment instanceof RifflePath.Index index
-                    && current instanceof RiffleArray array
-                    && index.index() < array.size()) {
-                next = array.get(index.index());
-            }
-            if (next == null) {
-                return Optional.empty();
-            }
-            current = next;
-        }
-        return Optional.of(current);
-    }
-
-    /**
-     * Parses the normative path syntax of language-spec §10.1: bare or quoted key segments
-     * separated by dots, and {@code [n]} indexes.
-     */
+    /** Parses the normative absolute path syntax of language-spec §10.1. */
     static RifflePath parsePath(String path) {
-        RifflePath result = RifflePath.root();
-        int at = 0;
-        while (at < path.length()) {
-            char first = path.charAt(at);
-            if (first == '[') {
-                int close = path.indexOf(']', at);
-                if (close < 0) {
-                    throw new AssertionError("unterminated index in path: " + path);
-                }
-                result = result.index(Integer.parseInt(path.substring(at + 1, close)));
-                at = close + 1;
-                if (at < path.length() && path.charAt(at) == '.') {
-                    at++;
-                }
-                continue;
-            }
-            String key;
-            if (first == '"') {
-                int end = at;
-                while (true) {
-                    end = path.indexOf('"', end + 1);
-                    if (end < 0) {
-                        throw new AssertionError("unterminated quoted key in path: " + path);
-                    }
-                    int backslashes = 0;
-                    for (int i = end - 1; i > at && path.charAt(i) == '\\'; i--) {
-                        backslashes++;
-                    }
-                    if (backslashes % 2 == 0) {
-                        break;
-                    }
-                }
-                key = unescape(path.substring(at + 1, end), path);
-                at = end + 1;
-            } else {
-                int end = at;
-                while (end < path.length() && path.charAt(end) != '.' && path.charAt(end) != '[') {
-                    end++;
-                }
-                key = path.substring(at, end);
-                at = end;
-            }
-            result = result.key(key);
-            if (at < path.length() && path.charAt(at) == '.') {
-                at++;
-            }
-        }
-        return result;
-    }
-
-    @Test
-    void canonicalPathsWithEscapedKeysParseBackToTheSameKey() {
-        for (String key : List.of("a\\", "a\\\\", "say \"hi\"", "display name", "a.b", "")) {
-            RifflePath path = RifflePath.root().key(key);
-            assertThat(parsePath(path.toString())).as("canonical path %s", path).isEqualTo(path);
-        }
-    }
-
-    /** Applies the quoted-key escapes of language-spec §5.2 to the text between the quotes. */
-    private static String unescape(String body, String path) {
-        StringBuilder out = new StringBuilder();
-        int i = 0;
-        while (i < body.length()) {
-            char c = body.charAt(i);
-            if (c != '\\') {
-                out.append(c);
-                i++;
-                continue;
-            }
-            if (i + 1 >= body.length()) {
-                throw new AssertionError("dangling escape in path: " + path);
-            }
-            char escape = body.charAt(i + 1);
-            switch (escape) {
-                case '"' -> out.append('"');
-                case '\\' -> out.append('\\');
-                case 'n' -> out.append('\n');
-                case 'r' -> out.append('\r');
-                case 't' -> out.append('\t');
-                case 'b' -> out.append('\b');
-                case 'f' -> out.append('\f');
-                case 'u' -> {
-                    if (i + 5 >= body.length()) {
-                        throw new AssertionError("truncated \\u escape in path: " + path);
-                    }
-                    out.append((char) Integer.parseInt(body.substring(i + 2, i + 6), 16));
-                    i += 6;
-                    continue;
-                }
-                default -> throw new AssertionError("unsupported escape in path: " + path);
-            }
-            i += 2;
-        }
-        return out.toString();
+        return RifflePath.parse(path);
     }
 
     private static Path inputPath(Map<String, Object> testCase) {

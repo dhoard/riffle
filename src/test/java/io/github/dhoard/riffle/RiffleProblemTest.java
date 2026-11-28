@@ -80,10 +80,10 @@ class RiffleProblemTest {
                         PATH,
                         new RiffleLocation(null, 3, 5),
                         "expected at least 1024"))
-                .hasToString("line 3, column 5: port: expected at least 1024");
+                .hasToString("line 3, column 5: /port: expected at least 1024");
         assertThat(new RiffleProblem(
                         RiffleValidationError.RULE_VIOLATION, RifflePath.root(), null, "exactlyOne requires name"))
-                .hasToString("(root): exactlyOne requires name");
+                .hasToString("/: exactlyOne requires name");
     }
 
     @Test

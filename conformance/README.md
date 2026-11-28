@@ -34,18 +34,17 @@ A semantic assertion has `path`, `kind`, and (for `string` only) a string-valued
 
 - `kind` is one of `string`, `map`, `array`, or `missing`.
 - `missing` asserts that no key or element exists at the path.
-- Paths use the normative path syntax of spec §10.1: dot-separated bare key segments, quoted key
-  segments for keys outside `[A-Za-z0-9_][A-Za-z0-9_-]*`, and `[n]` array indexes, for example
-  `server.endpoints[0].port` and `"schema.version"`. A key that holds a `.` is quoted: a dot is the
-  only character outside the bare path-segment form that a key may hold (spec §6.2), so every key
-  of a conforming document is addressable.
+- Paths use the normative absolute path syntax of spec §10.1: a leading `/`, slash-separated key
+  segments, and `[n]` array indexes, for example `/server/endpoints[0]/port` and
+  `/schema.version`. A dot is an ordinary key character. A slash segment is always a map key and a
+  bracket is always an array index; the two are never inferred from the value. The root is `/`.
 
 An accessor assertion reads the value at `path` as the interpretation named by `as`, and has
 either an expected `value` or an expected `error`:
 
 ```json
-{ "path": "port", "as": "integer64", "value": "8080" }
-{ "path": "big", "as": "integer32", "error": "OUT_OF_RANGE" }
+{ "path": "/port", "as": "integer64", "value": "8080" }
+{ "path": "/big", "as": "integer32", "error": "OUT_OF_RANGE" }
 ```
 
 | `as` | Interpretation | Form of `value` |
@@ -61,8 +60,9 @@ either an expected `value` or an expected `error`:
 - A decimal `value` is the normalized form of spec §13.2: an optional `-`, the coefficient digits
   with no leading or trailing zeros, `E`, and the normalized exponent in base 10 with no `+`. For
   example `1.50` is `15E-1`, `8080` is `808E1`, `1e3` is `1E3`, and zero is `0E0`.
-- `error` is an access category from spec §13.3: `MISSING`, `WRONG_KIND`, `INVALID_FORMAT`, or
-  `OUT_OF_RANGE`.
+- `error` is an access category from spec §13.3: `MISSING`, `WRONG_KIND`, `INVALID_FORMAT`,
+  `OUT_OF_RANGE`, `INVALID_VALUE`, or `INVALID_PATH`. A manifest path is always an addressable
+  absolute path, so the suite does not exercise `INVALID_PATH` through an accessor case.
 
 ## Source encodings
 

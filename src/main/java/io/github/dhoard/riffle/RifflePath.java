@@ -7,16 +7,20 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * The location of a value inside a parsed document, as the path syntax of LANGUAGE_SPEC.md §10.1.
+ * The location of a value inside a parsed document, as the absolute path syntax of
+ * LANGUAGE_SPEC.md §10.1.
  *
- * <p>A path is a key sequence and index sequence applied to an implicit root: {@code a.b[2].c}.
- * It has no value semantics of its own, and the segments it holds need not exist in any document;
- * a path that names a missing member simply fails to access.</p>
+ * <p>A path is a key sequence and index sequence applied to an implicit root: {@code
+ * /servers[0]/host}. It has no value semantics of its own, and the segments it holds need not
+ * exist in any document; a path that names a missing member simply fails to access. A path is
+ * relative to the value it is taken from in the sense that {@code /} names that value, not
+ * necessarily the root of the document the value was parsed from.</p>
  *
- * <p>Paths are printed inside schema and host-facing diagnostics, which is the only place their
- * syntax is defined. Every segment that can be written without quoting prints bare, so a
- * diagnostic never prints an empty quoted segment, and a segment that cannot prints quoted. A path
- * is not a key, so printing one in a document context is not always valid Riffle.</p>
+ * <p>A key segment is written bare when it matches the document key alphabet of §6.2, and quoted
+ * with the escaping of §5.2 otherwise. Only {@link #parse(String)} accepts a path; the quoted form
+ * exists so a diagnostic can name a key that no conforming document could hold, such as the empty
+ * key a caller passed to a direct object getter. Such a diagnostic-only path is not an
+ * addressable path and does not parse.</p>
  *
  * <p>Segments are linked to their parent, so extending a path is constant time even at great depth.
  * The rendered text and segment list are cached after first use.</p>
@@ -51,10 +55,99 @@ public final class RifflePath implements Serializable {
     /**
      * Returns the root path, the path of the value a parse produced.
      *
-     * @return the root path, which has no segments
+     * @return the root path, which has no segments and renders as {@code /}
      */
     public static RifflePath root() {
         return ROOT;
+    }
+
+    /**
+     * Parses an absolute path in the syntax of LANGUAGE_SPEC.md §10.1, such as {@code /} or
+     * {@code /servers[0]/host}.
+     *
+     * <p>The whole text is validated before any value is read, so a malformed index at the end of a
+     * path is reported even when an earlier segment names something absent. A key segment is
+     * always a map key and an index segment always an array element: {@code /servers/0} is the key
+     * {@code 0} under {@code servers}, and {@code /servers[0]} is the first element of an array
+     * named {@code servers}. Dots are literal key characters.</p>
+     *
+     * @param path the absolute path text
+     * @return the parsed path, which is {@link #root()} for {@code /}
+     * @throws NullPointerException if {@code path} is null
+     * @throws RiffleAccessException with {@link RiffleAccessError#INVALID_PATH} when the text is not
+     *     an addressable absolute path, or with {@link RiffleAccessError#OUT_OF_RANGE} when an
+     *     index is larger than 2147483647
+     */
+    public static RifflePath parse(String path) {
+        Objects.requireNonNull(path, "path");
+        if (path.isEmpty() || path.charAt(0) != '/') {
+            throw invalidPath();
+        }
+        if (path.length() == 1) {
+            return ROOT;
+        }
+        RifflePath result = ROOT;
+        int at = 1;
+        while (true) {
+            if (!Syntax.isKeyStart(path.charAt(at))) {
+                throw invalidPath();
+            }
+            int keyEnd = at + 1;
+            while (keyEnd < path.length() && Syntax.isKeyChar(path.charAt(keyEnd))) {
+                keyEnd++;
+            }
+            result = result.key(path.substring(at, keyEnd));
+            at = keyEnd;
+            while (at < path.length() && path.charAt(at) == '[') {
+                int close = path.indexOf(']', at + 1);
+                if (close < 0) {
+                    throw invalidPath();
+                }
+                result = result.index(parseIndex(path, at + 1, close));
+                at = close + 1;
+            }
+            if (at == path.length()) {
+                return result;
+            }
+            if (path.charAt(at) != '/') {
+                throw invalidPath();
+            }
+            at++;
+            if (at == path.length()) {
+                throw invalidPath();
+            }
+        }
+    }
+
+    /** Parses a decimal index of the path grammar, rejecting leading zeros and overflow. */
+    private static int parseIndex(String path, int from, int to) {
+        char first = path.charAt(from);
+        if (first < '0' || first > '9' || (first == '0' && to - from > 1)) {
+            throw invalidPath();
+        }
+        int value = 0;
+        for (int i = from; i < to; i++) {
+            char c = path.charAt(i);
+            if (c < '0' || c > '9') {
+                throw invalidPath();
+            }
+            int digit = c - '0';
+            if (value > (Integer.MAX_VALUE - digit) / 10) {
+                throw new RiffleAccessException(
+                        RiffleAccessError.OUT_OF_RANGE,
+                        "path index is outside the supported range 0 through 2147483647",
+                        null,
+                        null);
+            }
+            value = value * 10 + digit;
+        }
+        return value;
+    }
+
+    /** Reports text that is not an addressable absolute path. */
+    private static RiffleAccessException invalidPath() {
+        return new RiffleAccessException(
+                RiffleAccessError.INVALID_PATH, "expected an absolute path such as /servers[0]/host", null, null);
     }
 
     /**
@@ -162,41 +255,45 @@ public final class RifflePath implements Serializable {
     }
 
     /**
-     * Returns this path in the path syntax of LANGUAGE_SPEC.md §10.1.
+     * Returns this path in the absolute path syntax of LANGUAGE_SPEC.md §10.1.
      *
-     * @return the path as text, or {@code (root)} for the root path
+     * <p>The root renders as {@code /}. A path whose first segment is an index cannot be written as
+     * an address because the grammar requires a key first; it renders with the leading slash, as
+     * in {@code /[0]}, for diagnostics only and does not parse back.</p>
+     *
+     * @return the path as text
      */
     @Override
     public String toString() {
         String result = rendered;
         if (result == null) {
-            if (depth == 0) {
-                result = "(root)";
-            } else {
-                StringBuilder text = new StringBuilder();
-                for (Segment part : segments()) {
-                    render(part, text);
+            StringBuilder text = new StringBuilder();
+            text.append('/');
+            boolean first = true;
+            for (Segment part : segments()) {
+                if (part instanceof Key key) {
+                    if (!first) {
+                        text.append('/');
+                    }
+                    renderKey(key, text);
+                } else {
+                    Index index = (Index) part;
+                    text.append('[').append(index.index()).append(']');
                 }
-                result = text.toString();
+                first = false;
             }
+            result = text.toString();
             rendered = result;
         }
         return result;
     }
 
-    /** Renders one segment in the syntax of LANGUAGE_SPEC.md §10.1, given the text before it. */
-    private static void render(Segment segment, StringBuilder text) {
-        if (segment instanceof Key key) {
-            if (text.length() > 0) {
-                text.append('.');
-            }
-            if (Syntax.isBarePathKey(key.key())) {
-                text.append(key.key());
-            } else {
-                text.append(Syntax.quotePathSegment(key.key()));
-            }
-        } else if (segment instanceof Index index) {
-            text.append('[').append(index.index()).append(']');
+    /** Renders a key segment, quoting it when it is not a document key (§6.2). */
+    private static void renderKey(Key key, StringBuilder text) {
+        if (Syntax.isValidKey(key.key())) {
+            text.append(key.key());
+        } else {
+            text.append(Syntax.quotePathSegment(key.key()));
         }
     }
 
@@ -217,14 +314,15 @@ public final class RifflePath implements Serializable {
         private static final long serialVersionUID = 1L;
 
         /**
-         * Returns this segment in the syntax of LANGUAGE_SPEC.md §10.1, on its own.
+         * Returns this key segment as it appears in a path, without a leading slash or a previous
+         * segment.
          *
          * @return the segment as text
          */
         @Override
         public String toString() {
             StringBuilder text = new StringBuilder();
-            render(this, text);
+            renderKey(this, text);
             return text.toString();
         }
     }
@@ -239,15 +337,13 @@ public final class RifflePath implements Serializable {
         private static final long serialVersionUID = 1L;
 
         /**
-         * Returns this segment in the syntax of LANGUAGE_SPEC.md §10.1, on its own.
+         * Returns this index segment as it appears in a path.
          *
          * @return the segment as text
          */
         @Override
         public String toString() {
-            StringBuilder text = new StringBuilder();
-            render(this, text);
-            return text.toString();
+            return "[" + index + "]";
         }
     }
 }

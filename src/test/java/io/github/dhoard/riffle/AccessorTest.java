@@ -262,7 +262,7 @@ class AccessorTest {
         assertThatThrownBy(() -> root.getInt("big")).isInstanceOfSatisfying(RiffleAccessException.class, e -> {
             assertThat(e.category()).isEqualTo(RiffleAccessError.OUT_OF_RANGE);
             assertThat(e.path()).contains(RifflePath.root().key("big"));
-            assertThat(e.getMessage()).startsWith("line 5, column 7: big: ");
+            assertThat(e.getMessage()).startsWith("line 5, column 7: /big: ");
         });
         assertThatThrownBy(() -> array.getBoolean(0)).isInstanceOfSatisfying(RiffleAccessException.class, e -> {
             assertThat(e.category()).isEqualTo(RiffleAccessError.INVALID_FORMAT);
@@ -270,7 +270,7 @@ class AccessorTest {
         });
         assertThatThrownBy(() -> root.getString("m")).isInstanceOfSatisfying(RiffleAccessException.class, e -> {
             assertThat(e.category()).isEqualTo(RiffleAccessError.WRONG_KIND);
-            assertThat(e.getMessage()).contains("m: expected string but was map");
+            assertThat(e.getMessage()).contains("/m: expected string but was map");
         });
         assertThatThrownBy(() -> root.getInt("absent")).isInstanceOfSatisfying(RiffleAccessException.class, e -> {
             assertThat(e.category()).isEqualTo(RiffleAccessError.MISSING);
@@ -288,6 +288,6 @@ class AccessorTest {
         RiffleValue value = Riffle.parse("timeout : soon\n").get("timeout");
         RiffleAccessException exception = new RiffleAccessException(value, "expected a duration");
         assertThat(exception.category()).isEqualTo(RiffleAccessError.INVALID_VALUE);
-        assertThat(exception.getMessage()).isEqualTo("line 1, column 11: timeout: expected a duration");
+        assertThat(exception.getMessage()).isEqualTo("line 1, column 11: /timeout: expected a duration");
     }
 }

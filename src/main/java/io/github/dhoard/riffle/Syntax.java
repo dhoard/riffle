@@ -53,33 +53,25 @@ final class Syntax {
      * key, and every key a parser or a caller accepts can be written bare.
      */
     static boolean isValidKey(String key) {
-        return matchesKeyAlphabet(key, true);
-    }
-
-    /**
-     * Returns whether {@code key} can be written without quotes inside a path (LANGUAGE_SPEC.md
-     * §10.1). A dot is the path separator there, so a key holding a dot is always quoted even
-     * though a map key may hold one.
-     */
-    static boolean isBarePathKey(String key) {
-        return matchesKeyAlphabet(key, false);
-    }
-
-    private static boolean matchesKeyAlphabet(String key, boolean dotted) {
-        if (key.isEmpty()) {
-            return false;
-        }
-        char first = key.charAt(0);
-        if (!(isAsciiLetter(first) || isAsciiDigit(first) || first == '_')) {
+        if (key.isEmpty() || !isKeyStart(key.charAt(0))) {
             return false;
         }
         for (int i = 1; i < key.length(); i++) {
-            char c = key.charAt(i);
-            if (!(isAsciiLetter(c) || isAsciiDigit(c) || c == '_' || c == '-' || (dotted && c == '.'))) {
+            if (!isKeyChar(key.charAt(i))) {
                 return false;
             }
         }
         return true;
+    }
+
+    /** Returns whether {@code c} may begin a key of LANGUAGE_SPEC.md §6.2 or §10.1. */
+    static boolean isKeyStart(char c) {
+        return isAsciiLetter(c) || isAsciiDigit(c) || c == '_';
+    }
+
+    /** Returns whether {@code c} may follow the first character of a key of §6.2 or §10.1. */
+    static boolean isKeyChar(char c) {
+        return isKeyStart(c) || c == '-' || c == '.';
     }
 
     /**
@@ -144,8 +136,9 @@ final class Syntax {
 
     /**
      * Returns {@code text} as a quoted path segment (LANGUAGE_SPEC.md §10.1). A path segment is not a
-     * map key, so it may hold text a key cannot; a printed segment is read back with the
-     * first-unescaped-quote rule of §5.2.
+     * map key, so it may hold text a key cannot; the quoted form is for a diagnostic that names such
+     * a segment, because an accepted path never needs quoting. A printed segment is read back with
+     * the first-unescaped-quote rule of §5.2.
      */
     static String quotePathSegment(String text) {
         return quote(text, true);

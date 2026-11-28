@@ -316,7 +316,7 @@ class SchemaSpecExamplesTest {
 
     /** Reads a path in the syntax of LANGUAGE_SPEC.md §10.1, as a table or a manifest writes it. */
     private static RifflePath path(String text) {
-        return text.equals("(root)") ? RifflePath.root() : ConformanceTest.parsePath(text);
+        return RifflePath.parse(text);
     }
 
     /** Turns the `\n` a table cell writes for a line break back into a line break. */

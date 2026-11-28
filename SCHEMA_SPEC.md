@@ -35,7 +35,7 @@ Terminology:
 | node | A value in a schema document that describes part of a data document (§4) |
 | member | A key of a `map` node's `keys`, together with the node that describes its value |
 | problem | One violation reported by loading a schema (§11) or by validating data (§12) |
-| path | The unambiguous address of a value, as defined by [LANGUAGE_SPEC.md](LANGUAGE_SPEC.md) §10 |
+| path | The unambiguous absolute address of a value, as defined by [LANGUAGE_SPEC.md](LANGUAGE_SPEC.md) §10.1 |
 | category | A stable name for the kind of a problem (§10) |
 
 Schema support is optional: a conforming **language** implementation is not required to offer
@@ -137,12 +137,12 @@ the line of the text the problem is reported at (columns are implementation-spec
 
 | # | Category | Path | Line |
 | --- | --- | --- | --- |
-| 1 | `OUT_OF_RANGE` | `port` | 1 |
-| 2 | `PATTERN_MISMATCH` | `env.region` | 5 |
-| 3 | `PATTERN_MISMATCH` | `env.lower_key` | 6 |
-| 4 | `UNKNOWN_KEY` | `extra` | 8 |
-| 5 | `MISSING` | `name` | 1 |
-| 6 | `RULE_VIOLATION` | `(root)` | 1 |
+| 1 | `OUT_OF_RANGE` | `/port` | 1 |
+| 2 | `PATTERN_MISMATCH` | `/env/region` | 5 |
+| 3 | `PATTERN_MISMATCH` | `/env/lower_key` | 6 |
+| 4 | `UNKNOWN_KEY` | `/extra` | 8 |
+| 5 | `MISSING` | `/name` | 1 |
+| 6 | `RULE_VIOLATION` | `/` | 1 |
 
 Problems 2 and 3 are reported at the keys of `env`, because `env` constrains its keys with
 `keyPattern` and has no declared `keys`. Problem 5 is reported at the line of the map that should
@@ -439,7 +439,7 @@ A problem has exactly these parts:
 | Part | Normative? | Meaning |
 | --- | --- | --- |
 | category | yes | One of the category names below |
-| path | yes | The path (§10 of `LANGUAGE_SPEC.md`) of the value, key, or missing member the problem is about |
+| path | yes | The path (§10.1 of `LANGUAGE_SPEC.md`) of the value, key, or missing member the problem is about |
 | location | yes, when known | The line and column of the offending text; a value built in code, and a key of such a value, have no location |
 | reason | no | Human-readable text; wording is implementation-specific |
 
@@ -580,7 +580,8 @@ For one value against one node:
 The path of a problem is computed during this traversal, starting from the path of the value being
 validated or from the root when that value has no path. Validating a subtree therefore reports paths
 that begin where that subtree begins, and a document assembled in code still gets paths even where
-it has no locations.
+it has no locations. Paths render in the absolute syntax of §10.1 of `LANGUAGE_SPEC.md`, so the root
+is `/`.
 
 Two runs of validation on equal inputs MUST produce equal problem lists, in the same order.
 
@@ -1355,18 +1356,18 @@ root : {
 Each input is one schema document. It MUST load with exactly the listed problem.
 | Input | Category | Path |
 | --- | --- | --- |
-| `root : {\n    type : any\n}` | `MISSING` | `riffleSchema` |
-| `riffleSchema : 2\nroot : {\n    type : any\n}` | `UNSUPPORTED_VERSION` | `riffleSchema` |
-| `riffleSchema : 1\nroot : {\n    type : any\n}\nversion : 1` | `UNKNOWN_KEY` | `version` |
-| `riffleSchema : 1\nroot : {\n    type : string\n    minLength : -1\n}` | `OUT_OF_RANGE` | `root.minLength` |
-| `riffleSchema : 1\nroot : {\n    type : integer\n    minLength : 3\n}` | `UNKNOWN_KEY` | `root.minLength` |
-| `riffleSchema : 1\nroot : {\n    type : maps\n}` | `NOT_ALLOWED` | `root.type` |
-| `riffleSchema : 1\nroot : {\n    type : map\n    keyPattern : x\n}` | `INVALID_CONSTRAINT` | `root` |
-| `riffleSchema : 1\nroot : {\n    type : string\n    pattern : "([a-z]"\n}` | `INVALID_PATTERN` | `root.pattern` |
-| `riffleSchema : 1\ndefinitions : {\n    unused : {\n        type : any\n    }\n}\nroot : {\n    type : map\n}` | `UNUSED_DEFINITION` | `definitions.unused` |
-| `riffleSchema : 1\nroot : {\n    type : integer\n    min : 1\n    max : 0\n}` | `INVALID_CONSTRAINT` | `root` |
-| `riffleSchema : 1\nroot : {\n    type : map\n    keys : {\n        a : {\n            type : any\n            default : 1\n        }\n    }\n}` | `INVALID_CONSTRAINT` | `root.keys.a` |
-| `riffleSchema : 1\nroot : {\n    type : string\n}` | `INVALID_ROOT` | `root` |
+| `root : {\n    type : any\n}` | `MISSING` | `/riffleSchema` |
+| `riffleSchema : 2\nroot : {\n    type : any\n}` | `UNSUPPORTED_VERSION` | `/riffleSchema` |
+| `riffleSchema : 1\nroot : {\n    type : any\n}\nversion : 1` | `UNKNOWN_KEY` | `/version` |
+| `riffleSchema : 1\nroot : {\n    type : string\n    minLength : -1\n}` | `OUT_OF_RANGE` | `/root/minLength` |
+| `riffleSchema : 1\nroot : {\n    type : integer\n    minLength : 3\n}` | `UNKNOWN_KEY` | `/root/minLength` |
+| `riffleSchema : 1\nroot : {\n    type : maps\n}` | `NOT_ALLOWED` | `/root/type` |
+| `riffleSchema : 1\nroot : {\n    type : map\n    keyPattern : x\n}` | `INVALID_CONSTRAINT` | `/root` |
+| `riffleSchema : 1\nroot : {\n    type : string\n    pattern : "([a-z]"\n}` | `INVALID_PATTERN` | `/root/pattern` |
+| `riffleSchema : 1\ndefinitions : {\n    unused : {\n        type : any\n    }\n}\nroot : {\n    type : map\n}` | `UNUSED_DEFINITION` | `/definitions/unused` |
+| `riffleSchema : 1\nroot : {\n    type : integer\n    min : 1\n    max : 0\n}` | `INVALID_CONSTRAINT` | `/root` |
+| `riffleSchema : 1\nroot : {\n    type : map\n    keys : {\n        a : {\n            type : any\n            default : 1\n        }\n    }\n}` | `INVALID_CONSTRAINT` | `/root/keys/a` |
+| `riffleSchema : 1\nroot : {\n    type : string\n}` | `INVALID_ROOT` | `/root` |
 
 The first two rows show phase one of §11: an unreadable version stops the load, so nothing else the
 document gets wrong is reported. `any` cannot be the root node, because the root of a document is a
@@ -1379,10 +1380,10 @@ Against the schema of §2:
 |riffle| Category | Path |
 | --- | --- | --- |
 | `name : gateway` | — | no problems |
-| `name : gateway\nport : 70000` | `OUT_OF_RANGE` | `port` |
-| `name : gateway\ncommand : run\nurl : https://x` | `RULE_VIOLATION` | `(root)` |
-| `name : gateway\nunknown : 1` | `UNKNOWN_KEY` | `unknown` |
-| `name :` | `BLANK` | `name` |
+| `name : gateway\nport : 70000` | `OUT_OF_RANGE` | `/port` |
+| `name : gateway\ncommand : run\nurl : https://x` | `RULE_VIOLATION` | `/` |
+| `name : gateway\nunknown : 1` | `UNKNOWN_KEY` | `/unknown` |
+| `name :` | `BLANK` | `/name` |
 
 Against `root : { type : map, keys : { mode : { type : kindUnion, string : { type : integer }, map
 : { type : map }, array : { type : array } } } }`:
@@ -1391,14 +1392,14 @@ Against `root : { type : map, keys : { mode : { type : kindUnion, string : { typ
 | --- | --- | --- |
 | `mode : 3` | — | no problems |
 | `mode : {` … `}` | — | no problems |
-| `mode : 1.5` | `INVALID_FORMAT` | `mode` |
+| `mode : 1.5` | `INVALID_FORMAT` | `/mode` |
 
 Against a schema whose root map has `type : array, items : { type : decimal }, unique : true` in
 `keys` under the name `values`:
 
 |riffle| Category | Path |
 | --- | --- | --- |
-| `values : [\n    1\n    1.0\n]` | `DUPLICATE` | `values[1]` |
+| `values : [\n    1\n    1.0\n]` | `DUPLICATE` | `/values[1]` |
 | `values : [\n    1\n    -0\n]` | — | no problems |
 
 ### 16.4 Required test categories
@@ -1410,7 +1411,7 @@ array, and one value; `MISSING` with and without a location; every rule of §8; 
 `kindUnion` selection and rejection; `ref` reuse, recursion through `items` and `keys`, unknown,
 unused and circular definitions; the root rule; `values` equality per type, including `-0` and
 `1.0`; `unique` and `uniqueKey`; `keyPattern` with and without `otherKeys`; the closed vocabulary;
-secrecy of data in every category; path rendering for keys containing `.`, `[`, `"` and `U+FEFF`,
+secrecy of data in every category; path rendering for keys containing `.`, `/`, `[`, `"` and `U+FEFF`,
 and for the root; defaults insertion position, order, recursion and absence; whole-string pattern
 matching; a pathological pattern such as `(a+)+b` against 100000 `a` characters; and identical
 results from repeated or concurrent validation with one schema.
@@ -1471,7 +1472,7 @@ define Riffle schemas.
 | defaults | `RiffleSchema.applyDefaults(RiffleObject)` |
 | problem | `RiffleProblem`: `category()`, `path()`, `location()`, `reason()`, value equality |
 | category | `RiffleValidationError`, one constant per category of §10 |
-| path | `RifflePath`, which renders §10 of `LANGUAGE_SPEC.md`; `RiffleValue.path()` and `RiffleAccessException.path()` return it |
+| path | `RifflePath`, which renders the absolute syntax of §10.1 of `LANGUAGE_SPEC.md`; `RiffleValue.path()` and `RiffleAccessException.path()` return it, and `RiffleAccessor` resolves one against a root |
 
 All three `parse` forms exist for both a schema and a document, so a caller can hold both in memory
 and need never touch a file. `parse(Reader)` does not close the reader; `parse(Path)` decodes

@@ -33,7 +33,7 @@ A problem has exactly three fields:
 | Field | Meaning |
 | --- | --- |
 | `category` | A category name of spec §10 |
-| `path` | The path of the value, key, or missing member the problem is about, rendered with the path syntax of the language spec §10.1; the root renders as `(root)` |
+| `path` | The path of the value, key, or missing member the problem is about, rendered with the absolute path syntax of the language spec §10.1; the root renders as `/` |
 | `line` | The 1-based line of the text the problem is reported at |
 
 Columns, source names, and the wording of a reason are implementation-specific and are not

@@ -300,7 +300,7 @@ class SchemaPropertyTest {
         assertThat(problems)
                 .singleElement()
                 .extracting(RiffleProblem::category, SchemaPropertyTest::pathText)
-                .containsExactly(RiffleValidationError.DUPLICATE, "values[100000]");
+                .containsExactly(RiffleValidationError.DUPLICATE, "/values[100000]");
     }
 
     /** Returns whether a problem's path addresses a value, or a member a present map lacks. */
