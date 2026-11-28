@@ -61,7 +61,6 @@ jobs : {
             push
             pull-request
         ]
-        executor : native
         labels : [
             linux
         ]
