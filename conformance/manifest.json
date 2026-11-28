@@ -415,6 +415,66 @@
       ]
     },
     {
+      "id": "valid.whitespace",
+      "expectation": "valid",
+      "input": "valid/whitespace.riffle",
+      "expectedCanonical": "canonical/whitespace-expected.riffle",
+      "semantics": [
+        {
+          "path": "bare",
+          "kind": "string",
+          "value": "value"
+        },
+        {
+          "path": "empty",
+          "kind": "string",
+          "value": ""
+        },
+        {
+          "path": "quoted",
+          "kind": "string",
+          "value": "  padded  "
+        },
+        {
+          "path": "emptyMap",
+          "kind": "map"
+        },
+        {
+          "path": "emptyArray",
+          "kind": "array"
+        },
+        {
+          "path": "map.inner",
+          "kind": "string",
+          "value": "value"
+        },
+        {
+          "path": "array[0]",
+          "kind": "string",
+          "value": "one"
+        },
+        {
+          "path": "array[1]",
+          "kind": "string",
+          "value": "two"
+        },
+        {
+          "path": "rawBlock",
+          "kind": "string",
+          "value": "one\ntwo"
+        },
+        {
+          "path": "commented",
+          "kind": "missing"
+        },
+        {
+          "path": "last",
+          "kind": "string",
+          "value": "done"
+        }
+      ]
+    },
+    {
       "id": "valid.empty-document",
       "expectation": "valid",
       "input": "valid/empty-document.riffle",

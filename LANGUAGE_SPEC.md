@@ -22,7 +22,7 @@ Core properties:
 - The document root is an **implicit, insertion-ordered map** of string keys to values.
 - A map member uses `key : value`; each member occupies **one logical line**, except that a collection or raw block value spans its own block of subsequent lines.
 - An array contains one element per logical line, except that a collection or raw block element spans its own block.
-- `{` and `}` delimit maps; `[` and `]` delimit arrays; indentation has no syntactic significance outside raw blocks.
+- `{` and `}` delimit maps; `[` and `]` delimit arrays; indentation and trailing horizontal whitespace have no syntactic significance outside raw blocks (§4).
 - No commas or semicolons delimit entries. A **newline**, not whitespace alone, terminates each entry.
 - `#` starts a line comment as the first non-whitespace character of a line; `//` is ordinary text. A line holding `/#` and a line holding `#/` delimit a nestable block comment region. Comments occupy whole lines and are never part of a value (§8).
 - Every scalar is a **string**. A bare value runs to the end of its line with no escaping. `"""` opens a multiline raw block (§5.3).
@@ -96,7 +96,7 @@ Source locations, key paths, comments, and original quoting are diagnostic or au
 
 1. Files MUST be valid UTF-8. A UTF-8 BOM at the start MAY be accepted and ignored; the reference implementation accepts and ignores it. A BOM elsewhere is invalid and MUST be reported as `INVALID_CHARACTER`.
 2. Line endings MAY be LF (`\n`) or CRLF (`\r\n`). A lone CR (`\r`) is invalid. The final line MAY omit its line terminator.
-3. Spaces (`U+0020`) and horizontal tabs (`U+0009`) are indentation and horizontal separators. They are not significant outside quoted strings and raw blocks except where a separator is required.
+3. Spaces (`U+0020`) and horizontal tabs (`U+0009`) are indentation and horizontal separators. Outside a raw block, **leading and trailing horizontal whitespace on a line is never significant**: a parser reads a line as if that whitespace had been removed. Indentation may therefore be any number of spaces and tabs in any order, and any amount of trailing whitespace may follow a complete entry, element, opener, closer, or comment delimiter. Whitespace around `:` between a key and its value is a separator and is likewise insignificant (§6.1, §9). Interior horizontal whitespace stays data (§5.1), and whitespace inside a quoted string is always data (§5.2). A raw block has exactly two exceptions: the closer's leading whitespace is not ignored, because it defines the indentation removed from every content line, and trailing whitespace on a content line is preserved (§5.3).
 4. Blank lines and comment-only lines are ignored, including inside collections. Inside a raw block they are content.
 5. An entry or close delimiter MUST terminate at EOL, followed only by optional horizontal whitespace. No two map members or array elements may occur on the same line.
 6. A `{` or `[` opening block MUST be the last syntactic token on its line. Its contents begin on following lines. An empty collection MAY be written inline as `{}` or `[]`, or as an empty block (`{` then `}` on separate lines, likewise `[` and `]`); the canonical serializer writes the inline form (§11). Interior whitespace inside an inline empty collection (`{ }`, `[ ]`) is invalid.
@@ -169,7 +169,7 @@ query : """
 4. **Indentation stripping.** Let `P` be the exact sequence of leading horizontal whitespace characters on the closer line. Each content line is processed as follows:
    - A line that is empty, or that holds only horizontal whitespace and is shorter than `P`, becomes the empty line.
    - Any other line MUST begin with exactly `P`, character for character, so tabs and spaces are not interchangeable. `P` is removed. A line that does not begin with `P` MUST be rejected with `INVALID_INDENTATION`, reported at that line.
-5. **Trailing whitespace** on content lines is preserved.
+5. **Trailing whitespace** on content lines is preserved, like every other character. A content line is therefore the one kind of line whose trailing whitespace is data (§4.3).
 6. **Line joining.** Content lines are joined with LF, whatever the source line endings. There is no newline after the last content line. An opener immediately followed by a closer is the empty string. To end the value with a newline, leave an empty last content line.
 7. **Characters.** Horizontal tab (`U+0009`) is allowed literally in content. Other control characters (`U+0000`–`U+001F` except tab, and `U+007F`) and a literal `U+FEFF` are `INVALID_CHARACTER`. A lone CR is `INVALID_LINE_ENDING`.
 8. **Unterminated.** End of document inside a raw block is `UNTERMINATED_STRING`, reported at the opener.
@@ -326,6 +326,8 @@ RawBlockCloseLine = S, '"""', S, EOL ;
 
 S                 = { " " | TAB } ;
 ```
+
+Every `S` is optional and may be empty (§4.3). The leading `S` of a `RawBlockCloseLine` is also the indentation `P` that §5.3 removes from content lines: it does not affect that the line is a closer, but it is significant once the closer is recognized.
 
 `QuotedString` has two distinct delimiter rules: quoted values use the EOL/last-quote and comment-precedence rule of §5.2, while quoted keys retain the first-unescaped-quote rule of §5.2. `Key` is a lexical category only: the string a key denotes, after the escapes of §5.2 are decoded, MUST match `BareKey` (§6.2), so a quoted key can never name a key a bare key could not. `BlankOrComment`, `BareString`, `RawContentLine`, `Body` association, and the scanner behavior for comments are defined by §§3–8 and are not independent token-level productions. A `RawContentLine` is any physical line that is not a `RawBlockCloseLine`. A `Body` is present when the opener is the block form (`{`, `[`, or `"""`); the inline empty forms (`{}`, `[]`) have no `Body`. It is specifically the body matching that opener, not an optional arbitrary suffix. A bare scalar is recognized only when the entire non-comment value fragment is consumed, subject to the reserved-prefix rules. This specification favors unambiguous implementation behavior over a compact standalone EBNF.
 

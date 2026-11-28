@@ -1,0 +1,22 @@
+# a comment ignores trailing whitespace	 
+ 		 
+bare : value	 
+empty :	 
+quoted : "  padded  "	 
+emptyMap : {}	 
+emptyArray : []	 
+map : {	 
+    inner : value	 
+}	 
+array : [	 
+    one	 
+    two	 
+]	 
+rawBlock : """	 
+    one
+    two
+    """	 
+/#	 
+commented : 1	 
+#/	 
+last : done	 

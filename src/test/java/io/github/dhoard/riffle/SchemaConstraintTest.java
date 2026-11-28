@@ -413,6 +413,23 @@ class SchemaConstraintTest {
     }
 
     @Test
+    void quotedSchemaTextKeepsTheWhitespaceTheBareFormLoses() {
+        // A schema is read with the ordinary line rules (SCHEMA_SPEC.md §3), so a pattern that must
+        // end with a space has to be quoted; the bare form is trimmed before the schema sees it.
+        RiffleSchema trimmed = RiffleSchema.parse(memberSchema("type : string\npattern : x"));
+        RiffleSchema padded = RiffleSchema.parse(memberSchema("type : string\npattern : \"x \""));
+
+        assertThat(trimmed.validate(Riffle.parse("value : x\n"))).isEmpty();
+        assertThat(trimmed.validate(Riffle.parse("value : \"x \"\n"))).singleElement();
+        assertThat(padded.validate(Riffle.parse("value : \"x \"\n"))).isEmpty();
+        assertThat(padded.validate(Riffle.parse("value : x\n"))).singleElement();
+
+        RiffleSchema values = RiffleSchema.parse(memberSchema("type : string\nvalues : [\n    \" padded \"\n]"));
+        assertThat(values.validate(Riffle.parse("value : \" padded \"\n"))).isEmpty();
+        assertThat(values.validate(Riffle.parse("value : padded\n"))).singleElement();
+    }
+
+    @Test
     void aDecimalExactlyOnAnInclusiveBoundIsAccepted() {
         assertThat(problems(memberSchema("type : decimal\nmin : 1.5\nmax : 2.5"), "value : 1.5\n"))
                 .isEmpty();

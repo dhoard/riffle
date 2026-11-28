@@ -62,7 +62,10 @@ Riffle is narrower than these formats. It has no inline nonempty collections, no
 - Files are UTF-8. A byte-order mark at the start is ignored; a BOM anywhere else is an error.
   The writer escapes U+FEFF inside values, so such a value still round-trips; a key cannot hold it.
 - Line endings are LF or CRLF. A lone carriage return is an error.
-- Spaces and tabs separate tokens and indent lines. Indentation is significant only inside a raw block.
+- Spaces and tabs separate tokens and indent lines. Outside a raw block, leading and trailing
+  horizontal whitespace on a line is ignored, so any indentation works and trailing spaces are
+  never part of a key or value. Only a raw block makes indentation and trailing whitespace
+  significant.
 - Blank lines and comment lines are ignored, including inside collections.
 - Every entry and array element occupies its own line. A nonempty collection's opener must be the last token on its line and its closer must be on its own line; an empty collection may also be written as an empty block.
 - Only a raw block spans lines.

@@ -158,6 +158,13 @@ A schema document is an ordinary Riffle 0.1.0 document (§3 of `LANGUAGE_SPEC.md
 the ordinary parser: a syntax error in a schema document is a parse failure, not a schema problem,
 and no validation of anything runs on a partially parsed schema.
 
+A schema is read with the ordinary line rules of §4 of `LANGUAGE_SPEC.md`: leading and trailing
+horizontal whitespace on a schema line is never part of a key or a value, so indentation and
+trailing whitespace never change what a schema declares. Schema text that must itself begin or end
+with horizontal whitespace — a `pattern`, a `keyPattern`, a `values` entry, a `default`, or a
+`description` — is therefore written as a quoted string (§5.2 of `LANGUAGE_SPEC.md`); the bare form
+loses those characters before the schema sees them.
+
 A schema document may hold only these top-level keys:
 
 | Key | Required | Meaning |
@@ -253,6 +260,13 @@ problem, not a format problem.
   requires its bound.
 - `values`: the accepted values, written as text of the node's type.
 
+The constraints apply to the string a value holds, which is exactly the text the parser produced
+(§5.1 and §5.2 of `LANGUAGE_SPEC.md`). A bare value has already lost the horizontal whitespace at
+either end of its line, while a quoted value keeps every character between its delimiters. A
+validator never trims anything itself: `name :   abc  ` holds `abc`, and `name : ` holds the empty
+string. `minLength`, `notBlank`, `pattern`, and `values` therefore judge `abc` in the first
+document, and a value that must keep leading or trailing whitespace is written quoted.
+
 ### Comparison
 
 Two values are **equal for a type** as follows, and every comparison in this specification that
@@ -319,6 +333,13 @@ A pattern is written as an ordinary Riffle string, so a pattern that begins with
 `}`, `]`, `#` or `/#` MUST be quoted, because a Riffle value that begins with one of those
 characters is not a bare string (§5.1 of `LANGUAGE_SPEC.md`). The quotes are delimiters and are not
 part of the pattern: `"[a-z]+"` and `[a-z]+` where bare are the same pattern.
+
+A pattern is also trimmed like every bare value (§4.3 of `LANGUAGE_SPEC.md`), so a pattern that must
+begin or end with a literal space or tab MUST be quoted; the bare form would lose those characters.
+`pattern : "a "` matches the data value `"a "` and not `a`, and interior spaces need no quoting
+because they are preserved either way. A validator matches the string a value holds, never the
+whitespace that surrounded it on its line: a bare data value `a ` is the string `a` before any
+pattern is applied.
 
 A pattern engine MUST NOT backtrack: matching MUST take time linear in the length of the matched
 string for a fixed pattern (§14). An engine that can exhibit exponential backtracking is not
