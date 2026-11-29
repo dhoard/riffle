@@ -1,4 +1,4 @@
 package io.github.dhoard.riffle;
 
-/** An object or an array: the only values that can be the root of a document. */
+/** A map or an array. Only a map can be the root of a Riffle document. */
 public sealed interface RiffleContainer extends RiffleValue permits RiffleObject, RiffleArray {}

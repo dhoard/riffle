@@ -222,8 +222,8 @@ class RiffleJavaValuesTest {
 
     @Test
     void deepJavaTreesConvertAndAConfiguredCapIsEnforced() {
-        RiffleObject deep = RiffleJavaValues.fromJava(mapChain(1_000));
-        assertThat(RiffleJavaValues.toJava(deep)).isInstanceOf(Map.class);
+        RiffleObject deep = RiffleJavaValues.fromJava(mapChain(1_000), RiffleOptions.UNBOUNDED);
+        assertThat(RiffleJavaValues.toJava(deep, RiffleOptions.UNBOUNDED)).isInstanceOf(Map.class);
         assertThatThrownBy(() -> RiffleJavaValues.fromJava(mapChain(130), RiffleOptions.maxDepth(128)))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("128");

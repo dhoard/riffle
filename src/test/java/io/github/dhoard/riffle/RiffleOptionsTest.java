@@ -9,10 +9,16 @@ import org.junit.jupiter.api.Test;
 class RiffleOptionsTest {
 
     @Test
-    void theDefaultIsUnbounded() {
+    void unboundedOptionsExplicitlyRemoveTheCap() {
         assertThat(RiffleOptions.UNBOUNDED.maxDepth()).isEmpty();
         assertThat(RiffleOptions.maxDepth(Integer.MAX_VALUE)).isSameAs(RiffleOptions.UNBOUNDED);
         assertThat(RiffleOptions.UNBOUNDED.exceeds(Integer.MAX_VALUE)).isFalse();
+    }
+
+    @Test
+    void theDefaultCapIsOneHundred() {
+        assertThat(RiffleOptions.DEFAULT.maxDepth()).hasValue(100);
+        assertThat(RiffleOptions.DEFAULT).isEqualTo(RiffleOptions.maxDepth(100));
     }
 
     @Test

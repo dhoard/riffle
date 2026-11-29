@@ -18,9 +18,9 @@ import java.util.Objects;
  * <p>The document root is always an implicit map, and every scalar is a string. The program
  * decides how to read a string through the {@link RiffleValue} accessors.</p>
  *
- * <p>Parsing reads the whole document into memory and has no fixed nesting limit; time and memory
- * stay proportional to the input. Applications that read untrusted documents can pass
- * {@link RiffleOptions#maxDepth(int)} and should bound their size themselves, for example with a
+ * <p>Parsing reads the whole document into memory and defaults to a nesting limit of 100. Pass
+ * {@link RiffleOptions#maxDepth(int)} for another cap or {@link RiffleOptions#UNBOUNDED} to remove
+ * it. Applications should bound document size themselves, for example with a
  * size check before {@link #parse(Path, RiffleOptions)} or a bounded {@link Reader}.</p>
  */
 public final class Riffle {
@@ -34,7 +34,7 @@ public final class Riffle {
      * @throws RiffleParseException if the document is not valid Riffle
      */
     public static RiffleObject parse(String text) {
-        return parse(text, RiffleOptions.UNBOUNDED);
+        return parse(text, RiffleOptions.DEFAULT);
     }
 
     /**
@@ -60,7 +60,7 @@ public final class Riffle {
      * @throws RiffleParseException if the document is not valid Riffle
      */
     public static RiffleObject parse(Reader reader) throws IOException {
-        return parse(reader, RiffleOptions.UNBOUNDED);
+        return parse(reader, RiffleOptions.DEFAULT);
     }
 
     /**
@@ -90,7 +90,7 @@ public final class Riffle {
      * @throws RiffleParseException if the file is not valid UTF-8 or not valid Riffle
      */
     public static RiffleObject parse(Path file) throws IOException {
-        return parse(file, RiffleOptions.UNBOUNDED);
+        return parse(file, RiffleOptions.DEFAULT);
     }
 
     /**
@@ -122,7 +122,7 @@ public final class Riffle {
      * @throws RiffleValidationException if the document violates {@code schema}
      */
     public static RiffleObject parse(String text, RiffleSchema schema) {
-        return parse(text, schema, RiffleOptions.UNBOUNDED);
+        return parse(text, schema, RiffleOptions.DEFAULT);
     }
 
     /**
@@ -154,7 +154,7 @@ public final class Riffle {
      * @throws RiffleValidationException if the document violates {@code schema}
      */
     public static RiffleObject parse(Reader reader, RiffleSchema schema) throws IOException {
-        return parse(reader, schema, RiffleOptions.UNBOUNDED);
+        return parse(reader, schema, RiffleOptions.DEFAULT);
     }
 
     /**
@@ -187,7 +187,7 @@ public final class Riffle {
      * @throws RiffleValidationException if the document violates {@code schema}
      */
     public static RiffleObject parse(Path file, RiffleSchema schema) throws IOException {
-        return parse(file, schema, RiffleOptions.UNBOUNDED);
+        return parse(file, schema, RiffleOptions.DEFAULT);
     }
 
     /**
@@ -216,7 +216,7 @@ public final class Riffle {
      *     or if the value is deeper than a configured cap
      */
     public static String write(RiffleContainer container) {
-        return write(container, RiffleOptions.UNBOUNDED);
+        return write(container, RiffleOptions.DEFAULT);
     }
 
     /**
@@ -250,7 +250,7 @@ public final class Riffle {
      * @throws IllegalArgumentException if {@code container} is an array or exceeds a configured cap
      */
     public static void write(Path file, RiffleContainer container) throws IOException {
-        write(file, container, RiffleOptions.UNBOUNDED);
+        write(file, container, RiffleOptions.DEFAULT);
     }
 
     /**

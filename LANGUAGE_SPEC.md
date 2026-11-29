@@ -80,7 +80,7 @@ A string is a sequence of Unicode scalar values: Unicode code points excluding t
 
 Literal input MUST be UTF-8 (§4). Text containing an encoded surrogate code point or an unpaired surrogate in a host-language string is not a valid Riffle string and MUST be rejected with `INVALID_UTF8`.
 
-`U+FEFF` is a Unicode scalar value and MAY occur inside a string. A literal `U+FEFF` is legal only as the first character of a document, where it is a byte-order mark (BOM) and is ignored. Anywhere else a literal `U+FEFF` is `INVALID_CHARACTER`; inside a string it MUST be written as the escape `﻿`. A key can hold no `U+FEFF` in any spelling, because it is outside the key alphabet (§6.2). The canonical serializer always escapes `U+FEFF` inside values (§11.2).
+`U+FEFF` is a Unicode scalar value and MAY occur inside a string. A literal `U+FEFF` is legal only as the first character of a document, where it is a byte-order mark (BOM) and is ignored. Anywhere else a literal `U+FEFF` is `INVALID_CHARACTER`; inside a string it MUST be written as the escape `\uFEFF`. A key can hold no `U+FEFF` in any spelling, because it is outside the key alphabet (§6.2). The canonical serializer always escapes `U+FEFF` inside values (§11.2).
 
 ### 3.2 Maps and arrays
 
@@ -136,7 +136,7 @@ A value fragment that is exactly `"""` after trimming horizontal whitespace is a
 
 **Quoted keys are different in their delimiter.** A key terminates at `:` rather than EOL, so its closing delimiter is the first unescaped `"`; interior literal quotes in a key MUST be written `\"`. Quoting is spelling, not permission: the decoded text MUST still satisfy the key alphabet of §6.2, so a key written with `\"` inside it always names an invalid key.
 
-Supported escapes are exactly `\"`, `\\`, `\n`, `\r`, `\t`, `\b`, `\f`, and `\uXXXX` (four ASCII hexadecimal digits). A `\uXXXX` escape denotes the code point with that value. An escape for a high surrogate MUST be immediately followed by an escape for a low surrogate; the pair denotes the corresponding supplementary code point. An isolated surrogate escape MUST be rejected with `INVALID_ESCAPE`, and so MUST `\u0000`. Invalid escape sequences and unclosed quotes MUST fail. Literal newlines, literal carriage returns, other unescaped control characters, and literal `U+FEFF` inside quoted strings are invalid; use `﻿` for the last.
+Supported escapes are exactly `\"`, `\\`, `\n`, `\r`, `\t`, `\b`, `\f`, and `\uXXXX` (four ASCII hexadecimal digits). A `\uXXXX` escape denotes the code point with that value. An escape for a high surrogate MUST be immediately followed by an escape for a low surrogate; the pair denotes the corresponding supplementary code point. An isolated surrogate escape MUST be rejected with `INVALID_ESCAPE`, and so MUST `\u0000`. Invalid escape sequences and unclosed quotes MUST fail. Literal newlines, literal carriage returns, other unescaped control characters, and literal `U+FEFF` inside quoted strings are invalid; use `\uFEFF` for the last.
 
 Examples:
 
@@ -329,7 +329,7 @@ S                 = { " " | TAB } ;
 
 Every `S` is optional and may be empty (§4.3). The leading `S` of a `RawBlockCloseLine` is also the indentation `P` that §5.3 removes from content lines: it does not affect that the line is a closer, but it is significant once the closer is recognized.
 
-`QuotedString` has two distinct delimiter rules: quoted values use the EOL/last-quote and comment-precedence rule of §5.2, while quoted keys retain the first-unescaped-quote rule of §5.2. `Key` is a lexical category only: the string a key denotes, after the escapes of §5.2 are decoded, MUST match `BareKey` (§6.2), so a quoted key can never name a key a bare key could not. `BlankOrComment`, `BareString`, `RawContentLine`, `Body` association, and the scanner behavior for comments are defined by §§3–8 and are not independent token-level productions. A `RawContentLine` is any physical line that is not a `RawBlockCloseLine`. A `Body` is present when the opener is the block form (`{`, `[`, or `"""`); the inline empty forms (`{}`, `[]`) have no `Body`. It is specifically the body matching that opener, not an optional arbitrary suffix. A bare scalar is recognized only when the entire non-comment value fragment is consumed, subject to the reserved-prefix rules. This specification favors unambiguous implementation behavior over a compact standalone EBNF.
+`QuotedString` has two distinct delimiter rules: quoted values use the EOL/last-quote rule of §5.2, while quoted keys retain the first-unescaped-quote rule of §5.2. `Key` is a lexical category only: the string a key denotes, after the escapes of §5.2 are decoded, MUST match `BareKey` (§6.2), so a quoted key can never name a key a bare key could not. `BlankOrComment`, `BareString`, `RawContentLine`, `Body` association, and the scanner behavior for comments are defined by §§3–8 and are not independent token-level productions. A `RawContentLine` is any physical line that is not a `RawBlockCloseLine`. A `Body` is present when the opener is the block form (`{`, `[`, or `"""`); the inline empty forms (`{}`, `[]`) have no `Body`. It is specifically the body matching that opener, not an optional arbitrary suffix. A bare scalar is recognized only when the entire non-comment value fragment is consumed, subject to the reserved-prefix rules. This specification favors unambiguous implementation behavior over a compact standalone EBNF.
 
 ### 9.1 Parser algorithm (normative behavior)
 
@@ -452,7 +452,7 @@ Canonical output bytes MUST be:
   1. **Bare**, when it parses back to the same string. A string that begins with `#` or `/#` is not bare, because an array element is written at the start of its line, where those characters would form a comment line or a block comment (§8).
   2. **Raw block**, when the string contains at least one LF, contains no CR, no control character other than tab and LF, and no `U+FEFF`, and has no line that trims to exactly `"""`. The content lines and the closer are indented one level (four spaces) deeper than the entry or element. Empty lines are written with no indentation. Every other line, including a whitespace-only line, is prefixed with that indentation.
   3. **Single-line quoted**, using exactly the escapes in §5.2. Interior `"` is emitted literally, because the closing delimiter is the last quote on the line. The one-character string `"` is emitted as `"\""`, never as `"""`.
-- Every literal `U+FEFF` in a string is emitted as `﻿`; a key cannot hold one (§6.2).
+- Every literal `U+FEFF` in a string is emitted as `\uFEFF`; a key cannot hold one (§6.2).
 - Canonical output MUST reparse to an equal semantic value tree. Serialization MUST NOT change kind, order, or text.
 - The root is a map; a serializer MUST reject an array root rather than emit a document that cannot be reparsed.
 - A serializer MUST accept any value tree that fits available memory. When a caller supplies a nesting limit, the serializer MUST reject a tree deeper than that limit.
@@ -635,7 +635,7 @@ A 0.1.0 implementation is conformant when it:
 5. Produces diagnostics with stable categories and deterministic line/column values, and never includes scalar values in them.
 6. Implements raw blocks exactly as specified in §5.3 and the three scanner modes of §9.1.
 7. Can serialize any supported semantic value tree and parse its output into an equal tree.
-8. Enforces the portable resource limit in §12.
+8. Honors host-configured resource limits as described in §12.
 9. Does not introduce undocumented extensions that change the meaning of conforming 0.1.0 input.
 
 ## Appendix A: Reference Java mapping (non-normative)
@@ -653,6 +653,11 @@ This appendix describes the Java reference implementation only. It is informativ
 | boolean | `boolean`, through `asBoolean()` |
 
 Java columns count UTF-16 code units; other host languages may count Unicode code points or bytes. Parsing a `Path` uses a strict UTF-8 decoder and reports malformed input as `INVALID_UTF8`. Parsing a Java `String` rejects unpaired surrogates with the same category. Access errors are `RiffleAccessException`, whose `category()` returns a `RiffleAccessError` with the categories of §13.3. A path of §10.1 is a `RifflePath`: `RiffleValue.path()` and `RiffleAccessException.path()` return an `Optional<RifflePath>`, `RifflePath.parse(String)` reads an absolute path, and `RifflePath.toString()` renders it. `RiffleAccessor` reads a `RiffleObject` by either the text or the structured form of a path, with `get`, `find`, `exists`, and the same typed getters as the direct accessors. The schema types are documented in `SCHEMA_SPEC.md`, not here.
+
+Java parse, write, validation, defaults, and Java-conversion overloads without options use
+`RiffleOptions.DEFAULT`, which caps nesting at 100. Pass `RiffleOptions.maxDepth(n)` to change the
+cap or `RiffleOptions.UNBOUNDED` to remove it. This is Java implementation policy, not a portable
+language limit (§12).
 
 The optional `RiffleJavaValues` adapter maps strings, maps, and arrays to `String`, `Map<String, Object>`, and `List<Object>`. In the other direction it also accepts `Integer`, `Long`, `BigDecimal`, and `Boolean`, which become text that the matching accessor accepts. A `BigDecimal` is rendered in plain notation up to 256 characters and in scientific notation beyond that. The adapter rejects `null`.
 

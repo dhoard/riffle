@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Function;
 
 /**
  * Reads values from a {@link RiffleObject} by absolute path, as defined by LANGUAGE_SPEC.md §10.1.
@@ -162,7 +163,7 @@ public final class RiffleAccessor {
      *     {@link RiffleAccessError#WRONG_KIND} when the value is not a string
      */
     public String getString(RifflePath path) {
-        return get(path).asString();
+        return resolve(path, RiffleValue::asString);
     }
 
     /**
@@ -186,7 +187,7 @@ public final class RiffleAccessor {
      *     as a boolean
      */
     public boolean getBoolean(RifflePath path) {
-        return get(path).asBoolean();
+        return resolve(path, RiffleValue::asBoolean);
     }
 
     /**
@@ -210,7 +211,7 @@ public final class RiffleAccessor {
      *     as an int
      */
     public int getInt(RifflePath path) {
-        return get(path).asInt();
+        return resolve(path, RiffleValue::asInt);
     }
 
     /**
@@ -234,7 +235,7 @@ public final class RiffleAccessor {
      *     as a long
      */
     public long getLong(RifflePath path) {
-        return get(path).asLong();
+        return resolve(path, RiffleValue::asLong);
     }
 
     /**
@@ -258,7 +259,7 @@ public final class RiffleAccessor {
      *     as a decimal
      */
     public BigDecimal getDecimal(RifflePath path) {
-        return get(path).asDecimal();
+        return resolve(path, RiffleValue::asDecimal);
     }
 
     /**
@@ -282,7 +283,7 @@ public final class RiffleAccessor {
      *     {@link RiffleAccessError#WRONG_KIND} when the value is not a map
      */
     public RiffleObject getObject(RifflePath path) {
-        return get(path).asObject();
+        return resolve(path, RiffleValue::asObject);
     }
 
     /**
@@ -306,7 +307,7 @@ public final class RiffleAccessor {
      *     {@link RiffleAccessError#WRONG_KIND} when the value is not an array
      */
     public RiffleArray getArray(RifflePath path) {
-        return get(path).asArray();
+        return resolve(path, RiffleValue::asArray);
     }
 
     /**
@@ -317,6 +318,10 @@ public final class RiffleAccessor {
      * root is used.</p>
      */
     private RiffleValue resolve(RifflePath path) {
+        return resolve(path, Function.identity());
+    }
+
+    private <T> T resolve(RifflePath path, Function<RiffleValue, T> conversion) {
         Objects.requireNonNull(path, "path");
         List<RifflePath.Segment> segments = path.segments();
         requireAddressable(segments);
@@ -355,7 +360,18 @@ public final class RiffleAccessor {
                 diagnostic = current.path().orElse(currentPath.index(index.index()));
             }
         }
-        return current;
+        try {
+            return conversion.apply(current);
+        } catch (RiffleAccessException error) {
+            if (error.path().isPresent()) {
+                throw error;
+            }
+            throw new RiffleAccessException(
+                    error.category(),
+                    error.reason(),
+                    diagnostic,
+                    error.location().orElse(null));
+        }
     }
 
     /**

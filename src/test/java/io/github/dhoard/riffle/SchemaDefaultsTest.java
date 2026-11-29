@@ -7,6 +7,7 @@ import static org.assertj.core.api.Assertions.catchThrowableOfType;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -139,6 +140,22 @@ class SchemaDefaultsTest {
     }
 
     @Test
+    void computesInsertedPathsForDocumentsConstructedWithoutMetadata() {
+        RiffleObject document = RiffleObject.of(Map.of(
+                "name", RiffleString.of("gateway"),
+                "options", RiffleObject.of(Map.of()),
+                "tags", RiffleArray.of(List.of(RiffleObject.of(Map.of("kind", RiffleString.of("a")))))));
+
+        RiffleObject filled = RiffleSchema.parse(SERVICE).applyDefaults(document);
+
+        assertThat(filled.getObject("options").get("level").path())
+                .contains(RifflePath.root().key("options").key("level"));
+        assertThat(filled.getArray("tags").getObject(0).get("weight").path())
+                .contains(RifflePath.root().key("tags").index(0).key("weight"));
+        assertThat(document.getObject("options").entries()).isEmpty();
+    }
+
+    @Test
     void insertsNothingAndReportsTheProblemsWhenTheInputIsInvalid() {
         RiffleSchema schema = RiffleSchema.parse(SERVICE);
 
@@ -167,10 +184,10 @@ class SchemaDefaultsTest {
 
     @Test
     void fillsDeepTreesAndAppliesAConfiguredCapToTheResult() {
-        RiffleSchema schema = RiffleSchema.parse(chain(200));
+        RiffleSchema schema = RiffleSchema.parse(chain(200), RiffleOptions.UNBOUNDED);
         RiffleObject document = Riffle.parse("leaf : x\n");
 
-        RiffleObject filled = schema.applyDefaults(document);
+        RiffleObject filled = schema.applyDefaults(document, RiffleOptions.UNBOUNDED);
 
         assertThat(depthOf(filled, "next")).isGreaterThan(100);
         assertThat(filled.get("leaf")).isNotNull();
@@ -187,6 +204,37 @@ class SchemaDefaultsTest {
         RiffleObject once = schema.applyDefaults(Riffle.parse("name : gateway\n"));
 
         assertThat(schema.applyDefaults(once)).isEqualTo(once);
+    }
+
+    @Test
+    void copiesDeepDefaultsWithoutUsingTheCallStack() {
+        int levels = 10_000;
+        String nested = "[\n{\nk :\n}\n]\n";
+        for (int level = 0; level < levels; level++) {
+            nested = (level % 2 == 0 ? "[\n" : "{\nk : ") + nested + (level % 2 == 0 ? "]\n" : "}\n");
+        }
+        RiffleSchema schema = RiffleSchema.parse(
+                "riffleSchema : 1\nroot : {\ntype : map\nkeys : {\n"
+                        + "value : {\ntype : any\noptional : true\ndefault : " + nested + "}\n}\n}\n",
+                RiffleOptions.UNBOUNDED);
+
+        RiffleObject input = Riffle.parse("");
+        RiffleValue inserted =
+                schema.applyDefaults(input, RiffleOptions.UNBOUNDED).get("value");
+        RifflePath path = RifflePath.root().key("value");
+        for (int level = levels - 1; level >= 0; level--) {
+            assertThat(inserted.location()).isEmpty();
+            assertThat(inserted.path()).contains(path);
+            if (level % 2 == 0) {
+                inserted = inserted.asArray().get(0);
+                path = path.index(0);
+            } else {
+                inserted = inserted.asObject().get("k");
+                path = path.key("k");
+            }
+        }
+        assertThat(inserted.asArray().getObject(0).getString("k")).isEmpty();
+        assertThat(input.entries()).isEmpty();
     }
 
     /**

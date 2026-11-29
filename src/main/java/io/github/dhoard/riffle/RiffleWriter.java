@@ -20,7 +20,7 @@ final class RiffleWriter {
 
     /** Writes {@code root} with the default options. */
     static String write(RiffleObject root) {
-        return write(root, RiffleOptions.UNBOUNDED);
+        return write(root, RiffleOptions.DEFAULT);
     }
 
     /** Writes {@code root}, applying a caller-supplied nesting cap if one is configured. */

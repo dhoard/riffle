@@ -20,11 +20,16 @@ import java.util.Objects;
  * dialogue. Validation behaves the same way about a data document: it reports every violation and
  * never inserts, reorders or coerces anything.</p>
  *
+ * <p>Overloads without resource options use {@link RiffleOptions#DEFAULT}, a nesting cap of 100.
+ * While loading, the cap applies to the schema document; validation and defaults apply it to the
+ * data tree, including inserted values. Pass {@link RiffleOptions#maxDepth(int)} to choose another
+ * cap or {@link RiffleOptions#UNBOUNDED} to remove it.</p>
+ *
  * <p>Like the values it checks, a schema says what is wrong without repeating what it found. No
  * string, key, or scalar of a data document appears in a category, a path beyond the keys it names,
  * or a reason, because configuration files hold secrets.</p>
  *
- * @see <a href="https://dhoard.github.io/riffle/spec/SCHEMA_SPEC.html">SCHEMA_SPEC.md</a>
+ * @see <a href="https://github.com/dhoard/riffle/blob/main/SCHEMA_SPEC.md">SCHEMA_SPEC.md</a>
  */
 public final class RiffleSchema {
 
@@ -44,7 +49,7 @@ public final class RiffleSchema {
      *     problem the load found
      */
     public static RiffleSchema parse(String schema) {
-        return parse(schema, RiffleOptions.UNBOUNDED);
+        return parse(schema, RiffleOptions.DEFAULT);
     }
 
     /**
@@ -61,7 +66,7 @@ public final class RiffleSchema {
     }
 
     /**
-     * Loads a schema from a reader over schema text.
+     * Loads a schema from a reader over schema text. The reader is not closed.
      *
      * @param reader the reader to consume
      * @return the loaded schema
@@ -70,11 +75,11 @@ public final class RiffleSchema {
      * @throws RiffleSchemaException if the schema document is not a usable schema
      */
     public static RiffleSchema parse(Reader reader) throws IOException {
-        return parse(reader, RiffleOptions.UNBOUNDED);
+        return parse(reader, RiffleOptions.DEFAULT);
     }
 
     /**
-     * Loads a schema from a reader with caller-supplied resource options.
+     * Loads a schema from a reader with caller-supplied resource options. The reader is not closed.
      *
      * @param reader the reader to consume
      * @param options the resource options
@@ -97,7 +102,7 @@ public final class RiffleSchema {
      * @throws RiffleSchemaException if the schema document is not a usable schema
      */
     public static RiffleSchema parse(Path file) throws IOException {
-        return parse(file, RiffleOptions.UNBOUNDED);
+        return parse(file, RiffleOptions.DEFAULT);
     }
 
     /**
@@ -123,7 +128,7 @@ public final class RiffleSchema {
      *     document is valid
      */
     public List<RiffleProblem> validate(RiffleObject document) {
-        return validate(document, RiffleOptions.UNBOUNDED);
+        return validate(document, RiffleOptions.DEFAULT);
     }
 
     /**
@@ -150,7 +155,7 @@ public final class RiffleSchema {
      * @throws RiffleValidationException if the document violates this schema
      */
     RiffleObject validated(RiffleObject document) {
-        return validated(document, RiffleOptions.UNBOUNDED);
+        return validated(document, RiffleOptions.DEFAULT);
     }
 
     RiffleObject validated(RiffleObject document, RiffleOptions options) {
@@ -178,7 +183,7 @@ public final class RiffleSchema {
      *     it has, in which case nothing is inserted
      */
     public RiffleObject applyDefaults(RiffleObject document) {
-        return applyDefaults(document, RiffleOptions.UNBOUNDED);
+        return applyDefaults(document, RiffleOptions.DEFAULT);
     }
 
     /**
@@ -194,7 +199,9 @@ public final class RiffleSchema {
         Objects.requireNonNull(document, "document");
         Objects.requireNonNull(options, "options");
         validated(document, options);
-        return (RiffleObject) fill(root, document, 0, options);
+        RiffleObject filled = (RiffleObject) fill(root, document, 0, options);
+        TreeDepth.checkContents(filled, options, "filled tree is deeper than the configured limit");
+        return filled;
     }
 
     private static RiffleValue fill(SchemaNode node, RiffleValue value, int depth, RiffleOptions options) {
@@ -250,25 +257,45 @@ public final class RiffleSchema {
      * shape, with no location and with each value carrying the path of the place it is inserted at.
      */
     private static RiffleValue atPath(RiffleValue value, RifflePath path) {
-        if (value instanceof RiffleString string) {
-            return new RiffleString(string.text(), path, null);
-        }
-        if (value instanceof RiffleObject map) {
-            LinkedHashMap<String, RiffleValue> entries = new LinkedHashMap<>();
-            for (Map.Entry<String, RiffleValue> entry : map.entries().entrySet()) {
-                entries.put(entry.getKey(), atPath(entry.getValue(), path.key(entry.getKey())));
+        Deque<Copy> pending = new ArrayDeque<>();
+        Deque<RiffleValue> copied = new ArrayDeque<>();
+        pending.push(new Copy(value, path, false));
+        while (!pending.isEmpty()) {
+            Copy copy = pending.pop();
+            if (copy.value() instanceof RiffleString string) {
+                copied.push(new RiffleString(string.text(), copy.path(), null));
+            } else if (!copy.finish()) {
+                pending.push(new Copy(copy.value(), copy.path(), true));
+                // Visit children in reverse order, so their copies can be popped in document order.
+                if (copy.value() instanceof RiffleObject map) {
+                    for (Map.Entry<String, RiffleValue> entry : map.entries().entrySet()) {
+                        pending.push(new Copy(entry.getValue(), copy.path().key(entry.getKey()), false));
+                    }
+                } else {
+                    RiffleArray array = (RiffleArray) copy.value();
+                    for (int index = 0; index < array.size(); index++) {
+                        pending.push(new Copy(array.get(index), copy.path().index(index), false));
+                    }
+                }
+            } else if (copy.value() instanceof RiffleObject map) {
+                LinkedHashMap<String, RiffleValue> entries = new LinkedHashMap<>();
+                for (String key : map.entries().keySet()) {
+                    entries.put(key, copied.pop());
+                }
+                copied.push(new RiffleObject(entries, new LinkedHashMap<>(), copy.path(), null));
+            } else {
+                RiffleArray array = (RiffleArray) copy.value();
+                List<RiffleValue> values = new ArrayList<>(array.size());
+                for (int index = 0; index < array.size(); index++) {
+                    values.add(copied.pop());
+                }
+                copied.push(new RiffleArray(values, copy.path(), null));
             }
-            return new RiffleObject(entries, new LinkedHashMap<>(), path, null);
         }
-        if (value instanceof RiffleArray array) {
-            List<RiffleValue> values = new ArrayList<>();
-            for (int index = 0; index < array.size(); index++) {
-                values.add(atPath(array.get(index), path.index(index)));
-            }
-            return new RiffleArray(values, path, null);
-        }
-        return value;
+        return copied.pop();
     }
+
+    private record Copy(RiffleValue value, RifflePath path, boolean finish) {}
 
     /** One value being filled; children are pushed onto the stack instead of recursing. */
     private static final class Frame {
@@ -276,6 +303,7 @@ public final class RiffleSchema {
         private final RiffleValue original;
         private final int depth;
         private final Frame parent;
+        private final RifflePath path;
         private final String key;
         private final int index;
         private final List<Child> children = new ArrayList<>();
@@ -293,6 +321,9 @@ public final class RiffleSchema {
             this.parent = parent;
             this.key = key;
             this.index = index;
+            RifflePath fallback =
+                    parent == null ? RifflePath.root() : key == null ? parent.path.index(index) : parent.path.key(key);
+            this.path = original.path().orElse(fallback);
         }
 
         private static Frame of(SchemaNode node, RiffleValue value, int depth, Frame parent) {
@@ -351,7 +382,7 @@ public final class RiffleSchema {
             if (!(effective instanceof SchemaNode.MapNode object)) {
                 return;
             }
-            RifflePath position = original.path().orElse(RifflePath.root());
+            RifflePath position = path;
             boolean checked = false;
             for (Map.Entry<String, SchemaNode> declared : object.keys().entrySet()) {
                 String name = declared.getKey();

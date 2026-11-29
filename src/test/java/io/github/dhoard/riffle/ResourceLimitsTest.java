@@ -8,7 +8,8 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /**
- * Nesting is unbounded by default; a caller can opt into a cap that the parser and writer enforce.
+ * Explicitly unbounded nesting uses iterative traversal; configured caps are enforced by parsing
+ * and writing. The default Java cap is covered by DefaultDepthPolicyTest.
  * Documents that are large only in width or line length are accepted, because time and memory stay
  * proportional to the input.
  */
@@ -36,32 +37,34 @@ class ResourceLimitsTest {
     void aDeepTreeRoundTripsWithoutAConfiguredCap() {
         RiffleObject value = mapChain(10_000, RiffleString.of("leaf"));
 
-        String written = Riffle.write(value);
-        RiffleObject parsed = Riffle.parse(written);
+        String written = Riffle.write(value, RiffleOptions.UNBOUNDED);
+        RiffleObject parsed = Riffle.parse(written, RiffleOptions.UNBOUNDED);
 
         assertThat(parsed).isEqualTo(value);
         assertThat(parsed.hashCode()).isEqualTo(value.hashCode());
         assertThat(parsed.toString()).isEqualTo(value.toString());
-        assertThat(Riffle.write(parsed)).isEqualTo(written);
+        assertThat(Riffle.write(parsed, RiffleOptions.UNBOUNDED)).isEqualTo(written);
     }
 
     @Test
     void mixedMapsAndArraysRoundTripWithoutACap() {
         RiffleObject value = mixedChain(2_000);
-        assertThat(Riffle.parse(Riffle.write(value))).isEqualTo(value);
+        assertThat(Riffle.parse(Riffle.write(value, RiffleOptions.UNBOUNDED), RiffleOptions.UNBOUNDED))
+                .isEqualTo(value);
     }
 
     @Test
     void aConfiguredCapIsEnforcedByTheParserAndTheWriter() {
         RiffleObject value = mapChain(128, RiffleString.of("leaf"));
-        String written = Riffle.write(value);
+        String written = Riffle.write(value, RiffleOptions.UNBOUNDED);
 
         assertThat(Riffle.parse(written, RiffleOptions.maxDepth(128))).isEqualTo(value);
         assertThatThrownBy(() -> Riffle.write(mapChain(129, RiffleString.of("leaf")), RiffleOptions.maxDepth(128)))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("128");
-        assertThatThrownBy(() ->
-                        Riffle.parse(Riffle.write(mapChain(129, RiffleString.of("leaf"))), RiffleOptions.maxDepth(128)))
+        assertThatThrownBy(() -> Riffle.parse(
+                        Riffle.write(mapChain(129, RiffleString.of("leaf")), RiffleOptions.UNBOUNDED),
+                        RiffleOptions.maxDepth(128)))
                 .isInstanceOfSatisfying(RiffleParseException.class, e -> {
                     assertThat(e.category()).isEqualTo(RiffleError.RESOURCE_LIMIT_EXCEEDED);
                     assertThat(e.location().line()).isEqualTo(129);

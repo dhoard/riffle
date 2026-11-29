@@ -9,8 +9,8 @@ final class TreeDepth {
     private TreeDepth() {}
 
     /**
-     * Returns the depth of the deepest nonempty collection in {@code value}. The value itself is at
-     * depth zero; a nonempty child collection is at depth one.
+     * Returns the largest count of nonempty collections on a path through {@code value}, including
+     * the value itself when it is nonempty. Public caps exclude the root via {@link #checkContents}.
      */
     static int of(RiffleValue value) {
         return measure(value, RiffleOptions.UNBOUNDED);
@@ -26,15 +26,24 @@ final class TreeDepth {
         measure(value, options, message);
     }
 
+    /** Checks nesting below the supplied root, which does not count toward a public cap. */
+    static void checkContents(RiffleValue value, RiffleOptions options, String message) {
+        measure(value, options, message, -1);
+    }
+
     private static int measure(RiffleValue value, RiffleOptions options) {
         return measure(value, options, null);
     }
 
     private static int measure(RiffleValue value, RiffleOptions options, String message) {
+        return measure(value, options, message, 0);
+    }
+
+    private static int measure(RiffleValue value, RiffleOptions options, String message, int rootDepth) {
         Deque<RiffleValue> pending = new ArrayDeque<>();
         Deque<Integer> depths = new ArrayDeque<>();
         pending.push(value);
-        depths.push(0);
+        depths.push(rootDepth);
         int deepest = 0;
         while (!pending.isEmpty()) {
             RiffleValue current = pending.pop();

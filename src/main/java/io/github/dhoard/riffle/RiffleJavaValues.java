@@ -17,7 +17,8 @@ import java.util.Set;
  *
  * <p>These methods are a separate, explicit boundary. Conversion to Java types discards source
  * locations and key paths, so a round trip cannot recover that metadata. Conversion is iterative,
- * so tree depth is bounded only by memory unless a caller passes {@link RiffleOptions#maxDepth(int)}.</p>
+ * with a default nesting cap of 100. Pass {@link RiffleOptions#maxDepth(int)} for another cap or
+ * {@link RiffleOptions#UNBOUNDED} to remove it.</p>
  *
  * <p>Resulting maps and lists are defensive, deeply converted, and unmodifiable, and iteration
  * order is preserved. Riffle has no null: an absent key is the only way to express "no value". A
@@ -36,7 +37,7 @@ public final class RiffleJavaValues {
      * @return a {@link String}, an unmodifiable {@link Map}, or an unmodifiable {@link List}
      */
     public static Object toJava(RiffleValue value) {
-        return toJava(value, RiffleOptions.UNBOUNDED);
+        return toJava(value, RiffleOptions.DEFAULT);
     }
 
     /**
@@ -45,12 +46,13 @@ public final class RiffleJavaValues {
      * @param value the value
      * @param options the resource options
      * @return a {@link String}, an unmodifiable {@link Map}, or an unmodifiable {@link List}
-     * @throws IllegalArgumentException if the value is null or deeper than a configured cap
+     * @throws NullPointerException if the value or options are null
+     * @throws IllegalArgumentException if the value is deeper than a configured cap
      */
     public static Object toJava(RiffleValue value, RiffleOptions options) {
         Objects.requireNonNull(value, "value");
         Objects.requireNonNull(options, "options");
-        TreeDepth.check(value, options, "value tree is deeper than the configured limit");
+        TreeDepth.checkContents(value, options, "value tree is deeper than the configured limit");
         Deque<ToJavaFrame> stack = new ArrayDeque<>();
         stack.push(ToJavaFrame.of(value));
         Object result = null;
@@ -125,7 +127,7 @@ public final class RiffleJavaValues {
      * @return a defensive copy
      */
     public static Map<String, Object> toJava(RiffleObject object) {
-        return toJava(object, RiffleOptions.UNBOUNDED);
+        return toJava(object, RiffleOptions.DEFAULT);
     }
 
     /**
@@ -148,7 +150,7 @@ public final class RiffleJavaValues {
      * @return the corresponding Riffle value, with no source metadata
      */
     public static RiffleValue fromJava(Object value) {
-        return fromJava(value, RiffleOptions.UNBOUNDED);
+        return fromJava(value, RiffleOptions.DEFAULT);
     }
 
     /**
@@ -191,7 +193,9 @@ public final class RiffleJavaValues {
                     continue;
                 }
                 if (frame.source instanceof Map<?, ?> map) {
-                    checkDepth(frame.depth, options);
+                    if (!map.isEmpty()) {
+                        checkDepth(frame.depth, options);
+                    }
                     enter(map, active);
                     frame.map = new LinkedHashMap<>();
                     frame.children = new ArrayList<Object>(map.entrySet());
@@ -202,7 +206,9 @@ public final class RiffleJavaValues {
                         pushFromJava(stack, frame);
                     }
                 } else if (frame.source instanceof List<?> list) {
-                    checkDepth(frame.depth, options);
+                    if (!list.isEmpty()) {
+                        checkDepth(frame.depth, options);
+                    }
                     enter(list, active);
                     frame.list = new ArrayList<>(list.size());
                     frame.children = new ArrayList<Object>(list);
@@ -228,7 +234,7 @@ public final class RiffleJavaValues {
     private static void pushFromJava(Deque<FromJavaFrame> stack, FromJavaFrame parent) {
         for (int i = parent.children.size() - 1; i >= 0; i--) {
             Object child = parent.children.get(i);
-            if (child instanceof Map.Entry<?, ?> entry) {
+            if (parent.map != null && child instanceof Map.Entry<?, ?> entry) {
                 if (!(entry.getKey() instanceof String key)) {
                     throw new IllegalArgumentException("map keys must be non-null strings");
                 }
@@ -260,7 +266,7 @@ public final class RiffleJavaValues {
      * @return the corresponding Riffle map, with no source metadata
      */
     public static RiffleObject fromJava(Map<String, ?> object) {
-        return fromJava(object, RiffleOptions.UNBOUNDED);
+        return fromJava(object, RiffleOptions.DEFAULT);
     }
 
     private static RiffleValue scalar(Object value) {

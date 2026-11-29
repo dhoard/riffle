@@ -207,9 +207,9 @@ values : [
 | a lone CR | LF or CRLF |
 
 ### Limits
-- Nesting is unbounded by default: the parser, writer, validator, defaults, and Java conversion
-  traverse value trees iteratively, so depth is limited only by available memory. A host that reads
-  untrusted input can pass `RiffleOptions.maxDepth(n)` to those operations; exceeding the cap gives
+- Java parsing (including schema loading), writing, validation, defaults, and Java conversion use
+  `RiffleOptions.DEFAULT`, a nesting cap of **100**. Pass `RiffleOptions.maxDepth(n)` to choose
+  another cap, or `RiffleOptions.UNBOUNDED` to remove it. Traversal is iterative; exceeding a cap gives
   `RESOURCE_LIMIT_EXCEEDED` when parsing and `IllegalArgumentException` elsewhere.
 - Parsing and writing keep time and memory proportional to the document; there is no mandatory
   document-size limit. Bound untrusted input yourself, with a size check before `parse(Path)` or
@@ -336,7 +336,8 @@ RiffleValue port = RiffleJavaValues.fromJava((Object) 8080);
 | `INVALID_VALUE` | an application-defined conversion failed |
 | `INVALID_PATH` | a path is not an addressable absolute path |
 
-- Messages never include scalar values, so secrets in configuration do not reach logs.
+- Parse and access messages never include scalar values. Schema problems may quote schema
+  constraints, but never values from the data document, so configuration secrets do not reach logs.
 - A schema adds two more failure types, `RiffleSchemaException` for a broken schema and
   `RiffleValidationException` for invalid configuration, each carrying an ordered list of `RiffleProblem`
   values; see [Schemas](#schemas).
@@ -396,7 +397,7 @@ import java.util.List;
 
 RiffleSchema schema = RiffleSchema.parse(Path.of("examples/service.schema.riffle"));
 
-// optional resource cap for untrusted input
+// override the default Java nesting cap of 100
 RiffleOptions options = RiffleOptions.maxDepth(128);
 RiffleObject bounded = Riffle.parse(text, schema, options);
 
@@ -444,9 +445,9 @@ examples/service.riffle:1:1: /: at most one of `command`, `url` may be present
   `a{0,1001}`, is rejected (`INVALID_PATTERN`), because patterns are matched by a Thompson engine that never
   backtracks; a pattern whose expanded form needs more than 10,000 matcher states is rejected for the same
   category, so nested quantifiers cannot exhaust the loader; and groups nested more than 100 levels are rejected
-  so parser recursion cannot exhaust the stack. Nesting is otherwise unbounded; pass
-  `RiffleOptions.maxDepth(n)` if your application needs a cap on parsed documents, written trees,
-  validation, or defaults.
+  so parser recursion cannot exhaust the stack. These pattern limits are separate from Java
+  tree nesting, which defaults to 100 levels; pass `RiffleOptions.maxDepth(n)` to change it or
+  `RiffleOptions.UNBOUNDED` to remove it.
 
 ## Conformance
 
@@ -486,6 +487,10 @@ Requires JDK 17+ and Maven 3.9+.
 Formatting is enforced during `verify` by Spotless using Palantir Java Format; run
 `./mvnw spotless:apply` after editing Java sources. The `release` profile adds signing and
 publishing. Main sources have no runtime dependencies. Tests use JUnit 6 and AssertJ.
+
+`verify` also builds Javadoc with full doclint and enforces JaCoCo coverage floors: 98% of
+instructions and lines, 95% of branches, 99% of methods, and 100% of classes. The Maven wrapper
+uses Maven 3.9.9.
 
 ## Scope and limitations
 - Human-authored application configuration only; not a data interchange or protocol format.

@@ -3,7 +3,7 @@ package io.github.dhoard.riffle;
 import java.util.Objects;
 import java.util.Optional;
 
-/** An immutable string value, written bare or quoted. */
+/** An immutable string value, written bare, quoted, or as a multiline raw block. */
 public final class RiffleString implements RiffleValue {
     private final String text;
     private final RifflePath path;

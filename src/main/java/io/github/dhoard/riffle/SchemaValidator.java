@@ -43,7 +43,7 @@ final class SchemaValidator {
      * Validates with caller-supplied resource options, rejecting a tree deeper than a configured cap.
      */
     static void validate(SchemaNode root, RiffleValue document, List<RiffleProblem> sink, RiffleOptions options) {
-        TreeDepth.check(document, options, "document tree is deeper than the configured limit");
+        TreeDepth.checkContents(document, options, "document tree is deeper than the configured limit");
         SchemaValidator validator = new SchemaValidator();
         validator.check(root, document, document.path().orElse(RifflePath.root()));
         sink.addAll(validator.problems);
@@ -309,7 +309,7 @@ final class SchemaValidator {
                         path,
                         value.location().orElse(null),
                         "expected " + (node.minExclusive() ? "more than " : "at least ")
-                                + node.min().toPlainString());
+                                + node.min().toString());
                 return;
             }
         }
@@ -321,7 +321,7 @@ final class SchemaValidator {
                         path,
                         value.location().orElse(null),
                         "expected " + (node.maxExclusive() ? "less than " : "at most ")
-                                + node.max().toPlainString());
+                                + node.max().toString());
                 return;
             }
         }
@@ -392,9 +392,6 @@ final class SchemaValidator {
 
     /** `uniqueKey`: the named member of map elements must be distinct, and elements without it take no part. */
     private void duplicateMembers(SchemaNode items, List<RiffleValue> elements, RifflePath path, String member) {
-        SchemaNode node = items == null ? null : items.resolve();
-        SchemaNode declared =
-                node instanceof SchemaNode.MapNode map ? map.keys().get(member) : null;
         Set<Object> seen = new HashSet<>();
         for (int index = 0; index < elements.size(); index++) {
             if (!(elements.get(index) instanceof RiffleObject element)) {
@@ -404,6 +401,9 @@ final class SchemaValidator {
             if (value == null) {
                 continue;
             }
+            SchemaNode node = items == null ? null : items.select(element);
+            SchemaNode declared =
+                    node instanceof SchemaNode.MapNode map ? map.keys().getOrDefault(member, map.otherKeys()) : null;
             SchemaNode type = declared == null ? null : declared.resolved();
             Object key = type == null
                     ? SchemaValues.comparisonKey(SchemaNode.Kind.ANY, value)
@@ -537,7 +537,11 @@ final class SchemaValidator {
             }
         }
         if (present != 0 && present != rule.keys().size()) {
-            add(RiffleValidationError.RULE_VIOLATION, path, value.location().orElse(null), reason(rule, 0, 1));
+            add(
+                    RiffleValidationError.RULE_VIOLATION,
+                    path,
+                    value.location().orElse(null),
+                    reason(rule, 0, rule.keys().size()));
         }
     }
 

@@ -23,7 +23,7 @@ final class RiffleParser {
     private int next;
 
     RiffleParser(String text, String source) {
-        this(text, source, RiffleOptions.UNBOUNDED);
+        this(text, source, RiffleOptions.DEFAULT);
     }
 
     RiffleParser(String text, String source, RiffleOptions options) {

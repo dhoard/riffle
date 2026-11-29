@@ -6,9 +6,9 @@ import java.util.OptionalInt;
 /**
  * Optional resource controls for operations that read or build a Riffle value tree.
  *
- * <p>By default Riffle has no nesting limit: an implementation must traverse a tree iteratively so
- * that depth is bounded only by available memory. A host that reads untrusted documents can pass
- * {@link #maxDepth(int)} to reject trees deeper than it is willing to hold. The same option applies
+ * <p>Java operations default to a nesting limit of 100. A caller can pass
+ * {@link #maxDepth(int)} to choose another cap or {@link #UNBOUNDED} to remove it. Traversal is
+ * iterative, so explicitly unbounded depth is limited only by available memory. The same option applies
  * to writing, validation, defaults, and Java-value conversion, so a tree built after parsing cannot
  * evade a caller's limit.</p>
  *
@@ -18,7 +18,10 @@ import java.util.OptionalInt;
  */
 public final class RiffleOptions {
 
-    /** The default: no nesting cap. */
+    /** The default Java policy: at most 100 nesting levels. */
+    public static final RiffleOptions DEFAULT = new RiffleOptions(100);
+
+    /** Explicitly disables the nesting cap. */
     public static final RiffleOptions UNBOUNDED = new RiffleOptions(Integer.MAX_VALUE);
 
     private final int maxDepth;
@@ -31,7 +34,7 @@ public final class RiffleOptions {
      * Returns options with a maximum nesting depth.
      *
      * @param maxDepth the largest number of nonempty collections between the root map and a value;
-     *     zero permits only scalar members of the root map
+     *     zero permits only scalar members and inline empty collections in the root map
      * @return the options
      * @throws IllegalArgumentException if {@code maxDepth} is negative
      */

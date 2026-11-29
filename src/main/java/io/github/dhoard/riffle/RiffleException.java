@@ -8,7 +8,8 @@ package io.github.dhoard.riffle;
  * requested type; {@link RiffleSchemaException} reports a schema document that cannot be used;
  * and {@link RiffleValidationException} reports a document that does not satisfy a schema.
  * Messages identify locations and key paths but never include scalar
- * values, so secrets held in configuration do not leak into diagnostics.</p>
+ * values from data documents, so configuration secrets do not leak into diagnostics. Schema
+ * problems may quote constraints from the schema document.</p>
  */
 public abstract sealed class RiffleException extends RuntimeException
         permits RiffleParseException, RiffleAccessException, RiffleSchemaException, RiffleValidationException {

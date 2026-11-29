@@ -493,7 +493,7 @@ final class SchemaAnalysis {
 
     /** A member default satisfies the node it belongs to (§4, §11 check 7). */
     private void checkDefault(SchemaNode node) {
-        if (node.defaultValue() == null) {
+        if (problems.size() > nodeCheckStart || node.defaultValue() == null) {
             return;
         }
         if (node instanceof SchemaNode.RefNode reference && reference.target() == null) {
@@ -501,7 +501,7 @@ final class SchemaAnalysis {
         }
         SchemaNode.Site site = node.site("default");
         SchemaNode member = node.resolved();
-        if (member == null) {
+        if (member == null || hasUnusableReference(member)) {
             return;
         }
         List<RiffleProblem> found = SchemaValidator.problems(member, node.defaultValue(), site.path());
@@ -512,6 +512,44 @@ final class SchemaAnalysis {
                     site.location(),
                     "the default does not satisfy the node: " + found.get(0).reason());
         }
+    }
+
+    /** A default cannot be checked through unresolved references or invalid union reference cycles. */
+    private static boolean hasUnusableReference(SchemaNode node) {
+        Set<SchemaNode> visited = Collections.newSetFromMap(new IdentityHashMap<>());
+        Deque<SchemaNode> pending = new ArrayDeque<>();
+        pending.push(node);
+        while (!pending.isEmpty()) {
+            SchemaNode current = pending.pop();
+            if (!visited.add(current)) {
+                continue;
+            }
+            if (current.resolved() == null) {
+                return true;
+            }
+            if (current instanceof SchemaNode.KindUnionNode union) {
+                for (String kind : List.of("string", "map", "array")) {
+                    SchemaNode alternative = switch (kind) {
+                        case "string" -> union.string();
+                        case "map" -> union.map();
+                        default -> union.array();
+                    };
+                    if (alternative != null
+                            && (alternative.resolved() == null || !fits(kind, alternative.resolved()))) {
+                        return true;
+                    }
+                }
+            }
+            if (current instanceof SchemaNode.TaggedUnionNode union) {
+                for (SchemaNode caseNode : union.cases().values()) {
+                    if (!(caseNode.resolved() instanceof SchemaNode.MapNode)) {
+                        return true;
+                    }
+                }
+            }
+            pending.addAll(childrenOf(current));
+        }
+        return false;
     }
 
     /** Each rule is well-formed under SCHEMA_SPEC.md §8. */
@@ -575,8 +613,7 @@ final class SchemaAnalysis {
         }
         SchemaNode.Kind keyKind = resolvedKind(keyMember);
         SchemaNode arrayNode = arrayMember.resolved();
-        SchemaNode items =
-                arrayNode.kind() == SchemaNode.Kind.ARRAY ? ((SchemaNode.ArrayNode) arrayNode).items() : null;
+        SchemaNode items = arrayNode instanceof SchemaNode.ArrayNode array ? array.items() : null;
         if (items == null || !isScalar(keyKind) || resolvedKind(items) != keyKind) {
             report(rule, "`memberOf` needs a scalar `key` and an `array` whose elements have that same type");
         }

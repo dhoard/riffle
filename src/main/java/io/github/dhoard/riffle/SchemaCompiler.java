@@ -117,6 +117,7 @@ final class SchemaCompiler {
         private final SchemaNode.Position position;
         private final Object owner;
         private final Frame parent;
+        private final boolean productive;
         private final String name;
         private final List<Child> children = new ArrayList<>();
         private final Map<String, SchemaNode> compiled = new LinkedHashMap<>();
@@ -140,6 +141,10 @@ final class SchemaCompiler {
             this.position = position;
             this.owner = owner;
             this.parent = parent;
+            this.productive = (parent != null && parent.productive)
+                    || position == SchemaNode.Position.KEYS_VALUE
+                    || position == SchemaNode.Position.OTHER_KEYS
+                    || position == SchemaNode.Position.ITEMS;
             this.name = name;
         }
 
@@ -300,13 +305,7 @@ final class SchemaCompiler {
         private SchemaNode reference() {
             String definition = text(node, "definition");
             SchemaNode.RefNode reference = new SchemaNode.RefNode(position, path, location, sites, node, definition);
-            edges.add(new Edge(
-                    owner,
-                    definition,
-                    position == SchemaNode.Position.KEYS_VALUE
-                            || position == SchemaNode.Position.OTHER_KEYS
-                            || position == SchemaNode.Position.ITEMS,
-                    reference));
+            edges.add(new Edge(owner, definition, productive, reference));
             return reference;
         }
 

@@ -308,7 +308,8 @@ class SchemaLoadTest {
         }
         deep.append("}\n");
 
-        assertThatCode(() -> RiffleSchema.parse(deep.toString())).doesNotThrowAnyException();
+        assertThatCode(() -> RiffleSchema.parse(deep.toString(), RiffleOptions.UNBOUNDED))
+                .doesNotThrowAnyException();
     }
 
     @Test

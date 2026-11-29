@@ -1,8 +1,7 @@
 # Build configuration for riffle: Maven verification on Java 17, 21 and 25.
 #
 # Java is preinstalled in the build VMs under /opt/java/<N>. Each job runs in
-# its runner's VM as the SSH user. "requires" checks for the JDK inside the VM
-# before commands run, and "paths" puts its bin directory in front of PATH.
+# its runner's VM as the SSH user, "paths" puts its bin directory in front of PATH.
 # Centralia does not install or discover tools. Each JDK is its own job, so
 # each reports its own commit status.
 #
@@ -38,9 +37,6 @@ jobs : {
             linux
         ]
         timeout : 20m
-        requires : [
-            /opt/java/21/bin/java
-        ]
         paths : [
             /opt/java/21/bin
         ]
@@ -60,9 +56,6 @@ jobs : {
             linux
         ]
         timeout : 20m
-        requires : [
-            /opt/java/25/bin/java
-        ]
         paths : [
             /opt/java/25/bin
         ]

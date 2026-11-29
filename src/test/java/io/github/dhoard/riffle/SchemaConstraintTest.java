@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.catchThrowableOfType;
 
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * The scalar and collection constraints of SCHEMA_SPEC.md §4 and §12: what each constraint rejects,
@@ -87,6 +89,23 @@ class SchemaConstraintTest {
         assertThat(problems).singleElement();
         assertThat(problems.get(0).category()).isEqualTo(RiffleValidationError.OUT_OF_RANGE);
         assertThat(problems.get(0).reason()).isEqualTo("outside the range of a decimal this host can hold");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"1e2147483648", "1e-2147483647"})
+    void extremeDecimalBoundsAreReportedWithoutExpandingTheirExponent(String bound) {
+        assertThat(problems(memberSchema("type : decimal\nmin : " + bound), "value : 0\n"))
+                .singleElement()
+                .satisfies(problem -> {
+                    assertThat(problem.category()).isEqualTo(RiffleValidationError.OUT_OF_RANGE);
+                    assertThat(problem.reason()).hasSizeLessThan(100);
+                });
+        assertThat(problems(memberSchema("type : decimal\nmax : -" + bound), "value : 0\n"))
+                .singleElement()
+                .satisfies(problem -> {
+                    assertThat(problem.category()).isEqualTo(RiffleValidationError.OUT_OF_RANGE);
+                    assertThat(problem.reason()).hasSizeLessThan(100);
+                });
     }
 
     @Test
@@ -285,6 +304,27 @@ class SchemaConstraintTest {
         assertThat(problems).singleElement();
         assertThat(problems.get(0).category()).isEqualTo(RiffleValidationError.DUPLICATE);
         assertThat(problems.get(0).reason()).isEqualTo("duplicates an earlier element through `id`");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"declared", "otherKeys", "kindUnion", "taggedUnion"})
+    void uniqueKeyUsesTheMemberTypeOfTheSelectedMap(String shape) {
+        String kind = shape.equals("taggedUnion") ? "kind : {\ntype : string\n}\n" : "";
+        String map = "type : map\nkeys : {\nid : {\ntype : decimal\n}\n" + kind + "}\n";
+        String item = switch (shape) {
+            case "otherKeys" -> "type : map\notherKeys : {\ntype : decimal\n}\n";
+            case "kindUnion" -> "type : kindUnion\nstring : {\ntype : string\n}\nmap : {\n" + map + "}\n";
+            case "taggedUnion" -> "type : taggedUnion\ndiscriminator : kind\ncases : {\nentry : {\n" + map + "}\n}\n";
+            default -> map;
+        };
+        String schema = memberSchema("type : array\nuniqueKey : id\nitems : {\n" + item + "}\n");
+        String tag = shape.equals("taggedUnion") ? "kind : entry\n" : "";
+        String document = "value : [\n{\n" + tag + "id : 1.50\n}\n{\n" + tag + "id : 1.5\n}\n]\n";
+
+        assertThat(problems(schema, document)).singleElement().satisfies(problem -> {
+            assertThat(problem.category()).isEqualTo(RiffleValidationError.DUPLICATE);
+            assertThat(problem.path()).hasToString("/value[1]");
+        });
     }
 
     @Test

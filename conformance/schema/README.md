@@ -1,7 +1,7 @@
 # Riffle schema conformance suite
 
 This directory is a language-independent test contract for **Riffle schema version 1**. It is
-derived from [`SCHEMA_SPEC.md`](../SCHEMA_SPEC.md), not from the Java implementation. A future Go,
+derived from [`SCHEMA_SPEC.md`](../../SCHEMA_SPEC.md), not from the Java implementation. A future Go,
 Rust, Python, or other implementation can use these fixtures without reading Java source.
 
 ## Layout

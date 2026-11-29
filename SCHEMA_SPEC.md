@@ -220,7 +220,7 @@ carry:
 A `default` requires `optional : true` on the same node and MUST itself satisfy the node it
 belongs to (§11). A member is required unless it declares `optional : true`.
 
-The keywords `optional`, `notBlank`, `unique`, `uniqueKey` … — every keyword this format documents
+The keywords `optional`, `notBlank`, `unique`, `minExclusive`, `maxExclusive` … — every keyword this format documents
 as a **flag** — accept only the string `true`. `optional : false` is a problem, because omitting
 the keyword already says false.
 
@@ -244,8 +244,8 @@ they require of it.
 Text that does not match the interpretation is a problem, and a number outside the portable range
 of that interpretation is a problem (§10).
 
-A `map`, `array`, `ref`, `taggedUnion`, or `kindUnion` value against one of these nodes is a kind
-problem, not a format problem.
+A map or array value checked against one of these scalar nodes is a kind problem, not a format
+problem. References and unions are schema nodes, not additional value kinds.
 
 ### Constraints
 
@@ -278,9 +278,9 @@ says "per type" means exactly this:
 | `integer` | Equality of the interpreted integer |
 | `decimal` | Mathematical equality of the interpreted decimal (§13.2 of `LANGUAGE_SPEC.md`) |
 
-So `values : [0]` accepts the data `-0`, and `values : [1]` accepts the data `1.0`, because those
-pairs are equal as an integer and as a decimal. `values : [1]` on a `string` node does not accept
-`1.0`, because `1` and `1.0` are different strings.
+An integer allowed-value list containing `0` accepts the data `-0`, and a decimal list containing
+`1` accepts `1.0`, because those pairs are equal for their types. A string list containing `1`
+does not accept `1.0`, because `1` and `1.0` are different strings.
 
 A value that does not match the node's interpretation still participates in `values` comparison as
 its own text, after its format problem has been reported (§12).
@@ -301,7 +301,7 @@ The profile is the RFC 9485 grammar exactly:
 - The only single-character escapes are `\(`, `\)`, `\*`, `\+`, `\-`, `\.`, `\?`, `\[`, `\\`, `\^`, `\]`, `\n`,
   `\r`, `\t`, `\{`, `\|`, `\}`, and `\$`. There is no `\d`, `\w`, `\s` or any other
   multi-character escape. RFC 9485 lists every one of these except `\$`, which this profile adds
-  because it reads `$` as an assertion and a literal `($` then has no other spelling; `[$]` also
+  because it reads `$` as an assertion and a literal `$` then needs an escape or a class; `[$]` also
   matches a literal dollar, exactly as RFC 9485 allows.
 - `\p{C}` and `\P{C}` are the only character-property escapes, where `C` is a Unicode general
   category from the RFC 9485 list: `L`, `Ll`, `Lm`, `Lo`, `Lt`, `Lu`, `M`, `Mc`, `Me`, `Mn`, `N`,
@@ -329,10 +329,11 @@ Clarifications, where RFC 9485 leaves a choice open:
 A pattern that does not conform to the profile is a problem when the schema is loaded (§11), not
 when data is validated.
 
-A pattern is written as an ordinary Riffle string, so a pattern that begins with `[`, `{`, `"`, `@`,
-`}`, `]`, `#` or `/#` MUST be quoted, because a Riffle value that begins with one of those
-characters is not a bare string (§5.1 of `LANGUAGE_SPEC.md`). The quotes are delimiters and are not
-part of the pattern: `"[a-z]+"` and `[a-z]+` where bare are the same pattern.
+A pattern is written as an ordinary Riffle string. A pattern that begins with `[`, `{`, `"`, `@`,
+`}`, or `]` MUST be quoted because those prefixes are reserved (§5.1 of `LANGUAGE_SPEC.md`).
+Quote a pattern beginning with `#` or `/#` when it is an array element, where those prefixes open
+comments. The quotes are delimiters and are not part of the pattern: `pattern : "[a-z]+"`
+matches lowercase letters, while the unquoted `pattern : [a-z]+` is invalid Riffle.
 
 A pattern is also trimmed like every bare value (§4.3 of `LANGUAGE_SPEC.md`), so a pattern that must
 begin or end with a literal space or tab MUST be quoted; the bare form would lose those characters.
@@ -1386,7 +1387,8 @@ Against the schema of §2:
 | `name :` | `BLANK` | `/name` |
 
 Against `root : { type : map, keys : { mode : { type : kindUnion, string : { type : integer }, map
-: { type : map }, array : { type : array } } } }`:
+: { type : map }, array : { type : array, items : { type : any } } } } }` (schematic notation; write collections
+in multiline Riffle form):
 
 |riffle| Category | Path |
 | --- | --- | --- |
@@ -1411,8 +1413,8 @@ array, and one value; `MISSING` with and without a location; every rule of §8; 
 `kindUnion` selection and rejection; `ref` reuse, recursion through `items` and `keys`, unknown,
 unused and circular definitions; the root rule; `values` equality per type, including `-0` and
 `1.0`; `unique` and `uniqueKey`; `keyPattern` with and without `otherKeys`; the closed vocabulary;
-secrecy of data in every category; path rendering for keys containing `.`, `/`, `[`, `"` and `U+FEFF`,
-and for the root; defaults insertion position, order, recursion and absence; whole-string pattern
+secrecy of data in every category; path rendering for valid keys including `.`, and for the root;
+diagnostic-only rendering of invalid requested keys containing `/`, `[`, `"` and `U+FEFF`; defaults insertion position, order, recursion and absence; whole-string pattern
 matching; a pathological pattern such as `(a+)+b` against 100000 `a` characters; and identical
 results from repeated or concurrent validation with one schema.
 
@@ -1450,8 +1452,8 @@ An implementation of schema version 1 is conformant when it:
 4. Never places a data value in a category, a path beyond the keys it names, or a reason (§10).
 5. Matches `pattern` and `keyPattern` against the whole string, over code points, with an engine
    that cannot backtrack (§6).
-6. Applies the limits of §14, including the pattern range-quantifier limit and the defaults
-   recursion limit.
+6. Applies the pattern limits and honors host-configured depth limits of §14, including on filled
+   defaults, using traversal that cannot exhaust the host stack.
 7. Publishes the meta-schema of §15 unchanged, and shows that it loads and validates itself.
 8. Produces identical problem lists for repeated and concurrent runs on one schema and equal
    documents (§12).
@@ -1489,9 +1491,11 @@ specification rather than `String.length()`. Decimal comparison uses
 code units, which is implementation-specific per §10. The pattern engine is a Thompson
 construction simulated in lockstep over code points, so it never backtracks and does not use
 `java.util.regex`. The documented pattern limits are a maximum range-quantifier count of 1000 and
-100 nested groups (§6, §14). Nesting is otherwise unbounded; a host can pass
-`RiffleOptions.maxDepth(int)` to any parse, write, validation, defaults, or Java-conversion
-operation (§12–§14).
+100 nested groups, plus a maximum of 10,000 compiled matcher states (§6, §14). Separately, Java
+parse, write, validation, defaults, and Java-conversion operations default to a nesting cap of 100
+(`RiffleOptions.DEFAULT`). Pass `RiffleOptions.maxDepth(int)` to change that cap or
+`RiffleOptions.UNBOUNDED` to remove it. The cap applies to a schema document while loading and to
+the data tree while validating or filling defaults; it is Java policy, not a portable schema limit.
 
 ## Appendix B: Informative host-language notes (non-normative)
 

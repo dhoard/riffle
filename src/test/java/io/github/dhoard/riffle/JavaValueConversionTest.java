@@ -107,6 +107,13 @@ class JavaValueConversionTest {
     }
 
     @Test
+    void aMapEntryInsideAListIsRejectedAsAnUnsupportedValue() {
+        assertThatThrownBy(() -> RiffleJavaValues.fromJava(List.of(Map.entry("key", "value"))))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported Java type");
+    }
+
+    @Test
     void theBooleanInterpretationReadsOnlyTrueAndFalse() {
         RiffleObject document = Riffle.parse("""
                 yes : true

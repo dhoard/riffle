@@ -27,7 +27,7 @@ import java.util.Objects;
  *
  * <p>Instances are immutable and safe for concurrent use.</p>
  *
- * @see <a href="https://dhoard.github.io/riffle/spec/LANGUAGE_SPEC.html#paths">LANGUAGE_SPEC.md §10.1</a>
+ * @see <a href="https://github.com/dhoard/riffle/blob/main/LANGUAGE_SPEC.md#101-path-syntax">LANGUAGE_SPEC.md §10.1</a>
  */
 public final class RifflePath implements Serializable {
 
@@ -300,7 +300,7 @@ public final class RifflePath implements Serializable {
     /**
      * One segment of a path: either a key name or an element index.
      *
-     * @see <a href="https://dhoard.github.io/riffle/spec/LANGUAGE_SPEC.html#paths">LANGUAGE_SPEC.md §10.1</a>
+     * @see <a href="https://github.com/dhoard/riffle/blob/main/LANGUAGE_SPEC.md#101-path-syntax">LANGUAGE_SPEC.md §10.1</a>
      */
     public sealed interface Segment extends Serializable permits Key, Index {}
 

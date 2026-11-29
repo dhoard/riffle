@@ -1,7 +1,8 @@
 # Riffle for Sublime Text
 
 Syntax highlighting for the [Riffle 0.1.0 configuration language](../../LANGUAGE_SPEC.md).
-Requires Sublime Text 3.1 or newer (Sublime Text 4 assumed by the paths below).
+Requires Sublime Text 4: the definition uses `version: 2` syntax support
+[introduced in Sublime Text 4](https://www.sublimetext.com/blog/articles/sublime-text-4).
 
 | File | Purpose |
 | --- | --- |
@@ -24,9 +25,6 @@ ln -s "$PWD/editors/sublime" "$HOME/Library/Application Support/Sublime Text/Pac
 # Windows (PowerShell)
 New-Item -ItemType Junction -Path "$env:APPDATA\Sublime Text\Packages\Riffle" -Target "$PWD\editors\sublime"
 ```
-
-Sublime Text 3 keeps its packages in `sublime-text-3` (Linux) and
-`Sublime Text 3` (macOS, Windows) instead.
 
 Alternatively, copy the directory there. No build step or dependency is
 involved; a change takes effect when the file is saved in Sublime, so the
@@ -57,7 +55,7 @@ key/value grammar, so these cases behave as the language defines them:
   comment or escape scopes, so a `/#` line inside it stays content. A `"""` line
   inside a block comment stays comment text.
 - A bare value that starts with `@` is marked invalid, because `@` is reserved.
-- Escapes are highlighted individually: `\" \\ \n \r \t \b \f` and `\uXXXX`,
+- Quoted-value escapes are highlighted individually: `\" \\ \n \r \t \b \f` and `\uXXXX`,
   with surrogate pairs as two consecutive escapes. Unsupported escapes and
   isolated surrogate escapes are marked invalid.
 
@@ -86,8 +84,8 @@ The root scope is `source.riffle`. Theme authors can rely on:
 Highlighting is a lexical pass, not a parser. These are deliberately not
 reported, because they are semantic or runtime errors:
 
-- duplicate keys, the nesting limit, and raw-block indentation errors;
-- a quoted key whose decoded text falls outside the key alphabet
+- duplicate keys, host-configured nesting limits, and raw-block indentation errors;
+- escapes inside quoted keys, and a quoted key whose decoded text falls outside the key alphabet
   (`[A-Za-z0-9_][A-Za-z0-9_.-]*`, LANGUAGE_SPEC.md §6.2): `"display name"` is
   scoped as a quoted key but is rejected by the parser, and a lexical rule
   cannot tell `"\u0041"` from `"\u4e2d"` without decoding escapes;

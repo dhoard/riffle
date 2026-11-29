@@ -298,6 +298,32 @@ class RiffleAccessorTest {
                 .isEqualTo("1");
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"string", "int", "long", "decimal", "boolean", "object", "array"})
+    void typedErrorsRetainTheRelativePathOfConstructedValues(String type) {
+        RiffleValue value = type.equals("string") ? RiffleObject.of(Map.of()) : RiffleString.of("secret");
+        RiffleAccessor accessor =
+                new RiffleAccessor(RiffleObject.of(Map.of("nested", RiffleObject.of(Map.of("value", value)))));
+        RifflePath path = RifflePath.root().key("nested").key("value");
+
+        assertThatThrownBy(() -> {
+                    switch (type) {
+                        case "string" -> accessor.getString(path);
+                        case "int" -> accessor.getInt(path);
+                        case "long" -> accessor.getLong(path);
+                        case "decimal" -> accessor.getDecimal(path);
+                        case "boolean" -> accessor.getBoolean(path);
+                        case "object" -> accessor.getObject(path);
+                        default -> accessor.getArray(path);
+                    }
+                })
+                .isInstanceOfSatisfying(RiffleAccessException.class, error -> {
+                    assertThat(error.path()).contains(path);
+                    assertThat(error.location()).isEmpty();
+                    assertThat(error.getMessage()).doesNotContain("secret");
+                });
+    }
+
     static Stream<Arguments> nonAddressableStructuredPaths() {
         return Stream.of(
                 Arguments.of(RifflePath.root().key("")),

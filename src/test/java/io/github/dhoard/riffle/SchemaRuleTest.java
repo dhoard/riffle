@@ -76,6 +76,25 @@ class SchemaRuleTest {
     }
 
     @Test
+    void allOrNoneDescribesItsActualConstraint() {
+        String schema = rulesSchema(TWO_OPTIONALS, """
+                rules : [
+                    {
+                        rule : allOrNone
+                        keys : [
+                            a
+                            b
+                        ]
+                    }
+                ]""");
+
+        assertThat(problems(schema, "a : x\n")).singleElement().satisfies(problem -> {
+            assertThat(problem.category()).isEqualTo(RiffleValidationError.RULE_VIOLATION);
+            assertThat(problem.reason()).isEqualTo("either all of or none of `a`, `b` must be present");
+        });
+    }
+
+    @Test
     void memberOfAcceptsAKeyDrawnFromTheArray() {
         String schema = rulesSchema("""
                 colour : {

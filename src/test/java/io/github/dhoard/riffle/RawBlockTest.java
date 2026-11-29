@@ -173,7 +173,9 @@ class RawBlockTest {
         }
         document.append("k : ").append(Q).append("\na\n").append(Q).append('\n');
         document.append("}\n".repeat(128));
-        assertThat(Riffle.parse(document.toString()).entries()).hasSize(1);
+        assertThat(Riffle.parse(document.toString(), RiffleOptions.maxDepth(128))
+                        .entries())
+                .hasSize(1);
     }
 
     @Test
