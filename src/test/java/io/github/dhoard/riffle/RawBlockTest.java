@@ -149,6 +149,27 @@ class RawBlockTest {
     }
 
     @Test
+    void onlySpaceAndTabMaySurroundADelimiterLine() {
+        // A delimiter flanked by any other character is content, not a closer (§5.3 rule 2).
+        String content = "\u00a0\"\"\"\n\"\"\"\u00a0\n\"\"\"\"x\n\"\"\"\u3000";
+        String source =
+                block("    \u00a0" + Q, "    " + Q + "\u00a0", "    " + Q + "\"x", "    " + Q + "\u3000", "    " + Q);
+
+        assertThat(text(source)).isEqualTo(content);
+        assertThat(Riffle.parse(Riffle.write(document(content))).getString("k")).isEqualTo(content);
+    }
+
+    @Test
+    void aDelimiterFlankedByOtherCharactersDoesNotClose() {
+        rejects("k : " + Q + "\n    a\n    " + Q + "\u00a0\n", RiffleError.UNTERMINATED_STRING, 1);
+    }
+
+    @Test
+    void aDelimiterLineWithAControlCharacterIsContentAndIsRejected() {
+        rejects(block("    a", "    " + Q + "\u000b", "    b", "    " + Q), RiffleError.INVALID_CHARACTER, 3);
+    }
+
+    @Test
     void tabsAreAllowedAndOtherControlCharactersAreNot() {
         assertThat(text(block("    a\tb", "    " + Q))).isEqualTo("a\tb");
         rejects(block("    a\u0001b", "    " + Q), RiffleError.INVALID_CHARACTER, 2);

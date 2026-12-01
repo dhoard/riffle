@@ -35,6 +35,18 @@ class ParserRejectionTest {
                 Arguments.of("trailing tokens after quoted string", "x : \"a\" b\n", RiffleError.TRAILING_TOKENS, 1),
                 Arguments.of("mismatched closer", "x : [\n  1\n}\n", RiffleError.MISMATCHED_CLOSER, 3),
                 Arguments.of("duplicate key", "x : a\nx : b\n", RiffleError.DUPLICATE_KEY, 2),
+                Arguments.of("duplicate key before a reserved value", "x : a\nx : @b\n", RiffleError.DUPLICATE_KEY, 2),
+                Arguments.of(
+                        "duplicate key before an unterminated raw block",
+                        "x : a\nx : \"\"\"\n    text\n",
+                        RiffleError.DUPLICATE_KEY,
+                        2),
+                Arguments.of("bad escape before trailing tokens", "x : \"a\\q\" junk\n", RiffleError.INVALID_ESCAPE, 1),
+                Arguments.of(
+                        "control character before trailing tokens",
+                        "x : \"a\u0001\" junk\n",
+                        RiffleError.INVALID_CHARACTER,
+                        1),
                 Arguments.of("duplicate quoted key", "a.b : 1\n\"a.b\" : 2\n", RiffleError.DUPLICATE_KEY, 2),
                 Arguments.of("typed key", "@int 1 : a\n", RiffleError.INVALID_KEY, 1),
                 Arguments.of("empty quoted key", "\"\" : a\n", RiffleError.INVALID_KEY, 1),

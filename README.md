@@ -66,6 +66,9 @@ Riffle is narrower than these formats. It has no inline nonempty collections, no
   horizontal whitespace on a line is ignored, so any indentation works and trailing spaces are
   never part of a key or value. Only a raw block makes indentation and trailing whitespace
   significant.
+- A bare value may hold interior spaces (`displayName : Jane Doe`) but not a tab: a tab is a control
+  character, so a value that holds one is quoted (`"a\tb"`) or written as a raw block, and a bare
+  one is `INVALID_CHARACTER`.
 - Blank lines and comment lines are ignored, including inside collections.
 - Every entry and array element occupies its own line. A nonempty collection's opener must be the last token on its line and its closer must be on its own line; an empty collection may also be written as an empty block.
 - Only a raw block spans lines.
@@ -162,6 +165,9 @@ query : """
 ```
 
 - Content is raw. Backslashes, quotes, `#`, `/#`, `{` and `@` are literal, and no line inside is a comment.
+- Only space and tab may surround the delimiter. A closer is `"""` plus optional spaces and tabs; a
+  `"""` holding any other character, such as a non-breaking space or a vertical tab, is content, and a
+  block whose only delimiter-like line is one of those is `UNTERMINATED_STRING`.
 - The closer's indentation is removed from every content line. A line that does not start with exactly that indentation is an `INVALID_INDENTATION` error, and tabs and spaces are not interchangeable. Whitespace-only lines shorter than the indentation become empty.
 - Trailing whitespace is preserved, and lines join with LF whatever the file's line endings.
 - There is no newline after the last line. To end the value with one, leave an empty last line.

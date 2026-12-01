@@ -96,7 +96,7 @@ Source locations, key paths, comments, and original quoting are diagnostic or au
 
 1. Files MUST be valid UTF-8. A UTF-8 BOM at the start MAY be accepted and ignored; the reference implementation accepts and ignores it. A BOM elsewhere is invalid and MUST be reported as `INVALID_CHARACTER`.
 2. Line endings MAY be LF (`\n`) or CRLF (`\r\n`). A lone CR (`\r`) is invalid. The final line MAY omit its line terminator.
-3. Spaces (`U+0020`) and horizontal tabs (`U+0009`) are indentation and horizontal separators. Outside a raw block, **leading and trailing horizontal whitespace on a line is never significant**: a parser reads a line as if that whitespace had been removed. Indentation may therefore be any number of spaces and tabs in any order, and any amount of trailing whitespace may follow a complete entry, element, opener, closer, or comment delimiter. Whitespace around `:` between a key and its value is a separator and is likewise insignificant (§6.1, §9). Interior horizontal whitespace stays data (§5.1), and whitespace inside a quoted string is always data (§5.2). A raw block has exactly two exceptions: the closer's leading whitespace is not ignored, because it defines the indentation removed from every content line, and trailing whitespace on a content line is preserved (§5.3).
+3. Spaces (`U+0020`) and horizontal tabs (`U+0009`) are indentation and horizontal separators. Outside a raw block, **leading and trailing horizontal whitespace on a line is never significant**: a parser reads a line as if that whitespace had been removed. Indentation may therefore be any number of spaces and tabs in any order, and any amount of trailing whitespace may follow a complete entry, element, opener, closer, or comment delimiter. Whitespace around `:` between a key and its value is a separator and is likewise insignificant (§6.1, §9). An interior space stays data; a horizontal tab is a control character, so a bare value cannot hold one and MUST be quoted or written as a raw block (§5.1). Whitespace inside a quoted string is always data (§5.2). A raw block has exactly two exceptions: the closer's leading whitespace is not ignored, because it defines the indentation removed from every content line, and trailing whitespace on a content line is preserved (§5.3).
 4. Blank lines and comment-only lines are ignored, including inside collections. Inside a raw block they are content.
 5. An entry or close delimiter MUST terminate at EOL, followed only by optional horizontal whitespace. No two map members or array elements may occur on the same line.
 6. A `{` or `[` opening block MUST be the last syntactic token on its line. Its contents begin on following lines. An empty collection MAY be written inline as `{}` or `[]`, or as an empty block (`{` then `}` on separate lines, likewise `[` and `]`); the canonical serializer writes the inline form (§11). Interior whitespace inside an inline empty collection (`{ }`, `[ ]`) is invalid.
@@ -125,6 +125,8 @@ blank :
 The first non-whitespace character of a **bare value or array element** MUST NOT be `@`, `{`, `[`, `}`, `]`, or `"` (these characters are syntactically reserved at that position). Quote strings that begin with them: `pkg : "@scope/name"`. These characters MAY appear later within a bare string. `@` is reserved for possible future markers; a bare value that starts with it MUST be rejected with `INVALID_VALUE`, and the diagnostic SHOULD tell the author to quote the value. A `#` after the first character is data: comments occupy whole lines (§8.1). A bare value consisting of `}` or `]` is always a closing delimiter when it appears alone on a collection line.
 
 A bare string MUST NOT contain an unescaped ASCII control character (`U+0000`–`U+001F` or `U+007F`) or a literal `U+FEFF`. Backslashes in bare strings are ordinary literal characters; there are no bare-string escapes. Quoting is the escape hatch.
+
+A horizontal tab is `U+0009` and therefore a control character for this rule: `k : a<TAB>b` is `INVALID_CHARACTER`, and a value that holds a tab MUST be quoted (`k : "a\tb"`) or written as a raw block. A space (`U+0020`) is not a control character, so interior spaces stay data in a bare value (§4.3). Raw-block content is the exception: a tab is legal there (§5.3).
 
 ### 5.2 Quoted strings
 
@@ -164,7 +166,7 @@ query : """
 ```
 
 1. **Opener.** A map value or array element whose entire value fragment, after trimming horizontal whitespace, is exactly `"""`. Raw blocks are allowed only for values and array elements, never for keys.
-2. **Closer.** The first subsequent physical line whose content, after trimming leading and trailing horizontal whitespace, is exactly `"""`. The content cannot contain such a line, and there is no escape for it.
+2. **Closer.** The first subsequent physical line whose content, after trimming leading and trailing horizontal whitespace, is exactly `"""`. The content cannot contain such a line, and there is no escape for it. Only space and tab are horizontal whitespace (§4.3), so a delimiter surrounded by any other character is content, not a closer: a `"""` followed or preceded by another Unicode space such as `U+00A0`, `U+2028`, or `U+3000`, or by a control character such as `U+000B`, does not close the block. A document whose only delimiter-like line is such a line is `UNTERMINATED_STRING`.
 3. **Content is raw.** No escapes are processed. Backslashes, quotes, `#`, `//`, `/#`, `#/`, `{`, `[`, `@`, and every other character are literal data. Lines inside a raw block are never treated as comments, block-comment delimiters, entries, or closers of a collection.
 4. **Indentation stripping.** Let `P` be the exact sequence of leading horizontal whitespace characters on the closer line. Each content line is processed as follows:
    - A line that is empty, or that holds only horizontal whitespace and is shorter than `P`, becomes the empty line.
@@ -175,7 +177,7 @@ query : """
 8. **Unterminated.** End of document inside a raw block is `UNTERMINATED_STRING`, reported at the opener.
 9. **Nesting.** A raw block does not count toward a host-configured nesting limit (§12).
 
-Because the closer decides how content lines are read, a parser locates the closer first. An unterminated block is therefore reported as `UNTERMINATED_STRING` even when its content has other faults. Content faults are then reported in line order, and within one line `INVALID_CHARACTER` takes precedence over `INVALID_INDENTATION`.
+Because the closer decides how content lines are read, a parser locates the closer first. An unterminated block is therefore reported as `UNTERMINATED_STRING` even when its content has other faults. Content faults are then reported in line order, and within one line `INVALID_CHARACTER` takes precedence over `INVALID_INDENTATION`. This ordering governs faults inside the block only: a fault in the entry that holds the opener is reported first, because the key is read before the value (§9). A duplicate key therefore precedes an unterminated block written as its value (§10).
 
 ## 6. Map keys and assignments
 
@@ -344,12 +346,12 @@ A raw-block opener inside a block comment is commented-out text, and a `/#` line
 1. Decode UTF-8, normalize CRLF to LF for line scanning, and track original line/column positions.
 2. Start in normal mode with a root map context.
 3. For each line in normal mode, skip blank and line-comment lines; a comment line is one whose first non-whitespace character is `#` (§8.1). On a line whose first non-whitespace characters are `/#`, enter block-comment mode until the nesting depth returns to zero; a document that ends first fails with `UNCLOSED_COMMENT`.
-4. In a map context, parse one key, `:`, then a single value start; in an array context, parse one element value start.
+4. In a map context, parse one key, `:`, then a single value start; in an array context, parse one element value start. A key that repeats one already present in the current map fails with `DUPLICATE_KEY` at that point, before its value is read.
 5. If the value is a raw-block opener, enter raw-block mode, read the block, and complete the entry or element. A document that ends first fails with `UNTERMINATED_STRING`.
 6. If the value starts a nonempty block, insert its collection node at that position and push its map/array context. Do not complete the parent entry a second time when closing the block.
 7. On a standalone matching closer, pop the current context. Reject mismatched and root-level closers.
 8. At EOF, require the stack to contain only the root map context.
-9. Validate the key alphabet of §6.2, duplicate keys, reserved first characters, and that no noncomment source characters remain unconsumed on any line.
+9. Validate the key alphabet of §6.2, reserved first characters, and that no noncomment source characters remain unconsumed on any line. A key alphabet fault fails before its value is parsed, because step 4 reads the key first.
 
 ## 10. Error contract
 
@@ -380,6 +382,15 @@ The following categories and their triggering conditions are normative:
 | `RESOURCE_LIMIT_EXCEEDED` | A host-configured nesting limit in §12 was exceeded |
 
 The error location for a mismatch SHOULD point to the offending element or token; an unclosed collection SHOULD report the location of its opener.
+
+**Fault precedence.** A document can hold several faults at once, so that a rejection is reproducible and a conformance manifest can assert one category, the reported category is determined as follows:
+
+1. **Document order.** A fault on an earlier line is reported before a fault on a later line.
+2. **Key before value.** Within one entry, the key is read before its value (§9 step 4), so `INVALID_KEY`, `MISSING_COLON`, or `DUPLICATE_KEY` is reported before any fault in that entry's value, including a raw block with no closer.
+3. **Quoted interior before trailing text.** Within one quoted value, the interior span is validated before what follows the closing delimiter, so `INVALID_ESCAPE` or `INVALID_CHARACTER` is reported before `TRAILING_TOKENS`.
+4. **Raw-block content.** An unterminated block is reported before any content fault, and within one content line `INVALID_CHARACTER` precedes `INVALID_INDENTATION` (§5.3).
+
+These rules fix only which category is reported. A parser still fails the whole document whenever any of them applies.
 
 ### 10.1 Path syntax
 
@@ -450,7 +461,7 @@ Canonical output bytes MUST be:
 - Every key is emitted bare. The key alphabet of §6.2 is exactly the bare-key form, so a key never needs quoting and a canonical document holds no quoted key; a key that was written quoted is emitted in its bare form.
 - A string value is emitted in the first of these forms that applies:
   1. **Bare**, when it parses back to the same string. A string that begins with `#` or `/#` is not bare, because an array element is written at the start of its line, where those characters would form a comment line or a block comment (§8).
-  2. **Raw block**, when the string contains at least one LF, contains no CR, no control character other than tab and LF, and no `U+FEFF`, and has no line that trims to exactly `"""`. The content lines and the closer are indented one level (four spaces) deeper than the entry or element. Empty lines are written with no indentation. Every other line, including a whitespace-only line, is prefixed with that indentation.
+  2. **Raw block**, when the string contains at least one LF, contains no CR, no control character other than tab and LF, and no `U+FEFF`, and has no line that, after removing leading and trailing horizontal whitespace, is exactly `"""`. The content lines and the closer are indented one level (four spaces) deeper than the entry or element. Empty lines are written with no indentation. Every other line, including a whitespace-only line, is prefixed with that indentation.
   3. **Single-line quoted**, using exactly the escapes in §5.2. Interior `"` is emitted literally, because the closing delimiter is the last quote on the line. The one-character string `"` is emitted as `"\""`, never as `"""`.
 - Every literal `U+FEFF` in a string is emitted as `\uFEFF`; a key cannot hold one (§6.2).
 - Canonical output MUST reparse to an equal semantic value tree. Serialization MUST NOT change kind, order, or text.
@@ -601,6 +612,10 @@ Expected notable distinctions: `stringTrue` is the string `true`, which a boolea
 | `/#\n x : y` | Unclosed block comment at EOF; text inside the region is never parsed |
 | `x : """\n  text` | `UNTERMINATED_STRING`, reported at the opener |
 | `x : """\ntext\n  """` | `INVALID_INDENTATION`: the content line lacks the closer's indentation |
+| `x : a<TAB>b` | `INVALID_CHARACTER`: a tab is a control character; write `x : "a\tb"` (§5.1) |
+| `x : """\n  a\n  """<NBSP>` | `UNTERMINATED_STRING`: only space and tab may surround a delimiter line, so this line is content (§5.3) |
+| `x : "a\q" junk` | `INVALID_ESCAPE`: the interior span is validated before trailing text (§10) |
+| `x : 1\nx : @bad` | `DUPLICATE_KEY`: the key is read before the value (§10) |
 | `x : "a" # comment` | Text after a complete value; a comment cannot follow a value (§8.1) |
 | `x : {} # comment` | Text after a closer; a comment cannot follow a value (§8.1) |
 

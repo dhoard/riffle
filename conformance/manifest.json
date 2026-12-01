@@ -974,6 +974,13 @@
       ]
     },
     {
+      "id": "valid.raw-block-delimiter-lookalikes",
+      "expectation": "valid",
+      "input": "valid/raw-block-delimiter-lookalikes.riffle",
+      "expectedCanonical": "canonical/raw-block-delimiter-lookalikes-expected.riffle",
+      "semantics": []
+    },
+    {
       "id": "valid.quote-character",
       "expectation": "valid",
       "input": "valid/quote-character.riffle",
@@ -1049,6 +1056,18 @@
       "errorCategory": "DUPLICATE_KEY"
     },
     {
+      "id": "invalid.duplicate-key-before-value",
+      "expectation": "invalid",
+      "input": "invalid/duplicate-key-before-value.riffle",
+      "errorCategory": "DUPLICATE_KEY"
+    },
+    {
+      "id": "invalid.duplicate-key-before-unterminated-raw-block",
+      "expectation": "invalid",
+      "input": "invalid/duplicate-key-before-unterminated-raw-block.riffle",
+      "errorCategory": "DUPLICATE_KEY"
+    },
+    {
       "id": "invalid.invalid-escape",
       "expectation": "invalid",
       "input": "invalid/invalid-escape.riffle",
@@ -1116,6 +1135,12 @@
       "errorCategory": "INVALID_ESCAPE"
     },
     {
+      "id": "invalid.quoted-interior-before-trailing-tokens",
+      "expectation": "invalid",
+      "input": "invalid/quoted-interior-before-trailing-tokens.riffle",
+      "errorCategory": "INVALID_ESCAPE"
+    },
+    {
       "id": "invalid.unclosed-block-comment",
       "expectation": "invalid",
       "input": "invalid/unclosed-comment.riffle",
@@ -1162,6 +1187,24 @@
       "expectation": "invalid",
       "input": "invalid/raw-block-key.riffle",
       "errorCategory": "MISSING_COLON"
+    },
+    {
+      "id": "invalid.raw-block-delimiter-non-horizontal-whitespace",
+      "expectation": "invalid",
+      "input": "invalid/raw-block-delimiter-non-horizontal-whitespace.riffle",
+      "errorCategory": "UNTERMINATED_STRING"
+    },
+    {
+      "id": "invalid.raw-block-content-vertical-tab",
+      "expectation": "invalid",
+      "input": "invalid/raw-block-content-vertical-tab.riffle",
+      "errorCategory": "INVALID_CHARACTER"
+    },
+    {
+      "id": "invalid.bare-value-tab",
+      "expectation": "invalid",
+      "input": "invalid/bare-value-tab.riffle",
+      "errorCategory": "INVALID_CHARACTER"
     },
     {
       "id": "invalid.reserved-at",
