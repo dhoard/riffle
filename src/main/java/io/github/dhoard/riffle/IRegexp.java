@@ -255,7 +255,12 @@ final class IRegexp {
                 }
             }
             for (int i = 0; i < min; i++) {
-                tail = build(repeat.inner(), tail);
+                int body = build(repeat.inner(), tail);
+                if (body == tail) {
+                    // An empty body emits no states, no matter how many copies are required.
+                    break;
+                }
+                tail = body;
             }
             return tail;
         }

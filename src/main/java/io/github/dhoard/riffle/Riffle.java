@@ -5,7 +5,6 @@ import java.io.Reader;
 import java.io.StringWriter;
 import java.nio.ByteBuffer;
 import java.nio.charset.CharacterCodingException;
-import java.nio.charset.CharsetDecoder;
 import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -106,7 +105,7 @@ public final class Riffle {
         Objects.requireNonNull(file, "file");
         Objects.requireNonNull(options, "options");
         byte[] bytes = Files.readAllBytes(file);
-        return new RiffleParser(decode(bytes, file.toString()), file.toString(), options).parse();
+        return new RiffleParser(decode(bytes), file.toString(), options).parse();
     }
 
     /**
@@ -267,29 +266,18 @@ public final class Riffle {
         Files.writeString(file, write(container, options), StandardCharsets.UTF_8);
     }
 
-    private static String decode(byte[] bytes, String source) {
-        CharsetDecoder decoder = StandardCharsets.UTF_8
-                .newDecoder()
-                .onMalformedInput(CodingErrorAction.REPORT)
-                .onUnmappableCharacter(CodingErrorAction.REPORT);
-        ByteBuffer buffer = ByteBuffer.wrap(bytes);
+    private static String decode(byte[] bytes) {
+        // Mark malformed sequences with an unpaired low surrogate. Valid UTF-8 cannot
+        // produce one, and the parser rejects it at its actual position in document order.
         try {
-            return decoder.decode(buffer).toString();
+            return StandardCharsets.UTF_8
+                    .newDecoder()
+                    .onMalformedInput(CodingErrorAction.REPLACE)
+                    .replaceWith("\uDC00")
+                    .decode(ByteBuffer.wrap(bytes))
+                    .toString();
         } catch (CharacterCodingException e) {
-            int position = Math.max(buffer.position(), 0);
-            String prefix = new String(bytes, 0, position, StandardCharsets.UTF_8);
-            int line = 1;
-            int column = 1;
-            for (int i = 0; i < prefix.length(); i++) {
-                if (prefix.charAt(i) == '\n') {
-                    line++;
-                    column = 1;
-                } else {
-                    column++;
-                }
-            }
-            throw new RiffleParseException(
-                    RiffleError.INVALID_UTF8, "malformed UTF-8", new RiffleLocation(source, line, column));
+            throw new IllegalStateException("UTF-8 decoder failed with replacement enabled", e);
         }
     }
 }

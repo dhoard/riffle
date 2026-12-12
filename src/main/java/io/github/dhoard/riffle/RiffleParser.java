@@ -30,7 +30,6 @@ final class RiffleParser {
         this.source = source;
         this.options = options;
         String body = !text.isEmpty() && text.charAt(0) == Syntax.BYTE_ORDER_MARK ? text.substring(1) : text;
-        validateCodePoints(body);
         splitLines(body);
     }
 
@@ -51,11 +50,14 @@ final class RiffleParser {
             String raw = lines.get(index);
             int start = Syntax.firstNonWhitespace(raw, 0);
             char first = raw.charAt(start);
+            if (first == '}' || first == ']') {
+                validateCharacters(raw, start, raw.length(), index);
+            }
             char closer = frame.map ? '}' : ']';
-            if (first == closer) {
+            if (first == closer || (frame.root && first == ']')) {
                 onlyWhitespace(raw, start + 1, index);
                 if (frame.root) {
-                    throw error(RiffleError.UNEXPECTED_CLOSER, "unexpected '}'", index, start);
+                    throw error(RiffleError.UNEXPECTED_CLOSER, "unexpected '" + first + "'", index, start);
                 }
                 stack.pop();
                 attach(stack.peek(), frame.value());
@@ -94,6 +96,7 @@ final class RiffleParser {
             key = quoted.text;
             pos = Syntax.firstNonWhitespace(raw, quoted.end);
             if (pos >= raw.length() || raw.charAt(pos) != ':') {
+                validateCharacters(raw, quoted.end, raw.length(), lineIndex);
                 throw error(
                         RiffleError.MISSING_COLON,
                         "expected ':' after the key",
@@ -103,6 +106,7 @@ final class RiffleParser {
             pos++;
         } else {
             int colon = raw.indexOf(':', pos);
+            validateCharacters(raw, start, colon < 0 ? raw.length() : colon, lineIndex);
             if (colon < 0) {
                 throw error(RiffleError.MISSING_COLON, "expected 'key : value'", lineIndex, start);
             }
@@ -132,6 +136,9 @@ final class RiffleParser {
     private void readValue(String line, int from, int lineIndex, RifflePath path, Frame frame, Deque<Frame> stack) {
         char first = line.charAt(from);
         RiffleLocation location = at(lineIndex, from);
+        if (first != '"') {
+            validateCharacters(line, from, line.length(), lineIndex);
+        }
         switch (first) {
             case '"' -> {
                 if (line.substring(from, Syntax.trimEnd(line, from)).equals(Syntax.RAW_BLOCK_DELIMITER)) {
@@ -139,6 +146,7 @@ final class RiffleParser {
                     return;
                 }
                 Quoted quoted = quotedValue(line, from, lineIndex);
+                validateCharacters(line, quoted.end, line.length(), lineIndex);
                 onlyWhitespace(line, quoted.end, lineIndex);
                 attach(frame, new RiffleString(quoted.text, path, location));
             }
@@ -220,58 +228,37 @@ final class RiffleParser {
 
     // ---------------------------------------------------------------- lexical
 
-    private void validateCodePoints(String text) {
-        int line = 1;
-        int column = 1;
-        for (int i = 0; i < text.length(); ) {
-            char c = text.charAt(i);
-            int count = 1;
-            if (Character.isHighSurrogate(c)) {
-                if (i + 1 < text.length() && Character.isLowSurrogate(text.charAt(i + 1))) {
-                    count = 2;
-                } else {
-                    throw new RiffleParseException(
-                            RiffleError.INVALID_UTF8, "unpaired surrogate", new RiffleLocation(source, line, column));
+    // Check characters as each span is consumed: a later character fault must not
+    // mask an earlier syntax error, and raw blocks need their closer first (§10).
+    private void validateCharacters(String line, int from, int to, int index) {
+        for (int i = from; i < to; i++) {
+            char c = line.charAt(i);
+            if (Character.isSurrogate(c)) {
+                if (i + 1 >= to || !Character.isSurrogatePair(c, line.charAt(i + 1))) {
+                    throw error(
+                            RiffleError.INVALID_UTF8,
+                            source == null ? "unpaired surrogate" : "malformed UTF-8",
+                            index,
+                            i);
                 }
-            } else if (Character.isLowSurrogate(c)) {
-                throw new RiffleParseException(
-                        RiffleError.INVALID_UTF8, "unpaired surrogate", new RiffleLocation(source, line, column));
+                i++;
             } else if (c == Syntax.BYTE_ORDER_MARK) {
-                throw new RiffleParseException(
-                        RiffleError.INVALID_CHARACTER,
-                        "byte-order mark outside the start of the document",
-                        new RiffleLocation(source, line, column));
+                throw error(
+                        RiffleError.INVALID_CHARACTER, "byte-order mark outside the start of the document", index, i);
+            } else if (c == '\r') {
+                throw error(
+                        RiffleError.INVALID_LINE_ENDING, "a carriage return must be followed by a line feed", index, i);
             }
-            for (int k = 0; k < count; k++) {
-                if (text.charAt(i + k) == '\n') {
-                    line++;
-                    column = 1;
-                } else {
-                    column++;
-                }
-            }
-            i += count;
         }
     }
 
     private void splitLines(String text) {
         int start = 0;
         for (int i = 0; i < text.length(); i++) {
-            char c = text.charAt(i);
-            if (c == '\n') {
-                lines.add(text.substring(start, i));
+            if (text.charAt(i) == '\n') {
+                int end = i > start && text.charAt(i - 1) == '\r' ? i - 1 : i;
+                lines.add(text.substring(start, end));
                 start = i + 1;
-            } else if (c == '\r') {
-                if (i + 1 < text.length() && text.charAt(i + 1) == '\n') {
-                    lines.add(text.substring(start, i));
-                    i++;
-                    start = i + 1;
-                } else {
-                    throw new RiffleParseException(
-                            RiffleError.INVALID_LINE_ENDING,
-                            "a carriage return must be followed by a line feed",
-                            new RiffleLocation(source, lines.size() + 1, i - start + 1));
-                }
             }
         }
         lines.add(text.substring(start));
@@ -290,10 +277,12 @@ final class RiffleParser {
             if (start >= raw.length()) {
                 continue;
             }
+            if (raw.charAt(start) != '#' && !isBlockCommentOpener(raw, start)) {
+                return index;
+            }
+            validateCharacters(raw, start, raw.length(), index);
             if (isBlockCommentOpener(raw, start)) {
                 skipBlockComment(index, start);
-            } else if (raw.charAt(start) != '#') {
-                return index;
             }
         }
         return -1;
@@ -307,6 +296,7 @@ final class RiffleParser {
         int depth = 1;
         while (next < lines.size()) {
             String raw = lines.get(next++);
+            validateCharacters(raw, 0, raw.length(), next - 1);
             int start = Syntax.firstNonWhitespace(raw, 0);
             if (isBlockCommentOpener(raw, start)) {
                 depth++;
@@ -412,6 +402,7 @@ final class RiffleParser {
 
     /** Validates one raw-block content line and removes the closer's indentation from it. */
     private String rawContent(String line, String indent, int lineIndex) {
+        validateCharacters(line, 0, line.length(), lineIndex);
         for (int i = 0; i < line.length(); i++) {
             char c = line.charAt(i);
             if (c != '\t' && Syntax.isControl(c)) {
@@ -478,6 +469,7 @@ final class RiffleParser {
             }
             i++;
         }
+        validateCharacters(line, start, line.length(), lineIndex);
         throw error(RiffleError.UNTERMINATED_STRING, "unterminated quoted string", lineIndex, start);
     }
 
@@ -489,6 +481,7 @@ final class RiffleParser {
     private Quoted quotedValue(String line, int start, int lineIndex) {
         int closing = lastQuote(line, start + 1, line.length());
         if (closing < 0) {
+            validateCharacters(line, start, line.length(), lineIndex);
             throw error(RiffleError.UNTERMINATED_STRING, "unterminated quoted string", lineIndex, start);
         }
         return new Quoted(decodeBody(line, start + 1, closing, lineIndex), closing + 1);
@@ -502,6 +495,7 @@ final class RiffleParser {
 
     /** Decodes the shared escape vocabulary in {@code [from, to)}; quotes in the span are literal. */
     private String decodeBody(String line, int from, int to, int lineIndex) {
+        validateCharacters(line, from, to, lineIndex);
         StringBuilder out = new StringBuilder();
         int i = from;
         while (i < to) {

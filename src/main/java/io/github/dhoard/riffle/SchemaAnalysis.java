@@ -587,12 +587,7 @@ final class SchemaAnalysis {
         } else if (!map.keys().containsKey(rule.key())) {
             report(rule, "`requires` names `" + rule.key() + "`, which is not a declared key");
         }
-        if (rule.keys().isEmpty()) {
-            report(rule, "`requires` names no keys that the key brings with it");
-        }
-        for (String name : rule.keys()) {
-            checkOptionalMember(map, rule, name);
-        }
+        checkPresenceRule(map, rule, false);
     }
 
     private void checkMemberOf(SchemaNode.MapNode map, SchemaNode.Rule rule) {

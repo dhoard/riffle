@@ -125,13 +125,15 @@ public final class RifflePath implements Serializable {
         if (first < '0' || first > '9' || (first == '0' && to - from > 1)) {
             throw invalidPath();
         }
-        int value = 0;
         for (int i = from; i < to; i++) {
             char c = path.charAt(i);
             if (c < '0' || c > '9') {
                 throw invalidPath();
             }
-            int digit = c - '0';
+        }
+        int value = 0;
+        for (int i = from; i < to; i++) {
+            int digit = path.charAt(i) - '0';
             if (value > (Integer.MAX_VALUE - digit) / 10) {
                 throw new RiffleAccessException(
                         RiffleAccessError.OUT_OF_RANGE,
