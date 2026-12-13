@@ -1,0 +1,4 @@
+riffleSchema : {}
+root : {
+    type : map
+}

@@ -1,0 +1,13 @@
+shape : {
+    kind : square
+    side : 2
+}
+mode : {
+    level : 3
+}
+items : [
+    {
+        id : x
+        weight : 0
+    }
+]

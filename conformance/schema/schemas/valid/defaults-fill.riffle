@@ -1,0 +1,68 @@
+riffleSchema : 1
+root : {
+    type : map
+    keys : {
+        name : {
+            type : string
+            optional : true
+            default : service
+        }
+        server : {
+            type : map
+            optional : true
+            default : {}
+            keys : {
+                host : {
+                    type : string
+                    optional : true
+                    default : localhost
+                }
+                port : {
+                    type : integer
+                    optional : true
+                    default : 8080
+                }
+            }
+        }
+        tags : {
+            type : array
+            optional : true
+            default : [
+                a
+                b
+            ]
+            items : {
+                type : string
+            }
+        }
+        listeners : {
+            type : array
+            optional : true
+            items : {
+                type : map
+                keys : {
+                    address : {
+                        type : string
+                    }
+                    tls : {
+                        type : boolean
+                        optional : true
+                        default : false
+                    }
+                }
+            }
+        }
+        banner : {
+            type : string
+            optional : true
+            default : """
+                line one
+                line two
+                """
+        }
+        note : {
+            type : string
+            optional : true
+        }
+    }
+}

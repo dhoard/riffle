@@ -1,0 +1,24 @@
+listeners : [
+    {
+        address : a
+        tls : false
+    }
+    {
+        address : b
+        tls : true
+    }
+]
+server : {
+    port : 9090
+    host : localhost
+}
+note : hi
+name : service
+tags : [
+    a
+    b
+]
+banner : """
+    line one
+    line two
+    """

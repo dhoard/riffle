@@ -1,0 +1,13 @@
+riffleSchema : 1
+root : {
+    type : map
+    keys : {
+        n : {
+            type : integer
+            values : [
+                0
+                -0
+            ]
+        }
+    }
+}

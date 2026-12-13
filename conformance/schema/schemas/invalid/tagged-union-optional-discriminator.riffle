@@ -1,0 +1,29 @@
+riffleSchema : 1
+root : {
+    type : map
+    keys : {
+        shape : {
+            type : taggedUnion
+            discriminator : kind
+            cases : {
+                circle : {
+                    type : map
+                    keys : {
+                        kind : {
+                            type : string
+                        }
+                    }
+                }
+                square : {
+                    type : map
+                    keys : {
+                        kind : {
+                            type : string
+                            optional : true
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

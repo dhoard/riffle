@@ -1,0 +1,28 @@
+riffleSchema : 1
+definitions : {
+    p : {
+        type : ref
+        definition : q
+    }
+    q : {
+        type : ref
+        definition : p
+    }
+    r : {
+        type : ref
+        definition : r
+    }
+}
+root : {
+    type : map
+    keys : {
+        v : {
+            type : ref
+            definition : q
+        }
+        w : {
+            type : ref
+            definition : r
+        }
+    }
+}

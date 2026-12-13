@@ -14,19 +14,32 @@ conformance/schema/
   schemas/valid/            schema documents that must load
   schemas/invalid/          schema documents that must be rejected
   documents/                data documents, each paired with one schema
+  defaults/                 expected canonical bytes after the defaults operation
 ```
 
 ## Manifest schema
 
-`manifest.json` has `schemaVersion: 1` and a `cases` array. Every case has:
+`manifest.json` has `schemaVersion: 1` and a `cases` array. A runner MUST reject a field or an
+`expectation` that this file does not define. Every case has an `id`, which is unique and stable
+(such as `document.service.port-zero`), and an `expectation`, which selects the remaining fields:
 
-| Field | Required | Meaning |
+| `expectation` | Required fields | What it checks |
 | --- | --- | --- |
-| `id` | yes | Unique, stable identifier such as `document.service.port-zero` |
-| `expectation` | yes | `schema-valid`, `schema-invalid`, or `document` |
-| `schema` | yes | Schema document, relative to `conformance/schema/`, using `/` separators |
-| `input` | `document` only | Data document, relative to `conformance/schema/` |
-| `problems` | `schema-invalid`, `document` | Ordered list of the problems that MUST be reported, and the only ones |
+| `schema-valid` | `schema` | The schema loads with no problem (spec §11) |
+| `schema-invalid` | `schema`, `problems` | Loading reports exactly these problems (spec §11) |
+| `document` | `schema`, `input`, `problems` | Validation reports exactly these problems (spec §12) |
+| `defaults` | `schema`, `input`, and exactly one of `expectedCanonical` or `problems` | The defaults operation produces these canonical bytes, or reports these problems and inserts nothing (spec §13) |
+| `pattern-valid` | `pattern`, `matches`, `nonMatches` | The pattern loads, matches every string of `matches`, and matches no string of `nonMatches` (spec §6) |
+| `pattern-invalid` | `pattern` | The pattern is rejected with `INVALID_PATTERN` (spec §6) |
+
+| Field | Meaning |
+| --- | --- |
+| `schema` | Schema document, relative to `conformance/schema/`, using `/` separators |
+| `input` | Data document, relative to `conformance/schema/` |
+| `problems` | Ordered list of the problems that MUST be reported, and the only ones |
+| `expectedCanonical` | The exact canonical bytes (language spec §11) of the document after defaults are applied |
+| `pattern` | An I-Regexp as a JSON string; it is the decoded pattern text, not a Riffle spelling of it |
+| `matches`, `nonMatches` | JSON strings to match against the pattern; they may hold any Unicode scalar value, including LF and CR |
 
 A problem has exactly three fields:
 
@@ -34,12 +47,43 @@ A problem has exactly three fields:
 | --- | --- |
 | `category` | A category name of spec §10 |
 | `path` | The path of the value, key, or missing member the problem is about, rendered with the absolute path syntax of the language spec §10.1; the root renders as `/` |
-| `line` | The 1-based line of the text the problem is reported at |
+| `line` | The 1-based line of the text the problem is reported at, as spec §10 fixes it |
 
 Columns, source names, and the wording of a reason are implementation-specific and are not
 compared. Categories, paths, lines, the order of the list, and the number of problems are
 compared exactly, so a case fails when a run reports a problem that is missing, extra, out of
 order, or at another path or line.
+
+### The pattern harness
+
+Pattern cases test the I-Regexp profile of spec §6 directly, without a fixture file per pattern. A
+runner loads this schema, with the case's `pattern` as the value of `pattern`. The pattern is
+written as a quoted Riffle string, or in any other spelling whose decoded text is the pattern:
+
+```riffle
+riffleSchema : 1
+root : {
+    type : map
+    keys : {
+        value : {
+            type : string
+            pattern : "<pattern>"
+        }
+    }
+}
+```
+
+- For `pattern-invalid`, loading MUST report exactly one problem: `INVALID_PATTERN` at
+  `/root/keys/value/pattern`.
+- For `pattern-valid`, loading MUST succeed. Validating the document `value : <text>` MUST then
+  report no problem for each text of `matches`. For each text of `nonMatches`, it MUST report
+  exactly one problem, `PATTERN_MISMATCH` at `/value`.
+- A text may hold characters that a bare Riffle value cannot. Build the document in code, or write
+  the value quoted with escapes. Either way the string the validator sees is exactly the JSON
+  string.
+
+No pattern case uses an empty or blank pattern, because the meta-schema rejects those as `BLANK`
+before any pattern check (`schema.invalid.empty-pattern`).
 
 ## Required implementation behavior
 
@@ -52,6 +96,13 @@ For every `document` case, load the schema, then validate the data document agai
 exactly the listed problems in the listed order (spec §12). An empty `problems` list means the
 document is valid and no problem may be reported.
 
+For every `defaults` case, load the schema, parse the data document, and apply defaults (spec §13).
+With `expectedCanonical`, write the result canonically and compare **bytes exactly**. The order of
+the bytes is the order of insertion that §13 requires. With `problems`, the operation MUST report
+exactly those problems and insert nothing.
+
+For every pattern case, follow the pattern harness above.
+
 `meta-schema.riffle` is published so that an implementation can check the two obligations of spec
 §15 without a Java resource: it MUST load as a schema, and the case `document.meta-schema-self`,
 which validates it as a data document against itself, MUST report no problems.
@@ -60,16 +111,18 @@ Implementations should also demonstrate, with their own tests rather than with t
 
 - That the keyword vocabulary is closed and that no extension mechanism exists (spec §4).
 - That no data value appears in a category, a path beyond the keys it names, or a reason (spec §10).
-- That a pattern is matched against the whole string by an engine that cannot backtrack, including
-  a pathological pattern such as `(a+)+b` against 100000 `a` characters (spec §6, §14).
+- That a pattern is matched by an engine that cannot backtrack, including a pathological pattern
+  such as `(a+)+b` against 100000 `a` characters (spec §6, §14). The pattern cases fix which
+  patterns are accepted and what they match, but they do not measure time.
 - That repeated and concurrent validation with one schema give identical results (spec §12).
-- That defaults are inserted only by an explicit defaults operation, in the position and order of
-  spec §13.
+- That defaults are inserted only by an explicit defaults operation, and never by loading or
+  validation (spec §13).
 
 ## Adding a case
 
-1. Add the schema under `schemas/valid/` or `schemas/invalid/`, and for a `document` case the data
-   under `documents/`. Keep each fixture small and name it after the behavior it pins.
+1. Add the schema under `schemas/valid/` or `schemas/invalid/`, and for a `document` or `defaults`
+   case the data under `documents/` and, for `defaults`, the expected bytes under `defaults/`. A
+   pattern case needs no file. Keep each fixture small and name it after the behavior it pins.
 2. Add one manifest entry with a stable `id` and the ordered `problems` list the specification
    requires. Derive the list from `SCHEMA_SPEC.md` §10 to §12; do not generate it from one
    implementation and accept whatever that implementation happens to report.

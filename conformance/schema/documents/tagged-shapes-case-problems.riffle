@@ -1,0 +1,5 @@
+shape : {
+    kind : circle
+    radius : -1
+    side : 1
+}

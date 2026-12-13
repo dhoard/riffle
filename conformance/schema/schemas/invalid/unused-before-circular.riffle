@@ -1,0 +1,13 @@
+riffleSchema : 1
+definitions : {
+    c1 : {
+        type : ref
+        definition : c1
+    }
+    u : {
+        type : string
+    }
+}
+root : {
+    type : map
+}

@@ -6,12 +6,15 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
-/** Error categories and fault precedence (LANGUAGE_SPEC.md §10). */
+/** Error categories and fault precedence (LANGUAGE_SPEC.md §9.2, §10). */
 class ParserFaultTest {
     @Test
     void anArrayCloserWithoutAnOpenCollectionIsUnexpected() {
@@ -22,51 +25,119 @@ class ParserFaultTest {
                 });
     }
 
+    /** The closer's kind is judged before any text after it (§9.2, §10 rule 5). */
+    @Test
+    void aRootCloserWithTrailingTextIsUnexpected() {
+        assertThatThrownBy(() -> Riffle.parse("a : 1\n} x\n")).isInstanceOfSatisfying(RiffleParseException.class, e -> {
+            assertThat(e.category()).isEqualTo(RiffleError.UNEXPECTED_CLOSER);
+            assertThat(e.location()).isEqualTo(new RiffleLocation(null, 2, 1));
+        });
+    }
+
+    static Stream<Arguments> documentLevelFaults() {
+        return Stream.of(
+                Arguments.of("# \uFEFF", RiffleError.INVALID_CHARACTER),
+                Arguments.of("k : x\r", RiffleError.INVALID_LINE_ENDING),
+                Arguments.of("y : \uD800", RiffleError.INVALID_UTF8));
+    }
+
+    /** The document check runs before any line is read (§9.2), so it wins over an earlier line. */
     @ParameterizedTest
-    @ValueSource(strings = {"# \uFEFF", "k : x\r", "y : \uD800"})
-    void laterCharacterFaultsDoNotMaskEarlierSyntaxErrors(String later) {
+    @MethodSource("documentLevelFaults")
+    void documentLevelFaultsPrecedeEarlierSyntaxErrors(String later, RiffleError category) {
         assertThatThrownBy(() -> Riffle.parse("x : @bad\n" + later))
                 .isInstanceOfSatisfying(RiffleParseException.class, e -> {
-                    assertThat(e.category()).isEqualTo(RiffleError.INVALID_VALUE);
-                    assertThat(e.location().line()).isOne();
-                });
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"\uFEFF", "a\rb"})
-    void anUnterminatedRawBlockPrecedesContentFaults(String content) {
-        assertThatThrownBy(() -> Riffle.parse("x : \"\"\"\n" + content + "\n"))
-                .isInstanceOfSatisfying(RiffleParseException.class, e -> {
-                    assertThat(e.category()).isEqualTo(RiffleError.UNTERMINATED_STRING);
-                    assertThat(e.location().line()).isOne();
-                });
-    }
-
-    @Test
-    void duplicateKeyPrecedesStrayBomInValue() {
-        assertThatThrownBy(() -> Riffle.parse("x : a\nx : b\uFEFF"))
-                .isInstanceOfSatisfying(RiffleParseException.class, e -> {
-                    assertThat(e.category()).isEqualTo(RiffleError.DUPLICATE_KEY);
+                    assertThat(e.category()).isEqualTo(category);
                     assertThat(e.location().line()).isEqualTo(2);
                 });
     }
 
-    @Test
-    void quotedInteriorPrecedesStrayBomInTrailingText() {
-        assertThatThrownBy(() -> Riffle.parse("x : \"\\q\" \uFEFF"))
+    static Stream<Arguments> rawContentFaults() {
+        return Stream.of(
+                Arguments.of("\uFEFF", RiffleError.INVALID_CHARACTER),
+                Arguments.of("a\rb", RiffleError.INVALID_LINE_ENDING));
+    }
+
+    @ParameterizedTest
+    @MethodSource("rawContentFaults")
+    void documentLevelFaultsPrecedeAnUnterminatedRawBlock(String content, RiffleError category) {
+        assertThatThrownBy(() -> Riffle.parse("x : \"\"\"\n" + content + "\n"))
                 .isInstanceOfSatisfying(RiffleParseException.class, e -> {
-                    assertThat(e.category()).isEqualTo(RiffleError.INVALID_ESCAPE);
+                    assertThat(e.category()).isEqualTo(category);
+                    assertThat(e.location().line()).isEqualTo(2);
+                });
+    }
+
+    /**
+     * Token-level faults still follow the scan order of §9.2 (§10 rules 2, 3, 4 and 6): an earlier
+     * line, the key, a quoted interior, and an unterminated raw block each come before a control
+     * character met later.
+     */
+    static Stream<Arguments> tokenLevelPrecedence() {
+        return Stream.of(
+                Arguments.of("x : @bad\ny : a\tb", RiffleError.INVALID_VALUE, 1),
+                Arguments.of("x : a\nx : b\u0001", RiffleError.DUPLICATE_KEY, 2),
+                Arguments.of("x : \"\\q\" \u0001", RiffleError.INVALID_ESCAPE, 1),
+                Arguments.of("x : \"\"\"\n  a\u0001\n", RiffleError.UNTERMINATED_STRING, 1));
+    }
+
+    @ParameterizedTest
+    @MethodSource("tokenLevelPrecedence")
+    void tokenLevelFaultsFollowScanOrder(String document, RiffleError category, int line) {
+        assertThatThrownBy(() -> Riffle.parse(document)).isInstanceOfSatisfying(RiffleParseException.class, e -> {
+            assertThat(e.category()).isEqualTo(category);
+            assertThat(e.location().line()).isEqualTo(line);
+        });
+    }
+
+    @Test
+    void strayBomPrecedesAnEarlierDuplicateKey() {
+        assertThatThrownBy(() -> Riffle.parse("x : a\nx : b\uFEFF"))
+                .isInstanceOfSatisfying(RiffleParseException.class, e -> {
+                    assertThat(e.category()).isEqualTo(RiffleError.INVALID_CHARACTER);
+                    assertThat(e.location()).isEqualTo(new RiffleLocation(null, 2, 6));
                 });
     }
 
     @Test
-    void malformedBytesDoNotMaskEarlierErrors(@TempDir Path directory) throws IOException {
+    void strayBomInTrailingTextPrecedesAnInvalidEscape() {
+        assertThatThrownBy(() -> Riffle.parse("x : \"\\q\" \uFEFF"))
+                .isInstanceOfSatisfying(RiffleParseException.class, e -> {
+                    assertThat(e.category()).isEqualTo(RiffleError.INVALID_CHARACTER);
+                    assertThat(e.location()).isEqualTo(new RiffleLocation(null, 1, 10));
+                });
+    }
+
+    @Test
+    void malformedBytesPrecedeEarlierErrors(@TempDir Path directory) throws IOException {
         Path input = directory.resolve("broken.riffle");
         Files.write(input, new byte[] {'x', '\n', (byte) 0xff});
         assertThatThrownBy(() -> Riffle.parse(input)).isInstanceOfSatisfying(RiffleParseException.class, e -> {
-            assertThat(e.category()).isEqualTo(RiffleError.MISSING_COLON);
-            assertThat(e.location()).isEqualTo(new RiffleLocation(input.toString(), 1, 1));
+            assertThat(e.category()).isEqualTo(RiffleError.INVALID_UTF8);
+            assertThat(e.location()).isEqualTo(new RiffleLocation(input.toString(), 2, 1));
         });
+    }
+
+    /**
+     * The three document-level rules are checked in passes, not by position (§9.2): an unpaired
+     * surrogate anywhere precedes a lone carriage return, which precedes a stray byte-order mark.
+     */
+    @Test
+    void anUnpairedSurrogatePrecedesAnEarlierLoneCarriageReturnAndBom() {
+        assertThatThrownBy(() -> Riffle.parse("a : \uFEFF\nb : x\ry\nc : \uDC00"))
+                .isInstanceOfSatisfying(RiffleParseException.class, e -> {
+                    assertThat(e.category()).isEqualTo(RiffleError.INVALID_UTF8);
+                    assertThat(e.location()).isEqualTo(new RiffleLocation(null, 3, 5));
+                });
+    }
+
+    @Test
+    void aLoneCarriageReturnPrecedesAnEarlierBom() {
+        assertThatThrownBy(() -> Riffle.parse("a : \uFEFF\nb : x\ry"))
+                .isInstanceOfSatisfying(RiffleParseException.class, e -> {
+                    assertThat(e.category()).isEqualTo(RiffleError.INVALID_LINE_ENDING);
+                    assertThat(e.location()).isEqualTo(new RiffleLocation(null, 2, 6));
+                });
     }
 
     @Test

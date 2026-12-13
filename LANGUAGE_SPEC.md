@@ -102,6 +102,13 @@ Source locations, key paths, comments, and original quoting are diagnostic or au
 6. A `{` or `[` opening block MUST be the last syntactic token on its line. Its contents begin on following lines. An empty collection MAY be written inline as `{}` or `[]`, or as an empty block (`{` then `}` on separate lines, likewise `[` and `]`); the canonical serializer writes the inline form (§11). Interior whitespace inside an inline empty collection (`{ }`, `[ ]`) is invalid.
 7. A nonempty block's `}` or `]` MUST be on its own line, apart from indentation and trailing whitespace. An implementation SHOULD report a value that starts with `{` or `[` and is neither an opener nor an empty collection with a diagnostic that first suggests quoting the value, then names the block form. An empty collection written with interior whitespace is likewise invalid; the diagnostic SHOULD name `{}` or `[]` rather than describe the collection as nonempty.
 8. A string spans physical lines only through a raw block (§5.3). There is no continuation character.
+9. **Line terminators and whitespace are exactly these characters.** Only LF and CRLF end a line. `U+000B` (vertical tab), `U+000C` (form feed), `U+0085` (next line), `U+2028` (line separator), and `U+2029` (paragraph separator) do not end a line: they are characters on the line, subject to the character rules of the construct that holds them. Only `U+0020` and `U+0009` are horizontal whitespace. `U+00A0`, `U+3000`, and every other Unicode space character are ordinary characters, never trimmed and never a separator. Lines are numbered from 1, and a CRLF counts as one line terminator. Many host functions for splitting lines or trimming whitespace use broader definitions (Appendix B), so an implementation MUST NOT rely on them.
+10. **Document-level character rules.** Three rules apply to every character of the document, including comment lines, block-comment regions, and raw-block content:
+    - malformed UTF-8, an encoded surrogate code point, or an unpaired surrogate in host-language text is `INVALID_UTF8`;
+    - a CR that is not immediately followed by LF is `INVALID_LINE_ENDING`;
+    - a `U+FEFF` that is not the first character of the document is `INVALID_CHARACTER`.
+
+    Every other character rule is a **token-level** rule. These are the control-character rules of §5, the key alphabet of §6.2, and the reserved first characters of §5.1. Token-level rules apply to keys, values, and raw-block content, and never to the text of a comment. A line comment or a block-comment region may therefore hold any character that the document-level rules allow, including `U+0000` and other control characters. A document that breaks one of these rules is rejected before any other rule is applied, so a document-level fault is reported even when another fault is on an earlier line (§9.2).
 
 ## 5. Scalar values
 
@@ -177,7 +184,7 @@ query : """
 8. **Unterminated.** End of document inside a raw block is `UNTERMINATED_STRING`, reported at the opener.
 9. **Nesting.** A raw block does not count toward a host-configured nesting limit (§12).
 
-Because the closer decides how content lines are read, a parser locates the closer first. An unterminated block is therefore reported as `UNTERMINATED_STRING` even when its content has other faults. Content faults are then reported in line order, and within one line `INVALID_CHARACTER` takes precedence over `INVALID_INDENTATION`. This ordering governs faults inside the block only: a fault in the entry that holds the opener is reported first, because the key is read before the value (§9). A duplicate key therefore precedes an unterminated block written as its value (§10).
+Because the closer decides how content lines are read, a parser locates the closer first. An unterminated block is therefore reported as `UNTERMINATED_STRING` even when its content has other faults, except a document-level fault (§4 item 10), which is reported before any line is read (§9.2). Content faults are then reported in line order, and within one line `INVALID_CHARACTER` takes precedence over `INVALID_INDENTATION`. This ordering governs faults inside the block only: a fault in the entry that holds the opener is reported first, because the key is read before the value (§9). A duplicate key therefore precedes an unterminated block written as its value (§10).
 
 ## 6. Map keys and assignments
 
@@ -249,7 +256,7 @@ Two comment forms are supported, and both occupy whole lines: **line comments**,
 
 ### 8.1 Line comments
 
-- A line comment occupies a whole line: a line whose first non-whitespace character is `#` is a comment, and every character on it is ignored.
+- A line comment occupies a whole line: a line whose first non-whitespace character is `#` is a comment, and every character on it is ignored. Only the document-level rules of §4 item 10 apply to its text.
 - A `#` that is not the first non-whitespace character of a line is ordinary text. `name : prod # primary` is the string `prod # primary`, `url : https://example.org/a#fragment` keeps its fragment, and `path//segment` and `a // b` are bare strings. Values need no escaping because of this rule, so a comment cannot share a line with a value.
 - Because `#` starts a comment at the beginning of a line, an array element that begins with `#` must be quoted.
 - Text after a complete non-bare value is `TRAILING_TOKENS`: `k : "v" # note` and `k : {} # note` are rejected rather than read as a value with a comment.
@@ -262,7 +269,7 @@ A block comment is a region of whole lines. Its delimiters are lines, not tokens
 - A block comment **opens** on a line whose first non-whitespace characters are `/#`. Everything after those characters on that line is comment text.
 - It **closes one level** on a line whose first non-whitespace characters are `#/` and whose remaining characters are only spaces or tabs. A line whose `#/` is followed by any other character is comment text; it does not close the comment.
 - Block comments **nest**. Every opening line inside an open block comment opens another level and every closing line closes one; the region ends when the nesting level returns to zero. Each level requires its own closing line.
-- Inside a block comment every line is ignored, including lines that look like entries, collection delimiters, line comments, raw-block delimiters, or invalid Riffle. Keys, values, elements, delimiters, quotes, and comment markers are not recognized there, and a document is never rejected for text inside a region.
+- Inside a block comment every line is ignored, including lines that look like entries, collection delimiters, line comments, raw-block delimiters, or invalid Riffle. Keys, values, elements, delimiters, quotes, and comment markers are not recognized there. A document is never rejected for text inside a region, except under the document-level rules of §4 item 10, which apply to every line.
 - Inside a raw block, `/#` and `#/` lines are content and do not open or close a comment (§5.3).
 - Document text outside a block comment keeps its usual meaning. A `/#` or `#/` that is not on a line of its own is ordinary text: in `k : value /# note #/` the whole fragment after the colon is the bare string `value /# note #/`. Inline block comments do not exist, and a block comment cannot follow a value.
 - A block comment that is still open at the end of the document MUST be rejected with `UNCLOSED_COMMENT`, reported at the location of the outermost open `/#`.
@@ -343,7 +350,7 @@ A conforming parser can be implemented as a single line scanner plus a stack. Th
 
 A raw-block opener inside a block comment is commented-out text, and a `/#` line inside a raw block is content. Block comments therefore cannot be removed in a separate pass before parsing.
 
-1. Decode UTF-8, normalize CRLF to LF for line scanning, and track original line/column positions.
+1. Decode UTF-8 and check the whole document against the document-level rules of §4 item 10 (§9.2). Then normalize CRLF to LF for line scanning, and track original line/column positions.
 2. Start in normal mode with a root map context.
 3. For each line in normal mode, skip blank and line-comment lines; a comment line is one whose first non-whitespace character is `#` (§8.1). On a line whose first non-whitespace characters are `/#`, enter block-comment mode until the nesting depth returns to zero; a document that ends first fails with `UNCLOSED_COMMENT`.
 4. In a map context, parse one key, `:`, then a single value start; in an array context, parse one element value start. A key that repeats one already present in the current map fails with `DUPLICATE_KEY` at that point, before its value is read.
@@ -353,42 +360,133 @@ A raw-block opener inside a block comment is commented-out text, and a `/#` line
 8. At EOF, require the stack to contain only the root map context.
 9. Validate the key alphabet of §6.2, reserved first characters, and that no noncomment source characters remain unconsumed on any line. A key alphabet fault fails before its value is parsed, because step 4 reads the key first.
 
+These steps describe the shape of a parser. §9.2 states the exact procedure that decides which fault a parser reports.
+
+### 9.2 Line processing and fault order (normative)
+
+A document can hold several faults at once. A parser MUST report the fault that the procedure below meets first, with the category it names and the line that §10 gives for that category. An implementation MAY use any internal design, such as decoding or splitting the whole document first, as long as it reports the same category and line as this procedure.
+
+**Terms.**
+
+- A **line** is the text of one physical line without its terminator (§4 items 2 and 9).
+- The **content** of a line is the line with its leading and trailing horizontal whitespace removed.
+
+**Document check.** Before any line is read, the whole document is checked against the document-level rules of §4 item 10 in three passes. Each pass looks for one kind of fault in the whole document, and the first pass that finds one reports the first such fault in the document:
+
+1. `INVALID_UTF8`: a malformed UTF-8 sequence, an encoded surrogate code point, or an unpaired surrogate in host-language text.
+2. `INVALID_LINE_ENDING`: a CR that is not immediately followed by LF.
+3. `INVALID_CHARACTER`: a `U+FEFF` that is not the first character of the document.
+
+A document-level fault is therefore reported before every other fault, wherever each one is: a document whose line 1 is `}` and whose line 2 holds malformed UTF-8 is `INVALID_UTF8` at line 2. Among document-level faults the pass decides, not the position: a stray `U+FEFF` on line 1 and malformed UTF-8 on line 3 is `INVALID_UTF8` at line 3. The passes match what a strict decoder, a line splitter, and a character search do when run in that order. The rest of this procedure never meets a document-level fault.
+
+**Document start.** A `U+FEFF` that is the first character of the document is removed before line 1 is read. It changes no line number.
+
+**Normal mode.** Each line is processed in order:
+
+1. An empty content is a blank line and is skipped.
+2. A content that starts with `#` is a line comment, including one that starts with `#/`. It is skipped.
+3. A content that starts with `/#` opens a block comment. Enter block-comment mode at depth 1. This line is the outermost opener.
+4. A content that starts with `}` or `]` is a **closer line**, in a map, an array, or at the root alike. A line whose content starts with one of these characters is never an entry or an element. In order:
+   1. With no open collection, report `UNEXPECTED_CLOSER`.
+   2. If the delimiter does not close the innermost open collection, report `MISMATCHED_CLOSER`.
+   3. If the content holds anything after the delimiter, report `TRAILING_TOKENS`.
+   4. Otherwise close the innermost collection. It becomes the value of the entry or element that opened it.
+5. Any other content is an entry in a map context (the root or a nested map) and an element in an array context. An entry is a key (§9.2.1), then a `:`, then a value fragment (§9.2.2). An element is a value fragment made of the whole content.
+
+When the document ends in normal mode with a collection still open, report `UNCLOSED_COLLECTION`.
+
+**Block-comment mode.** Each line is processed in order. If its content starts with `/#`, the depth increases by one. Otherwise, if its content is exactly `#/`, the depth decreases by one. When the depth reaches zero, normal mode resumes on the next line. When the document ends in this mode, report `UNCLOSED_COMMENT`.
+
+#### 9.2.1 Keys
+
+A **quoted key** is a content that starts with `"`:
+
+1. Find the closing delimiter by scanning from the character after the opening quote. A `\` consumes itself and the character after it, and the first `"` that is not consumed this way is the closing delimiter.
+2. If the scan reaches a `\` with no character after it on the line, report `INVALID_ESCAPE`. A `\` that an earlier `\` consumed does not count: `"a\\` (escaped backslash, no closing quote) is `UNTERMINATED_STRING`.
+3. If the line ends with no closing delimiter, report `UNTERMINATED_STRING`.
+4. Decode the interior span between the delimiters from left to right and report the first fault found: `INVALID_ESCAPE` for an escape that §5.2 does not allow, or `INVALID_CHARACTER` for a literal control character.
+5. Skip horizontal whitespace after the closing delimiter. If the next character is not `:`, report `MISSING_COLON`.
+
+A **bare key** is any other content. Its key span runs from the first character of the content to the first `:` on the line, or to the end of the line when the line has no `:`. If the line has no `:`, report `MISSING_COLON`. Otherwise the key is the key span with its trailing horizontal whitespace removed.
+
+Then, for both spellings:
+
+1. If the key text (decoded, for a quoted key) does not match the alphabet of §6.2, report `INVALID_KEY`.
+2. If the current map already holds the key, report `DUPLICATE_KEY`.
+
+These steps give the following results:
+
+| Line | Result | Reason |
+| --- | --- | --- |
+| `a b : c` | `INVALID_KEY` | The key span is `a b` |
+| `foo bar` | `MISSING_COLON` | The line has no `:` |
+| `"" : x` | `INVALID_KEY` | The empty key fails the alphabet |
+| `""" : x` | `MISSING_COLON` | The quoted key `""` is followed by `"` |
+| `"a" "b" : c` | `MISSING_COLON` | |
+| a bare key holding a tab or another control character | `INVALID_KEY` | Token-level rule |
+| a bare key holding `U+FEFF` | `INVALID_CHARACTER` | Document check, before any line is read |
+| a quoted key holding a literal control character | `INVALID_CHARACTER` | §5.2 |
+
+#### 9.2.2 Value fragments
+
+A **value fragment** is the text after the entry's `:`, or the whole content of an element line, with leading and trailing horizontal whitespace removed.
+
+1. An empty fragment is the empty string. Only an entry can have one, because an empty element line is a blank line.
+2. A fragment that is exactly `"""` opens a raw block (§9.2.3).
+3. Any other fragment that starts with `"` is a **quoted value**. Its closing delimiter is the last `"` of the fragment, provided that this is not the opening quote.
+   - If there is no closing delimiter, report `UNTERMINATED_STRING`.
+   - Otherwise decode the interior span from left to right. Report the first `INVALID_ESCAPE` or `INVALID_CHARACTER` found.
+   - Then, if the text after the closing delimiter holds anything other than horizontal whitespace, report `TRAILING_TOKENS`.
+4. Any other fragment is read by its first character:
+   - `@`, `}`, or `]` (possible only for an entry value) is `INVALID_VALUE`.
+   - `{` or `[` followed directly by its matching closer is an empty collection, and any character after it is `TRAILING_TOKENS`. Otherwise, any character after the opener is `UNSUPPORTED_INLINE_COLLECTION`. Otherwise the opener starts a block. If a host-configured depth limit is set and the new collection exceeds it, report `RESOURCE_LIMIT_EXCEEDED` (§12).
+   - Anything else is a bare string, and its first control character (§5.1) is `INVALID_CHARACTER`.
+
+#### 9.2.3 Raw blocks
+
+After an opener line, the closer is the first later line whose content is exactly `"""`. The lines in between are not examined while the closer is found. If no such line exists, report `UNTERMINATED_STRING`. Otherwise each content line is processed in order, and the first fault found is reported:
+
+1. Report `INVALID_CHARACTER` for any control character other than a tab (§5.3 item 7).
+2. Report `INVALID_INDENTATION` if the line does not start with the closer's indentation (§5.3 item 4).
+
+Normal mode then resumes on the line after the closer.
+
 ## 10. Error contract
 
 A parser MUST fail the whole document on invalid syntax. It MUST NOT silently ignore malformed lines, normalize invalid values into strings, or accept only a prefix of a line.
 
-Every parse error MUST report a stable category from the table below and a 1-based line and column. When a key or element is involved, the diagnostic SHOULD include its path. The exact message wording, source-name format, and column counting unit are implementation-specific; column values MUST be deterministic for a given implementation and input. Diagnostic messages MUST NOT contain scalar values, because configuration files can hold secrets. They MAY name keys, paths, categories, expected forms, and locations.
+Every parse error MUST report a stable category from the table below, and a 1-based line and column. The **category** and the **line** are normative: for a given document, every conforming parser reports the same category (§9.2) and the same line (the table below). When a key or element is involved, the diagnostic SHOULD include its path. Column values MUST be deterministic for a given implementation and input, and SHOULD point at the first character of the offending token. The column counting unit, the exact message wording, and the source-name format are implementation-specific. Diagnostic messages MUST NOT contain scalar values, because configuration files can hold secrets. They MAY name keys, paths, categories, expected forms, and locations.
 
-The following categories and their triggering conditions are normative:
+The following categories, triggering conditions, and reported lines are normative:
 
-| Category | Trigger |
-| --- | --- |
-| `INVALID_UTF8` | Malformed UTF-8, an encoded surrogate code point, or an unpaired surrogate in decoded text |
-| `INVALID_LINE_ENDING` | A carriage return not followed by a line feed |
-| `INVALID_CHARACTER` | A control character, literal `U+FEFF` outside the document start, or another disallowed literal character |
-| `INVALID_ESCAPE` | An unsupported quoted-string escape, malformed `\uXXXX`, isolated surrogate escape, or `\u0000` |
-| `UNTERMINATED_STRING` | A quoted string has no closing quote on its line, or a raw block has no closer |
-| `INVALID_INDENTATION` | A raw-block content line does not begin with the closer's indentation |
-| `INVALID_KEY` | A map key is empty or holds a character outside the key alphabet of §6.2 |
-| `MISSING_COLON` | A map entry has no `:`, or a key is not followed by one |
-| `TRAILING_TOKENS` | Characters remain after a complete value or closer, other than horizontal whitespace |
-| `INVALID_VALUE` | A bare value starts with a reserved character |
-| `DUPLICATE_KEY` | The same key appears twice in one map |
-| `UNEXPECTED_CLOSER` | A closing delimiter has no open collection |
-| `MISMATCHED_CLOSER` | A closing delimiter does not match the open collection |
-| `UNCLOSED_COLLECTION` | The document ended inside a collection |
-| `UNCLOSED_COMMENT` | The document ended inside a block comment; reported at the outermost unclosed `/#` |
-| `UNSUPPORTED_INLINE_COLLECTION` | A value starting with `{` or `[` is neither an opener nor an empty collection, or an empty collection had interior whitespace |
-| `RESOURCE_LIMIT_EXCEEDED` | A host-configured nesting limit in §12 was exceeded |
+| Category | Trigger | Reported line |
+| --- | --- | --- |
+| `INVALID_UTF8` | Malformed UTF-8, an encoded surrogate code point, or an unpaired surrogate in decoded text | The line holding the offending bytes or code unit |
+| `INVALID_LINE_ENDING` | A carriage return not followed by a line feed | The line holding the CR |
+| `INVALID_CHARACTER` | A control character where §5 forbids one, or a literal `U+FEFF` outside the document start | The line holding the character |
+| `INVALID_ESCAPE` | An unsupported quoted-string escape, malformed `\uXXXX`, isolated surrogate escape, `\u0000`, or a `\` with nothing to escape | The line of the quoted string |
+| `UNTERMINATED_STRING` | A quoted string has no closing quote on its line, or a raw block has no closer | The line of the opening quote; for a raw block, the line of its opener |
+| `INVALID_INDENTATION` | A raw-block content line does not begin with the closer's indentation | The content line |
+| `INVALID_KEY` | A map key is empty or holds a character outside the key alphabet of §6.2 | The entry line |
+| `MISSING_COLON` | A map entry has no `:`, or a key is not followed by one | The entry line |
+| `TRAILING_TOKENS` | Characters remain after a complete value or closer, other than horizontal whitespace | The line holding them |
+| `INVALID_VALUE` | A bare value starts with a reserved character | The line of the value |
+| `DUPLICATE_KEY` | The same key appears twice in one map | The line of the later key |
+| `UNEXPECTED_CLOSER` | A closing delimiter has no open collection | The closer line |
+| `MISMATCHED_CLOSER` | A closing delimiter does not match the open collection | The closer line |
+| `UNCLOSED_COLLECTION` | The document ended inside a collection | The line of the opener of the **innermost** open collection |
+| `UNCLOSED_COMMENT` | The document ended inside a block comment | The line of the **outermost** open `/#` |
+| `UNSUPPORTED_INLINE_COLLECTION` | A value starting with `{` or `[` is neither an opener nor an empty collection, or an empty collection had interior whitespace | The line of the value |
+| `RESOURCE_LIMIT_EXCEEDED` | A host-configured nesting limit in §12 was exceeded | The line of the opener of the first collection that exceeds the limit |
 
-The error location for a mismatch SHOULD point to the offending element or token; an unclosed collection SHOULD report the location of its opener.
+**Fault precedence.** §9.2 decides which fault is reported. These consequences of it are stated here because they are easy to get wrong:
 
-**Fault precedence.** A document can hold several faults at once, so that a rejection is reproducible and a conformance manifest can assert one category, the reported category is determined as follows:
-
-1. **Document order.** A fault on an earlier line is reported before a fault on a later line.
-2. **Key before value.** Within one entry, the key is read before its value (§9 step 4), so `INVALID_KEY`, `MISSING_COLON`, or `DUPLICATE_KEY` is reported before any fault in that entry's value, including a raw block with no closer.
-3. **Quoted interior before trailing text.** Within one quoted value, the interior span is validated before what follows the closing delimiter, so `INVALID_ESCAPE` or `INVALID_CHARACTER` is reported before `TRAILING_TOKENS`.
-4. **Raw-block content.** An unterminated block is reported before any content fault, and within one content line `INVALID_CHARACTER` precedes `INVALID_INDENTATION` (§5.3).
+1. **Document-level faults first.** The document check of §9.2 runs before any line is read, so a document-level fault (§4 item 10) anywhere in the document is reported before every other fault, even one on an earlier line: `a b : x<U+FEFF>` is `INVALID_CHARACTER`, not `INVALID_KEY`, and an unterminated raw block whose content holds malformed UTF-8 is `INVALID_UTF8`. Among document-level faults, malformed UTF-8 precedes a lone CR, which precedes a stray `U+FEFF`, wherever each one is.
+2. **Scan order, not reported line.** Every other fault is met in the order in which §9.2 processes lines. An unclosed collection, an unclosed block comment, and an unterminated raw block are met only when the end of the document is reached, so any fault met earlier is reported instead, even if it is on a later line than the opener.
+3. **Key before value.** Within one entry the key is read before its value, so `INVALID_KEY`, `MISSING_COLON`, or `DUPLICATE_KEY` is reported before any fault in that entry's value, including a raw block with no closer.
+4. **Quoted interior before trailing text.** Within one quoted value the interior span is validated before what follows the closing delimiter, so `INVALID_ESCAPE` or `INVALID_CHARACTER` is reported before `TRAILING_TOKENS`.
+5. **Closer kind before trailing text.** On a closer line, `UNEXPECTED_CLOSER` and `MISMATCHED_CLOSER` precede `TRAILING_TOKENS`, so `} x` at the root is `UNEXPECTED_CLOSER`, and `} x` inside an array is `MISMATCHED_CLOSER`.
+6. **Raw-block content.** An unterminated block is reported before any token-level fault on its content lines. Within one content line, `INVALID_CHARACTER` precedes `INVALID_INDENTATION` (§5.3).
 
 These rules fix only which category is reported. A parser still fails the whole document whenever any of them applies.
 
@@ -427,7 +525,7 @@ nonzero  = "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" ;
 - A key MUST match the key alphabet of §6.2 exactly: `[A-Za-z0-9_][A-Za-z0-9_.-]*`. A path therefore cannot express an empty key, a leading `.` or `-`, a slash, a bracket, a quote, whitespace, a percent sign, or a non-ASCII character. Standalone `.` and `..` are not keys.
 - There is no trimming, case-folding, normalization, percent-decoding, URI or URL interpretation, query string, fragment, JSON Pointer escape, wildcard, or filter. `/server%20host`, `/server/host?x=1`, `/server/host#top`, and `/servers/*` are not paths.
 - Address indexes are supported from `0` through `2147483647` inclusive. An index whose decimal value is larger MUST be reported as `OUT_OF_RANGE` (§13.3), without overflow or truncation, and not as `MISSING`. A representable index outside the actual array is `MISSING`.
-- An implementation MUST validate the whole textual path, including every index range, before it reads any value. A malformed suffix is therefore reported even when an earlier segment is absent.
+- An implementation MUST validate the whole textual path, including every index range, before it reads any value. A malformed suffix is therefore reported even when an earlier segment is absent. When a path holds more than one fault, the leftmost fault decides the category: `/a[2147483648]/b[01]` is `OUT_OF_RANGE`, and `/a[01]/b[2147483648]` is `INVALID_PATH`.
 - A path is relative to the value it is resolved against: `/` names that value, which need not be the root of the document it was parsed from.
 - For an addressable path, parsing and rendering round-trip: the text of a path of §10.1 parses to the same segments, and rendering those segments produces the same text. Rendering is canonical: exactly one `/` before the first member and between members, and an index immediately after the member it indexes with no padding.
 
@@ -457,13 +555,30 @@ Canonical output bytes MUST be:
 
 - A map root emits one `key : value` line per entry in insertion order, with exactly one space before and one space after the colon.
 - An array emits one element per line in element order.
+- A collection at nesting level `n` writes its entries or elements with `4n` spaces of indentation. The root map is level 0. A nonempty collection value is written as `key : {` or `key : [` (or a bare `{` or `[` as an array element), followed by its contents one level deeper, and then a closer line with the indentation of the line that opened it.
 - `{}` and `[]` are emitted for empty collections; nonempty collections use multiline block syntax.
 - Every key is emitted bare. The key alphabet of §6.2 is exactly the bare-key form, so a key never needs quoting and a canonical document holds no quoted key; a key that was written quoted is emitted in its bare form.
 - A string value is emitted in the first of these forms that applies:
-  1. **Bare**, when it parses back to the same string. A string that begins with `#` or `/#` is not bare, because an array element is written at the start of its line, where those characters would form a comment line or a block comment (§8).
-  2. **Raw block**, when the string contains at least one LF, contains no CR, no control character other than tab and LF, and no `U+FEFF`, and has no line that, after removing leading and trailing horizontal whitespace, is exactly `"""`. The content lines and the closer are indented one level (four spaces) deeper than the entry or element. Empty lines are written with no indentation. Every other line, including a whitespace-only line, is prefixed with that indentation.
-  3. **Single-line quoted**, using exactly the escapes in §5.2. Interior `"` is emitted literally, because the closing delimiter is the last quote on the line. The one-character string `"` is emitted as `"\""`, never as `"""`.
+  1. **Bare**, when the string satisfies all of the following:
+     - it is not empty;
+     - it does not begin with `@`, `{`, `[`, `}`, `]`, `"`, `#`, or `/#`;
+     - it neither begins nor ends with a space or a tab;
+     - it holds no control character (`U+0000`–`U+001F` or `U+007F`) and no `U+FEFF`.
+
+     Such a string parses back to itself in both a map value and an array element. The empty string is never bare: `key :` would parse back to it, but an empty array element cannot be written. A string that begins with `#` or `/#` is not bare, because an array element is written at the start of its line, where those characters would form a comment line or a block comment (§8).
+  2. **Raw block**, when the string contains at least one LF, contains no CR, no control character other than tab and LF, and no `U+FEFF`, and has no line that, after removing leading and trailing horizontal whitespace, is exactly `"""`. The opener `"""` takes the place of the value. The content lines and the closer are indented one level (four spaces) deeper than the entry or element. The string is split at every LF, so a string that ends with LF has an empty last content line. Empty lines are written with no indentation. Every other line, including a whitespace-only line, is prefixed with that indentation.
+  3. **Single-line quoted**, as `"` + the escaped text + `"`, where each character is escaped as follows:
+
+     | Character | Written as |
+     | --- | --- |
+     | `\` | `\\` |
+     | LF, CR, tab, `U+0008`, `U+000C` | `\n`, `\r`, `\t`, `\b`, `\f` |
+     | Any other character in `U+0000`–`U+001F`, `U+007F`, or `U+FEFF` | `\u` followed by four **uppercase** hexadecimal digits, such as `\u0001`, `\u007F`, `\uFEFF` |
+     | `"` and every other character | Itself, unescaped |
+
+     Interior `"` is emitted literally, because the closing delimiter is the last quote on the line. The one-character string `"` is emitted as `"\""`, never as `"""`. Non-ASCII characters, including `U+0085`, `U+2028`, and characters outside the Basic Multilingual Plane, are emitted literally.
 - Every literal `U+FEFF` in a string is emitted as `\uFEFF`; a key cannot hold one (§6.2).
+- A serializer MUST reject a value tree that no conforming document can hold. This includes a key outside the alphabet of §6.2, and a string or key that holds `U+0000` or an unpaired surrogate. An implementation MAY instead make such a tree impossible to construct. Either way, it MUST NOT emit output for that tree.
 - Canonical output MUST reparse to an equal semantic value tree. Serialization MUST NOT change kind, order, or text.
 - The root is a map; a serializer MUST reject an array root rather than emit a document that cannot be reparsed.
 - A serializer MUST accept any value tree that fits available memory. When a caller supplies a nesting limit, the serializer MUST reject a tree deeper than that limit.
@@ -473,6 +588,8 @@ Canonical output bytes MUST be:
 Riffle 0.1.0 has no portable nesting limit. A parser and a canonical serializer MUST accept collections nested as deeply as available memory permits, and MUST traverse them without recursion that can exhaust the host stack.
 
 A host MAY supply an optional maximum nesting depth. The limit counts nonempty collections between the root map and a value; the root map itself, an inline empty collection, and a raw block do not count. A document that exceeds a configured limit MUST be rejected with `RESOURCE_LIMIT_EXCEEDED`, and a serializer given the same limit MUST reject a deeper value tree. The way a host supplies and enforces that limit is outside the portable syntax contract.
+
+A parser checks the limit at each block opener (`{` or `[` that ends its line), because it cannot know whether the block will hold anything. A collection written in block form therefore counts even when its closer follows on the next line. With a limit of 1, `a : {` + `b : {` + `}` + `}` is rejected at line 2, while `a : {` + `b : {}` + `}` is accepted. A serializer writes every empty collection inline, so an empty collection never counts against a serializer's limit. The error is reported at the opener of the first collection whose depth exceeds the limit (§10).
 
 Implementations MAY impose additional documented limits on total input size, line length, string length, or output size. Such limits MUST NOT reject any fixture in the conformance suite or otherwise change the meaning of a conforming document. There is no mandatory document-size limit.
 
@@ -589,35 +706,49 @@ Expected notable distinctions: `stringTrue` is the string `true`, which a boolea
 
 ### 15.2 Invalid cases (each snippet is a separate document)
 
-| Input | Required failure |
-| --- | --- |
-| `x : 1 y : 2` | One-entry-per-line rule; this is not two entries (it is a single string value). To test two entries on one line use `x : {} y : 2`, which fails `TRAILING_TOKENS`. |
-| `x : @int 1` | `INVALID_VALUE`: `@` is a reserved first character; write `x : 1` |
-| `x : @scope/name` | `INVALID_VALUE`: quote the value |
-| `x : { a : b }` | Nonempty inline map forbidden |
-| `x : [ one ]` | Nonempty inline array forbidden |
-| `x : [a-z]+` | `UNSUPPORTED_INLINE_COLLECTION`: quote the value |
-| `x : { }` | Empty collection with interior whitespace; write `{}` or a block |
-| `x : [\n  1\n}` | Mismatched closing delimiter |
-| `x : a\nx : b` | Duplicate key |
-| `@int 1 : a` | Invalid map key |
-| `"display name" : a` | `INVALID_KEY`: a key cannot hold a space (§6.2) |
-| `"" : a` | `INVALID_KEY`: a key cannot be empty |
-| `".hidden" : a` | `INVALID_KEY`: a key cannot begin with a dot |
-| `a.b : x\n"a.b" : y` | `DUPLICATE_KEY`: the two spellings name one key |
-| `x : "abc` | Unterminated string |
-| `x : "bad\q"` | Invalid escape |
-| `x : "\u0000"` | `INVALID_ESCAPE`: `U+0000` is banned from strings |
-| `x : {\n y : z` | Unclosed map at EOF |
-| `/#\n x : y` | Unclosed block comment at EOF; text inside the region is never parsed |
-| `x : """\n  text` | `UNTERMINATED_STRING`, reported at the opener |
-| `x : """\ntext\n  """` | `INVALID_INDENTATION`: the content line lacks the closer's indentation |
-| `x : a<TAB>b` | `INVALID_CHARACTER`: a tab is a control character; write `x : "a\tb"` (§5.1) |
-| `x : """\n  a\n  """<NBSP>` | `UNTERMINATED_STRING`: only space and tab may surround a delimiter line, so this line is content (§5.3) |
-| `x : "a\q" junk` | `INVALID_ESCAPE`: the interior span is validated before trailing text (§10) |
-| `x : 1\nx : @bad` | `DUPLICATE_KEY`: the key is read before the value (§10) |
-| `x : "a" # comment` | Text after a complete value; a comment cannot follow a value (§8.1) |
-| `x : {} # comment` | Text after a closer; a comment cannot follow a value (§8.1) |
+In the inputs, `\n` separates lines. Each row gives the required category and the line it is reported at (§10).
+
+| Input | Category | Line | Note |
+| --- | --- | --- | --- |
+| `x : 1 y : 2` | — | — | Valid: this is one entry whose value is the string `1 y : 2`, not two entries |
+| `x : {} y : 2` | `TRAILING_TOKENS` | 1 | Two entries cannot share a line |
+| `x : @int 1` | `INVALID_VALUE` | 1 | `@` is a reserved first character; write `x : 1` |
+| `x : @scope/name` | `INVALID_VALUE` | 1 | Quote the value |
+| `x : { a : b }` | `UNSUPPORTED_INLINE_COLLECTION` | 1 | A nonempty inline map is forbidden |
+| `x : [ one ]` | `UNSUPPORTED_INLINE_COLLECTION` | 1 | A nonempty inline array is forbidden |
+| `x : [a-z]+` | `UNSUPPORTED_INLINE_COLLECTION` | 1 | Quote the value |
+| `x : { }` | `UNSUPPORTED_INLINE_COLLECTION` | 1 | An empty collection has no interior whitespace; write `{}` or a block |
+| `x : {}}` | `TRAILING_TOKENS` | 1 | `{}` is complete, so the `}` after it is trailing text (§9.2.2) |
+| `x : [\n  1\n}` | `MISMATCHED_CLOSER` | 3 | |
+| `}` | `UNEXPECTED_CLOSER` | 1 | |
+| `} x` | `UNEXPECTED_CLOSER` | 1 | The closer kind is checked before trailing text (§10) |
+| `x : [\n  } x\n]` | `MISMATCHED_CLOSER` | 2 | A line that starts with `}` is a closer line, even in an array |
+| `x : {\n  y : [\n` | `UNCLOSED_COLLECTION` | 2 | Reported at the innermost opener |
+| `x : a\nx : b` | `DUPLICATE_KEY` | 2 | |
+| `@int 1 : a` | `INVALID_KEY` | 1 | |
+| `foo bar` | `MISSING_COLON` | 1 | The line has no `:` (§9.2.1) |
+| `a b : c` | `INVALID_KEY` | 1 | The key span is `a b` (§9.2.1) |
+| `"display name" : a` | `INVALID_KEY` | 1 | A key cannot hold a space (§6.2) |
+| `"" : a` | `INVALID_KEY` | 1 | A key cannot be empty |
+| `".hidden" : a` | `INVALID_KEY` | 1 | A key cannot begin with a dot |
+| `a.b : x\n"a.b" : y` | `DUPLICATE_KEY` | 2 | The two spellings name one key |
+| `x : "abc` | `UNTERMINATED_STRING` | 1 | |
+| `x : "bad\q"` | `INVALID_ESCAPE` | 1 | |
+| `x : "\u0000"` | `INVALID_ESCAPE` | 1 | `U+0000` is banned from strings |
+| `x : {\n y : z` | `UNCLOSED_COLLECTION` | 1 | |
+| `/#\n x : y` | `UNCLOSED_COMMENT` | 1 | Text inside the region is never parsed |
+| `/#\n/#\n#/` | `UNCLOSED_COMMENT` | 1 | Reported at the outermost opener |
+| `x : """\n  text` | `UNTERMINATED_STRING` | 1 | Reported at the opener |
+| `x : """\ntext\n  """` | `INVALID_INDENTATION` | 2 | The content line lacks the closer's indentation |
+| `x : a<TAB>b` | `INVALID_CHARACTER` | 1 | A tab is a control character; write `x : "a\tb"` (§5.1) |
+| `x : """\n  a\n  """<NBSP>` | `UNTERMINATED_STRING` | 1 | Only space and tab may surround a delimiter line, so this line is content (§5.3) |
+| `x : "a\q" junk` | `INVALID_ESCAPE` | 1 | The interior span is validated before trailing text (§10) |
+| `x : 1\nx : @bad` | `DUPLICATE_KEY` | 2 | The key is read before the value (§10) |
+| `x : "a" # comment` | `TRAILING_TOKENS` | 1 | A comment cannot follow a value (§8.1) |
+| `x : {} # comment` | `TRAILING_TOKENS` | 1 | A comment cannot follow a value (§8.1) |
+| `# a<U+FEFF>b` | `INVALID_CHARACTER` | 1 | Document-level rules apply inside comments (§4 item 10) |
+| `}\n<malformed UTF-8>` | `INVALID_UTF8` | 2 | Document-level faults precede every other fault (§9.2) |
+| `a : x<U+FEFF>\nb : <malformed UTF-8>` | `INVALID_UTF8` | 2 | Malformed UTF-8 precedes a stray `U+FEFF`, wherever each is (§9.2) |
 
 ### 15.3 Required test categories
 
@@ -643,15 +774,16 @@ These may be considered in future versions only through explicit changes to this
 
 A 0.1.0 implementation is conformant when it:
 
-1. Correctly parses every valid example and rejects every invalid example above.
+1. Correctly parses every valid example and rejects every invalid example above, with the listed category and line.
 2. Uses one EOL-terminated map entry or array element per line, with block collection closers on separate lines.
 3. Preserves exact string text, map insertion order, and array order.
 4. Accepts exactly the forms of §13 for every interpretation it offers, and reports the categories of §13.3.
-5. Produces diagnostics with stable categories and deterministic line/column values, and never includes scalar values in them.
-6. Implements raw blocks exactly as specified in §5.3 and the three scanner modes of §9.1.
-7. Can serialize any supported semantic value tree and parse its output into an equal tree.
-8. Honors host-configured resource limits as described in §12.
-9. Does not introduce undocumented extensions that change the meaning of conforming 0.1.0 input.
+5. Reports, for every invalid document, the category that §9.2 selects and the line that §10 gives for it; produces deterministic columns; and never includes scalar values in a diagnostic.
+6. Implements raw blocks exactly as specified in §5.3, and the three scanner modes and the line processing of §9.1 and §9.2.
+7. Passes every case of the conformance suite in `conformance/`, which is part of this contract.
+8. Can serialize any supported semantic value tree into the exact bytes of §11, rejects a tree that no document can hold, and parses its output into an equal tree.
+9. Honors host-configured resource limits as described in §12.
+10. Does not introduce undocumented extensions that change the meaning of conforming 0.1.0 input.
 
 ## Appendix A: Reference Java mapping (non-normative)
 
@@ -698,5 +830,14 @@ Host-language notes:
 - **Go and C++:** built-in maps do not preserve insertion order. `std::map` sorts its keys, and `std::unordered_map` and Go's `map` have no defined order, so use an ordered slice or vector of pairs.
 - **C:** `U+0000` is banned from strings and keys, so NUL-terminated UTF-8 strings are safe.
 - **Python and JavaScript:** their strings can contain lone surrogates, so writers MUST reject them.
+- **Line splitting and trimming:** §4 items 3 and 9 define lines and whitespace narrowly, and general-purpose host functions do not match them:
+  - Python `str.splitlines()` also splits at a lone CR, `\v`, `\f`, `\x1c`–`\x1e`, `\x85`, `U+2028`, and `U+2029`. `str.strip()` with no argument, `str.split()`, and `str.isspace()` treat every Unicode space as whitespace.
+  - JavaScript `String.prototype.trim()` and the regular-expression class `\s` include `U+00A0`, `U+FEFF`, `U+2028`, and the other Unicode spaces. A pattern `.` excludes `U+2028` and `U+2029` unless the `s` flag is used, and `^` and `$` match at those characters under the `m` flag.
+  - Java `String.strip()` and `Character.isWhitespace()` use Unicode whitespace. `String.trim()` removes every character up to `U+0020`, including control characters, which would hide an `INVALID_CHARACTER`. `String.lines()` and `BufferedReader.readLine()` treat a lone CR as a line end, which would hide an `INVALID_LINE_ENDING`.
+  - Go `strings.TrimSpace()`, `strings.Fields()`, and `unicode.IsSpace()` use Unicode whitespace, and `bufio.Scanner` with `ScanLines` drops a CR before LF but keeps a lone CR inside a line.
+  - Rust `str::trim()` uses Unicode whitespace. `str::lines()` splits at LF and CRLF but keeps a lone CR inside a line, which must still be reported.
+
+  Split only at LF, remove one CR that immediately precedes the LF, report any other CR, and trim only `U+0020` and `U+0009`.
+- **Decoding:** a lenient decoder replaces malformed UTF-8 with `U+FFFD`, which would turn `INVALID_UTF8` into an ordinary character. Use a strict decoder that reports where the first malformed sequence is, so the document check of §9.2 can report its line.
 
 > **Guidance for an AI implementer:** Implement a three-mode line scanner, the string, map, and array value model, a parser, a serializer, the interpretations of §13, and focused tests from this specification. Do not delegate §13 to host-language parsers, and do not improvise extra syntax. When a corner case is not specified, prefer a clear parse error and a regression test over permissive guessing.

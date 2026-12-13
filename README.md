@@ -458,13 +458,22 @@ examples/service.riffle:1:1: /: at most one of `command`, `url` may be present
 ## Conformance
 
 [`conformance/`](conformance/README.md) contains language-neutral fixtures and JSON manifests, and Java runners
-that discover the cases at runtime. `conformance/manifest.json` holds the language suite - semantic and
-accessor expectations and expected canonical bytes - and `conformance/schema/` holds the schema suite: valid and
-invalid schema documents, documents validated against them, and the ordered category, path, and line each one
-must report. The schema suite also pins the meta-schema of SCHEMA_SPEC.md §15: the shipped resource, the
-fixture copy, and the specification text are byte-identical, and that meta-schema validates itself. These
-suites are the contract for future non-Java implementations; they do not imply that Go, Rust, or Python
-implementations already exist.
+that discover the cases at runtime and reject any manifest field they do not know.
+
+- `conformance/manifest.json` holds the language suite:
+  - valid documents, with their exact canonical bytes and semantic and accessor expectations;
+  - invalid documents, each with the error category and the line it must be reported at;
+  - value trees built in code, with the exact bytes the writer must produce, or the refusal it must give;
+  - path cases for the path syntax of LANGUAGE_SPEC.md §10.1.
+- `conformance/schema/` holds the schema suite:
+  - valid and invalid schema documents;
+  - documents validated against them, with the ordered category, path, and line each one must report;
+  - defaults cases with their exact output bytes;
+  - I-Regexp pattern cases that fix which patterns load and what they match.
+
+The schema suite also pins the meta-schema of SCHEMA_SPEC.md §15: the shipped resource, the fixture copy, and
+the specification text are byte-identical, and that meta-schema validates itself. These suites are part of the
+contract for every implementation, in any language, together with the two specifications.
 
 ```shell
 ./mvnw test -Dtest=ConformanceTest

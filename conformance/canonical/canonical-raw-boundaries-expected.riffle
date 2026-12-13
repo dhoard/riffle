@@ -1,0 +1,33 @@
+endsWithNewline : """
+    a
+
+    """
+onlyNewline : """
+
+
+    """
+leadingNewline : """
+
+    a
+    """
+tripleLine : "a\n"""\nb"
+paddedTriple : "a\n  """  \nb"
+multiCr : "a\nb\rc"
+multiTab : """
+    a	b
+    c
+    """
+multiControl : "a\u0001\nb"
+multiBom : "a\n\uFEFFb"
+wsLines : """
+    a
+       
+
+    b  
+    """
+list : [
+    """
+        x
+        y
+        """
+]

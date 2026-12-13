@@ -17,18 +17,40 @@ conformance/
 
 ## Manifest schema
 
-`manifest.json` has `schemaVersion: 1` and a `cases` array. Every case has:
+`manifest.json` has `schemaVersion: 1` and a `cases` array. A runner MUST reject a manifest field,
+case field, `expectation`, semantic `kind`, accessor `as`, or `options` key that this file does not
+define, so the manifest stays one contract rather than a dialect. Every case has an `id`, which is
+unique and stable (such as `valid.raw-blocks`), and an `expectation`, which selects the remaining
+fields:
 
-| Field | Required | Meaning |
-| --- | --- | --- |
-| `id` | yes | Unique, stable identifier such as `valid.raw-blocks` |
-| `expectation` | yes | `valid` or `invalid` |
-| `input` | yes | Path relative to `conformance/`, using `/` separators |
-| `expectedCanonical` | valid only | Path to the exact expected canonical bytes |
-| `errorCategory` | invalid only | Required stable `RiffleError` name from §10 of the spec |
-| `encoding` | no | Source encoding when it is not the default `UTF-8`; `UTF-8 with BOM` or `invalid UTF-8` are used here |
-| `semantics` | no | Leaf assertions on the parsed tree; `[]` means no assertions beyond canonical bytes |
-| `accessors` | no | Value-interpretation assertions (spec §13) |
+| `expectation` | What it checks | Required fields | Optional fields |
+| --- | --- | --- | --- |
+| `valid` | A document parses, writes canonical bytes, and reads back | `input`, `expectedCanonical`, `semantics` | `accessors`, `options`, `encoding` |
+| `invalid` | A document is rejected with one category at one line | `input`, `errorCategory`, `errorLine` | `options`, `encoding` |
+| `write` | A value tree built in code serializes to exact bytes (spec §11) | `tree`, `expectedCanonical` | `options` |
+| `write-invalid` | A value tree that no document can hold is refused (spec §11.2, §12) | `tree` | `options` |
+| `path-valid` | A path parses to these segments and renders back to the same text (spec §10.1) | `path`, `segments` | |
+| `path-invalid` | A path is refused with this access category (spec §10.1, §13.3) | `path`, `error` | |
+
+| Field | Meaning |
+| --- | --- |
+| `input` | Path relative to `conformance/`, using `/` separators |
+| `expectedCanonical` | Path to the exact expected canonical bytes |
+| `errorCategory` | The stable parse error category of spec §10 |
+| `errorLine` | The 1-based line spec §10 requires for that category, as a JSON number |
+| `encoding` | Source encoding when it is not the default `UTF-8`: `UTF-8 with BOM` or `invalid UTF-8` |
+| `options` | Host options; the only key is `maxDepth`, the nesting limit of spec §12, as a JSON number. Without `options` there is no nesting limit. |
+| `semantics` | Leaf assertions on the parsed tree; `[]` means no assertions beyond canonical bytes |
+| `accessors` | Value-interpretation and path-resolution assertions (spec §10.1, §13) |
+| `tree` | A value tree in the notation below |
+| `segments` | The segments of a parsed path, in order: `{"key": "<text>"}` or `{"index": "<decimal>"}` |
+| `error` | For `path-invalid`, `INVALID_PATH` or `OUT_OF_RANGE` |
+
+The category and the line of an `invalid` case are both compared; the column, the message, and the
+source name are not. Spec §9.2 decides which of several faults is reported, and spec §10 gives the
+line for each category, so the pair is the same for every conforming parser.
+
+### Semantic assertions
 
 A semantic assertion has `path`, `kind`, and (for `string` only) a string-valued `value`:
 
@@ -39,12 +61,15 @@ A semantic assertion has `path`, `kind`, and (for `string` only) a string-valued
   `/schema.version`. A dot is an ordinary key character. A slash segment is always a map key and a
   bracket is always an array index; the two are never inferred from the value. The root is `/`.
 
+### Accessor assertions
+
 An accessor assertion reads the value at `path` as the interpretation named by `as`, and has
 either an expected `value` or an expected `error`:
 
 ```json
 { "path": "/port", "as": "integer64", "value": "8080" }
 { "path": "/big", "as": "integer32", "error": "OUT_OF_RANGE" }
+{ "path": "/servers/0", "as": "string", "error": "WRONG_KIND" }
 ```
 
 | `as` | Interpretation | Form of `value` |
@@ -61,20 +86,50 @@ either an expected `value` or an expected `error`:
   with no leading or trailing zeros, `E`, and the normalized exponent in base 10 with no `+`. For
   example `1.50` is `15E-1`, `8080` is `808E1`, `1e3` is `1E3`, and zero is `0E0`.
 - `error` is an access category from spec §13.3: `MISSING`, `WRONG_KIND`, `INVALID_FORMAT`,
-  `OUT_OF_RANGE`, `INVALID_VALUE`, or `INVALID_PATH`. A manifest path is always an addressable
-  absolute path, so the suite does not exercise `INVALID_PATH` through an accessor case.
+  `OUT_OF_RANGE`, or `INVALID_VALUE`. The path is resolved first (spec §13.3), so a path that
+  applies a key segment to an array, or an index to a map or a string, is `WRONG_KIND`, and a
+  representable index past the end of an array is `MISSING`. An accessor path is always an
+  addressable path; malformed and out-of-range paths are `path-invalid` cases.
+
+### Value trees
+
+A `tree` describes a value built in code rather than parsed, so that a serializer can be tested
+with values no document spells directly, and with values no document can hold:
+
+| Notation | Value |
+| --- | --- |
+| a JSON string | a Riffle string with exactly that text |
+| `{"map": [["key", value], ...]}` | a map with those entries in that order |
+| `{"array": [value, ...]}` | an array with those elements in that order |
+
+Map entries are pairs rather than JSON object members, because JSON object order is not reliable in
+every JSON library. A `write` case requires a map at the root and compares the serialized bytes with
+`expectedCanonical`; a runner also parses those bytes back and compares the result with the tree. A
+`write-invalid` case passes when the implementation refuses the tree, either when the tree is built
+or when it is written, and produces no output.
+
+The manifest holds no unpaired surrogate in any JSON string, because several JSON libraries reject
+one or replace it with `U+FFFD`. Strings that hold an unpaired surrogate exist only in some host
+languages (language spec Appendix B), so an implementation in such a language tests that refusal
+with its own tests.
 
 ## Source encodings
 
-All `.riffle` files are UTF-8. `valid/bom.riffle` begins with a UTF-8 BOM and is otherwise
-UTF-8. `valid/line-endings-crlf.riffle` and `valid/raw-block-crlf.riffle` use CRLF; all other text
-fixtures use LF.
-`invalid/invalid-utf8.bin` is deliberately not valid UTF-8 and is stored as raw bytes rather than
-as a JSON string. `invalid/lone-cr.riffle` and `invalid/raw-block-lone-cr.riffle` contain a raw carriage return.
+All `.riffle` files are UTF-8. A case whose input begins with a UTF-8 BOM says so with
+`"encoding": "UTF-8 with BOM"`. `valid/line-endings-crlf.riffle` and `valid/raw-block-crlf.riffle`
+use CRLF; all other text fixtures use LF, and several `invalid/` fixtures contain a lone carriage
+return on purpose. Every `.bin` file under `invalid/` is deliberately not valid UTF-8, is marked
+`"encoding": "invalid UTF-8"`, and is stored as raw bytes rather than as a JSON string.
 
-The Java runner passes fixture paths to `Riffle.parse(Path)`, which performs strict UTF-8
+Fixtures hold control characters, `U+FEFF`, `U+0085`, `U+2028`, `U+00A0`, and other characters that
+editors and tools tend to change. Read and write them as bytes, and never let a tool normalize line
+endings, strip a BOM, or trim whitespace in this directory.
+
+The Java runner passes fixture paths to `Riffle.parse(Path, options)`, which performs strict UTF-8
 decoding. Implementations that parse from strings or readers must also reject unpaired
-surrogates as specified in §3.1.
+surrogates as specified in §3.1. Spec §9.2 checks the whole document for malformed UTF-8, a lone
+CR, and a misplaced BOM, in that order, before any line is read, so any of these faults wins
+over every other fault in the document.
 
 ## Required implementation behavior
 
@@ -88,9 +143,16 @@ For every `valid` case:
 4. Write the reparsed value again and assert byte-identical output.
 5. Satisfy every semantic assertion and every accessor assertion.
 
-For every `invalid` case, reject the whole document and report the exact `errorCategory`.
-Diagnostic messages, source-name formats, and column-counting units are implementation-specific
-and are not asserted here.
+For every `invalid` case, reject the whole document and report the exact `errorCategory` at the
+exact `errorLine`. Diagnostic messages, source-name formats, and column-counting units are
+implementation-specific and are not asserted here.
+
+For every `write` case, serialize the tree with the case's options and compare **bytes exactly**
+with `expectedCanonical`, then parse the output and compare it with the tree. For every
+`write-invalid` case, refuse the tree.
+
+For every `path-valid` case, parse the path, compare its segments, and render it back to the same
+text. For every `path-invalid` case, refuse the path with the exact `error` category.
 
 Every implementation should also demonstrate:
 
@@ -104,10 +166,11 @@ Every implementation should also demonstrate:
 ## Adding a case
 
 1. Add the input file under `valid/` or `invalid/` (use a `.bin` extension for non-UTF-8 bytes).
+   `write` and `path` cases have no input file.
 2. For a valid case, generate the expected bytes with a conforming serializer and add them under
    `canonical/`. Review the bytes; do not blindly accept generated output for a behavior change.
-3. Add one manifest entry with a stable `id`, `semantics`, optional `accessors`, and either
-   `expectedCanonical` or `errorCategory`.
+3. Add one manifest entry with a stable `id` and the fields its `expectation` requires. Derive
+   `errorCategory` and `errorLine` from spec §9.2 and §10, not from one implementation's output.
 4. Run the Java runner with `./mvnw test -Dtest=ConformanceTest`, then the full
    `./mvnw clean verify`.
 

@@ -220,9 +220,9 @@ carry:
 A `default` requires `optional : true` on the same node and MUST itself satisfy the node it
 belongs to (§11). A member is required unless it declares `optional : true`.
 
-The keywords `optional`, `notBlank`, `unique`, `minExclusive`, `maxExclusive` … — every keyword this format documents
-as a **flag** — accept only the string `true`. `optional : false` is a problem, because omitting
-the keyword already says false.
+The **flags** are exactly `optional`, `notBlank`, `unique`, `minExclusive`, and `maxExclusive`. A
+flag accepts only the string `true`. `optional : false` is a problem, because omitting the keyword
+already says false.
 
 `values` lists the only accepted values of its node. It MUST NOT appear together with any other
 constraint keyword of the same node, MUST NOT be empty, and MUST NOT hold two entries that are
@@ -282,8 +282,21 @@ An integer allowed-value list containing `0` accepts the data `-0`, and a decima
 `1` accepts `1.0`, because those pairs are equal for their types. A string list containing `1`
 does not accept `1.0`, because `1` and `1.0` are different strings.
 
-A value that does not match the node's interpretation still participates in `values` comparison as
-its own text, after its format problem has been reported (§12).
+Precisely, each value has a **comparison key** for a type, and two values are equal for that type
+exactly when their keys are equal:
+
+| Type | Comparison key |
+| --- | --- |
+| `integer` | The interpreted integer when the 64-bit interpretation accepts the text and the value is in range; otherwise the text itself |
+| `decimal` | The interpreted decimal when the decimal interpretation accepts the text and the exponent is in range; otherwise the text itself |
+| `string`, `boolean` | The text |
+| any other node, or a map or array value | The value itself, compared by the semantic equality of the value model (§3.2 of `LANGUAGE_SPEC.md`) |
+
+A number is never equal to a text. So two values that both fail the interpretation compare as text:
+`x` equals `x`, and `01` differs from `1`. A value that fails the interpretation never reaches a
+`values` check, because its `INVALID_FORMAT` or `OUT_OF_RANGE` problem stops its checks (§12). It
+does take part in `unique`, `uniqueKey`, and `memberOf`, which compare with these keys after the
+value's own problems have been reported.
 
 ## 6. Patterns
 
@@ -309,7 +322,12 @@ The profile is the RFC 9485 grammar exactly:
   `Zl`, `Zp`, `Zs`, `C`, `Cc`, `Cf`, `Cn`, `Co`. Blocks, script names, and an `Is` prefix are not
   part of the profile.
 - Inside a class, a `-` is a range except as the first or last character, `^` negates only in the
-  first position, and `[^]` is not a pattern.
+  first position, and `[]` and `[^]` are not patterns. A range runs between two single characters
+  (a literal or a single-character escape); a property escape cannot be a range end, so `[\p{L}-z]`
+  is not a pattern. Following the grammar, `[` is not a literal class character (write `\[`), and
+  `[a-c-e]` is not a pattern.
+- A negated class matches every code point that is not in the class, including `U+000A` and
+  `U+000D`.
 - Reluctant and possessive quantifiers, backreferences, look-around, `\A`, `\z`, `\b`, inline
   flags, and named groups are not part of the profile.
 
@@ -319,9 +337,12 @@ Clarifications, where RFC 9485 leaves a choice open:
   its end. Because the match covers the whole string, both are redundant and SHOULD be omitted.
   Reading them as assertions is what RFC 9485 §5.3 assumes when it maps an I-Regexp to an
   ECMAScript, PCRE, RE2 or Ruby pattern unchanged.
-- A range quantifier whose maximum count exceeds the limit documented in §14 is a problem (§11).
-  A range quantifier with a maximum smaller than its minimum, and a quantifier with no preceding
-  atom, are problems.
+- A count in a range quantifier is decimal digits, and a leading zero is allowed, as the RFC 9485
+  grammar allows: `a{01}` is `a{1}`. A count greater than the limit documented in §14, in either
+  position, is a problem (§11), whatever its number of digits. A range quantifier with a maximum
+  smaller than its minimum, a quantifier with no preceding atom, and a quantifier that follows
+  another quantifier (`a**`, `a*?`, `a{2}{3}`) are problems.
+- A class range whose first character is greater than its last, such as `[z-a]`, is a problem.
 - The Unicode version used to resolve `\p{…}` is implementation-defined. Patterns that must behave
   identically everywhere SHOULD use only categories and characters that have been stable since
   Unicode 13.0.0.
@@ -373,13 +394,29 @@ declares, and `keyPattern` does not apply to those names.
 | `unique` | `true`: no two elements may be equal |
 | `uniqueKey` | The name of a member of map elements whose values must be distinct |
 
-`unique` compares elements **per type** (§5) when the item node is a scalar type, and by semantic
-equality of the value model (§3.2 of `LANGUAGE_SPEC.md`) otherwise. `unique` and `uniqueKey` MUST
-NOT both appear on one node (§11).
+`unique` compares elements with the comparison keys of §5 for the type of the item node. The item
+node is resolved through `ref` nodes only. When it resolves to `string`, `integer`, `decimal`, or
+`boolean`, elements compare per that type. Otherwise (`any`, `map`, `array`, `taggedUnion`, or
+`kindUnion`) they compare by the semantic equality of the value model (§3.2 of `LANGUAGE_SPEC.md`).
+For example, a `kindUnion` whose `string` alternative is `decimal` does not make `1` and `1.0`
+duplicates, because the item node itself is not a scalar type. `unique` and `uniqueKey` MUST NOT
+both appear on one node (§11).
 
-With `uniqueKey`, each element is a map; the value of the named member of each element that has
-that member is collected and compared per the type of that member. An element that does not have
-the named member takes no part in the comparison.
+With `uniqueKey`, only the elements that are maps and that have the named member take part; every
+other element is skipped. The value of that member in each participating element is compared with
+the comparison keys of §5, for the type of the node that describes the member **in that element**:
+
+1. Start from the item node. Resolve `ref` nodes, select the `kindUnion` alternative for a map, and
+   select the `taggedUnion` case named by the element's discriminator, repeating until none of
+   these applies.
+2. If the result is a `map` node, the member node is its `keys` entry for the name, or else its
+   `otherKeys` node, resolved through `ref` nodes.
+3. If no member node results, because the result is not a `map` node, the discriminator selects no
+   case, or the name is neither declared nor covered by `otherKeys`, the member compares by the
+   semantic equality of the value model.
+
+A member that is undeclared under `otherKeys : { type : any }` therefore compares by value-model
+equality, so `id : 1` and `id : "1"` are duplicates, and `id : {}` and `id : {}` are duplicates.
 
 ## 8. Rules
 
@@ -448,6 +485,19 @@ Columns, the source-name format, and the wording of `reason` are implementation-
 not compared by conformance. Lines, categories, paths, order, and the number of problems are
 normative.
 
+The **line** of a location is fixed as follows, for data documents and schema documents alike:
+
+| Problem is reported at | Line |
+| --- | --- |
+| a string value | The line of the value: its entry line, its element line, or the opener line of a raw block |
+| a map or array value | The line of its opener: the entry line `key : {`, the element line `{`, or the line of an inline `{}` or `[]` |
+| the root map | Line 1, always, even when the document begins with blank or comment lines, and even when the document is empty |
+| a key | The line of the entry that holds the key |
+| a missing member | The line of the map that should hold it |
+
+A value built in code, or inserted by the defaults operation (§13), has no location, so a problem
+about it has no line. Its path is still computed (§12).
+
 A reason MAY quote schema text — a bound, a list of allowed values, a case name, a pattern — but
 MUST NOT contain data: no string, key, or scalar from a data document appears in a category, a
 path beyond the keys it names, or a reason, because configuration files hold secrets
@@ -490,16 +540,32 @@ document**, and its path is the path of that text within the schema document.
 | `CIRCULAR_DEFINITION` | A cycle of `ref` nodes consumes no data (§9) |
 | `INVALID_ROOT` | `root` does not resolve to a `map` node or a `taggedUnion` node |
 
+The offending text, which gives both the path and the line, is:
+
+| Category | Reported at |
+| --- | --- |
+| `UNSUPPORTED_VERSION` | The value of `riffleSchema` |
+| `INVALID_PATTERN` | The value of the `pattern` or `keyPattern` |
+| `INVALID_CONSTRAINT` | The node whose keywords conflict, with these exceptions. A `taggedUnion` case that is not a usable map is reported at the first such case, in the document order of `cases`. A `kindUnion` alternative of the wrong kind is reported at the first such alternative, in the order `string`, `map`, `array`. A `kindUnion` with fewer than two alternatives is reported at the union node. |
+| `INVALID_DEFAULT` | The value of the `default` |
+| `INVALID_RULE` | The element of `rules` that holds the rule |
+| `UNKNOWN_DEFINITION` | The `type` entry of the `ref` node that names the missing definition |
+| `UNUSED_DEFINITION` | The definition: the entry of `definitions` that holds it |
+| `CIRCULAR_DEFINITION` | The `type` entry of one `ref` node of the cycle; see §11 |
+| `INVALID_ROOT` | The node at `root` |
+
 ## 11. Loading a schema
 
 Loading a schema document MUST run these phases in order. A later phase runs only when the earlier
 phases produced no problem, because the semantic checks of phase 3 need well-formed structure.
 
-1. **Version.** If the document has no `riffleSchema` key, report `MISSING`. If its value is not
-   the string `1`, report `UNSUPPORTED_VERSION`. In either case stop: no other phase runs, and no
-   other problem is reported.
+1. **Version.** If the document has no `riffleSchema` key, report `MISSING` at the root (line 1).
+   If its value is anything other than the string `1`, report `UNSUPPORTED_VERSION`; a map, an
+   array, and the strings `01`, `1.0`, and `2` all qualify, while `riffleSchema : "1"` is the string
+   `1` and is accepted. In either case stop: no other phase runs, and no other problem is reported.
 2. **Structure.** Validate the schema document as data against the meta-schema of §15, collecting
-   **every** problem it reports. Paths and locations are those of the schema document.
+   **every** problem it reports, in the order of §12. Paths and locations are those of the schema
+   document.
 3. **Semantics.** Walk the schema in the document order of its nodes and collect every problem from
    the checks below, then the definition checks.
 
@@ -531,10 +597,19 @@ document order, then the `string`, `map`, and `array` alternatives of a `kindUni
 target only once per definition. The top-level entries `root` and `definitions` are visited in the
 document order of the schema document.
 
-After the walk, in the document order of `definitions`:
+After the walk come two passes over `definitions`, the first completed before the second begins:
 
-9. A definition that is not reachable from `root` is `UNUSED_DEFINITION`.
-10. A definition that takes part in a `ref` cycle that consumes no data is `CIRCULAR_DEFINITION`.
+9. In the document order of `definitions`, each definition that is not reachable from `root` is
+   `UNUSED_DEFINITION`.
+10. Each `ref` cycle that consumes no data is `CIRCULAR_DEFINITION`, reported **once per cycle**.
+    A cycle here is a largest set of definitions that each reach every other through `ref` nodes at
+    positions that consume no data (§9), including a definition that refers to itself. Cycles are
+    reported in the document order of their first definition. Each cycle is reported at the `type`
+    entry of the first `ref` node, in document order, that lies inside the cycle's first definition
+    and names a definition of the cycle.
+
+A definition can be both unused and circular, and then both problems are reported, each in its own
+pass.
 
 Loading a schema never reads a file or the network beyond reading the schema document itself, and
 never reads the data document.
@@ -552,7 +627,8 @@ For one value against one node:
    no matching alternative, report `WRONG_KIND` at the value and stop.
 3. If the node is a `taggedUnion`, the value MUST be a map: if it is not, report `WRONG_KIND` at the
    value and stop. The discriminator member MUST be present: if it is absent, report `MISSING` at
-   the map with the path of the discriminator. If it is present but is not a string, report
+   the map with the path of the discriminator and stop, because no case is selected and nothing
+   else in the map is checked. If it is present but is not a string, report
    `WRONG_KIND` at that member and stop. If its text matches no entry of `cases`, report
    `NOT_ALLOWED` at that member and stop, because the offending text is the discriminator rather
    than the whole map. Otherwise continue with the selected case.
@@ -1355,6 +1431,7 @@ root : {
 ### 16.2 Invalid schemas
 
 Each input is one schema document. It MUST load with exactly the listed problem.
+
 | Input | Category | Path |
 | --- | --- | --- |
 | `root : {\n    type : any\n}` | `MISSING` | `/riffleSchema` |
@@ -1378,7 +1455,7 @@ map (§9); a schema that wants to accept any document says so with `otherKeys`.
 
 Against the schema of §2:
 
-|riffle| Category | Path |
+| Document | Category | Path |
 | --- | --- | --- |
 | `name : gateway` | — | no problems |
 | `name : gateway\nport : 70000` | `OUT_OF_RANGE` | `/port` |
@@ -1390,7 +1467,7 @@ Against `root : { type : map, keys : { mode : { type : kindUnion, string : { typ
 : { type : map }, array : { type : array, items : { type : any } } } } }` (schematic notation; write collections
 in multiline Riffle form):
 
-|riffle| Category | Path |
+| Document | Category | Path |
 | --- | --- | --- |
 | `mode : 3` | — | no problems |
 | `mode : {` … `}` | — | no problems |
@@ -1399,7 +1476,7 @@ in multiline Riffle form):
 Against a schema whose root map has `type : array, items : { type : decimal }, unique : true` in
 `keys` under the name `values`:
 
-|riffle| Category | Path |
+| Document | Category | Path |
 | --- | --- | --- |
 | `values : [\n    1\n    1.0\n]` | `DUPLICATE` | `/values[1]` |
 | `values : [\n    1\n    -0\n]` | — | no problems |
@@ -1443,21 +1520,25 @@ These may be considered in future versions only through explicit changes to this
 
 An implementation of schema version 1 is conformant when it:
 
-1. Loads every valid schema of the suite, including the meta-schema, and rejects every invalid one
-   with exactly the listed categories, paths and lines (§11).
+1. Passes every case of the schema conformance suite in `conformance/schema/`, which is part of
+   this contract, and in particular loads every valid schema of the suite, including the
+   meta-schema, and rejects every invalid one with exactly the listed categories, paths and lines
+   (§11).
 2. Reports, for every schema-plus-document case of the suite, exactly the listed problem list, in
    the listed order, with no problem added, missing, or reordered (§12).
 3. Enforces the closed vocabulary: no unknown or misplaced keyword is accepted, and no extension
    mechanism is offered (§4).
 4. Never places a data value in a category, a path beyond the keys it names, or a reason (§10).
 5. Matches `pattern` and `keyPattern` against the whole string, over code points, with an engine
-   that cannot backtrack (§6).
+   that cannot backtrack, and accepts and rejects exactly the patterns of every pattern case of the
+   suite (§6).
 6. Applies the pattern limits and honors host-configured depth limits of §14, including on filled
    defaults, using traversal that cannot exhaust the host stack.
 7. Publishes the meta-schema of §15 unchanged, and shows that it loads and validates itself.
 8. Produces identical problem lists for repeated and concurrent runs on one schema and equal
    documents (§12).
-9. Applies defaults exactly as §13 states, and never inserts a default in any other situation.
+9. Applies defaults exactly as §13 states, produces the exact output of every defaults case of the
+   suite, and never inserts a default in any other situation.
 10. Does not introduce undocumented extensions that change the meaning of a conforming version 1
     schema or document.
 

@@ -1,0 +1,11 @@
+bare :   abc  
+quoted : "  abc  "
+raw : """
+    abc
+    """
+tab : "\t"
+nbsp :  
+multi : """
+    ab
+    cd
+    """

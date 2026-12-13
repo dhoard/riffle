@@ -1,0 +1,25 @@
+minus : -
+emptyText : ""
+negZeroDecimal : -0.0
+zeroDecimal : 0.000
+expNoDigits : 1e
+expSignOnly : 1e+
+expLeadingZeros : 1e007
+upperE : 1E5
+normalize : 123.4500e-2
+manyZeros : 1000000000000000000000000000000000000000
+doubleZero : 00
+negDoubleZero : -00
+trailingSpace : "5 "
+arabicDigit : ٣
+fullwidthDigit : ５
+upperTrue : TRUE
+paddedTrue : " true"
+decimalText : 1.0
+fracMinNormalized : 0.1e-2147483646
+fracUnder : 0.01e-2147483646
+hugeExponent : 1e99999999999999999999
+hugeNegExponent : 1e-99999999999999999999
+zeroHugeNegExponent : 0e-99999999999999999999
+int64MaxDecimal : 9223372036854775807
+negZero : -0

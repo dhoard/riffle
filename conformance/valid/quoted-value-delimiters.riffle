@@ -1,0 +1,6 @@
+inner : "a"b"
+four : """"
+five : """""
+quoteOnly : "\""
+quotedHash : "#"
+spaced : "  a  "   

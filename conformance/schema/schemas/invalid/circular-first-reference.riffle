@@ -1,0 +1,25 @@
+riffleSchema : 1
+definitions : {
+    a : {
+        type : taggedUnion
+        discriminator : k
+        cases : {
+            x : {
+                type : ref
+                definition : b
+            }
+            y : {
+                type : ref
+                definition : a
+            }
+        }
+    }
+    b : {
+        type : ref
+        definition : a
+    }
+}
+root : {
+    type : ref
+    definition : a
+}

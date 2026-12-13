@@ -1029,218 +1029,2315 @@
       "id": "invalid.duplicate-key",
       "expectation": "invalid",
       "input": "invalid/duplicate-key.riffle",
-      "errorCategory": "DUPLICATE_KEY"
+      "errorCategory": "DUPLICATE_KEY",
+      "errorLine": 2
     },
     {
       "id": "invalid.quoted-key-space",
       "expectation": "invalid",
       "input": "invalid/quoted-key-space.riffle",
-      "errorCategory": "INVALID_KEY"
+      "errorCategory": "INVALID_KEY",
+      "errorLine": 1
     },
     {
       "id": "invalid.empty-key",
       "expectation": "invalid",
       "input": "invalid/empty-key.riffle",
-      "errorCategory": "INVALID_KEY"
+      "errorCategory": "INVALID_KEY",
+      "errorLine": 1
     },
     {
       "id": "invalid.leading-dot-key",
       "expectation": "invalid",
       "input": "invalid/leading-dot-key.riffle",
-      "errorCategory": "INVALID_KEY"
+      "errorCategory": "INVALID_KEY",
+      "errorLine": 1
     },
     {
       "id": "invalid.quoted-bare-duplicate-key",
       "expectation": "invalid",
       "input": "invalid/quoted-bare-duplicate-key.riffle",
-      "errorCategory": "DUPLICATE_KEY"
+      "errorCategory": "DUPLICATE_KEY",
+      "errorLine": 2
     },
     {
       "id": "invalid.duplicate-key-before-value",
       "expectation": "invalid",
       "input": "invalid/duplicate-key-before-value.riffle",
-      "errorCategory": "DUPLICATE_KEY"
+      "errorCategory": "DUPLICATE_KEY",
+      "errorLine": 2
     },
     {
       "id": "invalid.duplicate-key-before-unterminated-raw-block",
       "expectation": "invalid",
       "input": "invalid/duplicate-key-before-unterminated-raw-block.riffle",
-      "errorCategory": "DUPLICATE_KEY"
+      "errorCategory": "DUPLICATE_KEY",
+      "errorLine": 2
     },
     {
       "id": "invalid.invalid-escape",
       "expectation": "invalid",
       "input": "invalid/invalid-escape.riffle",
-      "errorCategory": "INVALID_ESCAPE"
+      "errorCategory": "INVALID_ESCAPE",
+      "errorLine": 1
     },
     {
       "id": "invalid.malformed-collection",
       "expectation": "invalid",
       "input": "invalid/malformed-collection.riffle",
-      "errorCategory": "MISMATCHED_CLOSER"
+      "errorCategory": "MISMATCHED_CLOSER",
+      "errorLine": 3
     },
     {
       "id": "invalid.invalid-utf8",
       "expectation": "invalid",
       "input": "invalid/invalid-utf8.bin",
       "errorCategory": "INVALID_UTF8",
+      "errorLine": 1,
       "encoding": "invalid UTF-8"
     },
     {
       "id": "invalid.lone-cr",
       "expectation": "invalid",
       "input": "invalid/lone-cr.riffle",
-      "errorCategory": "INVALID_LINE_ENDING"
+      "errorCategory": "INVALID_LINE_ENDING",
+      "errorLine": 1
     },
     {
       "id": "invalid.bom-in-middle",
       "expectation": "invalid",
       "input": "invalid/bom-in-middle.riffle",
-      "errorCategory": "INVALID_CHARACTER"
+      "errorCategory": "INVALID_CHARACTER",
+      "errorLine": 2
     },
     {
       "id": "invalid.trailing-tokens",
       "expectation": "invalid",
       "input": "invalid/trailing-tokens.riffle",
-      "errorCategory": "TRAILING_TOKENS"
+      "errorCategory": "TRAILING_TOKENS",
+      "errorLine": 1
     },
     {
       "id": "invalid.isolated-surrogate",
       "expectation": "invalid",
       "input": "invalid/isolated-surrogate.riffle",
-      "errorCategory": "INVALID_ESCAPE"
+      "errorCategory": "INVALID_ESCAPE",
+      "errorLine": 1
     },
     {
       "id": "invalid.root-array",
       "expectation": "invalid",
       "input": "invalid/root-array.riffle",
-      "errorCategory": "MISSING_COLON"
+      "errorCategory": "MISSING_COLON",
+      "errorLine": 1
     },
     {
       "id": "invalid.equals-separator",
       "expectation": "invalid",
       "input": "invalid/equals-separator.riffle",
-      "errorCategory": "MISSING_COLON"
+      "errorCategory": "MISSING_COLON",
+      "errorLine": 1
     },
     {
       "id": "invalid.unterminated-quoted-value",
       "expectation": "invalid",
       "input": "invalid/unterminated-quoted-value.riffle",
-      "errorCategory": "UNTERMINATED_STRING"
+      "errorCategory": "UNTERMINATED_STRING",
+      "errorLine": 1
     },
     {
       "id": "invalid.dangling-escape-before-boundary",
       "expectation": "invalid",
       "input": "invalid/dangling-escape-before-boundary.riffle",
-      "errorCategory": "INVALID_ESCAPE"
+      "errorCategory": "INVALID_ESCAPE",
+      "errorLine": 1
     },
     {
       "id": "invalid.quoted-interior-before-trailing-tokens",
       "expectation": "invalid",
       "input": "invalid/quoted-interior-before-trailing-tokens.riffle",
-      "errorCategory": "INVALID_ESCAPE"
+      "errorCategory": "INVALID_ESCAPE",
+      "errorLine": 1
     },
     {
       "id": "invalid.unclosed-block-comment",
       "expectation": "invalid",
       "input": "invalid/unclosed-comment.riffle",
-      "errorCategory": "UNCLOSED_COMMENT"
+      "errorCategory": "UNCLOSED_COMMENT",
+      "errorLine": 3
     },
     {
       "id": "invalid.raw-block-indentation",
       "expectation": "invalid",
       "input": "invalid/raw-block-indentation.riffle",
-      "errorCategory": "INVALID_INDENTATION"
+      "errorCategory": "INVALID_INDENTATION",
+      "errorLine": 2
     },
     {
       "id": "invalid.raw-block-mixed-indentation",
       "expectation": "invalid",
       "input": "invalid/raw-block-mixed-indentation.riffle",
-      "errorCategory": "INVALID_INDENTATION"
+      "errorCategory": "INVALID_INDENTATION",
+      "errorLine": 2
     },
     {
       "id": "invalid.raw-block-unterminated",
       "expectation": "invalid",
       "input": "invalid/raw-block-unterminated.riffle",
-      "errorCategory": "UNTERMINATED_STRING"
+      "errorCategory": "UNTERMINATED_STRING",
+      "errorLine": 1
     },
     {
       "id": "invalid.raw-block-text-after-opener",
       "expectation": "invalid",
       "input": "invalid/raw-block-text-after-opener.riffle",
-      "errorCategory": "TRAILING_TOKENS"
+      "errorCategory": "TRAILING_TOKENS",
+      "errorLine": 1
     },
     {
       "id": "invalid.raw-block-control-character",
       "expectation": "invalid",
       "input": "invalid/raw-block-control-character.riffle",
-      "errorCategory": "INVALID_CHARACTER"
+      "errorCategory": "INVALID_CHARACTER",
+      "errorLine": 2
     },
     {
       "id": "invalid.raw-block-lone-cr",
       "expectation": "invalid",
       "input": "invalid/raw-block-lone-cr.riffle",
-      "errorCategory": "INVALID_LINE_ENDING"
+      "errorCategory": "INVALID_LINE_ENDING",
+      "errorLine": 2
     },
     {
       "id": "invalid.raw-block-key",
       "expectation": "invalid",
       "input": "invalid/raw-block-key.riffle",
-      "errorCategory": "MISSING_COLON"
+      "errorCategory": "MISSING_COLON",
+      "errorLine": 1
     },
     {
       "id": "invalid.raw-block-delimiter-non-horizontal-whitespace",
       "expectation": "invalid",
       "input": "invalid/raw-block-delimiter-non-horizontal-whitespace.riffle",
-      "errorCategory": "UNTERMINATED_STRING"
+      "errorCategory": "UNTERMINATED_STRING",
+      "errorLine": 1
     },
     {
       "id": "invalid.raw-block-content-vertical-tab",
       "expectation": "invalid",
       "input": "invalid/raw-block-content-vertical-tab.riffle",
-      "errorCategory": "INVALID_CHARACTER"
+      "errorCategory": "INVALID_CHARACTER",
+      "errorLine": 3
     },
     {
       "id": "invalid.bare-value-tab",
       "expectation": "invalid",
       "input": "invalid/bare-value-tab.riffle",
-      "errorCategory": "INVALID_CHARACTER"
+      "errorCategory": "INVALID_CHARACTER",
+      "errorLine": 1
     },
     {
       "id": "invalid.reserved-at",
       "expectation": "invalid",
       "input": "invalid/reserved-at.riffle",
-      "errorCategory": "INVALID_VALUE"
+      "errorCategory": "INVALID_VALUE",
+      "errorLine": 1
     },
     {
       "id": "invalid.reserved-at-element",
       "expectation": "invalid",
       "input": "invalid/reserved-at-element.riffle",
-      "errorCategory": "INVALID_VALUE"
+      "errorCategory": "INVALID_VALUE",
+      "errorLine": 2
     },
     {
       "id": "invalid.former-type-marker",
       "expectation": "invalid",
       "input": "invalid/former-type-marker.riffle",
-      "errorCategory": "INVALID_VALUE"
+      "errorCategory": "INVALID_VALUE",
+      "errorLine": 1
     },
     {
       "id": "invalid.nul-escape",
       "expectation": "invalid",
       "input": "invalid/nul-escape.riffle",
-      "errorCategory": "INVALID_ESCAPE"
+      "errorCategory": "INVALID_ESCAPE",
+      "errorLine": 1
     },
     {
       "id": "invalid.nul-escape-key",
       "expectation": "invalid",
       "input": "invalid/nul-escape-key.riffle",
-      "errorCategory": "INVALID_ESCAPE"
+      "errorCategory": "INVALID_ESCAPE",
+      "errorLine": 1
     },
     {
       "id": "invalid.unquoted-bracket",
       "expectation": "invalid",
       "input": "invalid/unquoted-bracket.riffle",
-      "errorCategory": "UNSUPPORTED_INLINE_COLLECTION"
+      "errorCategory": "UNSUPPORTED_INLINE_COLLECTION",
+      "errorLine": 1
+    },
+    {
+      "id": "valid.comment-control-characters",
+      "expectation": "valid",
+      "input": "valid/comment-control-characters.riffle",
+      "expectedCanonical": "canonical/comment-control-characters-expected.riffle",
+      "semantics": [
+        {
+          "path": "/key",
+          "kind": "string",
+          "value": "value"
+        }
+      ]
+    },
+    {
+      "id": "valid.line-separator-characters",
+      "expectation": "valid",
+      "input": "valid/line-separator-characters.riffle",
+      "expectedCanonical": "canonical/line-separator-characters-expected.riffle",
+      "semantics": [
+        {
+          "path": "/nel",
+          "kind": "string",
+          "value": "ab"
+        },
+        {
+          "path": "/ls",
+          "kind": "string",
+          "value": "a b"
+        },
+        {
+          "path": "/ps",
+          "kind": "string",
+          "value": "a b"
+        },
+        {
+          "path": "/list[0]",
+          "kind": "string",
+          "value": " "
+        }
+      ]
+    },
+    {
+      "id": "valid.unicode-spaces-are-data",
+      "expectation": "valid",
+      "input": "valid/unicode-spaces-are-data.riffle",
+      "expectedCanonical": "canonical/unicode-spaces-are-data-expected.riffle",
+      "semantics": [
+        {
+          "path": "/lead",
+          "kind": "string",
+          "value": " a "
+        },
+        {
+          "path": "/only",
+          "kind": "string",
+          "value": " "
+        },
+        {
+          "path": "/ideographic",
+          "kind": "string",
+          "value": "　x　"
+        },
+        {
+          "path": "/c1",
+          "kind": "string",
+          "value": "ab"
+        },
+        {
+          "path": "/nonCharacters",
+          "kind": "string",
+          "value": "￾￿􏿿"
+        }
+      ]
+    },
+    {
+      "id": "valid.entry-lookalike-elements",
+      "expectation": "valid",
+      "input": "valid/entry-lookalike-elements.riffle",
+      "expectedCanonical": "canonical/entry-lookalike-elements-expected.riffle",
+      "semantics": [
+        {
+          "path": "/list[0]",
+          "kind": "string",
+          "value": "a : b"
+        },
+        {
+          "path": "/list[1]",
+          "kind": "string",
+          "value": "a:b"
+        },
+        {
+          "path": "/list[2]",
+          "kind": "string",
+          "value": ":"
+        },
+        {
+          "path": "/list[3]",
+          "kind": "string",
+          "value": "k : \"v\""
+        },
+        {
+          "path": "/value",
+          "kind": "string",
+          "value": ": y"
+        },
+        {
+          "path": "/colon",
+          "kind": "string",
+          "value": ":"
+        },
+        {
+          "path": "/tight",
+          "kind": "string",
+          "value": "y:z"
+        }
+      ]
+    },
+    {
+      "id": "valid.quoted-value-delimiters",
+      "expectation": "valid",
+      "input": "valid/quoted-value-delimiters.riffle",
+      "expectedCanonical": "canonical/quoted-value-delimiters-expected.riffle",
+      "semantics": [
+        {
+          "path": "/inner",
+          "kind": "string",
+          "value": "a\"b"
+        },
+        {
+          "path": "/four",
+          "kind": "string",
+          "value": "\"\""
+        },
+        {
+          "path": "/five",
+          "kind": "string",
+          "value": "\"\"\""
+        },
+        {
+          "path": "/quoteOnly",
+          "kind": "string",
+          "value": "\""
+        },
+        {
+          "path": "/quotedHash",
+          "kind": "string",
+          "value": "#"
+        },
+        {
+          "path": "/spaced",
+          "kind": "string",
+          "value": "  a  "
+        }
+      ]
+    },
+    {
+      "id": "valid.whitespace-only-document",
+      "expectation": "valid",
+      "input": "valid/whitespace-only-document.riffle",
+      "expectedCanonical": "canonical/whitespace-only-document-expected.riffle",
+      "semantics": [
+        {
+          "path": "/absent",
+          "kind": "missing"
+        }
+      ]
+    },
+    {
+      "id": "valid.comments-only-document",
+      "expectation": "valid",
+      "input": "valid/comments-only-document.riffle",
+      "expectedCanonical": "canonical/comments-only-document-expected.riffle",
+      "semantics": [
+        {
+          "path": "/b",
+          "kind": "missing"
+        }
+      ]
+    },
+    {
+      "id": "valid.block-form-empty-collections",
+      "expectation": "valid",
+      "input": "valid/block-form-empty-collections.riffle",
+      "expectedCanonical": "canonical/block-form-empty-collections-expected.riffle",
+      "semantics": [
+        {
+          "path": "/map",
+          "kind": "map"
+        },
+        {
+          "path": "/list",
+          "kind": "array"
+        },
+        {
+          "path": "/nested[0]",
+          "kind": "map"
+        },
+        {
+          "path": "/nested[1]",
+          "kind": "array"
+        },
+        {
+          "path": "/nested[2]",
+          "kind": "missing"
+        }
+      ]
+    },
+    {
+      "id": "valid.closer-whitespace",
+      "expectation": "valid",
+      "input": "valid/closer-whitespace.riffle",
+      "expectedCanonical": "canonical/closer-whitespace-expected.riffle",
+      "semantics": [
+        {
+          "path": "/a/b",
+          "kind": "string",
+          "value": "1"
+        },
+        {
+          "path": "/c[0]",
+          "kind": "string",
+          "value": "x"
+        }
+      ]
+    },
+    {
+      "id": "valid.empty-string-element",
+      "expectation": "valid",
+      "input": "valid/empty-string-element.riffle",
+      "expectedCanonical": "canonical/empty-string-element-expected.riffle",
+      "semantics": [
+        {
+          "path": "/list[0]",
+          "kind": "string",
+          "value": ""
+        },
+        {
+          "path": "/list[1]",
+          "kind": "string",
+          "value": " "
+        },
+        {
+          "path": "/empty",
+          "kind": "string",
+          "value": ""
+        },
+        {
+          "path": "/quotedEmpty",
+          "kind": "string",
+          "value": ""
+        },
+        {
+          "path": "/list[2]",
+          "kind": "missing"
+        }
+      ]
+    },
+    {
+      "id": "valid.tab-separators",
+      "expectation": "valid",
+      "input": "valid/tab-separators.riffle",
+      "expectedCanonical": "canonical/tab-separators-expected.riffle",
+      "semantics": [
+        {
+          "path": "/a",
+          "kind": "string",
+          "value": "b"
+        },
+        {
+          "path": "/c",
+          "kind": "string",
+          "value": "d"
+        },
+        {
+          "path": "/e",
+          "kind": "string",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "id": "valid.key-forms",
+      "expectation": "valid",
+      "input": "valid/key-forms.riffle",
+      "expectedCanonical": "canonical/key-forms-expected.riffle",
+      "semantics": [
+        {
+          "path": "/1",
+          "kind": "string",
+          "value": "one"
+        },
+        {
+          "path": "/_private",
+          "kind": "string",
+          "value": "p"
+        },
+        {
+          "path": "/a-b.c",
+          "kind": "string",
+          "value": "d"
+        },
+        {
+          "path": "/quoted",
+          "kind": "string",
+          "value": "q"
+        },
+        {
+          "path": "/A",
+          "kind": "string",
+          "value": "escaped"
+        },
+        {
+          "path": "/z9",
+          "kind": "string",
+          "value": "z"
+        }
+      ]
+    },
+    {
+      "id": "valid.canonical-escapes",
+      "expectation": "valid",
+      "input": "valid/canonical-escapes.riffle",
+      "expectedCanonical": "canonical/canonical-escapes-expected.riffle",
+      "semantics": [
+        {
+          "path": "/controls",
+          "kind": "string",
+          "value": "a\b\f\u0001\u001fz"
+        },
+        {
+          "path": "/bom",
+          "kind": "string",
+          "value": "﻿"
+        },
+        {
+          "path": "/cr",
+          "kind": "string",
+          "value": "a\rb"
+        },
+        {
+          "path": "/crlf",
+          "kind": "string",
+          "value": "a\r\nb"
+        },
+        {
+          "path": "/backslash",
+          "kind": "string",
+          "value": "a\\b"
+        },
+        {
+          "path": "/tab",
+          "kind": "string",
+          "value": "a\tb"
+        },
+        {
+          "path": "/quoteInside",
+          "kind": "string",
+          "value": "say \"hi\""
+        },
+        {
+          "path": "/endQuote",
+          "kind": "string",
+          "value": "x\""
+        },
+        {
+          "path": "/startQuote",
+          "kind": "string",
+          "value": "\"x"
+        },
+        {
+          "path": "/astral",
+          "kind": "string",
+          "value": "😀"
+        },
+        {
+          "path": "/lowerHex",
+          "kind": "string",
+          "value": "é"
+        },
+        {
+          "path": "/nel",
+          "kind": "string",
+          "value": "ab"
+        }
+      ]
+    },
+    {
+      "id": "valid.canonical-bare-boundaries",
+      "expectation": "valid",
+      "input": "valid/canonical-bare-boundaries.riffle",
+      "expectedCanonical": "canonical/canonical-bare-boundaries-expected.riffle",
+      "semantics": [
+        {
+          "path": "/trailingSpace",
+          "kind": "string",
+          "value": "a "
+        },
+        {
+          "path": "/leadingTab",
+          "kind": "string",
+          "value": "\ta"
+        },
+        {
+          "path": "/leadingSpace",
+          "kind": "string",
+          "value": " a"
+        },
+        {
+          "path": "/hashFirst",
+          "kind": "string",
+          "value": "#a"
+        },
+        {
+          "path": "/elements[0]",
+          "kind": "string",
+          "value": "#a"
+        },
+        {
+          "path": "/elements[1]",
+          "kind": "string",
+          "value": "/#b"
+        },
+        {
+          "path": "/elements[2]",
+          "kind": "string",
+          "value": "}"
+        },
+        {
+          "path": "/elements[3]",
+          "kind": "string",
+          "value": "a#b"
+        }
+      ]
+    },
+    {
+      "id": "valid.canonical-raw-boundaries",
+      "expectation": "valid",
+      "input": "valid/canonical-raw-boundaries.riffle",
+      "expectedCanonical": "canonical/canonical-raw-boundaries-expected.riffle",
+      "semantics": [
+        {
+          "path": "/endsWithNewline",
+          "kind": "string",
+          "value": "a\n"
+        },
+        {
+          "path": "/onlyNewline",
+          "kind": "string",
+          "value": "\n"
+        },
+        {
+          "path": "/leadingNewline",
+          "kind": "string",
+          "value": "\na"
+        },
+        {
+          "path": "/tripleLine",
+          "kind": "string",
+          "value": "a\n\"\"\"\nb"
+        },
+        {
+          "path": "/paddedTriple",
+          "kind": "string",
+          "value": "a\n  \"\"\"  \nb"
+        },
+        {
+          "path": "/multiCr",
+          "kind": "string",
+          "value": "a\nb\rc"
+        },
+        {
+          "path": "/multiTab",
+          "kind": "string",
+          "value": "a\tb\nc"
+        },
+        {
+          "path": "/multiControl",
+          "kind": "string",
+          "value": "a\u0001\nb"
+        },
+        {
+          "path": "/multiBom",
+          "kind": "string",
+          "value": "a\n﻿b"
+        },
+        {
+          "path": "/wsLines",
+          "kind": "string",
+          "value": "a\n   \n\nb  "
+        },
+        {
+          "path": "/list[0]",
+          "kind": "string",
+          "value": "x\ny"
+        }
+      ]
+    },
+    {
+      "id": "valid.raw-block-whitespace-lines",
+      "expectation": "valid",
+      "input": "valid/raw-block-whitespace-lines.riffle",
+      "expectedCanonical": "canonical/raw-block-whitespace-lines-expected.riffle",
+      "semantics": [
+        {
+          "path": "/text",
+          "kind": "string",
+          "value": "a\n\n\n    \nb   "
+        },
+        {
+          "path": "/tabbed",
+          "kind": "string",
+          "value": "a\n\tb"
+        }
+      ]
+    },
+    {
+      "id": "valid.depth-limit-at-limit",
+      "expectation": "valid",
+      "input": "valid/depth-limit-at-limit.riffle",
+      "options": {
+        "maxDepth": 2
+      },
+      "expectedCanonical": "canonical/depth-limit-at-limit-expected.riffle",
+      "semantics": [
+        {
+          "path": "/a/b[0]",
+          "kind": "string",
+          "value": "c"
+        },
+        {
+          "path": "/a/d",
+          "kind": "map"
+        },
+        {
+          "path": "/e[0]",
+          "kind": "map"
+        }
+      ]
+    },
+    {
+      "id": "valid.depth-limit-inline-empty",
+      "expectation": "valid",
+      "input": "valid/depth-limit-inline-empty.riffle",
+      "options": {
+        "maxDepth": 1
+      },
+      "expectedCanonical": "canonical/depth-limit-inline-empty-expected.riffle",
+      "semantics": [
+        {
+          "path": "/a/b",
+          "kind": "map"
+        },
+        {
+          "path": "/a/c",
+          "kind": "array"
+        },
+        {
+          "path": "/a/d",
+          "kind": "string",
+          "value": "x"
+        }
+      ]
+    },
+    {
+      "id": "valid.interpretation-boundaries",
+      "expectation": "valid",
+      "input": "valid/interpretation-boundaries.riffle",
+      "expectedCanonical": "canonical/interpretation-boundaries-expected.riffle",
+      "semantics": [
+        {
+          "path": "/emptyText",
+          "kind": "string",
+          "value": ""
+        },
+        {
+          "path": "/trailingSpace",
+          "kind": "string",
+          "value": "5 "
+        },
+        {
+          "path": "/paddedTrue",
+          "kind": "string",
+          "value": " true"
+        }
+      ],
+      "accessors": [
+        {
+          "path": "/minus",
+          "as": "integer64",
+          "error": "INVALID_FORMAT"
+        },
+        {
+          "path": "/minus",
+          "as": "decimal",
+          "error": "INVALID_FORMAT"
+        },
+        {
+          "path": "/emptyText",
+          "as": "integer32",
+          "error": "INVALID_FORMAT"
+        },
+        {
+          "path": "/emptyText",
+          "as": "decimal",
+          "error": "INVALID_FORMAT"
+        },
+        {
+          "path": "/emptyText",
+          "as": "boolean",
+          "error": "INVALID_FORMAT"
+        },
+        {
+          "path": "/negZeroDecimal",
+          "as": "decimal",
+          "value": "0E0"
+        },
+        {
+          "path": "/negZeroDecimal",
+          "as": "integer64",
+          "error": "INVALID_FORMAT"
+        },
+        {
+          "path": "/zeroDecimal",
+          "as": "decimal",
+          "value": "0E0"
+        },
+        {
+          "path": "/expNoDigits",
+          "as": "decimal",
+          "error": "INVALID_FORMAT"
+        },
+        {
+          "path": "/expSignOnly",
+          "as": "decimal",
+          "error": "INVALID_FORMAT"
+        },
+        {
+          "path": "/expLeadingZeros",
+          "as": "decimal",
+          "value": "1E7"
+        },
+        {
+          "path": "/upperE",
+          "as": "decimal",
+          "value": "1E5"
+        },
+        {
+          "path": "/normalize",
+          "as": "decimal",
+          "value": "12345E-4"
+        },
+        {
+          "path": "/manyZeros",
+          "as": "decimal",
+          "value": "1E39"
+        },
+        {
+          "path": "/manyZeros",
+          "as": "integer64",
+          "error": "OUT_OF_RANGE"
+        },
+        {
+          "path": "/doubleZero",
+          "as": "integer32",
+          "error": "INVALID_FORMAT"
+        },
+        {
+          "path": "/doubleZero",
+          "as": "decimal",
+          "error": "INVALID_FORMAT"
+        },
+        {
+          "path": "/negDoubleZero",
+          "as": "integer64",
+          "error": "INVALID_FORMAT"
+        },
+        {
+          "path": "/trailingSpace",
+          "as": "integer32",
+          "error": "INVALID_FORMAT"
+        },
+        {
+          "path": "/arabicDigit",
+          "as": "integer32",
+          "error": "INVALID_FORMAT"
+        },
+        {
+          "path": "/arabicDigit",
+          "as": "decimal",
+          "error": "INVALID_FORMAT"
+        },
+        {
+          "path": "/fullwidthDigit",
+          "as": "integer64",
+          "error": "INVALID_FORMAT"
+        },
+        {
+          "path": "/upperTrue",
+          "as": "boolean",
+          "error": "INVALID_FORMAT"
+        },
+        {
+          "path": "/paddedTrue",
+          "as": "boolean",
+          "error": "INVALID_FORMAT"
+        },
+        {
+          "path": "/decimalText",
+          "as": "integer32",
+          "error": "INVALID_FORMAT"
+        },
+        {
+          "path": "/decimalText",
+          "as": "decimal",
+          "value": "1E0"
+        },
+        {
+          "path": "/fracMinNormalized",
+          "as": "decimal",
+          "value": "1E-2147483647"
+        },
+        {
+          "path": "/fracUnder",
+          "as": "decimal",
+          "error": "OUT_OF_RANGE"
+        },
+        {
+          "path": "/hugeExponent",
+          "as": "decimal",
+          "error": "OUT_OF_RANGE"
+        },
+        {
+          "path": "/hugeNegExponent",
+          "as": "decimal",
+          "error": "OUT_OF_RANGE"
+        },
+        {
+          "path": "/zeroHugeNegExponent",
+          "as": "decimal",
+          "value": "0E0"
+        },
+        {
+          "path": "/int64MaxDecimal",
+          "as": "decimal",
+          "value": "9223372036854775807E0"
+        },
+        {
+          "path": "/negZero",
+          "as": "integer32",
+          "value": "0"
+        },
+        {
+          "path": "/negZero",
+          "as": "decimal",
+          "value": "0E0"
+        }
+      ]
+    },
+    {
+      "id": "valid.path-resolution",
+      "expectation": "valid",
+      "input": "valid/path-resolution.riffle",
+      "expectedCanonical": "canonical/path-resolution-expected.riffle",
+      "semantics": [
+        {
+          "path": "/servers[0]/host",
+          "kind": "string",
+          "value": "a"
+        },
+        {
+          "path": "/settings/0",
+          "kind": "string",
+          "value": "zero"
+        },
+        {
+          "path": "/",
+          "kind": "map"
+        }
+      ],
+      "accessors": [
+        {
+          "path": "/servers/0",
+          "as": "string",
+          "error": "WRONG_KIND"
+        },
+        {
+          "path": "/settings[0]",
+          "as": "string",
+          "error": "WRONG_KIND"
+        },
+        {
+          "path": "/settings/0",
+          "as": "string",
+          "value": "zero"
+        },
+        {
+          "path": "/servers[1]",
+          "as": "map",
+          "error": "MISSING"
+        },
+        {
+          "path": "/servers[0]/host",
+          "as": "string",
+          "value": "a"
+        },
+        {
+          "path": "/servers[0]/port",
+          "as": "string",
+          "error": "MISSING"
+        },
+        {
+          "path": "/name/x",
+          "as": "string",
+          "error": "WRONG_KIND"
+        },
+        {
+          "path": "/name[0]",
+          "as": "string",
+          "error": "WRONG_KIND"
+        },
+        {
+          "path": "/absent/deeper",
+          "as": "string",
+          "error": "MISSING"
+        },
+        {
+          "path": "/servers[2147483647]",
+          "as": "string",
+          "error": "MISSING"
+        },
+        {
+          "path": "/",
+          "as": "map"
+        },
+        {
+          "path": "/",
+          "as": "string",
+          "error": "WRONG_KIND"
+        }
+      ]
+    },
+    {
+      "id": "invalid.unexpected-closer-root",
+      "expectation": "invalid",
+      "input": "invalid/unexpected-closer-root.riffle",
+      "errorCategory": "UNEXPECTED_CLOSER",
+      "errorLine": 2
+    },
+    {
+      "id": "invalid.unexpected-closer-bracket-root",
+      "expectation": "invalid",
+      "input": "invalid/unexpected-closer-bracket-root.riffle",
+      "errorCategory": "UNEXPECTED_CLOSER",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.unexpected-closer-with-trailing-text",
+      "expectation": "invalid",
+      "input": "invalid/unexpected-closer-with-trailing-text.riffle",
+      "errorCategory": "UNEXPECTED_CLOSER",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.unexpected-closer-after-collection",
+      "expectation": "invalid",
+      "input": "invalid/unexpected-closer-after-collection.riffle",
+      "errorCategory": "UNEXPECTED_CLOSER",
+      "errorLine": 4
+    },
+    {
+      "id": "invalid.mismatched-closer-in-map",
+      "expectation": "invalid",
+      "input": "invalid/mismatched-closer-in-map.riffle",
+      "errorCategory": "MISMATCHED_CLOSER",
+      "errorLine": 2
+    },
+    {
+      "id": "invalid.mismatched-closer-with-trailing-text",
+      "expectation": "invalid",
+      "input": "invalid/mismatched-closer-with-trailing-text.riffle",
+      "errorCategory": "MISMATCHED_CLOSER",
+      "errorLine": 2
+    },
+    {
+      "id": "invalid.closer-trailing-text",
+      "expectation": "invalid",
+      "input": "invalid/closer-trailing-text.riffle",
+      "errorCategory": "TRAILING_TOKENS",
+      "errorLine": 3
+    },
+    {
+      "id": "invalid.closer-adjacent-text",
+      "expectation": "invalid",
+      "input": "invalid/closer-adjacent-text.riffle",
+      "errorCategory": "TRAILING_TOKENS",
+      "errorLine": 3
+    },
+    {
+      "id": "invalid.closer-line-is-never-a-key",
+      "expectation": "invalid",
+      "input": "invalid/closer-line-is-never-a-key.riffle",
+      "errorCategory": "TRAILING_TOKENS",
+      "errorLine": 2
+    },
+    {
+      "id": "invalid.unclosed-map",
+      "expectation": "invalid",
+      "input": "invalid/unclosed-map.riffle",
+      "errorCategory": "UNCLOSED_COLLECTION",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.unclosed-innermost-opener",
+      "expectation": "invalid",
+      "input": "invalid/unclosed-innermost-opener.riffle",
+      "errorCategory": "UNCLOSED_COLLECTION",
+      "errorLine": 2
+    },
+    {
+      "id": "invalid.unclosed-after-inner-closed",
+      "expectation": "invalid",
+      "input": "invalid/unclosed-after-inner-closed.riffle",
+      "errorCategory": "UNCLOSED_COLLECTION",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.unclosed-block-opener-at-end",
+      "expectation": "invalid",
+      "input": "invalid/unclosed-block-opener-at-end.riffle",
+      "errorCategory": "UNCLOSED_COLLECTION",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.empty-map-trailing-closer",
+      "expectation": "invalid",
+      "input": "invalid/empty-map-trailing-closer.riffle",
+      "errorCategory": "TRAILING_TOKENS",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.empty-array-adjacent-text",
+      "expectation": "invalid",
+      "input": "invalid/empty-array-adjacent-text.riffle",
+      "errorCategory": "TRAILING_TOKENS",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.empty-map-interior-space",
+      "expectation": "invalid",
+      "input": "invalid/empty-map-interior-space.riffle",
+      "errorCategory": "UNSUPPORTED_INLINE_COLLECTION",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.opener-followed-by-text",
+      "expectation": "invalid",
+      "input": "invalid/opener-followed-by-text.riffle",
+      "errorCategory": "UNSUPPORTED_INLINE_COLLECTION",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.inline-array",
+      "expectation": "invalid",
+      "input": "invalid/inline-array.riffle",
+      "errorCategory": "UNSUPPORTED_INLINE_COLLECTION",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.element-opener-followed-by-text",
+      "expectation": "invalid",
+      "input": "invalid/element-opener-followed-by-text.riffle",
+      "errorCategory": "UNSUPPORTED_INLINE_COLLECTION",
+      "errorLine": 2
+    },
+    {
+      "id": "invalid.value-close-brace",
+      "expectation": "invalid",
+      "input": "invalid/value-close-brace.riffle",
+      "errorCategory": "INVALID_VALUE",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.value-close-bracket",
+      "expectation": "invalid",
+      "input": "invalid/value-close-bracket.riffle",
+      "errorCategory": "INVALID_VALUE",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.no-colon",
+      "expectation": "invalid",
+      "input": "invalid/no-colon.riffle",
+      "errorCategory": "MISSING_COLON",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.bare-key-with-space",
+      "expectation": "invalid",
+      "input": "invalid/bare-key-with-space.riffle",
+      "errorCategory": "INVALID_KEY",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.quoted-key-then-text",
+      "expectation": "invalid",
+      "input": "invalid/quoted-key-then-text.riffle",
+      "errorCategory": "MISSING_COLON",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.bare-key-tab",
+      "expectation": "invalid",
+      "input": "invalid/bare-key-tab.riffle",
+      "errorCategory": "INVALID_KEY",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.bare-key-control",
+      "expectation": "invalid",
+      "input": "invalid/bare-key-control.riffle",
+      "errorCategory": "INVALID_KEY",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.bare-key-bom",
+      "expectation": "invalid",
+      "input": "invalid/bare-key-bom.riffle",
+      "errorCategory": "INVALID_CHARACTER",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.quoted-key-control",
+      "expectation": "invalid",
+      "input": "invalid/quoted-key-control.riffle",
+      "errorCategory": "INVALID_CHARACTER",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.quoted-key-unterminated",
+      "expectation": "invalid",
+      "input": "invalid/quoted-key-unterminated.riffle",
+      "errorCategory": "UNTERMINATED_STRING",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.quoted-key-dangling-escape",
+      "expectation": "invalid",
+      "input": "invalid/quoted-key-dangling-escape.riffle",
+      "errorCategory": "INVALID_ESCAPE",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.quoted-key-dangling-escape-after-bom",
+      "expectation": "invalid",
+      "input": "invalid/quoted-key-dangling-escape-after-bom.riffle",
+      "errorCategory": "INVALID_CHARACTER",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.quoted-key-escaped-backslash-unterminated",
+      "expectation": "invalid",
+      "input": "invalid/quoted-key-escaped-backslash-unterminated.riffle",
+      "errorCategory": "UNTERMINATED_STRING",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.quoted-key-escape-before-colon",
+      "expectation": "invalid",
+      "input": "invalid/quoted-key-escape-before-colon.riffle",
+      "errorCategory": "INVALID_ESCAPE",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.key-leading-nbsp",
+      "expectation": "invalid",
+      "input": "invalid/key-leading-nbsp.riffle",
+      "errorCategory": "INVALID_KEY",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.key-non-ascii",
+      "expectation": "invalid",
+      "input": "invalid/key-non-ascii.riffle",
+      "errorCategory": "INVALID_KEY",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.quoted-key-escaped-non-ascii",
+      "expectation": "invalid",
+      "input": "invalid/quoted-key-escaped-non-ascii.riffle",
+      "errorCategory": "INVALID_KEY",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.key-leading-dash",
+      "expectation": "invalid",
+      "input": "invalid/key-leading-dash.riffle",
+      "errorCategory": "INVALID_KEY",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.empty-bare-key",
+      "expectation": "invalid",
+      "input": "invalid/empty-bare-key.riffle",
+      "errorCategory": "INVALID_KEY",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.duplicate-escaped-key",
+      "expectation": "invalid",
+      "input": "invalid/duplicate-escaped-key.riffle",
+      "errorCategory": "DUPLICATE_KEY",
+      "errorLine": 2
+    },
+    {
+      "id": "invalid.duplicate-nested-key",
+      "expectation": "invalid",
+      "input": "invalid/duplicate-nested-key.riffle",
+      "errorCategory": "DUPLICATE_KEY",
+      "errorLine": 3
+    },
+    {
+      "id": "invalid.bom-precedes-earlier-key-fault",
+      "expectation": "invalid",
+      "input": "invalid/bom-precedes-earlier-key-fault.riffle",
+      "errorCategory": "INVALID_CHARACTER",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.bom-before-reserved-first-character",
+      "expectation": "invalid",
+      "input": "invalid/bom-before-reserved-first-character.riffle",
+      "errorCategory": "INVALID_CHARACTER",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.quoted-value-control",
+      "expectation": "invalid",
+      "input": "invalid/quoted-value-control.riffle",
+      "errorCategory": "INVALID_CHARACTER",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.quoted-value-literal-tab",
+      "expectation": "invalid",
+      "input": "invalid/quoted-value-literal-tab.riffle",
+      "errorCategory": "INVALID_CHARACTER",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.quoted-value-bom",
+      "expectation": "invalid",
+      "input": "invalid/quoted-value-bom.riffle",
+      "errorCategory": "INVALID_CHARACTER",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.quoted-value-lone-cr",
+      "expectation": "invalid",
+      "input": "invalid/quoted-value-lone-cr.riffle",
+      "errorCategory": "INVALID_LINE_ENDING",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.quoted-value-escape-before-control",
+      "expectation": "invalid",
+      "input": "invalid/quoted-value-escape-before-control.riffle",
+      "errorCategory": "INVALID_ESCAPE",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.quoted-value-control-before-escape",
+      "expectation": "invalid",
+      "input": "invalid/quoted-value-control-before-escape.riffle",
+      "errorCategory": "INVALID_CHARACTER",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.bare-delete",
+      "expectation": "invalid",
+      "input": "invalid/bare-delete.riffle",
+      "errorCategory": "INVALID_CHARACTER",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.bare-vertical-tab",
+      "expectation": "invalid",
+      "input": "invalid/bare-vertical-tab.riffle",
+      "errorCategory": "INVALID_CHARACTER",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.bare-form-feed",
+      "expectation": "invalid",
+      "input": "invalid/bare-form-feed.riffle",
+      "errorCategory": "INVALID_CHARACTER",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.bare-nul",
+      "expectation": "invalid",
+      "input": "invalid/bare-nul.riffle",
+      "errorCategory": "INVALID_CHARACTER",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.escape-uppercase-u",
+      "expectation": "invalid",
+      "input": "invalid/escape-uppercase-u.riffle",
+      "errorCategory": "INVALID_ESCAPE",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.escape-slash",
+      "expectation": "invalid",
+      "input": "invalid/escape-slash.riffle",
+      "errorCategory": "INVALID_ESCAPE",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.escape-short-hex",
+      "expectation": "invalid",
+      "input": "invalid/escape-short-hex.riffle",
+      "errorCategory": "INVALID_ESCAPE",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.escape-non-hex",
+      "expectation": "invalid",
+      "input": "invalid/escape-non-hex.riffle",
+      "errorCategory": "INVALID_ESCAPE",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.escape-non-ascii-digits",
+      "expectation": "invalid",
+      "input": "invalid/escape-non-ascii-digits.riffle",
+      "errorCategory": "INVALID_ESCAPE",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.escape-lone-low-surrogate",
+      "expectation": "invalid",
+      "input": "invalid/escape-lone-low-surrogate.riffle",
+      "errorCategory": "INVALID_ESCAPE",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.escape-high-surrogate-then-non-low",
+      "expectation": "invalid",
+      "input": "invalid/escape-high-surrogate-then-non-low.riffle",
+      "errorCategory": "INVALID_ESCAPE",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.escape-zero",
+      "expectation": "invalid",
+      "input": "invalid/escape-zero.riffle",
+      "errorCategory": "INVALID_ESCAPE",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.raw-unterminated-hides-control",
+      "expectation": "invalid",
+      "input": "invalid/raw-unterminated-hides-control.riffle",
+      "errorCategory": "UNTERMINATED_STRING",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.bom-in-unterminated-raw-block",
+      "expectation": "invalid",
+      "input": "invalid/bom-in-unterminated-raw-block.riffle",
+      "errorCategory": "INVALID_CHARACTER",
+      "errorLine": 2
+    },
+    {
+      "id": "invalid.raw-content-bom",
+      "expectation": "invalid",
+      "input": "invalid/raw-content-bom.riffle",
+      "errorCategory": "INVALID_CHARACTER",
+      "errorLine": 2
+    },
+    {
+      "id": "invalid.raw-control-before-indentation",
+      "expectation": "invalid",
+      "input": "invalid/raw-control-before-indentation.riffle",
+      "errorCategory": "INVALID_CHARACTER",
+      "errorLine": 2
+    },
+    {
+      "id": "invalid.raw-later-line-indentation",
+      "expectation": "invalid",
+      "input": "invalid/raw-later-line-indentation.riffle",
+      "errorCategory": "INVALID_INDENTATION",
+      "errorLine": 3
+    },
+    {
+      "id": "invalid.raw-unterminated-in-array",
+      "expectation": "invalid",
+      "input": "invalid/raw-unterminated-in-array.riffle",
+      "errorCategory": "UNTERMINATED_STRING",
+      "errorLine": 2
+    },
+    {
+      "id": "invalid.raw-closer-line-separator",
+      "expectation": "invalid",
+      "input": "invalid/raw-closer-line-separator.riffle",
+      "errorCategory": "UNTERMINATED_STRING",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.block-comment-bom",
+      "expectation": "invalid",
+      "input": "invalid/block-comment-bom.riffle",
+      "errorCategory": "INVALID_CHARACTER",
+      "errorLine": 2
+    },
+    {
+      "id": "invalid.line-comment-bom",
+      "expectation": "invalid",
+      "input": "invalid/line-comment-bom.riffle",
+      "errorCategory": "INVALID_CHARACTER",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.line-comment-lone-cr",
+      "expectation": "invalid",
+      "input": "invalid/line-comment-lone-cr.riffle",
+      "errorCategory": "INVALID_LINE_ENDING",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.block-comment-lone-cr",
+      "expectation": "invalid",
+      "input": "invalid/block-comment-lone-cr.riffle",
+      "errorCategory": "INVALID_LINE_ENDING",
+      "errorLine": 2
+    },
+    {
+      "id": "invalid.block-comment-invalid-utf8",
+      "expectation": "invalid",
+      "input": "invalid/block-comment-invalid-utf8.bin",
+      "encoding": "invalid UTF-8",
+      "errorCategory": "INVALID_UTF8",
+      "errorLine": 2
+    },
+    {
+      "id": "invalid.unclosed-comment-outermost",
+      "expectation": "invalid",
+      "input": "invalid/unclosed-comment-outermost.riffle",
+      "errorCategory": "UNCLOSED_COMMENT",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.unclosed-comment-closer-with-text",
+      "expectation": "invalid",
+      "input": "invalid/unclosed-comment-closer-with-text.riffle",
+      "errorCategory": "UNCLOSED_COMMENT",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.unclosed-comment-inside-collection",
+      "expectation": "invalid",
+      "input": "invalid/unclosed-comment-inside-collection.riffle",
+      "errorCategory": "UNCLOSED_COMMENT",
+      "errorLine": 2
+    },
+    {
+      "id": "invalid.invalid-utf8-overlong",
+      "expectation": "invalid",
+      "input": "invalid/invalid-utf8-overlong.bin",
+      "encoding": "invalid UTF-8",
+      "errorCategory": "INVALID_UTF8",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.invalid-utf8-encoded-surrogate",
+      "expectation": "invalid",
+      "input": "invalid/invalid-utf8-encoded-surrogate.bin",
+      "encoding": "invalid UTF-8",
+      "errorCategory": "INVALID_UTF8",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.invalid-utf8-truncated",
+      "expectation": "invalid",
+      "input": "invalid/invalid-utf8-truncated.bin",
+      "encoding": "invalid UTF-8",
+      "errorCategory": "INVALID_UTF8",
+      "errorLine": 2
+    },
+    {
+      "id": "invalid.invalid-utf8-above-maximum",
+      "expectation": "invalid",
+      "input": "invalid/invalid-utf8-above-maximum.bin",
+      "encoding": "invalid UTF-8",
+      "errorCategory": "INVALID_UTF8",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.invalid-utf8-in-key",
+      "expectation": "invalid",
+      "input": "invalid/invalid-utf8-in-key.bin",
+      "encoding": "invalid UTF-8",
+      "errorCategory": "INVALID_UTF8",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.invalid-utf8-precedes-earlier-fault",
+      "expectation": "invalid",
+      "input": "invalid/invalid-utf8-precedes-earlier-fault.bin",
+      "encoding": "invalid UTF-8",
+      "errorCategory": "INVALID_UTF8",
+      "errorLine": 2
+    },
+    {
+      "id": "invalid.invalid-utf8-in-unterminated-raw-block",
+      "expectation": "invalid",
+      "input": "invalid/invalid-utf8-in-unterminated-raw-block.bin",
+      "encoding": "invalid UTF-8",
+      "errorCategory": "INVALID_UTF8",
+      "errorLine": 2
+    },
+    {
+      "id": "invalid.document-faults-utf8-before-bom",
+      "expectation": "invalid",
+      "input": "invalid/document-faults-utf8-before-bom.bin",
+      "encoding": "invalid UTF-8",
+      "errorCategory": "INVALID_UTF8",
+      "errorLine": 2
+    },
+    {
+      "id": "invalid.document-faults-utf8-before-lone-cr",
+      "expectation": "invalid",
+      "input": "invalid/document-faults-utf8-before-lone-cr.bin",
+      "encoding": "invalid UTF-8",
+      "errorCategory": "INVALID_UTF8",
+      "errorLine": 3
+    },
+    {
+      "id": "invalid.document-faults-lone-cr-before-bom",
+      "expectation": "invalid",
+      "input": "invalid/document-faults-lone-cr-before-bom.riffle",
+      "errorCategory": "INVALID_LINE_ENDING",
+      "errorLine": 2
+    },
+    {
+      "id": "invalid.double-bom",
+      "expectation": "invalid",
+      "input": "invalid/double-bom.riffle",
+      "encoding": "UTF-8 with BOM",
+      "errorCategory": "INVALID_CHARACTER",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.bom-after-whitespace",
+      "expectation": "invalid",
+      "input": "invalid/bom-after-whitespace.riffle",
+      "errorCategory": "INVALID_CHARACTER",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.lone-cr-at-end",
+      "expectation": "invalid",
+      "input": "invalid/lone-cr-at-end.riffle",
+      "errorCategory": "INVALID_LINE_ENDING",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.depth-limit-map",
+      "expectation": "invalid",
+      "input": "invalid/depth-limit-map.riffle",
+      "options": {
+        "maxDepth": 1
+      },
+      "errorCategory": "RESOURCE_LIMIT_EXCEEDED",
+      "errorLine": 2
+    },
+    {
+      "id": "invalid.depth-limit-block-empty-counts",
+      "expectation": "invalid",
+      "input": "invalid/depth-limit-block-empty-counts.riffle",
+      "options": {
+        "maxDepth": 1
+      },
+      "errorCategory": "RESOURCE_LIMIT_EXCEEDED",
+      "errorLine": 2
+    },
+    {
+      "id": "invalid.depth-limit-array",
+      "expectation": "invalid",
+      "input": "invalid/depth-limit-array.riffle",
+      "options": {
+        "maxDepth": 2
+      },
+      "errorCategory": "RESOURCE_LIMIT_EXCEEDED",
+      "errorLine": 3
+    },
+    {
+      "id": "invalid.depth-limit-before-later-fault",
+      "expectation": "invalid",
+      "input": "invalid/depth-limit-before-later-fault.riffle",
+      "options": {
+        "maxDepth": 1
+      },
+      "errorCategory": "RESOURCE_LIMIT_EXCEEDED",
+      "errorLine": 2
+    },
+    {
+      "id": "write.escapes",
+      "expectation": "write",
+      "tree": {
+        "map": [
+          [
+            "controls",
+            "a\b\f\u0001\u001fz"
+          ],
+          [
+            "bom",
+            "﻿"
+          ],
+          [
+            "nel",
+            "ab"
+          ],
+          [
+            "empty",
+            ""
+          ],
+          [
+            "quote",
+            "\""
+          ],
+          [
+            "backslash",
+            "a\\b"
+          ],
+          [
+            "leadingSpace",
+            " a"
+          ],
+          [
+            "hash",
+            "#a"
+          ]
+        ]
+      },
+      "expectedCanonical": "canonical/write-escapes-expected.riffle"
+    },
+    {
+      "id": "write.structure",
+      "expectation": "write",
+      "tree": {
+        "map": [
+          [
+            "m",
+            {
+              "map": [
+                [
+                  "k",
+                  "v"
+                ],
+                [
+                  "e",
+                  {
+                    "map": []
+                  }
+                ]
+              ]
+            }
+          ],
+          [
+            "a",
+            {
+              "array": [
+                "x",
+                {
+                  "array": []
+                },
+                {
+                  "map": [
+                    [
+                      "k",
+                      "v"
+                    ]
+                  ]
+                },
+                "y\nz"
+              ]
+            }
+          ]
+        ]
+      },
+      "expectedCanonical": "canonical/write-structure-expected.riffle"
+    },
+    {
+      "id": "write.empty-root",
+      "expectation": "write",
+      "tree": {
+        "map": []
+      },
+      "expectedCanonical": "canonical/write-empty-root-expected.riffle"
+    },
+    {
+      "id": "write.depth-limit-empty-inline",
+      "expectation": "write",
+      "tree": {
+        "map": [
+          [
+            "a",
+            {
+              "map": [
+                [
+                  "b",
+                  {
+                    "map": []
+                  }
+                ]
+              ]
+            }
+          ]
+        ]
+      },
+      "options": {
+        "maxDepth": 1
+      },
+      "expectedCanonical": "canonical/write-depth-limit-empty-inline-expected.riffle"
+    },
+    {
+      "id": "write.invalid.array-root",
+      "expectation": "write-invalid",
+      "tree": {
+        "array": [
+          "a"
+        ]
+      }
+    },
+    {
+      "id": "write.invalid.key-outside-alphabet",
+      "expectation": "write-invalid",
+      "tree": {
+        "map": [
+          [
+            "display name",
+            "x"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "write.invalid.empty-key",
+      "expectation": "write-invalid",
+      "tree": {
+        "map": [
+          [
+            "",
+            "x"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "write.invalid.nul-in-string",
+      "expectation": "write-invalid",
+      "tree": {
+        "map": [
+          [
+            "k",
+            "a\u0000b"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "write.invalid.nul-in-key",
+      "expectation": "write-invalid",
+      "tree": {
+        "map": [
+          [
+            "a\u0000",
+            "x"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "write.invalid.depth-limit",
+      "expectation": "write-invalid",
+      "tree": {
+        "map": [
+          [
+            "a",
+            {
+              "map": [
+                [
+                  "b",
+                  {
+                    "map": [
+                      [
+                        "c",
+                        "d"
+                      ]
+                    ]
+                  }
+                ]
+              ]
+            }
+          ]
+        ]
+      },
+      "options": {
+        "maxDepth": 1
+      }
+    },
+    {
+      "id": "path.valid.root",
+      "expectation": "path-valid",
+      "path": "/",
+      "segments": []
+    },
+    {
+      "id": "path.valid.key",
+      "expectation": "path-valid",
+      "path": "/a",
+      "segments": [
+        {
+          "key": "a"
+        }
+      ]
+    },
+    {
+      "id": "path.valid.nested-keys",
+      "expectation": "path-valid",
+      "path": "/server/host",
+      "segments": [
+        {
+          "key": "server"
+        },
+        {
+          "key": "host"
+        }
+      ]
+    },
+    {
+      "id": "path.valid.index",
+      "expectation": "path-valid",
+      "path": "/servers[0]",
+      "segments": [
+        {
+          "key": "servers"
+        },
+        {
+          "index": "0"
+        }
+      ]
+    },
+    {
+      "id": "path.valid.index-then-key",
+      "expectation": "path-valid",
+      "path": "/servers[0]/host",
+      "segments": [
+        {
+          "key": "servers"
+        },
+        {
+          "index": "0"
+        },
+        {
+          "key": "host"
+        }
+      ]
+    },
+    {
+      "id": "path.valid.consecutive-indexes",
+      "expectation": "path-valid",
+      "path": "/matrix[0][1]",
+      "segments": [
+        {
+          "key": "matrix"
+        },
+        {
+          "index": "0"
+        },
+        {
+          "index": "1"
+        }
+      ]
+    },
+    {
+      "id": "path.valid.dotted-key",
+      "expectation": "path-valid",
+      "path": "/schema.version",
+      "segments": [
+        {
+          "key": "schema.version"
+        }
+      ]
+    },
+    {
+      "id": "path.valid.double-dot-key",
+      "expectation": "path-valid",
+      "path": "/a..b",
+      "segments": [
+        {
+          "key": "a..b"
+        }
+      ]
+    },
+    {
+      "id": "path.valid.digit-key",
+      "expectation": "path-valid",
+      "path": "/0",
+      "segments": [
+        {
+          "key": "0"
+        }
+      ]
+    },
+    {
+      "id": "path.valid.key-punctuation",
+      "expectation": "path-valid",
+      "path": "/_x-y.z",
+      "segments": [
+        {
+          "key": "_x-y.z"
+        }
+      ]
+    },
+    {
+      "id": "path.valid.maximum-index",
+      "expectation": "path-valid",
+      "path": "/a[2147483647]",
+      "segments": [
+        {
+          "key": "a"
+        },
+        {
+          "index": "2147483647"
+        }
+      ]
+    },
+    {
+      "id": "path.valid.digit-keys-and-index",
+      "expectation": "path-valid",
+      "path": "/1[0]/2",
+      "segments": [
+        {
+          "key": "1"
+        },
+        {
+          "index": "0"
+        },
+        {
+          "key": "2"
+        }
+      ]
+    },
+    {
+      "id": "path.invalid.empty",
+      "expectation": "path-invalid",
+      "path": "",
+      "error": "INVALID_PATH"
+    },
+    {
+      "id": "path.invalid.relative",
+      "expectation": "path-invalid",
+      "path": "a",
+      "error": "INVALID_PATH"
+    },
+    {
+      "id": "path.invalid.double-slash",
+      "expectation": "path-invalid",
+      "path": "//",
+      "error": "INVALID_PATH"
+    },
+    {
+      "id": "path.invalid.trailing-slash",
+      "expectation": "path-invalid",
+      "path": "/a/",
+      "error": "INVALID_PATH"
+    },
+    {
+      "id": "path.invalid.empty-segment",
+      "expectation": "path-invalid",
+      "path": "/a//b",
+      "error": "INVALID_PATH"
+    },
+    {
+      "id": "path.invalid.leading-index",
+      "expectation": "path-invalid",
+      "path": "/[0]",
+      "error": "INVALID_PATH"
+    },
+    {
+      "id": "path.invalid.index-after-slash",
+      "expectation": "path-invalid",
+      "path": "/a/[0]",
+      "error": "INVALID_PATH"
+    },
+    {
+      "id": "path.invalid.leading-zero-index",
+      "expectation": "path-invalid",
+      "path": "/a[01]",
+      "error": "INVALID_PATH"
+    },
+    {
+      "id": "path.invalid.negative-index",
+      "expectation": "path-invalid",
+      "path": "/a[-1]",
+      "error": "INVALID_PATH"
+    },
+    {
+      "id": "path.invalid.signed-index",
+      "expectation": "path-invalid",
+      "path": "/a[+1]",
+      "error": "INVALID_PATH"
+    },
+    {
+      "id": "path.invalid.padded-index",
+      "expectation": "path-invalid",
+      "path": "/a[ 0 ]",
+      "error": "INVALID_PATH"
+    },
+    {
+      "id": "path.invalid.fractional-index",
+      "expectation": "path-invalid",
+      "path": "/a[1.0]",
+      "error": "INVALID_PATH"
+    },
+    {
+      "id": "path.invalid.empty-index",
+      "expectation": "path-invalid",
+      "path": "/a[]",
+      "error": "INVALID_PATH"
+    },
+    {
+      "id": "path.invalid.hex-index",
+      "expectation": "path-invalid",
+      "path": "/a[0x1]",
+      "error": "INVALID_PATH"
+    },
+    {
+      "id": "path.invalid.unclosed-index",
+      "expectation": "path-invalid",
+      "path": "/a[0",
+      "error": "INVALID_PATH"
+    },
+    {
+      "id": "path.invalid.stray-bracket",
+      "expectation": "path-invalid",
+      "path": "/a]",
+      "error": "INVALID_PATH"
+    },
+    {
+      "id": "path.invalid.text-after-index",
+      "expectation": "path-invalid",
+      "path": "/a[0]b",
+      "error": "INVALID_PATH"
+    },
+    {
+      "id": "path.invalid.dot",
+      "expectation": "path-invalid",
+      "path": "/.",
+      "error": "INVALID_PATH"
+    },
+    {
+      "id": "path.invalid.dot-dot",
+      "expectation": "path-invalid",
+      "path": "/..",
+      "error": "INVALID_PATH"
+    },
+    {
+      "id": "path.invalid.leading-dot",
+      "expectation": "path-invalid",
+      "path": "/.a",
+      "error": "INVALID_PATH"
+    },
+    {
+      "id": "path.invalid.leading-dash",
+      "expectation": "path-invalid",
+      "path": "/-a",
+      "error": "INVALID_PATH"
+    },
+    {
+      "id": "path.invalid.space",
+      "expectation": "path-invalid",
+      "path": "/a b",
+      "error": "INVALID_PATH"
+    },
+    {
+      "id": "path.invalid.percent-encoding",
+      "expectation": "path-invalid",
+      "path": "/a%20b",
+      "error": "INVALID_PATH"
+    },
+    {
+      "id": "path.invalid.query",
+      "expectation": "path-invalid",
+      "path": "/a?x",
+      "error": "INVALID_PATH"
+    },
+    {
+      "id": "path.invalid.fragment",
+      "expectation": "path-invalid",
+      "path": "/a#x",
+      "error": "INVALID_PATH"
+    },
+    {
+      "id": "path.invalid.wildcard",
+      "expectation": "path-invalid",
+      "path": "/*",
+      "error": "INVALID_PATH"
+    },
+    {
+      "id": "path.invalid.non-ascii",
+      "expectation": "path-invalid",
+      "path": "/é",
+      "error": "INVALID_PATH"
+    },
+    {
+      "id": "path.invalid.quoted-segment",
+      "expectation": "path-invalid",
+      "path": "/\"a\"",
+      "error": "INVALID_PATH"
+    },
+    {
+      "id": "path.invalid.leading-space",
+      "expectation": "path-invalid",
+      "path": " /a",
+      "error": "INVALID_PATH"
+    },
+    {
+      "id": "path.invalid.trailing-space",
+      "expectation": "path-invalid",
+      "path": "/a ",
+      "error": "INVALID_PATH"
+    },
+    {
+      "id": "path.invalid.leftmost-fault-format",
+      "expectation": "path-invalid",
+      "path": "/a[01]/b[2147483648]",
+      "error": "INVALID_PATH"
+    },
+    {
+      "id": "path.invalid.index-above-maximum",
+      "expectation": "path-invalid",
+      "path": "/a[2147483648]",
+      "error": "OUT_OF_RANGE"
+    },
+    {
+      "id": "path.invalid.index-far-above-maximum",
+      "expectation": "path-invalid",
+      "path": "/a[99999999999999999999]",
+      "error": "OUT_OF_RANGE"
+    },
+    {
+      "id": "path.invalid.leftmost-fault-range",
+      "expectation": "path-invalid",
+      "path": "/a[2147483648]/b[01]",
+      "error": "OUT_OF_RANGE"
     }
   ]
 }

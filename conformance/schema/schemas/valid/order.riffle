@@ -1,0 +1,39 @@
+riffleSchema : 1
+root : {
+    type : map
+    keys : {
+        a : {
+            type : integer
+        }
+        b : {
+            type : string
+            optional : true
+        }
+        c : {
+            type : string
+            optional : true
+        }
+        inner : {
+            type : map
+            optional : true
+            keys : {
+                x : {
+                    type : integer
+                }
+            }
+        }
+        req : {
+            type : string
+        }
+    }
+    maxKeys : 3
+    rules : [
+        {
+            rule : atMostOne
+            keys : [
+                b
+                c
+            ]
+        }
+    ]
+}

@@ -1,0 +1,21 @@
+trailingSpace : "a "
+leadingTab : "\ta"
+leadingSpace : " a"
+atInside : a@b
+braceInside : a{b}
+hashInside : a#b
+slashHash : "/#a"
+hashFirst : "#a"
+closeBrace : "}"
+closeBracket : "]"
+openBrace : "{"
+hashSlash : "#/"
+slash : /
+slashSlash : //
+at : "@"
+elements : [
+    "#a"
+    "/#b"
+    "}"
+    a#b
+]

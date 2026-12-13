@@ -1,0 +1,8 @@
+riffleSchema : 1
+root : {
+    type : map
+    keyPattern : "(a"
+    otherKeys : {
+        type : any
+    }
+}

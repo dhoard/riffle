@@ -268,7 +268,8 @@ public final class Riffle {
 
     private static String decode(byte[] bytes) {
         // Mark malformed sequences with an unpaired low surrogate. Valid UTF-8 cannot
-        // produce one, and the parser rejects it at its actual position in document order.
+        // produce one, and the parser's document check reports the first one, with its
+        // line, before any line is read (LANGUAGE_SPEC.md §9.2).
         try {
             return StandardCharsets.UTF_8
                     .newDecoder()
