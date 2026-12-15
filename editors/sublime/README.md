@@ -45,15 +45,28 @@ key/value grammar, so these cases behave as the language defines them:
 - A quoted value is closed by the last quote on its line, so
   `"He said "hello""` contains quotes, and a value cannot be followed by a
   comment: `"a # b"` is the value `a # b`, while `"a" # trailing` is invalid.
-- A quoted key ends at the first unescaped quote, because a key ends at `:`.
-  Its decoded text must match the same alphabet as a bare key, so quoting is
-  spelling only: `"schema.version"` names a key, `"display name"` does not.
+- A quoted key ends at the first unescaped quote, because a key ends at its
+  entry delimiter (`:` for a string assignment, `{` or `[` for a collection
+  declaration). Its decoded text must match the same alphabet as a bare key, so
+  quoting is spelling only: `"schema.version"` names a key, `"display name"`
+  does not.
+- Named collections are declared directly after the key with no colon:
+  `key {}`, `key []`, `key {`, and `key [`, with optional horizontal
+  whitespace and a bare or quoted key. A colon introduces a string assignment
+  only, so the old colon-prefixed forms `key : {}`, `key : []`, `key : {`, and
+  `key : [` are marked `invalid.illegal.legacy-collection.riffle` and never
+  open a collection body.
+- Inside an array, every line is a generic element: `name : value`,
+  `server {`, and `items []` are bare strings, while `"{}"` is a quoted string
+  and an unquoted `{}` is an empty map element.
 - Nonempty collections are only accepted in block form, an opener must end its
   line, and a closer must be alone on its line. The inline forms `{ }`
-  and `[ one ]` are marked invalid.
-- `"""` at the end of a value opens a raw block. Its content is a string with no
-  comment or escape scopes, so a `/#` line inside it stays content. A `"""` line
-  inside a block comment stays comment text.
+  and `[ one ]` are marked invalid, and a map line with no entry delimiter is
+  marked `invalid.illegal.missing-entry-delimiter.riffle`.
+- `"""` as the whole value after a string assignment's colon, or as a whole
+  array element, opens a raw block. Its content is a string with no comment or
+  escape scopes, so a `/#` line inside it stays content. A `"""` line inside a
+  block comment stays comment text.
 - A bare value that starts with `@` is marked invalid, because `@` is reserved.
 - Quoted-value escapes are highlighted individually: `\" \\ \n \r \t \b \f` and `\uXXXX`,
   with surrogate pairs as two consecutive escapes. Unsupported escapes and
@@ -71,6 +84,9 @@ The root scope is `source.riffle`. Theme authors can rely on:
 | bare value | `string.unquoted.riffle` |
 | string escape | `constant.character.escape.riffle` |
 | `:` | `keyword.operator.assignment.riffle` |
+| collection opener after a key or as an element | `punctuation.section.mapping.begin` / `.array.begin.riffle` |
+| old colon-prefixed collection | `invalid.illegal.legacy-collection.riffle` |
+| missing entry delimiter | `invalid.illegal.missing-entry-delimiter.riffle` |
 | raw block content | `string.quoted.triple.riffle` |
 | `"""` delimiters | `punctuation.definition.string.begin` / `.end.riffle` |
 | `{` `}` | `punctuation.section.mapping.begin` / `.end.riffle` |

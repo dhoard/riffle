@@ -4,6 +4,10 @@ This directory is a language-independent test contract for **Riffle schema versi
 derived from [`SCHEMA_SPEC.md`](../../SCHEMA_SPEC.md), not from the Java implementation. A future Go,
 Rust, Python, or other implementation can use these fixtures without reading Java source.
 
+Schema documents, data documents, defaults and the meta-schema use Riffle's current colon-free
+named collection syntax (`key {}`, `key []`, `key {`, `key [`); schema semantics and schema version
+are unchanged. The byte-identical meta-schema copy is the current §15 text.
+
 ## Layout
 
 ```text
@@ -64,10 +68,10 @@ written as a quoted Riffle string, or in any other spelling whose decoded text i
 
 ```riffle
 riffleSchema : 1
-root : {
+root {
     type : map
-    keys : {
-        value : {
+    keys {
+        value {
             type : string
             pattern : "<pattern>"
         }

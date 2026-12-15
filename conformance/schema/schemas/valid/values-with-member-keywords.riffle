@@ -1,13 +1,13 @@
 riffleSchema : 1
-root : {
+root {
     type : map
-    keys : {
-        k : {
+    keys {
+        k {
             type : string
             description : one of a fixed set
             optional : true
             default : a
-            values : [
+            values [
                 a
                 b
             ]

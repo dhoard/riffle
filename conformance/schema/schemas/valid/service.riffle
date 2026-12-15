@@ -1,40 +1,40 @@
 riffleSchema : 1
-root : {
+root {
     type : map
-    keys : {
-        name : {
+    keys {
+        name {
             type : string
             notBlank : true
         }
-        port : {
+        port {
             type : integer
             min : 1
             max : 65535
             optional : true
             default : 8080
         }
-        command : {
+        command {
             type : string
             optional : true
         }
-        url : {
+        url {
             type : string
             pattern : https?://.+
             optional : true
         }
-        env : {
+        env {
             type : map
             optional : true
             keyPattern : "[A-Z_][A-Z0-9_]*"
-            otherKeys : {
+            otherKeys {
                 type : string
             }
         }
     }
-    rules : [
+    rules [
         {
             rule : atMostOne
-            keys : [
+            keys [
                 command
                 url
             ]

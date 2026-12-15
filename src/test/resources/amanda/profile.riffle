@@ -2,12 +2,12 @@ schemaVersion : 1
 provider : chatgpt
 model : gpt-6-sol
 transport : chatgpt-oauth
-capabilities : {
+capabilities {
     tools : true
     streaming : true
     contextWindow : 272000
     maxOutputTokens : 128000
-    reasoning : [
+    reasoning [
         none
         low
         medium
@@ -17,10 +17,10 @@ capabilities : {
     ]
     defaultReasoning : high
     tokenizer : heuristic
-    replayRequirements : [
+    replayRequirements [
         chatgpt-oauth
     ]
 }
-options : {
-    chatgpt-oauth : {}
+options {
+    chatgpt-oauth {}
 }

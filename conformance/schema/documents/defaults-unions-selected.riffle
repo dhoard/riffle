@@ -1,8 +1,8 @@
-shape : {
+shape {
     kind : square
 }
-mode : {}
-items : [
+mode {}
+items [
     {
         id : x
     }

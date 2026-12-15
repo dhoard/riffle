@@ -13,7 +13,7 @@ hashSlash : "#/"
 slash : /
 slashSlash : //
 at : "@"
-elements : [
+elements [
     "#a"
     "/#b"
     "}"

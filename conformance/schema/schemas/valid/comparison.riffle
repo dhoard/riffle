@@ -1,64 +1,64 @@
 riffleSchema : 1
-definitions : {
-    number : {
+definitions {
+    number {
         type : decimal
     }
 }
-root : {
+root {
     type : map
-    keys : {
-        decimals : {
+    keys {
+        decimals {
             type : array
             optional : true
             unique : true
-            items : {
+            items {
                 type : ref
                 definition : number
             }
         }
-        mixed : {
+        mixed {
             type : array
             optional : true
             unique : true
-            items : {
+            items {
                 type : kindUnion
-                string : {
+                string {
                     type : decimal
                 }
-                map : {
+                map {
                     type : map
-                    otherKeys : {
+                    otherKeys {
                         type : any
                     }
                 }
             }
         }
-        records : {
+        records {
             type : array
             optional : true
             uniqueKey : id
-            items : {
+            items {
                 type : map
-                keys : {
-                    id : {
+                keys {
+                    id {
                         type : integer
                     }
                 }
             }
         }
-        pick : {
+        pick {
             type : integer
             optional : true
         }
-        choices : {
+        choices {
             type : array
             optional : true
-            items : {
+            items {
                 type : integer
             }
         }
     }
-    rules : [
+    rules [
         {
             rule : memberOf
             key : pick

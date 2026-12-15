@@ -200,7 +200,7 @@ class RifflePathTest {
 
     @Test
     void reportsThePathOfEveryParsedValue() {
-        RiffleObject document = Riffle.parse("servers : [\n    {\n        port : 1\n    }\n]\n");
+        RiffleObject document = Riffle.parse("servers [\n    {\n        port : 1\n    }\n]\n");
 
         assertThat(document.path()).contains(RifflePath.root());
         assertThat(document.get("servers").path()).contains(RifflePath.root().key("servers"));

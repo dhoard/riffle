@@ -1,5 +1,5 @@
 riffleSchema : 1
-root : {
+root {
     type : integer
     min : 1
     max : 0

@@ -1,8 +1,8 @@
 name : root
-children : [
+children [
     {
         name : branch
-        children : [
+        children [
             {
                 name : leaf
             }

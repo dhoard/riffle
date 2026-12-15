@@ -1,50 +1,50 @@
 riffleSchema : 1
-root : {
+root {
     type : map
-    keys : {
-        name : {
+    keys {
+        name {
             type : string
             optional : true
             default : service
         }
-        server : {
+        server {
             type : map
             optional : true
-            default : {}
-            keys : {
-                host : {
+            default {}
+            keys {
+                host {
                     type : string
                     optional : true
                     default : localhost
                 }
-                port : {
+                port {
                     type : integer
                     optional : true
                     default : 8080
                 }
             }
         }
-        tags : {
+        tags {
             type : array
             optional : true
-            default : [
+            default [
                 a
                 b
             ]
-            items : {
+            items {
                 type : string
             }
         }
-        listeners : {
+        listeners {
             type : array
             optional : true
-            items : {
+            items {
                 type : map
-                keys : {
-                    address : {
+                keys {
+                    address {
                         type : string
                     }
-                    tls : {
+                    tls {
                         type : boolean
                         optional : true
                         default : false
@@ -52,7 +52,7 @@ root : {
                 }
             }
         }
-        banner : {
+        banner {
             type : string
             optional : true
             default : """
@@ -60,7 +60,7 @@ root : {
                 line two
                 """
         }
-        note : {
+        note {
             type : string
             optional : true
         }

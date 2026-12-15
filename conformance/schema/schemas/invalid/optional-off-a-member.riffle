@@ -1,8 +1,8 @@
 riffleSchema : 1
-root : {
+root {
     type : array
     optional : true
-    items : {
+    items {
         type : string
         default : x
     }

@@ -1,25 +1,25 @@
 riffleSchema : 1
-root : {
+root {
     type : map
-    keys : {
-        values : {
+    keys {
+        values {
             type : array
-            items : {
+            items {
                 type : decimal
             }
             unique : true
         }
-        servers : {
+        servers {
             type : array
             optional : true
             uniqueKey : id
-            items : {
+            items {
                 type : map
-                keys : {
-                    id : {
+                keys {
+                    id {
                         type : string
                     }
-                    weight : {
+                    weight {
                         type : integer
                         optional : true
                     }

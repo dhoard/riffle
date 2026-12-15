@@ -1,53 +1,53 @@
 riffleSchema : 1
-root : {
+root {
     type : map
-    keys : {
-        command : {
+    keys {
+        command {
             type : string
             optional : true
         }
-        url : {
+        url {
             type : string
             optional : true
         }
-        timeout : {
+        timeout {
             type : integer
             optional : true
         }
-        retries : {
+        retries {
             type : integer
             optional : true
         }
-        stage : {
+        stage {
             type : string
             optional : true
         }
-        stages : {
+        stages {
             type : array
             optional : true
-            items : {
+            items {
                 type : string
             }
         }
     }
-    rules : [
+    rules [
         {
             rule : exactlyOne
-            keys : [
+            keys [
                 command
                 url
             ]
         }
         {
             rule : atMostOne
-            keys : [
+            keys [
                 timeout
                 retries
             ]
         }
         {
             rule : allOrNone
-            keys : [
+            keys [
                 stage
                 stages
             ]
@@ -55,7 +55,7 @@ root : {
         {
             rule : requires
             key : stage
-            keys : [
+            keys [
                 stages
             ]
         }

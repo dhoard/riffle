@@ -35,7 +35,7 @@ class ParserTest {
         assertThatThrownBy(() -> Riffle.parse("// not a comment\nk : v\n"))
                 .isInstanceOfSatisfying(
                         RiffleParseException.class,
-                        e -> assertThat(e.category()).isEqualTo(RiffleError.MISSING_COLON));
+                        e -> assertThat(e.category()).isEqualTo(RiffleError.MISSING_ENTRY_DELIMITER));
     }
 
     @Test
@@ -103,11 +103,11 @@ class ParserTest {
                 .isInstanceOfSatisfying(
                         RiffleParseException.class,
                         e -> assertThat(e.category()).isEqualTo(RiffleError.TRAILING_TOKENS));
-        assertThatThrownBy(() -> Riffle.parse("c : [\n    2\n] # close"))
+        assertThatThrownBy(() -> Riffle.parse("c [\n    2\n] # close"))
                 .isInstanceOfSatisfying(
                         RiffleParseException.class,
                         e -> assertThat(e.category()).isEqualTo(RiffleError.TRAILING_TOKENS));
-        assertThatThrownBy(() -> Riffle.parse("d : {} # empty"))
+        assertThatThrownBy(() -> Riffle.parse("d {} # empty"))
                 .isInstanceOfSatisfying(
                         RiffleParseException.class,
                         e -> assertThat(e.category()).isEqualTo(RiffleError.TRAILING_TOKENS));
@@ -123,12 +123,12 @@ class ParserTest {
                 # note
                 b : "x"
                 # open
-                c : [
+                c [
                     # element
                     2
                 ]
                 # empty
-                d : {}
+                d {}
                 """);
         assertThat(root.get("a").asInt()).isEqualTo(1);
         assertThat(root.get("b").asString()).isEqualTo("x");
@@ -154,7 +154,7 @@ class ParserTest {
     @Test
     void dotsInKeysAreLiteral() {
         RiffleObject flat = map("a.b : x\n");
-        RiffleObject nested = map("a : {\n    b : x\n}\n");
+        RiffleObject nested = map("a {\n    b : x\n}\n");
         assertThat(flat.entries()).containsOnlyKeys("a.b");
         assertThat(nested.get("a").asObject().entries()).containsOnlyKeys("b");
         assertThat(flat).isNotEqualTo(nested);
@@ -212,7 +212,7 @@ class ParserTest {
 
     @Test
     void emptyCollectionsAreInline() {
-        RiffleObject root = map("a : {}\nb : []\n");
+        RiffleObject root = map("a {}\nb []\n");
         assertThat(root.get("a").asObject().entries()).isEmpty();
         assertThat(root.get("b").asArray().values()).isEmpty();
     }
@@ -220,11 +220,11 @@ class ParserTest {
     @Test
     void nestedCollectionsAndMixedArrays() {
         RiffleObject root = map("""
-                server : {
+                server {
                     host : localhost
                     port : 8080
                 }
-                values : [
+                values [
                     hello
                     123
                     true
@@ -257,16 +257,15 @@ class ParserTest {
     @Test
     void indentationIsInsignificant() {
         RiffleContainer canonical = Riffle.parse("""
-                a : {
-                    b : [
+                a {
+                    b [
                         one
                         two
                     ]
                 }
                 """);
-        assertThat(Riffle.parse("a:{\nb:[\none\ntwo\n]\n}\n")).isEqualTo(canonical);
-        assertThat(Riffle.parse("        a : {\n\tb : [\n\t\t one\n   two\n]\n}\n"))
-                .isEqualTo(canonical);
+        assertThat(Riffle.parse("a {\nb [\none\ntwo\n]\n}\n")).isEqualTo(canonical);
+        assertThat(Riffle.parse("        a {\n\tb [\n\t\t one\n   two\n]\n}\n")).isEqualTo(canonical);
     }
 
     @Test
@@ -294,7 +293,7 @@ class ParserTest {
 
     @Test
     void valuesRecordLineColumnAndPath() {
-        RiffleValue value = map("a : {\n    b : [\n        1\n    ]\n}\n")
+        RiffleValue value = map("a {\n    b [\n        1\n    ]\n}\n")
                 .get("a")
                 .asObject()
                 .get("b")
@@ -324,5 +323,78 @@ class ParserTest {
         } finally {
             Files.deleteIfExists(file);
         }
+    }
+
+    @Test
+    void namedCollectionEntriesUseColonFreeForms() {
+        RiffleObject root = map("""
+                server {
+                    host : localhost
+                    tls {}
+                    protocols [
+                        http
+                        https
+                    ]
+                }
+                options {}
+                plugins []
+                "quoted.items" []
+                """);
+        assertThat(root.get("server").asObject().get("host").asString()).isEqualTo("localhost");
+        assertThat(root.get("server").asObject().get("tls").asObject().entries())
+                .isEmpty();
+        assertThat(root.get("server")
+                        .asObject()
+                        .get("protocols")
+                        .asArray()
+                        .get(1)
+                        .asString())
+                .isEqualTo("https");
+        assertThat(root.get("options").asObject().entries()).isEmpty();
+        assertThat(root.get("plugins").asArray().values()).isEmpty();
+        assertThat(root.get("quoted.items").asArray().values()).isEmpty();
+        assertThat(Riffle.write(root)).isEqualTo("""
+                server {
+                    host : localhost
+                    tls {}
+                    protocols [
+                        http
+                        https
+                    ]
+                }
+                options {}
+                plugins []
+                quoted.items []
+                """);
+        assertThat(Riffle.parse(Riffle.write(root))).isEqualTo(root);
+    }
+
+    @Test
+    void arrayElementsAreValuesNotNamedEntries() {
+        RiffleObject root = map("""
+                values [
+                    name : value
+                    server {
+                    items []
+                    "{}"
+                    {}
+                ]
+                """);
+        RiffleArray values = root.get("values").asArray();
+        assertThat(values.size()).isEqualTo(5);
+        assertThat(values.get(0).asString()).isEqualTo("name : value");
+        assertThat(values.get(1).asString()).isEqualTo("server {");
+        assertThat(values.get(2).asString()).isEqualTo("items []");
+        assertThat(values.get(3).asString()).isEqualTo("{}");
+        assertThat(values.get(4).asObject().entries()).isEmpty();
+    }
+
+    @Test
+    void entryDelimitersAllowOptionalHorizontalWhitespaceAndQuotedKeys() {
+        RiffleObject root = map("server{\nitems\t[]\t\n}\n\"quoted.key\" {\n    k : v\n}\n");
+        assertThat(root.get("server").asObject().get("items").asArray().values())
+                .isEmpty();
+        assertThat(root.get("quoted.key").asObject().get("k").asString()).isEqualTo("v");
+        assertThat(Riffle.write(root)).isEqualTo("server {\n    items []\n}\nquoted.key {\n    k : v\n}\n");
     }
 }

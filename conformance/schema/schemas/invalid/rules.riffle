@@ -1,36 +1,36 @@
 riffleSchema : 1
-root : {
+root {
     type : map
-    keys : {
-        a : {
+    keys {
+        a {
             type : integer
             optional : true
         }
-        b : {
+        b {
             type : string
         }
-        c : {
+        c {
             type : string
             optional : true
         }
-        numbers : {
+        numbers {
             type : array
             optional : true
-            items : {
+            items {
                 type : integer
             }
         }
     }
-    rules : [
+    rules [
         {
             rule : exactlyOne
-            keys : [
+            keys [
                 a
             ]
         }
         {
             rule : exactlyOne
-            keys : [
+            keys [
                 a
                 b
             ]
@@ -38,7 +38,7 @@ root : {
         {
             rule : requires
             key : missing
-            keys : [
+            keys [
                 c
             ]
         }

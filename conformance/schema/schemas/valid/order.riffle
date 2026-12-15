@@ -1,36 +1,36 @@
 riffleSchema : 1
-root : {
+root {
     type : map
-    keys : {
-        a : {
+    keys {
+        a {
             type : integer
         }
-        b : {
+        b {
             type : string
             optional : true
         }
-        c : {
+        c {
             type : string
             optional : true
         }
-        inner : {
+        inner {
             type : map
             optional : true
-            keys : {
-                x : {
+            keys {
+                x {
                     type : integer
                 }
             }
         }
-        req : {
+        req {
             type : string
         }
     }
     maxKeys : 3
-    rules : [
+    rules [
         {
             rule : atMostOne
-            keys : [
+            keys [
                 b
                 c
             ]

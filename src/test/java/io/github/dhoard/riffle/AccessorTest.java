@@ -232,10 +232,10 @@ class AccessorTest {
                 d : 0.5
                 b : true
                 big : 2147483648
-                m : {
+                m {
                     child : nested
                 }
-                a : [
+                a [
                     7
                     1.25
                     false

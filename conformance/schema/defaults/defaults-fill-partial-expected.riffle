@@ -1,4 +1,4 @@
-listeners : [
+listeners [
     {
         address : a
         tls : false
@@ -8,13 +8,13 @@ listeners : [
         tls : true
     }
 ]
-server : {
+server {
     port : 9090
     host : localhost
 }
 note : hi
 name : service
-tags : [
+tags [
     a
     b
 ]

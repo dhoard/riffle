@@ -64,42 +64,42 @@ The schema:
 
 ```riffle
 riffleSchema : 1
-root : {
+root {
     type : map
-    keys : {
-        name : {
+    keys {
+        name {
             type : string
             notBlank : true
         }
-        port : {
+        port {
             type : integer
             min : 1
             max : 65535
             optional : true
             default : 8080
         }
-        command : {
+        command {
             type : string
             optional : true
         }
-        url : {
+        url {
             type : string
             pattern : https?://.+
             optional : true
         }
-        env : {
+        env {
             type : map
             optional : true
             keyPattern : "[A-Z_][A-Z0-9_]*"
-            otherKeys : {
+            otherKeys {
                 type : string
             }
         }
     }
-    rules : [
+    rules [
         {
             rule : atMostOne
-            keys : [
+            keys [
                 command
                 url
             ]
@@ -114,7 +114,7 @@ A data document that satisfies it:
 name : gateway
 port : 8443
 url : https://example.org/gateway
-env : {
+env {
     STAGE : prod
 }
 ```
@@ -125,7 +125,7 @@ A data document that does not:
 port : 0
 url : https://example.org
 command : run
-env : {
+env {
     region : eu
     lower_key : x
 }
@@ -364,7 +364,7 @@ A pattern is written as an ordinary Riffle string. A pattern that begins with `[
 `}`, or `]` MUST be quoted because those prefixes are reserved (§5.1 of `LANGUAGE_SPEC.md`).
 Quote a pattern beginning with `#` or `/#` when it is an array element, where those prefixes open
 comments. The quotes are delimiters and are not part of the pattern: `pattern : "[a-z]+"`
-matches lowercase letters, while the unquoted `pattern : [a-z]+` is invalid Riffle.
+matches lowercase letters, while the unquoted `pattern [a-z]+` is invalid Riffle because it starts an array collection, and `pattern : [a-z]+` is invalid because a string assignment cannot start with `[` (`INVALID_VALUE`).
 
 A pattern is also trimmed like every bare value (§4.3 of `LANGUAGE_SPEC.md`), so a pattern that must
 begin or end with a literal space or tab MUST be quoted; the bare form would lose those characters.
@@ -425,8 +425,8 @@ the comparison keys of §5, for the type of the node that describes the member *
    case, or the name is neither declared nor covered by `otherKeys`, the member compares by the
    semantic equality of the value model.
 
-A member that is undeclared under `otherKeys : { type : any }` therefore compares by value-model
-equality, so `id : 1` and `id : "1"` are duplicates, and `id : {}` and `id : {}` are duplicates.
+A member that is undeclared under `otherKeys` (a node of `type : any`) therefore compares by value-model
+equality, so `id : 1` and `id : "1"` are duplicates, and `id {}` and `id {}` are duplicates.
 
 Both keywords report `DUPLICATE` once at each element that equals an earlier element, in element
 order, however many earlier elements it equals: three equal elements give two problems, at the
@@ -508,7 +508,7 @@ The **line** of a location is fixed as follows, for data documents and schema do
 | Problem is reported at | Line |
 | --- | --- |
 | a string value | The line of the value: its entry line, its element line, or the opener line of a raw block |
-| a map or array value | The line of its opener: the entry line `key : {`, the element line `{`, or the line of an inline `{}` or `[]` |
+| a map or array value | The line of its opener: the entry line `key {`, the element line `{`, or the line of an inline `{}` or `[]` |
 | the root map | Line 1, always, even when the document begins with blank or comment lines, and even when the document is empty |
 | a key | The line of the entry that holds the key |
 | a missing member | The line of the map that should hold it |
@@ -774,13 +774,13 @@ because it cannot express the member-position rule; phase 3 rejects them elsewhe
 ```riffle
 riffleSchema : 1
 description : The meta-schema for Riffle schema version 1; it validates every schema document.
-definitions : {
-    version : {
+definitions {
+    version {
         type : string
     }
-    typeName : {
+    typeName {
         type : string
-        values : [
+        values [
             any
             array
             boolean
@@ -793,567 +793,567 @@ definitions : {
             taggedUnion
         ]
     }
-    ruleName : {
+    ruleName {
         type : string
     }
-    text : {
+    text {
         type : string
         notBlank : true
     }
-    count : {
+    count {
         type : integer
         min : 0
     }
-    integerText : {
+    integerText {
         type : integer
     }
-    decimalText : {
+    decimalText {
         type : decimal
     }
-    flag : {
+    flag {
         type : string
-        values : [
+        values [
             true
         ]
     }
-    documentation : {
+    documentation {
         type : string
     }
-    anyValue : {
+    anyValue {
         type : any
     }
-    keyList : {
+    keyList {
         type : array
         minItems : 1
-        items : {
+        items {
             type : ref
             definition : text
         }
     }
-    node : {
+    node {
         type : taggedUnion
         discriminator : type
-        cases : {
-            any : {
+        cases {
+            any {
                 type : ref
                 definition : anyNode
             }
-            array : {
+            array {
                 type : ref
                 definition : arrayNode
             }
-            boolean : {
+            boolean {
                 type : ref
                 definition : booleanNode
             }
-            decimal : {
+            decimal {
                 type : ref
                 definition : decimalNode
             }
-            integer : {
+            integer {
                 type : ref
                 definition : integerNode
             }
-            kindUnion : {
+            kindUnion {
                 type : ref
                 definition : kindUnionNode
             }
-            map : {
+            map {
                 type : ref
                 definition : mapNode
             }
-            ref : {
+            ref {
                 type : ref
                 definition : referenceNode
             }
-            string : {
+            string {
                 type : ref
                 definition : stringNode
             }
-            taggedUnion : {
+            taggedUnion {
                 type : ref
                 definition : taggedUnionNode
             }
         }
     }
-    anyNode : {
+    anyNode {
         type : map
-        keys : {
-            type : {
+        keys {
+            type {
                 type : ref
                 definition : typeName
             }
-            description : {
+            description {
                 type : ref
                 definition : documentation
                 optional : true
             }
-            optional : {
+            optional {
                 type : ref
                 definition : flag
                 optional : true
             }
-            default : {
+            default {
                 type : ref
                 definition : anyValue
                 optional : true
             }
         }
     }
-    stringNode : {
+    stringNode {
         type : map
-        keys : {
-            type : {
+        keys {
+            type {
                 type : ref
                 definition : typeName
             }
-            minLength : {
+            minLength {
                 type : ref
                 definition : count
                 optional : true
             }
-            maxLength : {
+            maxLength {
                 type : ref
                 definition : count
                 optional : true
             }
-            notBlank : {
+            notBlank {
                 type : ref
                 definition : flag
                 optional : true
             }
-            pattern : {
+            pattern {
                 type : ref
                 definition : text
                 optional : true
             }
-            values : {
+            values {
                 type : array
                 minItems : 1
-                items : {
+                items {
                     type : string
                 }
                 optional : true
             }
-            description : {
+            description {
                 type : ref
                 definition : documentation
                 optional : true
             }
-            optional : {
+            optional {
                 type : ref
                 definition : flag
                 optional : true
             }
-            default : {
+            default {
                 type : ref
                 definition : anyValue
                 optional : true
             }
         }
     }
-    integerNode : {
+    integerNode {
         type : map
-        keys : {
-            type : {
+        keys {
+            type {
                 type : ref
                 definition : typeName
             }
-            min : {
+            min {
                 type : ref
                 definition : integerText
                 optional : true
             }
-            max : {
+            max {
                 type : ref
                 definition : integerText
                 optional : true
             }
-            values : {
+            values {
                 type : array
                 minItems : 1
-                items : {
+                items {
                     type : integer
                 }
                 optional : true
             }
-            description : {
+            description {
                 type : ref
                 definition : documentation
                 optional : true
             }
-            optional : {
+            optional {
                 type : ref
                 definition : flag
                 optional : true
             }
-            default : {
+            default {
                 type : ref
                 definition : anyValue
                 optional : true
             }
         }
     }
-    decimalNode : {
+    decimalNode {
         type : map
-        keys : {
-            type : {
+        keys {
+            type {
                 type : ref
                 definition : typeName
             }
-            min : {
+            min {
                 type : ref
                 definition : decimalText
                 optional : true
             }
-            max : {
+            max {
                 type : ref
                 definition : decimalText
                 optional : true
             }
-            minExclusive : {
+            minExclusive {
                 type : ref
                 definition : flag
                 optional : true
             }
-            maxExclusive : {
+            maxExclusive {
                 type : ref
                 definition : flag
                 optional : true
             }
-            values : {
+            values {
                 type : array
                 minItems : 1
-                items : {
+                items {
                     type : decimal
                 }
                 optional : true
             }
-            description : {
+            description {
                 type : ref
                 definition : documentation
                 optional : true
             }
-            optional : {
+            optional {
                 type : ref
                 definition : flag
                 optional : true
             }
-            default : {
+            default {
                 type : ref
                 definition : anyValue
                 optional : true
             }
         }
     }
-    booleanNode : {
+    booleanNode {
         type : map
-        keys : {
-            type : {
+        keys {
+            type {
                 type : ref
                 definition : typeName
             }
-            description : {
+            description {
                 type : ref
                 definition : documentation
                 optional : true
             }
-            optional : {
+            optional {
                 type : ref
                 definition : flag
                 optional : true
             }
-            default : {
+            default {
                 type : ref
                 definition : anyValue
                 optional : true
             }
         }
     }
-    mapNode : {
+    mapNode {
         type : map
-        keys : {
-            type : {
+        keys {
+            type {
                 type : ref
                 definition : typeName
             }
-            keys : {
+            keys {
                 type : map
-                otherKeys : {
+                otherKeys {
                     type : ref
                     definition : node
                 }
                 optional : true
             }
-            otherKeys : {
+            otherKeys {
                 type : ref
                 definition : node
                 optional : true
             }
-            keyPattern : {
+            keyPattern {
                 type : ref
                 definition : text
                 optional : true
             }
-            minKeys : {
+            minKeys {
                 type : ref
                 definition : count
                 optional : true
             }
-            maxKeys : {
+            maxKeys {
                 type : ref
                 definition : count
                 optional : true
             }
-            rules : {
+            rules {
                 type : array
                 minItems : 1
-                items : {
+                items {
                     type : ref
                     definition : ruleNode
                 }
                 optional : true
             }
-            description : {
+            description {
                 type : ref
                 definition : documentation
                 optional : true
             }
-            optional : {
+            optional {
                 type : ref
                 definition : flag
                 optional : true
             }
-            default : {
+            default {
                 type : ref
                 definition : anyValue
                 optional : true
             }
         }
     }
-    arrayNode : {
+    arrayNode {
         type : map
-        keys : {
-            type : {
+        keys {
+            type {
                 type : ref
                 definition : typeName
             }
-            items : {
+            items {
                 type : ref
                 definition : node
             }
-            minItems : {
+            minItems {
                 type : ref
                 definition : count
                 optional : true
             }
-            maxItems : {
+            maxItems {
                 type : ref
                 definition : count
                 optional : true
             }
-            unique : {
+            unique {
                 type : ref
                 definition : flag
                 optional : true
             }
-            uniqueKey : {
+            uniqueKey {
                 type : ref
                 definition : text
                 optional : true
             }
-            description : {
+            description {
                 type : ref
                 definition : documentation
                 optional : true
             }
-            optional : {
+            optional {
                 type : ref
                 definition : flag
                 optional : true
             }
-            default : {
+            default {
                 type : ref
                 definition : anyValue
                 optional : true
             }
         }
     }
-    referenceNode : {
+    referenceNode {
         type : map
-        keys : {
-            type : {
+        keys {
+            type {
                 type : ref
                 definition : typeName
             }
-            definition : {
+            definition {
                 type : ref
                 definition : text
             }
-            description : {
+            description {
                 type : ref
                 definition : documentation
                 optional : true
             }
-            optional : {
+            optional {
                 type : ref
                 definition : flag
                 optional : true
             }
-            default : {
+            default {
                 type : ref
                 definition : anyValue
                 optional : true
             }
         }
     }
-    taggedUnionNode : {
+    taggedUnionNode {
         type : map
-        keys : {
-            type : {
+        keys {
+            type {
                 type : ref
                 definition : typeName
             }
-            discriminator : {
+            discriminator {
                 type : ref
                 definition : text
             }
-            cases : {
+            cases {
                 type : map
                 minKeys : 1
-                otherKeys : {
+                otherKeys {
                     type : ref
                     definition : node
                 }
             }
-            description : {
+            description {
                 type : ref
                 definition : documentation
                 optional : true
             }
-            optional : {
+            optional {
                 type : ref
                 definition : flag
                 optional : true
             }
-            default : {
+            default {
                 type : ref
                 definition : anyValue
                 optional : true
             }
         }
     }
-    kindUnionNode : {
+    kindUnionNode {
         type : map
-        keys : {
-            type : {
+        keys {
+            type {
                 type : ref
                 definition : typeName
             }
-            string : {
+            string {
                 type : ref
                 definition : node
                 optional : true
             }
-            map : {
+            map {
                 type : ref
                 definition : node
                 optional : true
             }
-            array : {
+            array {
                 type : ref
                 definition : node
                 optional : true
             }
-            description : {
+            description {
                 type : ref
                 definition : documentation
                 optional : true
             }
-            optional : {
+            optional {
                 type : ref
                 definition : flag
                 optional : true
             }
-            default : {
+            default {
                 type : ref
                 definition : anyValue
                 optional : true
             }
         }
     }
-    ruleNode : {
+    ruleNode {
         type : taggedUnion
         discriminator : rule
-        cases : {
-            exactlyOne : {
+        cases {
+            exactlyOne {
                 type : map
-                keys : {
-                    rule : {
+                keys {
+                    rule {
                         type : ref
                         definition : ruleName
                     }
-                    keys : {
+                    keys {
                         type : ref
                         definition : keyList
                     }
                 }
             }
-            atMostOne : {
+            atMostOne {
                 type : map
-                keys : {
-                    rule : {
+                keys {
+                    rule {
                         type : ref
                         definition : ruleName
                     }
-                    keys : {
+                    keys {
                         type : ref
                         definition : keyList
                     }
                 }
             }
-            allOrNone : {
+            allOrNone {
                 type : map
-                keys : {
-                    rule : {
+                keys {
+                    rule {
                         type : ref
                         definition : ruleName
                     }
-                    keys : {
+                    keys {
                         type : ref
                         definition : keyList
                     }
                 }
             }
-            requires : {
+            requires {
                 type : map
-                keys : {
-                    rule : {
+                keys {
+                    rule {
                         type : ref
                         definition : ruleName
                     }
-                    key : {
+                    key {
                         type : ref
                         definition : text
                     }
-                    keys : {
+                    keys {
                         type : ref
                         definition : keyList
                     }
                 }
             }
-            memberOf : {
+            memberOf {
                 type : map
-                keys : {
-                    rule : {
+                keys {
+                    rule {
                         type : ref
                         definition : ruleName
                     }
-                    key : {
+                    key {
                         type : ref
                         definition : text
                     }
-                    array : {
+                    array {
                         type : ref
                         definition : text
                     }
@@ -1362,25 +1362,25 @@ definitions : {
         }
     }
 }
-root : {
+root {
     type : map
-    keys : {
-        riffleSchema : {
+    keys {
+        riffleSchema {
             type : ref
             definition : version
         }
-        description : {
+        description {
             type : ref
             definition : documentation
             optional : true
         }
-        root : {
+        root {
             type : ref
             definition : node
         }
-        definitions : {
+        definitions {
             type : map
-            otherKeys : {
+            otherKeys {
                 type : ref
                 definition : node
             }
@@ -1401,9 +1401,9 @@ The schema of §2, the meta-schema of §15, and each schema below MUST load with
 
 ```riffle
 riffleSchema : 1
-root : {
+root {
     type : map
-    otherKeys : {
+    otherKeys {
         type : any
     }
 }
@@ -1411,17 +1411,17 @@ root : {
 
 ```riffle
 riffleSchema : 1
-definitions : {
-    tree : {
+definitions {
+    tree {
         type : map
-        keys : {
-            name : {
+        keys {
+            name {
                 type : string
             }
-            children : {
+            children {
                 type : array
                 optional : true
-                items : {
+                items {
                     type : ref
                     definition : tree
                 }
@@ -1429,7 +1429,7 @@ definitions : {
         }
     }
 }
-root : {
+root {
     type : ref
     definition : tree
 }
@@ -1437,32 +1437,32 @@ root : {
 
 ```riffle
 riffleSchema : 1
-root : {
+root {
     type : map
-    keys : {
-        shape : {
+    keys {
+        shape {
             type : taggedUnion
             discriminator : shape
-            cases : {
-                circle : {
+            cases {
+                circle {
                     type : map
-                    keys : {
-                        shape : {
+                    keys {
+                        shape {
                             type : string
                         }
-                        radius : {
+                        radius {
                             type : decimal
                             min : 0
                         }
                     }
                 }
-                square : {
+                square {
                     type : map
-                    keys : {
-                        shape : {
+                    keys {
+                        shape {
                             type : string
                         }
-                        side : {
+                        side {
                             type : decimal
                             min : 0
                         }
@@ -1480,18 +1480,18 @@ Each input is one schema document. It MUST load with exactly the listed problem.
 
 | Input | Category | Path |
 | --- | --- | --- |
-| `root : {\n    type : any\n}` | `MISSING` | `/riffleSchema` |
-| `riffleSchema : 2\nroot : {\n    type : any\n}` | `UNSUPPORTED_VERSION` | `/riffleSchema` |
-| `riffleSchema : 1\nroot : {\n    type : any\n}\nversion : 1` | `UNKNOWN_KEY` | `/version` |
-| `riffleSchema : 1\nroot : {\n    type : string\n    minLength : -1\n}` | `OUT_OF_RANGE` | `/root/minLength` |
-| `riffleSchema : 1\nroot : {\n    type : integer\n    minLength : 3\n}` | `UNKNOWN_KEY` | `/root/minLength` |
-| `riffleSchema : 1\nroot : {\n    type : maps\n}` | `NOT_ALLOWED` | `/root/type` |
-| `riffleSchema : 1\nroot : {\n    type : map\n    keyPattern : x\n}` | `INVALID_CONSTRAINT` | `/root` |
-| `riffleSchema : 1\nroot : {\n    type : string\n    pattern : "([a-z]"\n}` | `INVALID_PATTERN` | `/root/pattern` |
-| `riffleSchema : 1\ndefinitions : {\n    unused : {\n        type : any\n    }\n}\nroot : {\n    type : map\n}` | `UNUSED_DEFINITION` | `/definitions/unused` |
-| `riffleSchema : 1\nroot : {\n    type : integer\n    min : 1\n    max : 0\n}` | `INVALID_CONSTRAINT` | `/root` |
-| `riffleSchema : 1\nroot : {\n    type : map\n    keys : {\n        a : {\n            type : any\n            default : 1\n        }\n    }\n}` | `INVALID_CONSTRAINT` | `/root/keys/a` |
-| `riffleSchema : 1\nroot : {\n    type : string\n}` | `INVALID_ROOT` | `/root` |
+| `root {\n    type : any\n}` | `MISSING` | `/riffleSchema` |
+| `riffleSchema : 2\nroot {\n    type : any\n}` | `UNSUPPORTED_VERSION` | `/riffleSchema` |
+| `riffleSchema : 1\nroot {\n    type : any\n}\nversion : 1` | `UNKNOWN_KEY` | `/version` |
+| `riffleSchema : 1\nroot {\n    type : string\n    minLength : -1\n}` | `OUT_OF_RANGE` | `/root/minLength` |
+| `riffleSchema : 1\nroot {\n    type : integer\n    minLength : 3\n}` | `UNKNOWN_KEY` | `/root/minLength` |
+| `riffleSchema : 1\nroot {\n    type : maps\n}` | `NOT_ALLOWED` | `/root/type` |
+| `riffleSchema : 1\nroot {\n    type : map\n    keyPattern : x\n}` | `INVALID_CONSTRAINT` | `/root` |
+| `riffleSchema : 1\nroot {\n    type : string\n    pattern : "([a-z]"\n}` | `INVALID_PATTERN` | `/root/pattern` |
+| `riffleSchema : 1\ndefinitions {\n    unused {\n        type : any\n    }\n}\nroot {\n    type : map\n}` | `UNUSED_DEFINITION` | `/definitions/unused` |
+| `riffleSchema : 1\nroot {\n    type : integer\n    min : 1\n    max : 0\n}` | `INVALID_CONSTRAINT` | `/root` |
+| `riffleSchema : 1\nroot {\n    type : map\n    keys {\n        a {\n            type : any\n            default : 1\n        }\n    }\n}` | `INVALID_CONSTRAINT` | `/root/keys/a` |
+| `riffleSchema : 1\nroot {\n    type : string\n}` | `INVALID_ROOT` | `/root` |
 
 The first two rows show phase one of §11: an unreadable version stops the load, so nothing else the
 document gets wrong is reported. `any` cannot be the root node, because the root of a document is a
@@ -1509,23 +1509,23 @@ Against the schema of §2:
 | `name : gateway\nunknown : 1` | `UNKNOWN_KEY` | `/unknown` |
 | `name :` | `BLANK` | `/name` |
 
-Against `root : { type : map, keys : { mode : { type : kindUnion, string : { type : integer }, map
-: { type : map }, array : { type : array, items : { type : any } } } } }` (schematic notation; write collections
-in multiline Riffle form):
+Against a schema whose root map has `type : map` and a `keys` entry named `mode` with `type : kindUnion`,
+`string` node `type : integer`, `map` node `type : map`, and `array` node `type : array` with `items`
+`type : any` (schematic notation; write collections in multiline Riffle form):
 
 | Document | Category | Path |
 | --- | --- | --- |
 | `mode : 3` | — | no problems |
-| `mode : {` … `}` | — | no problems |
+| `mode {` … `}` | — | no problems |
 | `mode : 1.5` | `INVALID_FORMAT` | `/mode` |
 
-Against a schema whose root map has `type : array, items : { type : decimal }, unique : true` in
-`keys` under the name `values`:
+Against a schema whose root map has `type : array`, `unique : true`, and an `items` node with
+`type : decimal`, in `keys` under the name `values`:
 
 | Document | Category | Path |
 | --- | --- | --- |
-| `values : [\n    1\n    1.0\n]` | `DUPLICATE` | `/values[1]` |
-| `values : [\n    1\n    -0\n]` | — | no problems |
+| `values [\n    1\n    1.0\n]` | `DUPLICATE` | `/values[1]` |
+| `values [\n    1\n    -0\n]` | — | no problems |
 
 ### 16.4 Required test categories
 

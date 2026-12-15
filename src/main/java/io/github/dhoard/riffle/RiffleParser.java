@@ -74,13 +74,27 @@ final class RiffleParser {
                         start);
             }
             if (frame.map) {
-                int position = readKey(raw, start, index, frame);
+                EntryDelimiter entry = readKey(raw, start, index, frame);
                 RifflePath memberPath = frame.path.key(frame.key);
-                int valueStart = Syntax.firstNonWhitespace(raw, position);
-                if (valueStart >= raw.length()) {
-                    attach(frame, new RiffleString("", memberPath, at(index, position)));
+                if (entry.delimiter() == ':') {
+                    int position = entry.position();
+                    int valueStart = Syntax.firstNonWhitespace(raw, position);
+                    if (valueStart >= raw.length()) {
+                        attach(frame, new RiffleString("", memberPath, at(index, position)));
+                    } else {
+                        char valueFirst = raw.charAt(valueStart);
+                        if (valueFirst == '{' || valueFirst == '[') {
+                            throw error(
+                                    RiffleError.INVALID_VALUE,
+                                    "a map or array declaration omits the colon; a literal string starting with a brace"
+                                            + " or bracket must be quoted",
+                                    index,
+                                    valueStart);
+                        }
+                        readValue(raw, valueStart, index, memberPath, frame, stack);
+                    }
                 } else {
-                    readValue(raw, valueStart, index, memberPath, frame, stack);
+                    readValue(raw, entry.position(), index, memberPath, frame, stack);
                 }
             } else {
                 RifflePath elementPath = frame.path.index(frame.values.size());
@@ -90,34 +104,59 @@ final class RiffleParser {
         throw new IllegalStateException("the parser's root frame was lost");
     }
 
+    /** One entry delimiter and the start of the fragment it introduces. */
+    private record EntryDelimiter(char delimiter, int position) {}
+
+    private static boolean isEntryDelimiter(char c) {
+        return c == ':' || c == '{' || c == '[';
+    }
+
+    /** Returns the index of the first entry delimiter in {@code line} from {@code from}, or -1. */
+    private static int firstEntryDelimiter(String line, int from) {
+        for (int i = from; i < line.length(); i++) {
+            if (isEntryDelimiter(line.charAt(i))) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
     /** Reads the key of one map entry and records where it was written. */
-    private int readKey(String raw, int start, int lineIndex, Frame frame) {
+    private EntryDelimiter readKey(String raw, int start, int lineIndex, Frame frame) {
         int pos = start;
         String key;
+        char delimiter;
+        int fragmentStart;
         if (raw.charAt(start) == '"') {
             Quoted quoted = quotedKey(raw, pos, lineIndex);
             key = quoted.text;
             pos = Syntax.firstNonWhitespace(raw, quoted.end);
-            if (pos >= raw.length() || raw.charAt(pos) != ':') {
+            if (pos >= raw.length() || !isEntryDelimiter(raw.charAt(pos))) {
                 throw error(
-                        RiffleError.MISSING_COLON,
-                        "expected ':' after the key",
+                        RiffleError.MISSING_ENTRY_DELIMITER,
+                        "expected ':', '{', or '[' after the key",
                         lineIndex,
                         Math.min(pos, raw.length()));
             }
-            pos++;
+            delimiter = raw.charAt(pos);
+            fragmentStart = delimiter == ':' ? pos + 1 : pos;
         } else {
-            int colon = raw.indexOf(':', pos);
-            if (colon < 0) {
-                throw error(RiffleError.MISSING_COLON, "expected 'key : value'", lineIndex, start);
+            int delimiterIndex = firstEntryDelimiter(raw, pos);
+            if (delimiterIndex < 0) {
+                throw error(
+                        RiffleError.MISSING_ENTRY_DELIMITER,
+                        "expected ':', '{', or '[' after the key",
+                        lineIndex,
+                        start);
             }
-            key = Syntax.trim(raw.substring(pos, colon));
-            pos = colon + 1;
+            key = Syntax.trim(raw.substring(pos, delimiterIndex));
+            delimiter = raw.charAt(delimiterIndex);
+            fragmentStart = delimiter == ':' ? delimiterIndex + 1 : delimiterIndex;
         }
         // There is one key alphabet, however a key is spelled (LANGUAGE_SPEC.md §6.2), so a quoted
         // key is validated after its escapes are decoded. The check follows the delimiter check so
         // that a misdelimited key keeps the error its surrounding syntax shows, such as
-        // `""" : value` being MISSING_COLON.
+        // `""" : value` being MISSING_ENTRY_DELIMITER.
         if (!Syntax.isValidKey(key)) {
             throw error(
                     RiffleError.INVALID_KEY,
@@ -130,7 +169,7 @@ final class RiffleParser {
         }
         frame.key = key;
         frame.keyLocations.put(key, at(lineIndex, start));
-        return pos;
+        return new EntryDelimiter(delimiter, fragmentStart);
     }
 
     /** Reads one value, either attaching it to {@code frame} or pushing a child collection frame. */

@@ -17,11 +17,11 @@ import org.junit.jupiter.params.provider.ValueSource;
 class IndentationTest {
 
     private static final String CANONICAL = """
-            root : {
+            root {
                 a : text
                 b : 1
-                nested : {
-                    c : [
+                nested {
+                    c [
                         one
                         two
                     ]
@@ -64,11 +64,9 @@ class IndentationTest {
 
     @Test
     void indentationDoesNotChangeLineNumbersOrPaths() {
-        RiffleValue flat = Riffle.parse("a : {\nb : 1\n}\n").get("a").asObject().get("b");
-        RiffleValue indented = Riffle.parse("a : {\n            b : 1\n}\n")
-                .get("a")
-                .asObject()
-                .get("b");
+        RiffleValue flat = Riffle.parse("a {\nb : 1\n}\n").get("a").asObject().get("b");
+        RiffleValue indented =
+                Riffle.parse("a {\n            b : 1\n}\n").get("a").asObject().get("b");
         assertThat(indented.path()).isEqualTo(flat.path());
         assertThat(indented.location().orElseThrow().line())
                 .isEqualTo(flat.location().orElseThrow().line());

@@ -1,40 +1,40 @@
 riffleSchema : 1
-root : {
+root {
     type : map
-    keys : {
-        a : {
+    keys {
+        a {
             type : string
-            values : [
+            values [
                 x
                 y
             ]
             minLength : 1
         }
-        b : {
+        b {
             type : decimal
-            values : [
+            values [
                 1
                 1.0
             ]
         }
-        c : {
+        c {
             type : array
-            items : {
+            items {
                 type : string
             }
             unique : true
             uniqueKey : id
         }
-        d : {
+        d {
             type : map
-            keys : {
-                n : {
+            keys {
+                n {
                     type : string
                 }
             }
             keyPattern : x
         }
-        e : {
+        e {
             type : decimal
             min : 5
             max : 1

@@ -108,7 +108,7 @@ class EscapeWritingTest {
 
     @Test
     void anOpenerIsOnlyAnEmptyCollectionWhenItsCloserEndsTheLine() {
-        assertThatThrownBy(() -> Riffle.parse("k : [ ] x\n")).isInstanceOf(RiffleParseException.class);
-        assertThatThrownBy(() -> Riffle.parse("k : { } y\n")).isInstanceOf(RiffleParseException.class);
+        assertThatThrownBy(() -> Riffle.parse("k [ ] x\n")).isInstanceOf(RiffleParseException.class);
+        assertThatThrownBy(() -> Riffle.parse("k { } y\n")).isInstanceOf(RiffleParseException.class);
     }
 }

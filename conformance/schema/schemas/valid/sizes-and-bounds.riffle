@@ -1,26 +1,26 @@
 riffleSchema : 1
-root : {
+root {
     type : map
-    keys : {
-        list : {
+    keys {
+        list {
             type : array
             optional : true
             minItems : 2
             maxItems : 3
-            items : {
+            items {
                 type : string
             }
         }
-        bag : {
+        bag {
             type : map
             optional : true
             minKeys : 1
             maxKeys : 2
-            otherKeys : {
+            otherKeys {
                 type : any
             }
         }
-        ratio : {
+        ratio {
             type : decimal
             optional : true
             min : 0
@@ -28,23 +28,23 @@ root : {
             minExclusive : true
             maxExclusive : true
         }
-        level : {
+        level {
             type : integer
             optional : true
-            values : [
+            values [
                 0
                 1
             ]
         }
-        scale : {
+        scale {
             type : decimal
             optional : true
-            values : [
+            values [
                 1
                 2.5
             ]
         }
-        word : {
+        word {
             type : string
             optional : true
             minLength : 2

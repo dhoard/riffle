@@ -16,8 +16,11 @@ public enum RiffleError {
     INVALID_INDENTATION,
     /** A map key is empty or holds a character outside the key alphabet of LANGUAGE_SPEC.md §6.2. */
     INVALID_KEY,
-    /** A map entry has no {@code :}, or a key is not followed by one. */
-    MISSING_COLON,
+    /**
+     * A map entry lacks one of the required entry delimiters (a colon, a map opener, or an array
+     * opener), or a quoted key is not followed by one of them.
+     */
+    MISSING_ENTRY_DELIMITER,
     /** Characters remain after a complete value. */
     TRAILING_TOKENS,
     /** A value starts with a character that is reserved at that position. */

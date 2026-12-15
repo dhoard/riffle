@@ -82,7 +82,7 @@ class EOLQuotedStringsTest {
     @Test
     void arrayElementsUseTheSameValueRule() {
         RiffleObject root = Riffle.parse("""
-                list : [
+                list [
                     "one "two""
                     "a # b"
                 ]
@@ -105,7 +105,7 @@ class EOLQuotedStringsTest {
         assertThatThrownBy(() -> Riffle.parse("\"a\"b\" = v\n"))
                 .isInstanceOfSatisfying(
                         RiffleParseException.class,
-                        e -> assertThat(e.category()).isEqualTo(RiffleError.MISSING_COLON));
+                        e -> assertThat(e.category()).isEqualTo(RiffleError.MISSING_ENTRY_DELIMITER));
     }
 
     @Test

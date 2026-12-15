@@ -102,7 +102,7 @@ class BlockCommentsTest {
     @Test
     void aRegionInsideCollectionBodiesHidesEntriesAndElements() {
         RiffleObject root = map("""
-                servers : {
+                servers {
                     # entries below stay disabled
                     /#
                     host : placeholder
@@ -110,7 +110,7 @@ class BlockCommentsTest {
                     #/
                     host : real
                 }
-                values : [
+                values [
                     first
                     /#
                     second
@@ -150,11 +150,11 @@ class BlockCommentsTest {
 
     @Test
     void aMarkerLineInsideAnArrayIsARegionNotAnElement() {
-        assertThatThrownBy(() -> Riffle.parse("list : [\n /#\n ]\n"))
+        assertThatThrownBy(() -> Riffle.parse("list [\n /#\n ]\n"))
                 .isInstanceOfSatisfying(
                         RiffleParseException.class,
                         e -> assertThat(e.category()).isEqualTo(RiffleError.UNCLOSED_COMMENT));
-        assertThat(Riffle.parse("list : [\n \"/#\"\n \"#/\"\n]\n")
+        assertThat(Riffle.parse("list [\n \"/#\"\n \"#/\"\n]\n")
                         .get("list")
                         .asArray()
                         .values())
@@ -206,7 +206,7 @@ class BlockCommentsTest {
 
     @Test
     void canonicalOutputDropsRegionsAndRoundTrips() {
-        String document = "/#\nhidden : 1\nhidden2 : {}\n#/\nkept : value\n";
+        String document = "/#\nhidden : 1\nhidden2 {}\n#/\nkept : value\n";
         String written = Riffle.write(Riffle.parse(document));
         assertThat(written).isEqualTo("kept : value\n");
         assertThat(Riffle.write(Riffle.parse(written))).isEqualTo(written);
@@ -217,7 +217,7 @@ class BlockCommentsTest {
         RiffleArray elements = RiffleArray.of(List.of(RiffleString.of("/#not a comment"), RiffleString.of("#/")));
         RiffleObject list = RiffleObject.of(Map.of("list", elements));
         String writtenList = Riffle.write(list);
-        assertThat(writtenList).isEqualTo("list : [\n    \"/#not a comment\"\n    \"#/\"\n]\n");
+        assertThat(writtenList).isEqualTo("list [\n    \"/#not a comment\"\n    \"#/\"\n]\n");
         assertThat(Riffle.parse(writtenList)).isEqualTo(list);
 
         RiffleObject value = RiffleObject.of(Map.of("k", RiffleString.of("/#x")));

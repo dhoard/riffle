@@ -16,44 +16,44 @@ class SchemaValidationTest {
 
     private static final String MAP_SCHEMA = """
             riffleSchema : 1
-            root : {
+            root {
                 type : map
-                keys : {
-                    port : {
+                keys {
+                    port {
                         type : integer
                         min : 1024
                         max : 65535
                     }
-                    name : {
+                    name {
                         type : string
                         notBlank : true
                         maxLength : 32
                     }
-                    mode : {
+                    mode {
                         type : string
-                        values : [
+                        values [
                             dev
                             prod
                         ]
                         optional : true
                         default : prod
                     }
-                    a : {
+                    a {
                         type : string
                         optional : true
                     }
-                    b : {
+                    b {
                         type : string
                         optional : true
                     }
                 }
-                otherKeys : {
+                otherKeys {
                     type : any
                 }
-                rules : [
+                rules [
                     {
                         rule : atMostOne
-                        keys : [
+                        keys [
                             a
                             b
                         ]
@@ -85,8 +85,8 @@ class SchemaValidationTest {
 
     @Test
     void checksTheEntriesItHoldsBeforeTheKeysThatAreAbsent() {
-        RiffleSchema schema = RiffleSchema.parse("riffleSchema : 1\nroot : {\n    type : map\n    keys : {\n"
-                + "        late : {\n            type : integer\n        }\n        early : {\n            type"
+        RiffleSchema schema = RiffleSchema.parse("riffleSchema : 1\nroot {\n    type : map\n    keys {\n"
+                + "        late {\n            type : integer\n        }\n        early {\n            type"
                 + " : integer\n        }\n    }\n}\n");
         String document = "early : not-a-number\n";
 
@@ -121,12 +121,12 @@ class SchemaValidationTest {
 
     @Test
     void reportsTheLaterValueOfADuplicate() {
-        RiffleSchema schema = RiffleSchema.parse("riffleSchema : 1\nroot : {\n    type : map\n    keys : {\n"
-                + "        codes : {\n            type : array\n            unique : true\n            items : {\n"
+        RiffleSchema schema = RiffleSchema.parse("riffleSchema : 1\nroot {\n    type : map\n    keys {\n"
+                + "        codes {\n            type : array\n            unique : true\n            items {\n"
                 + "                type : string\n            }\n        }\n    }\n}\n");
 
         RiffleValidationException failure = catchThrowableOfType(
-                RiffleValidationException.class, () -> Riffle.parse("codes : [\n    a\n    b\n    a\n]\n", schema));
+                RiffleValidationException.class, () -> Riffle.parse("codes [\n    a\n    b\n    a\n]\n", schema));
 
         assertThat(failure.problems()).singleElement().satisfies(problem -> {
             assertThat(problem.category()).isEqualTo(RiffleValidationError.DUPLICATE);
@@ -137,15 +137,15 @@ class SchemaValidationTest {
 
     private static final String UNDECLARED_KEY_SCHEMA = """
             riffleSchema : 1
-            root : {
+            root {
                 type : map
-                keys : {
-                    values : {
+                keys {
+                    values {
                         type : array
                         uniqueKey : id
-                        items : {
+                        items {
                             type : map
-                            otherKeys : {
+                            otherKeys {
                                 type : any
                             }
                         }
@@ -158,28 +158,28 @@ class SchemaValidationTest {
     void comparesUndeclaredUniqueKeyValuesByValueModel() {
         RiffleSchema schema = RiffleSchema.parse(UNDECLARED_KEY_SCHEMA);
         String distinct = """
-                values : [
+                values [
                     {
-                        id : {
+                        id {
                             a : 1
                         }
                     }
                     {
-                        id : {
+                        id {
                             a : 2
                         }
                     }
                 ]
                 """;
         String equal = """
-                values : [
+                values [
                     {
-                        id : {
+                        id {
                             a : 1
                         }
                     }
                     {
-                        id : {
+                        id {
                             a : 1
                         }
                     }
@@ -195,12 +195,12 @@ class SchemaValidationTest {
 
     @Test
     void walksIntoEveryElementOfAnArray() {
-        RiffleSchema schema = RiffleSchema.parse("riffleSchema : 1\nroot : {\n    type : map\n    keys : {\n"
-                + "        servers : {\n            type : array\n            items : {\n                type : map\n"
-                + "                keys : {\n                    port : {\n                        type : integer\n"
+        RiffleSchema schema = RiffleSchema.parse("riffleSchema : 1\nroot {\n    type : map\n    keys {\n"
+                + "        servers {\n            type : array\n            items {\n                type : map\n"
+                + "                keys {\n                    port {\n                        type : integer\n"
                 + "                        min : 1024\n                    }\n                }\n            }\n"
                 + "        }\n    }\n}\n");
-        String document = "servers : [\n    {\n        port : 8080\n    }\n    {\n        port : 80\n    }\n]\n";
+        String document = "servers [\n    {\n        port : 8080\n    }\n    {\n        port : 80\n    }\n]\n";
 
         RiffleValidationException failure =
                 catchThrowableOfType(RiffleValidationException.class, () -> Riffle.parse(document, schema));
@@ -214,8 +214,8 @@ class SchemaValidationTest {
 
     @Test
     void stopsInsideAValueOfTheWrongKind() {
-        RiffleSchema schema = RiffleSchema.parse("riffleSchema : 1\nroot : {\n    type : map\n    keys : {\n"
-                + "        env : {\n            type : map\n            keys : {\n                region : {\n"
+        RiffleSchema schema = RiffleSchema.parse("riffleSchema : 1\nroot {\n    type : map\n    keys {\n"
+                + "        env {\n            type : map\n            keys {\n                region {\n"
                 + "                    type : string\n                    notBlank : true\n                }\n"
                 + "            }\n        }\n    }\n}\n");
 
@@ -230,22 +230,22 @@ class SchemaValidationTest {
 
     @Test
     void selectsTheCaseThatTheDiscriminatorNames() {
-        RiffleSchema schema = RiffleSchema.parse("riffleSchema : 1\nroot : {\n    type : map\n    keys : {\n"
-                + "        shape : {\n            type : taggedUnion\n            discriminator : kind\n"
-                + "            cases : {\n                circle : {\n                    type : map\n"
-                + "                    keys : {\n                        kind : {\n                            type : string\n"
-                + "                        }\n                        radius : {\n                            type : decimal\n"
+        RiffleSchema schema = RiffleSchema.parse("riffleSchema : 1\nroot {\n    type : map\n    keys {\n"
+                + "        shape {\n            type : taggedUnion\n            discriminator : kind\n"
+                + "            cases {\n                circle {\n                    type : map\n"
+                + "                    keys {\n                        kind {\n                            type : string\n"
+                + "                        }\n                        radius {\n                            type : decimal\n"
                 + "                            min : 0\n                        }\n                    }\n"
-                + "                }\n                square : {\n                    type : map\n                    keys : {\n"
-                + "                        kind : {\n                            type : string\n                        }\n"
-                + "                        side : {\n                            type : decimal\n"
+                + "                }\n                square {\n                    type : map\n                    keys {\n"
+                + "                        kind {\n                            type : string\n                        }\n"
+                + "                        side {\n                            type : decimal\n"
                 + "                            min : 0\n                            minExclusive : true\n"
                 + "                        }\n                    }\n"
                 + "                }\n            }\n        }\n    }\n}\n");
 
         RiffleValidationException failure = catchThrowableOfType(
                 RiffleValidationException.class,
-                () -> Riffle.parse("shape : {\n    kind : square\n    side : 0\n}\n", schema));
+                () -> Riffle.parse("shape {\n    kind : square\n    side : 0\n}\n", schema));
 
         assertThat(failure.problems()).singleElement().satisfies(problem -> {
             assertThat(problem.category()).isEqualTo(RiffleValidationError.OUT_OF_RANGE);
@@ -255,15 +255,15 @@ class SchemaValidationTest {
 
     @Test
     void asksTheUnionForTheKindTheValueHas() {
-        RiffleSchema schema = RiffleSchema.parse("riffleSchema : 1\nroot : {\n    type : map\n    keys : {\n"
-                + "        label : {\n            type : kindUnion\n            string : {\n                type : string\n"
-                + "                pattern : \"[A-Za-z0-9]+\"\n            }\n            map : {\n                type : map\n"
-                + "                otherKeys : {\n                    type : any\n                }\n            }\n"
+        RiffleSchema schema = RiffleSchema.parse("riffleSchema : 1\nroot {\n    type : map\n    keys {\n"
+                + "        label {\n            type : kindUnion\n            string {\n                type : string\n"
+                + "                pattern : \"[A-Za-z0-9]+\"\n            }\n            map {\n                type : map\n"
+                + "                otherKeys {\n                    type : any\n                }\n            }\n"
                 + "        }\n    }\n}\n");
 
         assertThatCode(() -> Riffle.parse("label : plain\n", schema)).doesNotThrowAnyException();
         assertThatCode(() -> Riffle.parse("label : 12\n", schema)).doesNotThrowAnyException();
-        assertThatCode(() -> Riffle.parse("label : {\n    a : 1\n}\n", schema)).doesNotThrowAnyException();
+        assertThatCode(() -> Riffle.parse("label {\n    a : 1\n}\n", schema)).doesNotThrowAnyException();
 
         RiffleValidationException pattern =
                 catchThrowableOfType(RiffleValidationException.class, () -> Riffle.parse("label : 1 2\n", schema));
@@ -273,7 +273,7 @@ class SchemaValidationTest {
                 .isEqualTo(RiffleValidationError.PATTERN_MISMATCH);
 
         RiffleValidationException kind = catchThrowableOfType(
-                RiffleValidationException.class, () -> Riffle.parse("label : [\n    a\n]\n", schema));
+                RiffleValidationException.class, () -> Riffle.parse("label [\n    a\n]\n", schema));
         assertThat(kind.problems())
                 .singleElement()
                 .extracting(RiffleProblem::category)

@@ -1,6 +1,6 @@
 c : 1
 extra : 2
-inner : {
+inner {
     x : y
     z : 1
 }

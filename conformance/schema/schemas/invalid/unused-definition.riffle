@@ -1,9 +1,9 @@
 riffleSchema : 1
-definitions : {
-    unused : {
+definitions {
+    unused {
         type : any
     }
 }
-root : {
+root {
     type : map
 }

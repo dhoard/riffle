@@ -24,10 +24,10 @@ class RiffleJavaValuesTest {
         RiffleObject root = Riffle.parse("""
                 s : text
                 n : 1
-                m : {
+                m {
                     x : y
                 }
-                a : [
+                a [
                     x
                     2
                 ]
@@ -84,10 +84,10 @@ class RiffleJavaValuesTest {
                 l : 9223372036854775807
                 d : 1.5
                 b : true
-                m : {
+                m {
                     k : v
                 }
-                a : [
+                a [
                     text
                     false
                 ]
@@ -134,10 +134,10 @@ class RiffleJavaValuesTest {
         RiffleObject parsed = Riffle.parse("""
                 s : text
                 n : 1.50
-                m : {
+                m {
                     child : value
                 }
-                a : [
+                a [
                     x
                     3
                 ]

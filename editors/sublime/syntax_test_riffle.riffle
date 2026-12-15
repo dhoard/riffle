@@ -50,12 +50,30 @@ escaped : "tab\t unicode\u263A bad\q"
 #^^^^^^^^^^^^^^ string.quoted.double.riffle
 #                ^ keyword.operator.assignment.riffle
 #                  ^^^^ string.unquoted.riffle
+emptyMap {}
+#^^^^^^^ entity.name.tag.riffle
+#        ^ punctuation.section.mapping.begin.riffle
+#         ^ punctuation.section.mapping.end.riffle
 
-emptyMap : {}
-#          ^ punctuation.section.mapping.begin.riffle
+emptyArray []
+#^^^^^^^^^ entity.name.tag.riffle
+#          ^ punctuation.section.array.begin.riffle
+#           ^ punctuation.section.array.end.riffle
 
-emptyArray : []
-#            ^ punctuation.section.array.begin.riffle
+quotedMap	{}
+#^^^^^^^^ entity.name.tag.riffle
+#         ^ punctuation.section.mapping.begin.riffle
+#          ^ punctuation.section.mapping.end.riffle
+
+"quoted.items" []
+#^^^^^^^^^^^^^ string.quoted.double.riffle
+#              ^ punctuation.section.array.begin.riffle
+#               ^ punctuation.section.array.end.riffle
+
+adjacent[]
+#^^^^^^^ entity.name.tag.riffle
+#       ^ punctuation.section.array.begin.riffle
+#        ^ punctuation.section.array.end.riffle
 
 single : """abc"""
 #        ^ punctuation.definition.string.begin.riffle
@@ -74,9 +92,9 @@ certificate : """
 #   ^^^^ string.quoted.triple.riffle
     """
 #   ^^^ punctuation.definition.string.end.riffle
-
-capabilities : {
-#              ^ punctuation.section.mapping.begin.riffle
+capabilities {
+#^^^^^^^^^^^ entity.name.tag.riffle
+#            ^ punctuation.section.mapping.begin.riffle
 
     host : localhost
 #   ^^^^ entity.name.tag.riffle
@@ -84,8 +102,9 @@ capabilities : {
     verbose : yes
 #             ^^^ string.unquoted.riffle
 
-    nested : {
-#            ^ punctuation.section.mapping.begin.riffle
+    nested {
+#   ^^^^^^ entity.name.tag.riffle
+#          ^ punctuation.section.mapping.begin.riffle
 
         port : 8080
 #              ^^^^ string.unquoted.riffle
@@ -93,8 +112,9 @@ capabilities : {
     }
 #   ^ punctuation.section.mapping.end.riffle
 
-    values : [
-#            ^ punctuation.section.array.begin.riffle
+    values [
+#   ^^^^^^ entity.name.tag.riffle
+#          ^ punctuation.section.array.begin.riffle
 
         """
 #       ^^^ punctuation.definition.string.begin.riffle
@@ -114,15 +134,82 @@ capabilities : {
 bad : @int 1
 #     ^^^^^^ invalid.illegal.reserved-value.riffle
 
-inline : [ one ]
-#        ^ invalid.illegal.unsupported-inline-collection.riffle
+inline [ one ]
+#^^^^^ entity.name.tag.riffle
+#      ^^^^^^^ invalid.illegal.unsupported-inline-collection.riffle
+
+inlineMap { a : b }
+#^^^^^^^^ entity.name.tag.riffle
+#         ^^^^^^^^^ invalid.illegal.unsupported-inline-collection.riffle
+
+legacyMap : {}
+#^^^^^^^^ entity.name.tag.riffle
+#         ^ invalid.illegal.legacy-collection.riffle
+#           ^^ invalid.illegal.legacy-collection.riffle
+
+legacyArray : [
+#^^^^^^^^^^ entity.name.tag.riffle
+#           ^ invalid.illegal.legacy-collection.riffle
+#             ^ invalid.illegal.legacy-collection.riffle
+
+legacyQuoted : []
+#^^^^^^^^^^^ entity.name.tag.riffle
+#            ^ invalid.illegal.legacy-collection.riffle
+#              ^^ invalid.illegal.legacy-collection.riffle
+
+"legacy.quoted" : {}
+#^^^^^^^^^^^^^^ string.quoted.double.riffle
+#               ^ invalid.illegal.legacy-collection.riffle
+#                 ^^ invalid.illegal.legacy-collection.riffle
+
+missingDelimiter
+#^^^^^^^^^^^^^^^ invalid.illegal.missing-entry-delimiter.riffle
+
+key value
+#^^^^^^^^ invalid.illegal.missing-entry-delimiter.riffle
+
+arrayContext [
+#^^^^^^^^^^^ entity.name.tag.riffle
+#            ^ punctuation.section.array.begin.riffle
+
+    name : value
+#   ^^^^^^^^^^^^ string.unquoted.riffle
+
+    server {
+#   ^^^^^^^^ string.unquoted.riffle
+
+    items []
+#   ^^^^^^^^ string.unquoted.riffle
+
+    "{}"
+#    ^^ string.quoted.double.riffle
+
+    {}
+#   ^ punctuation.section.mapping.begin.riffle
+#    ^ punctuation.section.mapping.end.riffle
+
+    {
+#   ^ punctuation.section.mapping.begin.riffle
+
+        nested : value
+#       ^^^^^^ entity.name.tag.riffle
+
+        inner {}
+#       ^^^^^ entity.name.tag.riffle
+#             ^ punctuation.section.mapping.begin.riffle
+#              ^ punctuation.section.mapping.end.riffle
+
+    }
+#   ^ punctuation.section.mapping.end.riffle
+
+]
 
 # block comment regions occupy whole lines and nest
 # ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment.line.number-sign.riffle
 /#
 #^ comment.block.riffle
-disabled : {
-#^^^^^^^^^^ comment.block.riffle
+disabled {
+#^^^^^^^^^ comment.block.riffle
 /#
 #^ comment.block.riffle
 """

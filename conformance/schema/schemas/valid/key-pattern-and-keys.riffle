@@ -1,12 +1,12 @@
 riffleSchema : 1
-root : {
+root {
     type : map
-    keys : {
-        name : {
+    keys {
+        name {
             type : string
         }
     }
-    otherKeys : {
+    otherKeys {
         type : string
     }
     keyPattern : "[a-z][a-z0-9]*"

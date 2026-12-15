@@ -34,36 +34,36 @@ S7 = "riffleSchema : 1\n"
 
 CHECKS = {
     "G04": lambda: PA.parse_path("/a[0999999999999]"),
-    "G07": lambda: load_schema(S7 + "root : {\n type : map\n keys : {\n a : {\n type : ref\n definition : d\n }\n"
-                                " b : {\n type : integer\n min : 2\n max : 1\n }\n }\n}\ndefinitions : {\n d : {\n"
+    "G07": lambda: load_schema(S7 + "root {\n type : map\n keys {\n a {\n type : ref\n definition : d\n }\n"
+                                " b {\n type : integer\n min : 2\n max : 1\n }\n }\n}\ndefinitions {\n d {\n"
                                 " type : integer\n min : 2\n max : 1\n }\n}\n"),
-    "G10": lambda: load_schema(S7 + "root : {\n type : map\n keys : {\n a : {\n type : string\n optional : true\n }\n"
-                                " }\n rules : [\n {\n rule : requires\n key : a\n keys : [\n a\n ]\n }\n ]\n}\n"),
-    "G11": lambda: load_schema(S7 + "definitions : {\n n : {\n type : integer\n }\n}\nroot : {\n type : map\n keys : {\n"
-                                " k : {\n type : ref\n definition : n\n }\n arr : {\n type : array\n items : {\n"
-                                " type : integer\n }\n }\n }\n rules : [\n {\n rule : memberOf\n key : k\n array : arr\n"
+    "G10": lambda: load_schema(S7 + "root {\n type : map\n keys {\n a {\n type : string\n optional : true\n }\n"
+                                " }\n rules [\n {\n rule : requires\n key : a\n keys [\n a\n ]\n }\n ]\n}\n"),
+    "G11": lambda: load_schema(S7 + "definitions {\n n {\n type : integer\n }\n}\nroot {\n type : map\n keys {\n"
+                                " k {\n type : ref\n definition : n\n }\n arr {\n type : array\n items {\n"
+                                " type : integer\n }\n }\n }\n rules [\n {\n rule : memberOf\n key : k\n array : arr\n"
                                 " }\n ]\n}\n"),
-    "G12": lambda: load_schema(S7 + "definitions : {\n a : {\n type : taggedUnion\n discriminator : t\n cases : {\n"
-                                " x : {\n type : map\n keys : {\n t : {\n type : string\n }\n child : {\n type : ref\n"
-                                " definition : a\n }\n }\n }\n y : {\n type : ref\n definition : a\n }\n }\n }\n}\n"
-                                "root : {\n type : map\n keys : {\n v : {\n type : ref\n definition : a\n }\n }\n}\n"),
+    "G12": lambda: load_schema(S7 + "definitions {\n a {\n type : taggedUnion\n discriminator : t\n cases {\n"
+                                " x {\n type : map\n keys {\n t {\n type : string\n }\n child {\n type : ref\n"
+                                " definition : a\n }\n }\n }\n y {\n type : ref\n definition : a\n }\n }\n }\n}\n"
+                                "root {\n type : map\n keys {\n v {\n type : ref\n definition : a\n }\n }\n}\n"),
     "G13": lambda: compile_pattern("^*a").source,
-    "G15": lambda: problems(S7 + "root : {\n type : map\n keys : {\n k : {\n type : string\n optional : true\n }\n"
-                             " arr : {\n type : array\n optional : true\n items : {\n type : string\n }\n }\n }\n"
-                             " rules : [\n {\n rule : memberOf\n key : k\n array : arr\n }\n ]\n}\n",
+    "G15": lambda: problems(S7 + "root {\n type : map\n keys {\n k {\n type : string\n optional : true\n }\n"
+                             " arr {\n type : array\n optional : true\n items {\n type : string\n }\n }\n }\n"
+                             " rules [\n {\n rule : memberOf\n key : k\n array : arr\n }\n ]\n}\n",
                              "k : x\narr : notAnArray\n"),
-    "G17": lambda: load_schema(S7 + "root : {\n type : map\n keys : {\n k : {\n type : string\n values : [\n a\n ]\n"
+    "G17": lambda: load_schema(S7 + "root {\n type : map\n keys {\n k {\n type : string\n values [\n a\n ]\n"
                                 " optional : true\n default : a\n }\n }\n}\n"),
     "G23": lambda: len(Map.from_pairs([("a", Str("1")), ("a", Str("2"))]).entries),
-    "G24": lambda: problems(S7 + "root : {\n type : map\n keys : {\n list : {\n type : array\n uniqueKey : id\n"
-                             " items : {\n type : taggedUnion\n discriminator : t\n cases : {\n i : {\n type : map\n"
-                             " keys : {\n t : {\n type : string\n }\n id : {\n type : integer\n }\n }\n }\n d : {\n"
-                             " type : map\n keys : {\n t : {\n type : string\n }\n id : {\n type : decimal\n }\n }\n"
+    "G24": lambda: problems(S7 + "root {\n type : map\n keys {\n list {\n type : array\n uniqueKey : id\n"
+                             " items {\n type : taggedUnion\n discriminator : t\n cases {\n i {\n type : map\n"
+                             " keys {\n t {\n type : string\n }\n id {\n type : integer\n }\n }\n }\n d {\n"
+                             " type : map\n keys {\n t {\n type : string\n }\n id {\n type : decimal\n }\n }\n"
                              " }\n }\n }\n }\n }\n}\n",
-                             "list : [\n {\n t : i\n id : 1\n }\n {\n t : d\n id : 1.0\n }\n]\n"),
-    "G26": lambda: load_schema(S7 + "root : {\n type : map\n otherKeys : {\n type : integer\n min : 2\n max : 1\n }\n"
-                                " keys : {\n a : {\n type : integer\n min : 2\n max : 1\n }\n }\n}\n"),
-    "G27": lambda: load_schema(S7 + "root : {\n type : map\n maxKeys : 0\n keys : {\n a : {\n type : string\n }\n }\n}\n"),
+                             "list [\n {\n t : i\n id : 1\n }\n {\n t : d\n id : 1.0\n }\n]\n"),
+    "G26": lambda: load_schema(S7 + "root {\n type : map\n otherKeys {\n type : integer\n min : 2\n max : 1\n }\n"
+                                " keys {\n a {\n type : integer\n min : 2\n max : 1\n }\n }\n}\n"),
+    "G27": lambda: load_schema(S7 + "root {\n type : map\n maxKeys : 0\n keys {\n a {\n type : string\n }\n }\n}\n"),
 }
 
 

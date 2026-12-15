@@ -51,13 +51,13 @@ class RawBlockTest {
 
     @Test
     void aRawBlockIsNeverAKey() {
-        rejects(Q + " : value\n", RiffleError.MISSING_COLON, 1);
-        rejects(Q + "\n    a\n" + Q + "\n", RiffleError.MISSING_COLON, 1);
+        rejects(Q + " : value\n", RiffleError.MISSING_ENTRY_DELIMITER, 1);
+        rejects(Q + "\n    a\n" + Q + "\n", RiffleError.MISSING_ENTRY_DELIMITER, 1);
     }
 
     @Test
     void arrayElementsMayBeRawBlocks() {
-        RiffleArray array = Riffle.parse("k : [\n    " + Q + "\n    a\n    b\n    " + Q + "\n    c\n]\n")
+        RiffleArray array = Riffle.parse("k [\n    " + Q + "\n    a\n    b\n    " + Q + "\n    c\n]\n")
                 .getArray("k");
         assertThat(array.values()).extracting(RiffleValue::asString).containsExactly("a\nb", "c");
     }
@@ -190,7 +190,7 @@ class RawBlockTest {
     void aRawBlockDoesNotCountTowardTheNestingLimit() {
         StringBuilder document = new StringBuilder();
         for (int i = 0; i < 128; i++) {
-            document.append("k").append(i).append(" : {\n");
+            document.append("k").append(i).append(" {\n");
         }
         document.append("k : ").append(Q).append("\na\n").append(Q).append('\n');
         document.append("}\n".repeat(128));

@@ -1,20 +1,20 @@
 riffleSchema : 1
-root : {
+root {
     type : map
-    keys : {
-        a : {
+    keys {
+        a {
             type : integer
-            values : [
+            values [
                 1
                 2
             ]
             minValue : 1
         }
-        b : {
+        b {
             type : map
             minKeys : -2
         }
-        c : {
+        c {
             type : array
         }
     }

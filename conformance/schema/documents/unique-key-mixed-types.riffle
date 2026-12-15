@@ -1,4 +1,4 @@
-list : [
+list [
     {
         t : i
         id : 1

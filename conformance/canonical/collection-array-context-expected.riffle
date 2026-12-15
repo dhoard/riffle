@@ -1,0 +1,28 @@
+values [
+    name : value
+    server {
+    items []
+    https://example.org/x
+    {
+        key : nested
+    }
+    [
+        nested
+    ]
+    "{}"
+    {}
+    []
+]
+server {
+    host : localhost
+    port : 8080
+}
+items []
+dotted.key {
+    numeric1 : 1
+    dash-key : value
+}
+quoted.array []
+scalar : prefix { x : y }
+quotedBraces : "{}"
+emptyString : ""

@@ -28,12 +28,12 @@ class SpecConformanceTest {
             note : prod # primary
 
             # empty collections
-            emptyMap : {}
-            emptyArray : []
+            emptyMap {}
+            emptyArray []
 
             # nested values and mixed array
-            complex : {
-                items : [
+            complex {
+                items [
                     text
                     9000000000
                     1.25
@@ -98,11 +98,34 @@ class SpecConformanceTest {
                 Arguments.of("x : @int 1", RiffleError.INVALID_VALUE),
                 Arguments.of("x : @scope/name", RiffleError.INVALID_VALUE),
                 Arguments.of("x : @", RiffleError.INVALID_VALUE),
-                Arguments.of("x : { a : b }", RiffleError.UNSUPPORTED_INLINE_COLLECTION),
-                Arguments.of("x : [ one ]", RiffleError.UNSUPPORTED_INLINE_COLLECTION),
-                Arguments.of("x : [a-z]+", RiffleError.UNSUPPORTED_INLINE_COLLECTION),
-                Arguments.of("x : { }", RiffleError.UNSUPPORTED_INLINE_COLLECTION),
-                Arguments.of("x : [\n  1\n}", RiffleError.MISMATCHED_CLOSER),
+                Arguments.of("x { a : b }", RiffleError.UNSUPPORTED_INLINE_COLLECTION),
+                Arguments.of("x [ one ]", RiffleError.UNSUPPORTED_INLINE_COLLECTION),
+                Arguments.of("x [a-z]+", RiffleError.UNSUPPORTED_INLINE_COLLECTION),
+                Arguments.of("x { }", RiffleError.UNSUPPORTED_INLINE_COLLECTION),
+                Arguments.of("x : {", RiffleError.INVALID_VALUE),
+                Arguments.of("x : [", RiffleError.INVALID_VALUE),
+                Arguments.of("x : {}", RiffleError.INVALID_VALUE),
+                Arguments.of("x : []", RiffleError.INVALID_VALUE),
+                Arguments.of("x : [a-z]+", RiffleError.INVALID_VALUE),
+                Arguments.of("foo bar", RiffleError.MISSING_ENTRY_DELIMITER),
+                Arguments.of("k", RiffleError.MISSING_ENTRY_DELIMITER),
+                Arguments.of("k = value", RiffleError.MISSING_ENTRY_DELIMITER),
+                Arguments.of("k value", RiffleError.MISSING_ENTRY_DELIMITER),
+                Arguments.of("k \"\"\"", RiffleError.MISSING_ENTRY_DELIMITER),
+                Arguments.of("\"k\" text {", RiffleError.MISSING_ENTRY_DELIMITER),
+                Arguments.of("\"\"\" : x", RiffleError.MISSING_ENTRY_DELIMITER),
+                Arguments.of("a b {", RiffleError.INVALID_KEY),
+                Arguments.of("\"a b\" []", RiffleError.INVALID_KEY),
+                Arguments.of("{", RiffleError.INVALID_KEY),
+                Arguments.of("[]", RiffleError.INVALID_KEY),
+                Arguments.of(": value", RiffleError.INVALID_KEY),
+                Arguments.of("k { x : y }", RiffleError.UNSUPPORTED_INLINE_COLLECTION),
+                Arguments.of("k { }", RiffleError.UNSUPPORTED_INLINE_COLLECTION),
+                Arguments.of("k {} # comment", RiffleError.TRAILING_TOKENS),
+                Arguments.of("k []x", RiffleError.TRAILING_TOKENS),
+                Arguments.of("k : }", RiffleError.INVALID_VALUE),
+                Arguments.of("k : ]", RiffleError.INVALID_VALUE),
+                Arguments.of("x [\n  1\n}", RiffleError.MISMATCHED_CLOSER),
                 Arguments.of("x : a\nx : b", RiffleError.DUPLICATE_KEY),
                 Arguments.of("@int 1 : a", RiffleError.INVALID_KEY),
                 Arguments.of("\"display name\" : a", RiffleError.INVALID_KEY),
@@ -112,11 +135,11 @@ class SpecConformanceTest {
                 Arguments.of("x : \"abc", RiffleError.UNTERMINATED_STRING),
                 Arguments.of("x : \"bad\\q\"", RiffleError.INVALID_ESCAPE),
                 Arguments.of("x : \"\\u0000\"", RiffleError.INVALID_ESCAPE),
-                Arguments.of("x : {\n y : z", RiffleError.UNCLOSED_COLLECTION),
+                Arguments.of("x {\n y : z", RiffleError.UNCLOSED_COLLECTION),
                 Arguments.of("/#\nx : y", RiffleError.UNCLOSED_COMMENT),
                 Arguments.of("x : \"\"\"\n  text", RiffleError.UNTERMINATED_STRING),
                 Arguments.of("x : \"\"\"\ntext\n  \"\"\"", RiffleError.INVALID_INDENTATION),
-                Arguments.of("x : {} y : 2", RiffleError.TRAILING_TOKENS));
+                Arguments.of("x {} y : 2", RiffleError.TRAILING_TOKENS));
     }
 
     @ParameterizedTest(name = "{0}")

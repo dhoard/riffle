@@ -1,24 +1,24 @@
 riffleSchema : 1
-definitions : {
-    n : {
+definitions {
+    n {
         type : integer
     }
 }
-root : {
+root {
     type : map
-    keys : {
-        k : {
+    keys {
+        k {
             type : ref
             definition : n
         }
-        arr : {
+        arr {
             type : array
-            items : {
+            items {
                 type : integer
             }
         }
     }
-    rules : [
+    rules [
         {
             rule : memberOf
             key : k

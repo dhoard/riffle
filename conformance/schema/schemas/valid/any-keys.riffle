@@ -1,7 +1,7 @@
 riffleSchema : 1
-root : {
+root {
     type : map
-    otherKeys : {
+    otherKeys {
         type : any
     }
 }

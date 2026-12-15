@@ -17,12 +17,12 @@ schemaVersion : 1
 provider : chatgpt
 endpoint : https://example.org/v1?region=eu#primary
 
-capabilities : {
+capabilities {
     tools : true
     contextWindow : 272000
     temperature : 0.7
 
-    reasoning : [
+    reasoning [
         low
         medium
         high
@@ -31,7 +31,7 @@ capabilities : {
 
 /#
 Disabled for now. Block comments nest.
-fallback : {
+fallback {
     provider : other
 }
 #/
@@ -70,18 +70,19 @@ Riffle is narrower than these formats. It has no inline nonempty collections, no
   character, so a value that holds one is quoted (`"a\tb"`) or written as a raw block, and a bare
   one is `INVALID_CHARACTER`.
 - Blank lines and comment lines are ignored, including inside collections.
-- Every entry and array element occupies its own line. A nonempty collection's opener must be the last token on its line and its closer must be on its own line; an empty collection may also be written as an empty block.
-- Only a raw block spans lines.
+- Every entry and array element occupies its own line. A named string assignment uses `key : value`; a named map or array is declared directly after its key as `key {`, `key [`, `key {}`, or `key []`. A colon is prohibited before a collection (`key : {}` is `INVALID_VALUE`), and a string assignment requires its colon (`key value` is `MISSING_ENTRY_DELIMITER`). Horizontal whitespace between a key and its entry delimiter is optional.
+- A nonempty collection's opener must be the last token on its line and its closer must be on its own line; an empty collection may also be written as an empty block. Only a raw block spans lines.
 
 ### Comments
 - A comment occupies a whole line: a line whose first non-whitespace character is `#` is ignored.
 - A `#` after a value is part of the value. `k : hello #world` has the value `hello #world`, and `url : https://example.org/a#fragment` keeps its fragment.
-- Because a comment cannot follow a value, `k : "v" # note` and `k : {} # note` are rejected (`TRAILING_TOKENS`). Put the comment on its own line.
+- Because a comment cannot follow a value, `k : "v" # note` and `k {} # note` are rejected (`TRAILING_TOKENS`). Put the comment on its own line.
 - A block comment also occupies whole lines: it opens on a line whose first non-whitespace characters are `/#`, closes one nesting level on a line containing only `#/`, and hides everything between, including invalid Riffle. `k : v /# note #/` is the string `v /# note #/`.
 - `//` is never a comment marker: `path//segment` and `a // b` are bare strings.
 
 ### Root and maps
 - The document root is an implicit, insertion-ordered map.
+- A named map is declared as `key {}` (inline empty), `key {` … `}`, or an empty block; `key : {` and `key : {}` are rejected. A named array uses the same forms with `[` and `]`.
 - An empty map may be written `{}` or as `{` and `}` on separate lines; a nonempty map is written in block form.
 - Nonempty collections are never written inline, and the canonical writer writes empty ones as `{}` or `[]`.
 
@@ -91,27 +92,28 @@ An empty collection may be written inline or as an empty block; a populated one 
 Empty:
 
 ```riffle
-options : {
-    chatgpt-oauth : {}
+options {
+    chatgpt-oauth {}
 }
 ```
 
 Populated:
 
 ```riffle
-options : {
-    chatgpt-oauth : {
+options {
+    chatgpt-oauth {
         key : Test value
     }
 }
 ```
 
-Arrays work the same way: `tools : []` becomes `tools : [`, one element per line, then `]`. Writing `chatgpt-oauth : { key : Test value }` is rejected, because a value starting with `{` must be quoted or open a block.
+Arrays work the same way: `tools []` becomes `tools [`, one element per line, then `]`. Writing `chatgpt-oauth { key : Test value }` is rejected, because a nonempty collection cannot be inline, and `chatgpt-oauth : {` is rejected because a named collection omits the colon. A literal string starting with `{` or `[` must be quoted; an array element such as `name : value` or `server {` is a literal string, because named-entry detection applies only inside a map.
 
 ### Keys
 - A key matches `[A-Za-z0-9_][A-Za-z0-9_.-]*`: letters, digits, `_`, `-` and `.`, starting with a letter, digit or `_`. Examples: `provider`, `chatgpt-oauth`, `1`, `schema.version`.
-- A key may be written **quoted**, but quoting changes only the spelling: the decoded text must match the same pattern, so `"schema.version" : value` names the key `schema.version` while `"display name" : value` and `"" : value` are errors.
-- Canonical output never quotes a key: `"schema.version" : value` is written `schema.version : value`.
+- A key may be written **quoted**, but quoting changes only the spelling: the decoded text must match the same pattern, so `"schema.version" : value` names the key `schema.version`, `"items" []` names `items`, while `"display name" : value` and `"" : value` are errors.
+- The delimiter after a key is chosen by the entry form (`:` for a string, `{`/`[` for a collection); a quoted key ends at its first unescaped quote and is followed by optional horizontal whitespace and one of those delimiters.
+- Canonical output never quotes a key: `"schema.version" : value` is written `schema.version : value`, and `"items" []` is written `items []`.
 - A dot in a key is a literal dot, not a path separator.
 - Keys are always strings and are case-sensitive. Duplicate keys in one map are an error, and a bare spelling collides with the quoted spelling of the same text.
 
@@ -120,9 +122,9 @@ A value is one of three kinds.
 
 | Kind | Syntax | Java 17 type |
 | --- | --- | --- |
-| string | `text`, `"text"`, or a `"""` block | `RiffleString` |
-| map | `{}` or `{ … }` | `RiffleObject` |
-| array | `[]` or `[ … ]` | `RiffleArray` |
+| string | `text`, `"text"`, or a `"""` block (named entry `key : value`) | `RiffleString` |
+| map | `{}` or `{ … }` (named entry `key {}` or `key {`) | `RiffleObject` |
+| array | `[]` or `[ … ]` (named entry `key []` or `key [`) | `RiffleArray` |
 
 There is no null. An absent key is the only way to express "no value".
 
@@ -179,10 +181,10 @@ query : """
   choose, so text that holds `"""` on a line of its own has no raw form.
 
 ### Arrays
-An array holds one value per line:
+An array holds one value per line. Inside an array, a line such as `name : value` or `server {` is a literal string element, not a named entry:
 
 ```riffle
-values : [
+values [
     hello
     123
     {
@@ -199,17 +201,20 @@ values : [
 
 | Rejected | Write instead |
 | --- | --- |
-| `key {` / `key [` | `key : {` / `key : [` |
+| `key : {` / `key : [` / `key : {}` / `key : []` | `key {` / `key [` / `key {}` / `key []` |
+| `key value` / `key` / `key """` | `key : value` for a string, or a collection declaration |
+| `{` / `[]` at the root | the implicit root map with named entries |
 | `key = value` | `key : value` |
 | a root wrapped in `{` … `}` | the implicit root map |
-| a root array | a map |
-| `x : { a : b }` | the map on following lines |
-| `x : { }` | `{}` or a block, with no interior spaces |
-| `x : [ one ]` | the elements on following lines |
-| `re : [a-z]+` | `re : "[a-z]+"` |
+| a root array or `[]` | a map |
+| `x { a : b }` | the map on following lines |
+| `x { }` | `{}` or a block, with no interior spaces |
+| `x [ one ]` | the elements on following lines |
+| `re [a-z]+` | `re : "[a-z]+"` |
+| `re : [a-z]+` | `re : "[a-z]+"` (a collection declaration omits the colon) |
 | `port : @int 8080` | `port : 8080` |
 | `pkg : @scope/name` | `pkg : "@scope/name"` |
-| `x : {} y : 2` | one entry per line |
+| `x {} y : 2` | one entry per line |
 | a lone CR | LF or CRLF |
 
 ### Limits
@@ -366,22 +371,22 @@ deterministic order, and each problem names a category, a path, and a line.
 through; three members of it:
 
 ```riffle
-name : {
+name {
     type : string
     notBlank : true
 }
-port : {
+port {
     type : integer
     min : 1
     max : 65535
     optional : true
     default : 8080
 }
-env : {
+env {
     type : map
     optional : true
     keyPattern : "[A-Z_][A-Z0-9_]*"
-    otherKeys : {
+    otherKeys {
         type : string
     }
 }

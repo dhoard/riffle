@@ -14,7 +14,7 @@ escapedNewline : """
 
     """
 canonicalLiteral : "  He said "hello"  "
-list : [
+list [
     one "two"
     a # b
 ]

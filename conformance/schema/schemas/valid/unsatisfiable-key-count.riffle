@@ -1,9 +1,9 @@
 riffleSchema : 1
-root : {
+root {
     type : map
     maxKeys : 0
-    keys : {
-        a : {
+    keys {
+        a {
             type : string
         }
     }
