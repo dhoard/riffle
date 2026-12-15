@@ -5,6 +5,17 @@ implemented in Python 3 with the standard library only. It is a second implement
 specifications, kept to test them: run against the same conformance suites as the Java reference,
 any behavior where the two disagree is a gap in the specification or a bug in one of them.
 
+**Current live syntax (updated 2026-12-14).** The live port implements Riffle 0.1.0 with
+colon-free named collection declarations: `key : value` is exclusively a string assignment, while
+a named map or array is declared directly after its key as `key {}`, `key []`, `key { … }`, or
+`key [ … ]`. A colon before a collection is `INVALID_VALUE`, and a missing entry delimiter is
+`MISSING_ENTRY_DELIMITER`. The live code, tests, meta-schema, and fixtures have been migrated to
+that grammar; the live Python suite now runs 245 language cases and 265 schema cases. This is not
+the untouched clean-room snapshot described below: the original experiment, its source snapshot,
+hashes, and recorded first-run counts (`222` language and `244` schema cases against the earlier
+specification) are preserved unchanged as historical evidence in `snapshots/`, `results/`,
+`GUESSES.md`, `BOUNDARY.md`, and `RESULTS.md`.
+
 ## Provenance
 
 An AI agent wrote this port on 2026-12-13 from `LANGUAGE_SPEC.md`, `SCHEMA_SPEC.md`, and
@@ -33,11 +44,18 @@ changed for two of them (G02, G08) and this port for the other four:
 
 `results/phase1-hashes.txt` verifies the clean-room snapshot, not the live code:
 `cd snapshots/phase1 && sha256sum -c ../../results/phase1-hashes.txt` passes. Run against the live
-code, it fails for `riffle/pattern.py` and `riffle/schema.py`, changed for the decisions below,
-and for both runners, changed to point at this repository's suites.
+code, it fails for the files changed since the experiment, including `riffle/parser.py` and
+`riffle/writer.py` for the colon-free collection syntax, `riffle/pattern.py` and `riffle/schema.py`
+for the decisions below, and both runners, changed to point at this repository's suites.
 
-The runners now default to the suites in this repository. `tools/probe_guesses.py` still flips the
-experiment's original readings, so its output for these four guesses is inverted.
+The runners now default to the suites in this repository. `tools/probe_guesses.py` flips the
+experiment's original readings against the live implementation and current suites; it is a
+diagnostic tool, and its recorded output in `results/guess-probes.json` remains the historical
+first-run evidence, not a claim about the current port. `tools/probe_sanity.py` uses hand-made
+inputs with the current live syntax; its G13 and G24 checks report `PROBE INEFFECTIVE` on the live
+implementation because those readings are already settled in the specifications and live code
+(the same two checks reported ineffective on the pre-migration checkout), so the tool exits 1.
+The original experiment and its evidence were not rewritten.
 
 ## Run the conformance suites
 
@@ -72,15 +90,15 @@ python3 tools/probe_sanity.py                    # show each zero-flip probe doe
 
 | Path | Contents |
 | --- | --- |
-| `riffle/parser.py` | Document check, then the §9.2 line scanner (normal, block-comment, and raw-block modes) with an explicit stack |
-| `riffle/writer.py` | Canonical serializer (§11); refuses trees no document can hold |
+| `riffle/parser.py` | Document check, then the §9.2 line scanner (normal, block-comment, and raw-block modes), map entry-delimiter scan, and explicit stack |
+| `riffle/writer.py` | Canonical serializer (§11), including colon-free named collection declarations; refuses trees no document can hold |
 | `riffle/path.py` | Path parsing and rendering (§10.1), including the diagnostic-only quoted form |
 | `riffle/access.py` | Interpretations (§13): integer32, integer64, decimal, boolean; reading by path |
 | `riffle/pattern.py` | Strict I-Regexp profile parser and a Thompson-NFA matcher that runs in linear time |
 | `riffle/schema.py` | Schema loading (three phases of §11), validation (§12), and defaults (§13) |
-| `riffle/meta-schema.riffle` | The §15 meta-schema, extracted from the spec text; byte-identical to the suite's copy |
+| `riffle/meta-schema.riffle` | The current §15 meta-schema in colon-free collection syntax; byte-identical to the spec text and the suite's copy |
 | `run_conformance.py`, `run_schema_conformance.py` | Conformance runners, written from the two READMEs |
-| `tests/` | Tests from the spec text, pattern tests, runner self-tests on hand-written mini-suites with negative controls |
+| `tests/` | Tests from the spec text (current syntax), pattern tests, runner self-tests on hand-written mini-suites with negative controls |
 | `tools/` | Phase-2 evidence tools |
 | `results/` | First-run and final outputs, guess-probe results, Phase-1 code hashes |
 | `snapshots/phase1/` | The code as it stood before any fixture was opened |

@@ -1,18 +1,18 @@
 riffleSchema : 1
-root : {
+root {
     type : map
-    keys : {
-        k : {
+    keys {
+        k {
             type : string
         }
-        arr : {
+        arr {
             type : array
-            items : {
+            items {
                 type : string
             }
         }
     }
-    rules : [
+    rules [
         {
             rule : memberOf
             key : k

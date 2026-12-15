@@ -1,9 +1,9 @@
-servers : [
+servers [
     {
         host : a
     }
 ]
-settings : {
+settings {
     0 : zero
 }
 name : text

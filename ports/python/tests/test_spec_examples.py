@@ -46,12 +46,12 @@ url : https://example.org/a#fragment
 note : prod # primary
 
 # empty collections
-emptyMap : {}
-emptyArray : []
+emptyMap {}
+emptyArray []
 
 # nested values and mixed array
-complex : {
-    items : [
+complex {
+    items [
         text
         9000000000
         1.25
@@ -114,12 +114,12 @@ def test_canonical_example_section_2():
 provider : chatgpt
 model : gpt-6-sol
 transport : chatgpt-oauth
-capabilities : {
+capabilities {
     tools : true
     streaming : true
     contextWindow : 272000
     maxOutputTokens : 128000
-    reasoning : [
+    reasoning [
         none
         low
         medium
@@ -129,12 +129,12 @@ capabilities : {
     ]
     defaultReasoning : high
     tokenizer : heuristic
-    replayRequirements : [
+    replayRequirements [
         chatgpt-oauth
     ]
 }
-options : {
-    chatgpt-oauth : {}
+options {
+    chatgpt-oauth {}
 }
 '''
     assert write(parse(text)).decode() == text
@@ -145,18 +145,18 @@ options : {
 
 def test_depth_limit_examples():
     with pytest.raises(RiffleParseError) as exc:
-        parse("a : {\nb : {\n}\n}", max_depth=1)
+        parse("a {\nb {\n}\n}", max_depth=1)
     assert (exc.value.category, exc.value.line) == ("RESOURCE_LIMIT_EXCEEDED", 2)
-    parse("a : {\nb : {}\n}", max_depth=1)
+    parse("a {\nb {}\n}", max_depth=1)
 
 
 def test_deep_nesting_without_recursion():
     # Canonical output is quadratic in depth (four spaces per level), so parse a much deeper
     # unindented document than the one that is written back.
     deep = 200000
-    parse("a : [\n" + "[\n" * deep + "x\n" + "]\n" * deep + "]\n")
+    parse("a [\n" + "[\n" * deep + "x\n" + "]\n" * deep + "]\n")
     depth = 3000
-    text = "a : [\n" + "[\n" * depth + "x\n" + "]\n" * depth + "]\n"
+    text = "a [\n" + "[\n" * depth + "x\n" + "]\n" * depth + "]\n"
     doc = parse(text)
     out = write(doc)
     assert semantic_equal(parse(out), doc)
@@ -215,7 +215,7 @@ def test_path_faults(text, category):
 
 
 def test_wrong_kind_segment():
-    doc = parse("servers : [\n    a\n]\n")
+    doc = parse("servers [\n    a\n]\n")
     with pytest.raises(RiffleAccessError) as exc:
         get(doc, "/servers/0")
     assert exc.value.category == "WRONG_KIND"
@@ -324,7 +324,7 @@ def test_writer_forms():
         'j : """\n    end\n\n    """\n'
         'k : "a\\n\"\"\"\\nb"\n'
         'l : "x\\r\\ny"\n'
-        'm : [\n    "#c"\n    {}\n    []\n    plain\n]\n'
+        'm [\n    "#c"\n    {}\n    []\n    plain\n]\n'
         'n : \u2028\u0085\n'
     )
     assert semantic_equal(parse(out), tree)
@@ -356,42 +356,42 @@ def test_empty_document():
 # ---------------------------------------------------------------------------- schema §2
 
 SERVICE_SCHEMA = '''riffleSchema : 1
-root : {
+root {
     type : map
-    keys : {
-        name : {
+    keys {
+        name {
             type : string
             notBlank : true
         }
-        port : {
+        port {
             type : integer
             min : 1
             max : 65535
             optional : true
             default : 8080
         }
-        command : {
+        command {
             type : string
             optional : true
         }
-        url : {
+        url {
             type : string
             pattern : https?://.+
             optional : true
         }
-        env : {
+        env {
             type : map
             optional : true
             keyPattern : "[A-Z_][A-Z0-9_]*"
-            otherKeys : {
+            otherKeys {
                 type : string
             }
         }
     }
-    rules : [
+    rules [
         {
             rule : atMostOne
-            keys : [
+            keys [
                 command
                 url
             ]
@@ -403,7 +403,7 @@ root : {
 BAD_SERVICE = '''port : 0
 url : https://example.org
 command : run
-env : {
+env {
     region : eu
     lower_key : x
 }
@@ -417,7 +417,7 @@ def problems_of(schema, text):
 
 def test_service_example():
     schema = load_schema(SERVICE_SCHEMA)
-    assert problems_of(schema, "name : gateway\nport : 8443\nurl : https://example.org/gateway\nenv : {\n    STAGE : prod\n}\n") == []
+    assert problems_of(schema, "name : gateway\nport : 8443\nurl : https://example.org/gateway\nenv {\n    STAGE : prod\n}\n") == []
     assert problems_of(schema, BAD_SERVICE) == [
         ("OUT_OF_RANGE", "/port", 1),
         ("PATTERN_MISMATCH", "/env/region", 5),
@@ -447,20 +447,20 @@ def test_service_defaults():
 
 def test_kind_union_cases():
     schema = load_schema('''riffleSchema : 1
-root : {
+root {
     type : map
-    keys : {
-        mode : {
+    keys {
+        mode {
             type : kindUnion
-            string : {
+            string {
                 type : integer
             }
-            map : {
+            map {
                 type : map
             }
-            array : {
+            array {
                 type : array
-                items : {
+                items {
                     type : any
                 }
             }
@@ -469,18 +469,18 @@ root : {
 }
 ''')
     assert problems_of(schema, "mode : 3") == []
-    assert problems_of(schema, "mode : {\n}") == []
+    assert problems_of(schema, "mode {\n}") == []
     assert [p[:2] for p in problems_of(schema, "mode : 1.5")] == [("INVALID_FORMAT", "/mode")]
 
 
 def test_unique_decimal_cases():
     schema = load_schema('''riffleSchema : 1
-root : {
+root {
     type : map
-    keys : {
-        values : {
+    keys {
+        values {
             type : array
-            items : {
+            items {
                 type : decimal
             }
             unique : true
@@ -488,33 +488,33 @@ root : {
     }
 }
 ''')
-    assert [p[:2] for p in problems_of(schema, "values : [\n    1\n    1.0\n]")] == [("DUPLICATE", "/values[1]")]
-    assert [p[:2] for p in problems_of(schema, "values : [\n    1\n    -0\n]")] == []
+    assert [p[:2] for p in problems_of(schema, "values [\n    1\n    1.0\n]")] == [("DUPLICATE", "/values[1]")]
+    assert [p[:2] for p in problems_of(schema, "values [\n    1\n    -0\n]")] == []
 
 
 # ---------------------------------------------------------------------------- schema §16.1/16.2
 
 VALID_16_1 = [
     '''riffleSchema : 1
-root : {
+root {
     type : map
-    otherKeys : {
+    otherKeys {
         type : any
     }
 }
 ''',
     '''riffleSchema : 1
-definitions : {
-    tree : {
+definitions {
+    tree {
         type : map
-        keys : {
-            name : {
+        keys {
+            name {
                 type : string
             }
-            children : {
+            children {
                 type : array
                 optional : true
-                items : {
+                items {
                     type : ref
                     definition : tree
                 }
@@ -522,38 +522,38 @@ definitions : {
         }
     }
 }
-root : {
+root {
     type : ref
     definition : tree
 }
 ''',
     '''riffleSchema : 1
-root : {
+root {
     type : map
-    keys : {
-        shape : {
+    keys {
+        shape {
             type : taggedUnion
             discriminator : shape
-            cases : {
-                circle : {
+            cases {
+                circle {
                     type : map
-                    keys : {
-                        shape : {
+                    keys {
+                        shape {
                             type : string
                         }
-                        radius : {
+                        radius {
                             type : decimal
                             min : 0
                         }
                     }
                 }
-                square : {
+                square {
                     type : map
-                    keys : {
-                        shape : {
+                    keys {
+                        shape {
                             type : string
                         }
-                        side : {
+                        side {
                             type : decimal
                             min : 0
                         }
@@ -580,20 +580,20 @@ def test_meta_schema_validates_itself():
 
 
 INVALID_16_2 = [
-    ("root : {\n    type : any\n}", "MISSING", "/riffleSchema"),
-    ("riffleSchema : 2\nroot : {\n    type : any\n}", "UNSUPPORTED_VERSION", "/riffleSchema"),
-    ("riffleSchema : 1\nroot : {\n    type : any\n}\nversion : 1", "UNKNOWN_KEY", "/version"),
-    ("riffleSchema : 1\nroot : {\n    type : string\n    minLength : -1\n}", "OUT_OF_RANGE", "/root/minLength"),
-    ("riffleSchema : 1\nroot : {\n    type : integer\n    minLength : 3\n}", "UNKNOWN_KEY", "/root/minLength"),
-    ("riffleSchema : 1\nroot : {\n    type : maps\n}", "NOT_ALLOWED", "/root/type"),
-    ("riffleSchema : 1\nroot : {\n    type : map\n    keyPattern : x\n}", "INVALID_CONSTRAINT", "/root"),
-    ('riffleSchema : 1\nroot : {\n    type : string\n    pattern : "([a-z]"\n}', "INVALID_PATTERN", "/root/pattern"),
-    ("riffleSchema : 1\ndefinitions : {\n    unused : {\n        type : any\n    }\n}\nroot : {\n    type : map\n}",
+    ("root {\n    type : any\n}", "MISSING", "/riffleSchema"),
+    ("riffleSchema : 2\nroot {\n    type : any\n}", "UNSUPPORTED_VERSION", "/riffleSchema"),
+    ("riffleSchema : 1\nroot {\n    type : any\n}\nversion : 1", "UNKNOWN_KEY", "/version"),
+    ("riffleSchema : 1\nroot {\n    type : string\n    minLength : -1\n}", "OUT_OF_RANGE", "/root/minLength"),
+    ("riffleSchema : 1\nroot {\n    type : integer\n    minLength : 3\n}", "UNKNOWN_KEY", "/root/minLength"),
+    ("riffleSchema : 1\nroot {\n    type : maps\n}", "NOT_ALLOWED", "/root/type"),
+    ("riffleSchema : 1\nroot {\n    type : map\n    keyPattern : x\n}", "INVALID_CONSTRAINT", "/root"),
+    ('riffleSchema : 1\nroot {\n    type : string\n    pattern : "([a-z]"\n}', "INVALID_PATTERN", "/root/pattern"),
+    ("riffleSchema : 1\ndefinitions {\n    unused {\n        type : any\n    }\n}\nroot {\n    type : map\n}",
      "UNUSED_DEFINITION", "/definitions/unused"),
-    ("riffleSchema : 1\nroot : {\n    type : integer\n    min : 1\n    max : 0\n}", "INVALID_CONSTRAINT", "/root"),
-    ("riffleSchema : 1\nroot : {\n    type : map\n    keys : {\n        a : {\n            type : any\n            default : 1\n        }\n    }\n}",
+    ("riffleSchema : 1\nroot {\n    type : integer\n    min : 1\n    max : 0\n}", "INVALID_CONSTRAINT", "/root"),
+    ("riffleSchema : 1\nroot {\n    type : map\n    keys {\n        a {\n            type : any\n            default : 1\n        }\n    }\n}",
      "INVALID_CONSTRAINT", "/root/keys/a"),
-    ("riffleSchema : 1\nroot : {\n    type : string\n}", "INVALID_ROOT", "/root"),
+    ("riffleSchema : 1\nroot {\n    type : string\n}", "INVALID_ROOT", "/root"),
 ]
 
 
@@ -612,3 +612,125 @@ def test_host_string_surrogates_rejected():
             parse(text)
         assert (exc.value.category, exc.value.line) == ("INVALID_UTF8", line)
     assert parse("a : \U0001F600").entries["a"].text == "\U0001F600"
+
+
+# ---------------------------------------------------------------------------- collection declarations
+
+
+def test_named_collection_forms_and_array_context():
+    text = """server {
+    host : localhost
+    tls {}
+    protocols [
+        http
+        https
+    ]
+}
+options {}
+plugins []
+"quoted.items" []
+values [
+    name : value
+    server {
+    items []
+    "{}"
+    {}
+]
+"""
+    doc = parse(text)
+    assert get(doc, "/server/host").text == "localhost"
+    assert get(doc, "/server/tls").entries == {}
+    assert get(doc, "/server/protocols[1]").text == "https"
+    assert get(doc, "/options").entries == {}
+    assert get(doc, "/plugins").items == []
+    assert get(doc, "/quoted.items").items == []
+    assert get(doc, "/values[0]").text == "name : value"
+    assert get(doc, "/values[1]").text == "server {"
+    assert get(doc, "/values[2]").text == "items []"
+    assert get(doc, "/values[3]").text == "{}"
+    assert get(doc, "/values[4]").entries == {}
+    out = write(doc)
+    assert parse(out) and semantic_equal(parse(out), doc)
+    assert write(parse(out)) == out
+    assert b"server {\n" in out and b"quoted.items []\n" in out
+    assert b" : {" not in out and b" : [" not in out
+
+
+def test_named_collection_canonical_writer():
+    tree = Map.from_pairs([
+        ("m", Map.from_pairs([("k", Str("v"))])),
+        ("a", Arr([Str("x")])),
+        ("em", Map()),
+        ("ea", Arr()),
+    ])
+    assert write(tree) == b"m {\n    k : v\n}\na [\n    x\n]\nem {}\nea []\n"
+    assert semantic_equal(parse(write(tree)), tree)
+
+
+@pytest.mark.parametrize(
+    "text,category,line",
+    [
+        ("k", "MISSING_ENTRY_DELIMITER", 1),
+        ("k = value", "MISSING_ENTRY_DELIMITER", 1),
+        ("k value", "MISSING_ENTRY_DELIMITER", 1),
+        ('k """', "MISSING_ENTRY_DELIMITER", 1),
+        ('"k" text {', "MISSING_ENTRY_DELIMITER", 1),
+        ('""" : x', "MISSING_ENTRY_DELIMITER", 1),
+        ("a b : c", "INVALID_KEY", 1),
+        ("a b {", "INVALID_KEY", 1),
+        ('"a b" []', "INVALID_KEY", 1),
+        ("{", "INVALID_KEY", 1),
+        ("[]", "INVALID_KEY", 1),
+        (": value", "INVALID_KEY", 1),
+        ("k : {", "INVALID_VALUE", 1),
+        ("k : [", "INVALID_VALUE", 1),
+        ("k : {}", "INVALID_VALUE", 1),
+        ("k : []", "INVALID_VALUE", 1),
+        ("k : [a-z]+", "INVALID_VALUE", 1),
+        ("k : { a : b }", "INVALID_VALUE", 1),
+        ("k { x : y }", "UNSUPPORTED_INLINE_COLLECTION", 1),
+        ("k [ one ]", "UNSUPPORTED_INLINE_COLLECTION", 1),
+        ("k { }", "UNSUPPORTED_INLINE_COLLECTION", 1),
+        ("k [ ]", "UNSUPPORTED_INLINE_COLLECTION", 1),
+        ("k {} # comment", "TRAILING_TOKENS", 1),
+        ("k []x", "TRAILING_TOKENS", 1),
+        ("k : }", "INVALID_VALUE", 1),
+        ("k : ]", "INVALID_VALUE", 1),
+        ("k {", "UNCLOSED_COLLECTION", 1),
+        ("k : first\n\"k\" : {}", "DUPLICATE_KEY", 2),
+        ("k : first\nk { invalid", "DUPLICATE_KEY", 2),
+        ("a b { x : y }", "INVALID_KEY", 1),
+        ("a b", "MISSING_ENTRY_DELIMITER", 1),
+    ],
+)
+def test_entry_delimiter_contract(text, category, line):
+    with pytest.raises(RiffleParseError) as exc:
+        parse(text)
+    assert (exc.value.category, exc.value.line) == (category, line)
+
+
+def test_entry_delimiter_diagnostics_do_not_echo_legacy_fragments():
+    for text in ("k : {secret}", "k : [a-z]+", 'k : "{}"'):
+        if text == 'k : "{}"':
+            assert get(parse(text), "/k").text == "{}"
+            continue
+        with pytest.raises(RiffleParseError) as exc:
+            parse(text)
+        assert exc.value.category == "INVALID_VALUE"
+        assert "secret" not in exc.value.reason and "a-z" not in exc.value.reason
+
+
+def test_named_collection_locations_and_literal_payloads():
+    doc = parse("server {\n    host : localhost\n}\nitems []\nscalar : prefix { x : y }\n")
+    server = doc.entries["server"]
+    assert (server.line, server.column) == (1, 8)
+    assert (server.entries["host"].line, server.entries["host"].column) == (2, 12)
+    items = doc.entries["items"]
+    assert (items.line, items.column) == (4, 7)
+    assert doc.entries["scalar"].text == "prefix { x : y }"
+
+
+def test_document_level_fault_precedes_new_syntax_fault():
+    with pytest.raises(RiffleParseError) as exc:
+        parse("k : {\nserver {\n\udc00\n")
+    assert (exc.value.category, exc.value.line) == ("INVALID_UTF8", 3)

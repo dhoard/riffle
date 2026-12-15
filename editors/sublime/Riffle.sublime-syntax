@@ -19,9 +19,15 @@
 #     `"He said "hello""` is one string containing quotes, and nothing but
 #     whitespace may follow the closing quote.
 #   * A quoted *key* ends at the first unescaped quote, because a key ends at
-#     `:` rather than at the end of the line. Either spelling must decode to
-#     `[A-Za-z0-9_][A-Za-z0-9_.-]*` (LANGUAGE_SPEC.md §6.2), so quoting never
-#     turns `"display name"` into a key.
+#     its entry delimiter (`:`, `{`, or `[`) rather than at the end of the line.
+#     Either spelling must decode to `[A-Za-z0-9_][A-Za-z0-9_.-]*`
+#     (LANGUAGE_SPEC.md §6.2), so quoting never turns `"display name"` into a
+#     key.
+#   * A named collection is declared directly after its key (`key {`, `key [`,
+#     `key {}`, `key []`) with no colon. A colon introduces a string assignment
+#     only, so a colon-prefixed collection (`key : {`) is invalid and never
+#     opens a collection body. Inside an array, lines like `name : value` and
+#     `server {` are literal strings, not named entries.
 #   * A value that is exactly `"""` opens a raw block. Everything up to the line
 #     holding only `"""` is literal content, including comment markers.
 #
@@ -54,7 +60,8 @@ contexts:
         2: invalid.illegal.unexpected-collection.riffle
     - include: map-entries
 
-  # Body of a nested map, entered after a `key : {` line.
+  # Body of a nested map, entered after a `key {` line or an anonymous `{`
+  # array element.
   map-body:
     - match: '^([ \t]*)(\})'
       captures:
@@ -65,26 +72,95 @@ contexts:
         2: invalid.illegal.mismatched-closer.riffle
     - include: map-entries
 
-  # One `key : value` line of a map, and the value that follows it. Rule order
-  # matters: comments are recognized before a value, and a bare value is the
-  # last resort.
+  # One line of a map context: a comment, a named collection declaration, a
+  # named string assignment, or an invalid form.
   map-entries:
     - include: comments
-    - include: map-entry
+    - include: legacy-colon-collections
+    - include: map-collection-entries
+    - include: map-string-entries
+    - include: inline-collection-faults
     - match: '^([ \t]*)({{bare_string}})'
       captures:
-        2: invalid.illegal.missing-colon.riffle
-    - include: value-start
+        2: invalid.illegal.missing-entry-delimiter.riffle
+    - include: scalar-value-start
 
-  map-entry:
-    # Bare key: [A-Za-z0-9_][A-Za-z0-9_.-]*, followed by `:`.
+  # Old colon-prefixed collection declarations are invalid and must not open a
+  # collection body. The whole opener fragment is marked invalid.
+  legacy-colon-collections:
+    - match: '^([ \t]*)([A-Za-z0-9_][A-Za-z0-9_.-]*)([ \t]*)(:)([ \t]*)([\{\[].*)$'
+      captures:
+        2: entity.name.tag.riffle
+        4: invalid.illegal.legacy-collection.riffle
+        6: invalid.illegal.legacy-collection.riffle
+    - match: '^([ \t]*)(")((?:[^"\\]|\\.)*)(")([ \t]*)(:)([ \t]*)([\{\[].*)$'
+      captures:
+        2: punctuation.definition.string.begin.riffle
+        3: string.quoted.double.riffle
+        4: punctuation.definition.string.end.riffle
+        6: invalid.illegal.legacy-collection.riffle
+        8: invalid.illegal.legacy-collection.riffle
+
+  # Named map/array declarations: `key {}`, `key []`, `key {`, `key [`, with a
+  # bare or quoted key and optional horizontal whitespace before the opener.
+  map-collection-entries:
+    # Inline empty collections.
+    - match: '^([ \t]*)([A-Za-z0-9_][A-Za-z0-9_.-]*)([ \t]*)(\{)(\})[ \t]*$'
+      captures:
+        2: entity.name.tag.riffle
+        4: punctuation.section.mapping.begin.riffle
+        5: punctuation.section.mapping.end.riffle
+    - match: '^([ \t]*)([A-Za-z0-9_][A-Za-z0-9_.-]*)([ \t]*)(\[)(\])[ \t]*$'
+      captures:
+        2: entity.name.tag.riffle
+        4: punctuation.section.array.begin.riffle
+        5: punctuation.section.array.end.riffle
+    - match: '^([ \t]*)(")((?:[^"\\]|\\.)*)(")([ \t]*)(\{)(\})[ \t]*$'
+      captures:
+        2: punctuation.definition.string.begin.riffle
+        3: string.quoted.double.riffle
+        4: punctuation.definition.string.end.riffle
+        6: punctuation.section.mapping.begin.riffle
+        7: punctuation.section.mapping.end.riffle
+    - match: '^([ \t]*)(")((?:[^"\\]|\\.)*)(")([ \t]*)(\[)(\])[ \t]*$'
+      captures:
+        2: punctuation.definition.string.begin.riffle
+        3: string.quoted.double.riffle
+        4: punctuation.definition.string.end.riffle
+        6: punctuation.section.array.begin.riffle
+        7: punctuation.section.array.end.riffle
+    # Nonempty block openers.
+    - match: '^([ \t]*)([A-Za-z0-9_][A-Za-z0-9_.-]*)([ \t]*)(\{)[ \t]*$'
+      captures:
+        2: entity.name.tag.riffle
+        4: punctuation.section.mapping.begin.riffle
+      push: map-body
+    - match: '^([ \t]*)([A-Za-z0-9_][A-Za-z0-9_.-]*)([ \t]*)(\[)[ \t]*$'
+      captures:
+        2: entity.name.tag.riffle
+        4: punctuation.section.array.begin.riffle
+      push: array-body
+    - match: '^([ \t]*)(")((?:[^"\\]|\\.)*)(")([ \t]*)(\{)[ \t]*$'
+      captures:
+        2: punctuation.definition.string.begin.riffle
+        3: string.quoted.double.riffle
+        4: punctuation.definition.string.end.riffle
+        6: punctuation.section.mapping.begin.riffle
+      push: map-body
+    - match: '^([ \t]*)(")((?:[^"\\]|\\.)*)(")([ \t]*)(\[)[ \t]*$'
+      captures:
+        2: punctuation.definition.string.begin.riffle
+        3: string.quoted.double.riffle
+        4: punctuation.definition.string.end.riffle
+        6: punctuation.section.array.begin.riffle
+      push: array-body
+
+  # Named string assignments: `key : value`, with a bare or quoted key.
+  map-string-entries:
     - match: '^([ \t]*)([A-Za-z0-9_][A-Za-z0-9_.-]*)([ \t]*)(:)'
       captures:
         2: entity.name.tag.riffle
         4: keyword.operator.assignment.riffle
-    # Quoted key: ends at the first unescaped quote and must be followed by `:`.
-    # Its decoded text must satisfy the bare-key pattern above; the parser
-    # decides that, not this grammar.
     - match: '^([ \t]*)(")((?:[^"\\]|\\.)*)(")([ \t]*)(:)'
       captures:
         2: punctuation.definition.string.begin.riffle
@@ -92,8 +168,35 @@ contexts:
         4: punctuation.definition.string.end.riffle
         6: keyword.operator.assignment.riffle
 
-  # Body of an array, entered after a `key : [` line or an element
-  # line that opens a nested array.
+  # A collection opener that is not a complete inline empty or block opener is
+  # invalid in a map entry. This keeps `key { x : y }` and `key [ one ]` out of
+  # a collection body.
+  inline-collection-faults:
+    - match: '^([ \t]*)([A-Za-z0-9_][A-Za-z0-9_.-]*)([ \t]*)(\{.*)$'
+      captures:
+        2: entity.name.tag.riffle
+        4: invalid.illegal.unsupported-inline-collection.riffle
+    - match: '^([ \t]*)([A-Za-z0-9_][A-Za-z0-9_.-]*)([ \t]*)(\[.*)$'
+      captures:
+        2: entity.name.tag.riffle
+        4: invalid.illegal.unsupported-inline-collection.riffle
+    - match: '^([ \t]*)(")((?:[^"\\]|\\.)*)(")([ \t]*)(\{.*)$'
+      captures:
+        2: punctuation.definition.string.begin.riffle
+        3: string.quoted.double.riffle
+        4: punctuation.definition.string.end.riffle
+        6: invalid.illegal.unsupported-inline-collection.riffle
+    - match: '^([ \t]*)(")((?:[^"\\]|\\.)*)(")([ \t]*)(\[.*)$'
+      captures:
+        2: punctuation.definition.string.begin.riffle
+        3: string.quoted.double.riffle
+        4: punctuation.definition.string.end.riffle
+        6: invalid.illegal.unsupported-inline-collection.riffle
+
+  # Body of an array, entered after a `key [` line or an element line that
+  # opens a nested array. Every element is a generic value: named-entry
+  # detection is never used here, so `name : value` and `server {` are bare
+  # string elements.
   array-body:
     - match: '^([ \t]*)(\])'
       captures:
@@ -103,7 +206,7 @@ contexts:
       captures:
         2: invalid.illegal.mismatched-closer.riffle
     - include: comments
-    - include: value-start
+    - include: array-element-start
 
   # A comment occupies a whole line. `#` at the start of a line is a line
   # comment; `/#` at the start of a line opens a block comment region.
@@ -126,9 +229,40 @@ contexts:
     - match: '^([ \t]*)(#/)[ \t]*$'
       pop: true
 
-  # A value beginning at the current position: a scalar, a collection, or a raw
-  # block. Block openers must be the last token of the line.
-  value-start:
+  # The value of a string assignment (after the colon). Only strings are valid
+  # here: a brace or bracket means the author used the old colon-prefixed
+  # collection syntax and is marked invalid without opening a collection.
+  scalar-value-start:
+    # A raw block: the whole value fragment is exactly three quotes.
+    - match: '"""(?={{eol}})'
+      scope: punctuation.definition.string.begin.riffle
+      push: raw-block-body
+
+    # A quoted value: the closing delimiter is chosen inside the context.
+    - match: '"'
+      scope: punctuation.definition.string.begin.riffle
+      push: quoted-value-body
+
+    # `@` is reserved at the start of a value; such a value must be quoted.
+    - match: '@.*$'
+      scope: invalid.illegal.reserved-value.riffle
+
+    # A string assignment cannot start with a collection: a named collection
+    # omits the colon.
+    - match: '[\{\[].*$'
+      scope: invalid.illegal.legacy-collection.riffle
+    - match: '[}\]]'
+      scope: invalid.illegal.reserved-value.riffle
+
+    # Anything else is a bare string; the negative lookahead keeps the reserved
+    # leading characters out of it.
+    - match: '(?=[^\s"@\[\]{}])({{bare_string}})'
+      captures:
+        1: string.unquoted.riffle
+
+  # A generic array element: an anonymous collection, a raw block, a quoted
+  # value, or a bare string. There is no key or colon rule here.
+  array-element-start:
     # Empty collections, inline form.
     - match: '(\{)(\})(?={{eol}})'
       captures:
@@ -160,21 +294,21 @@ contexts:
     - match: '@.*$'
       scope: invalid.illegal.reserved-value.riffle
 
-    # `{`, `[`, `}` and `]` are reserved at the start of a value, and a
+    # `{`, `[`, `}` and `]` are reserved at the start of an element, and a
     # nonempty collection may not be written inline.
     - match: '\{[ \t]*\}'
       scope: invalid.illegal.empty-collection-whitespace.riffle
     - match: '\[[ \t]*\]'
       scope: invalid.illegal.empty-collection-whitespace.riffle
-    - match: '\{'
+    - match: '\{.*$'
       scope: invalid.illegal.unsupported-inline-collection.riffle
-    - match: '\['
+    - match: '\[.*$'
       scope: invalid.illegal.unsupported-inline-collection.riffle
     - match: '[}\]]'
       scope: invalid.illegal.unexpected-closer.riffle
 
-    # Anything else is a bare string; the negative lookahead keeps the reserved
-    # leading characters out of it.
+    # Anything else is a bare string, even when it looks like `name : value`
+    # or `server {`: array elements are not named entries.
     - match: '(?=[^\s"@\[\]{}])({{bare_string}})'
       captures:
         1: string.unquoted.riffle

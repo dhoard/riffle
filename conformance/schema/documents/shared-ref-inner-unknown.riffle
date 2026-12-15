@@ -1,9 +1,9 @@
-primary : {
+primary {
     host : a
     port : 65536
     extra : 1
 }
-all : [
+all [
     {
         host : ""
         port : 0

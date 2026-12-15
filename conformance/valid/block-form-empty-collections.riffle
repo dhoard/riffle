@@ -1,8 +1,8 @@
-map : {
+map {
 }
-list : [
+list [
 ]
-nested : [
+nested [
     {
     }
     [

@@ -1,4 +1,4 @@
 pick : x
-choices : [
+choices [
     x
 ]

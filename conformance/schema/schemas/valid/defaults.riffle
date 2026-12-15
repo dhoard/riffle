@@ -1,41 +1,41 @@
 riffleSchema : 1
-root : {
+root {
     type : map
-    keys : {
-        name : {
+    keys {
+        name {
             type : string
         }
-        port : {
+        port {
             type : integer
             optional : true
             default : 8080
         }
-        options : {
+        options {
             type : map
             optional : true
-            default : {
+            default {
                 verbose : true
             }
-            keys : {
-                verbose : {
+            keys {
+                verbose {
                     type : boolean
                     optional : true
                     default : false
                 }
-                level : {
+                level {
                     type : integer
                     optional : true
                     default : 2
                 }
             }
         }
-        tags : {
+        tags {
             type : array
             optional : true
-            default : [
+            default [
                 none
             ]
-            items : {
+            items {
                 type : string
             }
         }

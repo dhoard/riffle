@@ -8,6 +8,6 @@ multiTab : "a\tb\nc"
 multiControl : "a\u0001\nb"
 multiBom : "a\n\ufeffb"
 wsLines : "a\n   \n\nb  "
-list : [
+list [
     "x\ny"
 ]

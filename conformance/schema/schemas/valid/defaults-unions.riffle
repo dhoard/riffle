@@ -1,31 +1,31 @@
 riffleSchema : 1
-root : {
+root {
     type : map
-    keys : {
-        shape : {
+    keys {
+        shape {
             type : taggedUnion
             discriminator : kind
-            cases : {
-                circle : {
+            cases {
+                circle {
                     type : map
-                    keys : {
-                        kind : {
+                    keys {
+                        kind {
                             type : string
                         }
-                        radius : {
+                        radius {
                             type : decimal
                             optional : true
                             default : 1
                         }
                     }
                 }
-                square : {
+                square {
                     type : map
-                    keys : {
-                        kind : {
+                    keys {
+                        kind {
                             type : string
                         }
-                        side : {
+                        side {
                             type : decimal
                             optional : true
                             default : 2
@@ -34,15 +34,15 @@ root : {
                 }
             }
         }
-        mode : {
+        mode {
             type : kindUnion
-            string : {
+            string {
                 type : string
             }
-            map : {
+            map {
                 type : map
-                keys : {
-                    level : {
+                keys {
+                    level {
                         type : integer
                         optional : true
                         default : 3
@@ -50,24 +50,24 @@ root : {
                 }
             }
         }
-        items : {
+        items {
             type : array
             optional : true
-            items : {
+            items {
                 type : ref
                 definition : item
             }
         }
     }
 }
-definitions : {
-    item : {
+definitions {
+    item {
         type : map
-        keys : {
-            id : {
+        keys {
+            id {
                 type : string
             }
-            weight : {
+            weight {
                 type : integer
                 optional : true
                 default : 0

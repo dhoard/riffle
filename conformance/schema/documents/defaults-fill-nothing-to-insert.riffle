@@ -1,6 +1,6 @@
 banner : custom
-tags : []
-server : {
+tags []
+server {
     port : 1
     host : h
 }

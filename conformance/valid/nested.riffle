@@ -1,5 +1,5 @@
-server : {
-    endpoints : [
+server {
+    endpoints [
         {
             host : a.example
             port : 8080
@@ -9,9 +9,9 @@ server : {
             port : 9000
         }
     ]
-    options : {
+    options {
         retries : 3
-        labels : [
+        labels [
             primary
             secondary
         ]

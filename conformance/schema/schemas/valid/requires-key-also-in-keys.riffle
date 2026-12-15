@@ -1,21 +1,21 @@
 riffleSchema : 1
-root : {
+root {
     type : map
-    keys : {
-        a : {
+    keys {
+        a {
             type : string
             optional : true
         }
-        b : {
+        b {
             type : string
             optional : true
         }
     }
-    rules : [
+    rules [
         {
             rule : requires
             key : a
-            keys : [
+            keys [
                 a
                 b
             ]

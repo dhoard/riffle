@@ -10,22 +10,22 @@ class SchemaBoundaryTest {
     void repeatedRequiresOperandsAreAnInvalidRule() {
         String schema = """
                 riffleSchema : 1
-                root : {
+                root {
                     type : map
-                    keys : {
-                        source : {
+                    keys {
+                        source {
                             type : string
                         }
-                        target : {
+                        target {
                             type : string
                             optional : true
                         }
                     }
-                    rules : [
+                    rules [
                         {
                             rule : requires
                             key : source
-                            keys : [
+                            keys [
                                 target
                                 target
                             ]
@@ -45,10 +45,10 @@ class SchemaBoundaryTest {
     void defaultsOnAParsedSubtreeKeepTheOriginalDocumentPath() {
         RiffleSchema schema = RiffleSchema.parse("""
                 riffleSchema : 1
-                root : {
+                root {
                     type : map
-                    keys : {
-                        retries : {
+                    keys {
+                        retries {
                             type : integer
                             optional : true
                             default : 3
@@ -56,7 +56,7 @@ class SchemaBoundaryTest {
                     }
                 }
                 """);
-        RiffleObject service = Riffle.parse("service : {}\n").getObject("service");
+        RiffleObject service = Riffle.parse("service {}\n").getObject("service");
         RiffleValue retries = schema.applyDefaults(service).get("retries");
         assertThat(retries.path()).contains(RifflePath.parse("/service/retries"));
         assertThat(retries.location()).isEmpty();

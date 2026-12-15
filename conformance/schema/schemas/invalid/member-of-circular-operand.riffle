@@ -1,29 +1,29 @@
 riffleSchema : 1
-definitions : {
-    a : {
+definitions {
+    a {
         type : ref
         definition : b
     }
-    b : {
+    b {
         type : ref
         definition : a
     }
 }
-root : {
+root {
     type : map
-    keys : {
-        k : {
+    keys {
+        k {
             type : ref
             definition : a
         }
-        list : {
+        list {
             type : array
-            items : {
+            items {
                 type : string
             }
         }
     }
-    rules : [
+    rules [
         {
             rule : memberOf
             key : k

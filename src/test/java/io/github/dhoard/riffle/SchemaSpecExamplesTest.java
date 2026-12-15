@@ -32,20 +32,20 @@ class SchemaSpecExamplesTest {
     /** The kindUnion §16.3 describes in prose, written as a schema document. */
     private static final String KIND_UNION = """
             riffleSchema : 1
-            root : {
+            root {
                 type : map
-                keys : {
-                    mode : {
+                keys {
+                    mode {
                         type : kindUnion
-                        string : {
+                        string {
                             type : integer
                         }
-                        map : {
+                        map {
                             type : map
                         }
-                        array : {
+                        array {
                             type : array
-                            items : {
+                            items {
                                 type : any
                             }
                         }
@@ -57,13 +57,13 @@ class SchemaSpecExamplesTest {
     /** The array-with-`values` schema §16.3 describes in prose, written as a schema document. */
     private static final String DECIMAL_VALUES = """
             riffleSchema : 1
-            root : {
+            root {
                 type : map
-                keys : {
-                    values : {
+                keys {
+                    values {
                         type : array
                         unique : true
-                        items : {
+                        items {
                             type : decimal
                         }
                     }
@@ -169,8 +169,8 @@ class SchemaSpecExamplesTest {
         for (Row row : rows) {
             assertDocument(row, schema);
         }
-        assertThat(schema.validate(Riffle.parse("mode : {}\n"))).isEmpty();
-        assertThat(schema.validate(Riffle.parse("mode : {\n    a : 1\n}\n")))
+        assertThat(schema.validate(Riffle.parse("mode {}\n"))).isEmpty();
+        assertThat(schema.validate(Riffle.parse("mode {\n    a : 1\n}\n")))
                 .singleElement()
                 .extracting(RiffleProblem::category)
                 .isEqualTo(RiffleValidationError.UNKNOWN_KEY);

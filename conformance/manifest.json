@@ -1128,14 +1128,14 @@
       "id": "invalid.root-array",
       "expectation": "invalid",
       "input": "invalid/root-array.riffle",
-      "errorCategory": "MISSING_COLON",
+      "errorCategory": "INVALID_KEY",
       "errorLine": 1
     },
     {
       "id": "invalid.equals-separator",
       "expectation": "invalid",
       "input": "invalid/equals-separator.riffle",
-      "errorCategory": "MISSING_COLON",
+      "errorCategory": "MISSING_ENTRY_DELIMITER",
       "errorLine": 1
     },
     {
@@ -1212,7 +1212,7 @@
       "id": "invalid.raw-block-key",
       "expectation": "invalid",
       "input": "invalid/raw-block-key.riffle",
-      "errorCategory": "MISSING_COLON",
+      "errorCategory": "MISSING_ENTRY_DELIMITER",
       "errorLine": 1
     },
     {
@@ -1275,7 +1275,7 @@
       "id": "invalid.unquoted-bracket",
       "expectation": "invalid",
       "input": "invalid/unquoted-bracket.riffle",
-      "errorCategory": "UNSUPPORTED_INLINE_COLLECTION",
+      "errorCategory": "INVALID_VALUE",
       "errorLine": 1
     },
     {
@@ -2270,7 +2270,7 @@
       "id": "invalid.no-colon",
       "expectation": "invalid",
       "input": "invalid/no-colon.riffle",
-      "errorCategory": "MISSING_COLON",
+      "errorCategory": "MISSING_ENTRY_DELIMITER",
       "errorLine": 1
     },
     {
@@ -2284,7 +2284,7 @@
       "id": "invalid.quoted-key-then-text",
       "expectation": "invalid",
       "input": "invalid/quoted-key-then-text.riffle",
-      "errorCategory": "MISSING_COLON",
+      "errorCategory": "MISSING_ENTRY_DELIMITER",
       "errorLine": 1
     },
     {
@@ -3357,6 +3357,341 @@
       "expectation": "path-invalid",
       "path": "/a[2147483648]/b[01]",
       "error": "OUT_OF_RANGE"
+    },
+    {
+      "id": "valid.collection-declarations",
+      "expectation": "valid",
+      "input": "valid/collection-declarations.riffle",
+      "expectedCanonical": "canonical/collection-declarations-expected.riffle",
+      "semantics": [
+        {
+          "path": "/name",
+          "kind": "string",
+          "value": "gateway"
+        },
+        {
+          "path": "/empty",
+          "kind": "string",
+          "value": ""
+        },
+        {
+          "path": "/quoted",
+          "kind": "string",
+          "value": "[literal text]"
+        },
+        {
+          "path": "/server",
+          "kind": "map"
+        },
+        {
+          "path": "/server/host",
+          "kind": "string",
+          "value": "localhost"
+        },
+        {
+          "path": "/server/port",
+          "kind": "string",
+          "value": "8080"
+        },
+        {
+          "path": "/server/tls",
+          "kind": "map"
+        },
+        {
+          "path": "/server/protocols",
+          "kind": "array"
+        },
+        {
+          "path": "/server/protocols[1]",
+          "kind": "string",
+          "value": "https"
+        },
+        {
+          "path": "/workers",
+          "kind": "array"
+        },
+        {
+          "path": "/workers[0]/name",
+          "kind": "string",
+          "value": "worker-1"
+        },
+        {
+          "path": "/workers[0]/labels",
+          "kind": "array"
+        },
+        {
+          "path": "/workers[1]",
+          "kind": "array"
+        },
+        {
+          "path": "/workers[1][0]",
+          "kind": "string",
+          "value": "one"
+        },
+        {
+          "path": "/workers[2]",
+          "kind": "map"
+        },
+        {
+          "path": "/workers[3]",
+          "kind": "array"
+        },
+        {
+          "path": "/options",
+          "kind": "map"
+        },
+        {
+          "path": "/plugins",
+          "kind": "array"
+        },
+        {
+          "path": "/script",
+          "kind": "string",
+          "value": "echo \"Hello\""
+        }
+      ],
+      "accessors": [
+        {
+          "path": "/server/port",
+          "as": "integer32",
+          "value": "8080"
+        }
+      ]
+    },
+    {
+      "id": "valid.collection-array-context",
+      "expectation": "valid",
+      "input": "valid/collection-array-context.riffle",
+      "expectedCanonical": "canonical/collection-array-context-expected.riffle",
+      "semantics": [
+        {
+          "path": "/values[0]",
+          "kind": "string",
+          "value": "name : value"
+        },
+        {
+          "path": "/values[1]",
+          "kind": "string",
+          "value": "server {"
+        },
+        {
+          "path": "/values[2]",
+          "kind": "string",
+          "value": "items []"
+        },
+        {
+          "path": "/values[3]",
+          "kind": "string",
+          "value": "https://example.org/x"
+        },
+        {
+          "path": "/values[4]",
+          "kind": "map"
+        },
+        {
+          "path": "/values[4]/key",
+          "kind": "string",
+          "value": "nested"
+        },
+        {
+          "path": "/values[5]",
+          "kind": "array"
+        },
+        {
+          "path": "/values[5][0]",
+          "kind": "string",
+          "value": "nested"
+        },
+        {
+          "path": "/values[6]",
+          "kind": "string",
+          "value": "{}"
+        },
+        {
+          "path": "/values[7]",
+          "kind": "map"
+        },
+        {
+          "path": "/values[8]",
+          "kind": "array"
+        },
+        {
+          "path": "/server/host",
+          "kind": "string",
+          "value": "localhost"
+        },
+        {
+          "path": "/server/port",
+          "kind": "string",
+          "value": "8080"
+        },
+        {
+          "path": "/items",
+          "kind": "array"
+        },
+        {
+          "path": "/dotted.key/numeric1",
+          "kind": "string",
+          "value": "1"
+        },
+        {
+          "path": "/dotted.key/dash-key",
+          "kind": "string",
+          "value": "value"
+        },
+        {
+          "path": "/quoted.array",
+          "kind": "array"
+        },
+        {
+          "path": "/scalar",
+          "kind": "string",
+          "value": "prefix { x : y }"
+        },
+        {
+          "path": "/quotedBraces",
+          "kind": "string",
+          "value": "{}"
+        },
+        {
+          "path": "/emptyString",
+          "kind": "string",
+          "value": ""
+        }
+      ],
+      "accessors": [
+        {
+          "path": "/server/port",
+          "as": "integer64",
+          "value": "8080"
+        }
+      ]
+    },
+    {
+      "id": "invalid.legacy-colon-map",
+      "expectation": "invalid",
+      "input": "invalid/legacy-colon-map.riffle",
+      "errorCategory": "INVALID_VALUE",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.legacy-colon-array",
+      "expectation": "invalid",
+      "input": "invalid/legacy-colon-array.riffle",
+      "errorCategory": "INVALID_VALUE",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.legacy-colon-empty-map",
+      "expectation": "invalid",
+      "input": "invalid/legacy-colon-empty-map.riffle",
+      "errorCategory": "INVALID_VALUE",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.legacy-colon-empty-array",
+      "expectation": "invalid",
+      "input": "invalid/legacy-colon-empty-array.riffle",
+      "errorCategory": "INVALID_VALUE",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.legacy-colon-quoted-key",
+      "expectation": "invalid",
+      "input": "invalid/legacy-colon-quoted-key.riffle",
+      "errorCategory": "INVALID_VALUE",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.legacy-colon-no-spaces",
+      "expectation": "invalid",
+      "input": "invalid/legacy-colon-no-spaces.riffle",
+      "errorCategory": "INVALID_VALUE",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.legacy-colon-malformed",
+      "expectation": "invalid",
+      "input": "invalid/legacy-colon-malformed.riffle",
+      "errorCategory": "INVALID_VALUE",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.missing-entry-delimiter-value",
+      "expectation": "invalid",
+      "input": "invalid/missing-entry-delimiter-value.riffle",
+      "errorCategory": "MISSING_ENTRY_DELIMITER",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.missing-entry-delimiter-quoted",
+      "expectation": "invalid",
+      "input": "invalid/missing-entry-delimiter-quoted.riffle",
+      "errorCategory": "MISSING_ENTRY_DELIMITER",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.missing-entry-delimiter-raw",
+      "expectation": "invalid",
+      "input": "invalid/missing-entry-delimiter-raw.riffle",
+      "errorCategory": "MISSING_ENTRY_DELIMITER",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.invalid-key-adjacent-opener",
+      "expectation": "invalid",
+      "input": "invalid/invalid-key-adjacent-opener.riffle",
+      "errorCategory": "INVALID_KEY",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.root-map-opener",
+      "expectation": "invalid",
+      "input": "invalid/root-map-opener.riffle",
+      "errorCategory": "INVALID_KEY",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.root-empty-array",
+      "expectation": "invalid",
+      "input": "invalid/root-empty-array.riffle",
+      "errorCategory": "INVALID_KEY",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.duplicate-before-legacy-collection",
+      "expectation": "invalid",
+      "input": "invalid/duplicate-before-legacy-collection.riffle",
+      "errorCategory": "DUPLICATE_KEY",
+      "errorLine": 2
+    },
+    {
+      "id": "invalid.duplicate-before-collection-body",
+      "expectation": "invalid",
+      "input": "invalid/duplicate-before-collection-body.riffle",
+      "errorCategory": "DUPLICATE_KEY",
+      "errorLine": 2
+    },
+    {
+      "id": "invalid.first-delimiter-wins",
+      "expectation": "invalid",
+      "input": "invalid/first-delimiter-wins.riffle",
+      "errorCategory": "INVALID_KEY",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.collection-inline-map",
+      "expectation": "invalid",
+      "input": "invalid/collection-inline-map.riffle",
+      "errorCategory": "UNSUPPORTED_INLINE_COLLECTION",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.empty-collection-trailing-comment",
+      "expectation": "invalid",
+      "input": "invalid/empty-collection-trailing-comment.riffle",
+      "errorCategory": "TRAILING_TOKENS",
+      "errorLine": 1
     }
   ]
 }

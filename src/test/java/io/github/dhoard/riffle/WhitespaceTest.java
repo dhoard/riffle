@@ -23,12 +23,12 @@ class WhitespaceTest {
             empty :
             bare : text
             padded : "  padded  "
-            emptyMap : {}
-            emptyArray : []
-            map : {
+            emptyMap {}
+            emptyArray []
+            map {
                 inner : value
             }
-            array : [
+            array [
                 one
                 two
             ]

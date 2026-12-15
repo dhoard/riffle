@@ -1,6 +1,6 @@
-map : {}
-list : []
-nested : [
+map {}
+list []
+nested [
     {}
     []
 ]

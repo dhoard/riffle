@@ -1,32 +1,32 @@
 riffleSchema : 1
-root : {
+root {
     type : map
-    keys : {
-        k : {
+    keys {
+        k {
             type : ref
             definition : missing
         }
-        list : {
+        list {
             type : array
-            items : {
+            items {
                 type : string
             }
         }
-        inner : {
+        inner {
             type : map
-            keys : {
-                s : {
+            keys {
+                s {
                     type : string
                 }
-                arr : {
+                arr {
                     type : array
-                    items : {
+                    items {
                         type : ref
                         definition : alsoMissing
                     }
                 }
             }
-            rules : [
+            rules [
                 {
                     rule : memberOf
                     key : s
@@ -35,7 +35,7 @@ root : {
             ]
         }
     }
-    rules : [
+    rules [
         {
             rule : memberOf
             key : k

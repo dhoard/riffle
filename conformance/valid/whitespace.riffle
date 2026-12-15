@@ -3,12 +3,12 @@
 bare : value	 
 empty :	 
 quoted : "  padded  "	 
-emptyMap : {}	 
-emptyArray : []	 
-map : {	 
+emptyMap {}	 
+emptyArray []	 
+map {	 
     inner : value	 
 }	 
-array : [	 
+array [	 
     one	 
     two	 
 ]	 

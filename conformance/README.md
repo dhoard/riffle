@@ -4,6 +4,11 @@ This directory is a language-independent test contract for Riffle 0.1.0. It is d
 [`LANGUAGE_SPEC.md`](../LANGUAGE_SPEC.md), not from the Java implementation. A future Go, Rust,
 Python, or other implementation can use these fixtures without reading Java source.
 
+The live fixtures use the current colon-free named collection syntax: `key : value` is a string
+assignment, while a named map or array is declared as `key {}`, `key []`, `key {`, or `key [`.
+Fixtures under `invalid/` whose IDs begin with `invalid.legacy-colon` intentionally exercise the
+rejected old colon-prefixed collection forms and expect `INVALID_VALUE` at the entry line.
+
 ## Layout
 
 ```text

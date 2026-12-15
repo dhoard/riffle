@@ -1,10 +1,10 @@
-list : [
+list [
     a
     b
     c
     d
 ]
-bag : {
+bag {
     x : 1
     y : 2
     z : 3

@@ -24,7 +24,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 class RiffleAccessorTest {
 
     private static final String DOCUMENT = """
-            servers : [
+            servers [
                 {
                     host : server1.local
                     port : 8080
@@ -34,19 +34,19 @@ class RiffleAccessorTest {
                     port : 9090
                 }
             ]
-            matrix : [
+            matrix [
                 [
                     10
                     20
                 ]
             ]
-            settings : {
+            settings {
                 0 : numeric-key
             }
             schema.version : 1
             a..b : double-dot
-            emptyMap : {}
-            emptyArray : []
+            emptyMap {}
+            emptyArray []
             scalar : text
             flag : true
             amount : 1.25

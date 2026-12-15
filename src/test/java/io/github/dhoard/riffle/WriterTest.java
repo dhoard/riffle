@@ -77,12 +77,12 @@ class WriterTest {
                 tab : "a\\tb"
                 number : 42
                 flag : true
-                emptyMap : {}
-                emptyArray : []
-                map : {
+                emptyMap {}
+                emptyArray []
+                map {
                     a : b
                 }
-                list : [
+                list [
                     a
                     1
                 ]
@@ -310,5 +310,18 @@ class WriterTest {
             closed = true;
             super.close();
         }
+    }
+
+    @Test
+    void namedCollectionsUseOneSpaceAndNoColon() {
+        RiffleObject document = object(
+                "m", object("k", s("v")),
+                "a", array(s("x")),
+                "em", object(),
+                "ea", array());
+        String written = Riffle.write(document);
+        assertThat(written).isEqualTo("m {\n    k : v\n}\na [\n    x\n]\nem {}\nea []\n");
+        assertThat(Riffle.parse(written)).isEqualTo(document);
+        assertThat(Riffle.write(Riffle.parse(written))).isEqualTo(written);
     }
 }

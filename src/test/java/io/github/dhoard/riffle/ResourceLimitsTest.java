@@ -75,7 +75,7 @@ class ResourceLimitsTest {
     void anInlineEmptyCollectionDoesNotCountTowardACap() {
         RiffleObject value = mapChain(128, RiffleObject.of(Map.of()));
         String written = Riffle.write(value, RiffleOptions.maxDepth(128));
-        assertThat(written).contains("k0 : {}");
+        assertThat(written).contains("k0 {}");
         assertThat(Riffle.parse(written, RiffleOptions.maxDepth(128))).isEqualTo(value);
     }
 
@@ -98,7 +98,7 @@ class ResourceLimitsTest {
 
     @Test
     void manyArrayElementsAreAccepted() {
-        StringBuilder document = new StringBuilder("a : [\n");
+        StringBuilder document = new StringBuilder("a [\n");
         for (int i = 0; i < 20_000; i++) {
             document.append("    ").append(i).append('\n');
         }

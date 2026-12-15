@@ -122,7 +122,7 @@ def write_text(tree, max_depth=None) -> str:
             _check_text(key, "key")
             if not is_valid_key(key):
                 raise RiffleWriteError("a key is outside the key alphabet")
-            prefix = indent + key + " : "
+            prefix = indent + key + (" : " if isinstance(value, Str) else " ")
         else:
             value = item
             prefix = indent

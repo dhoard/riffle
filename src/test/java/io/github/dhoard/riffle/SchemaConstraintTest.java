@@ -22,10 +22,10 @@ class SchemaConstraintTest {
     private static String memberSchema(String member) {
         return """
                 riffleSchema : 1
-                root : {
+                root {
                     type : map
-                    keys : {
-                        value : {
+                    keys {
+                        value {
                 """ + member.indent(12) + """
                         }
                     }
@@ -111,7 +111,7 @@ class SchemaConstraintTest {
     @Test
     void aDecimalOutsideItsListOfAllowedValuesIsRejected() {
         List<RiffleProblem> problems =
-                problems(memberSchema("type : decimal\nvalues : [\n    1.5\n    2.50\n]"), "value : 3.5\n");
+                problems(memberSchema("type : decimal\nvalues [\n    1.5\n    2.50\n]"), "value : 3.5\n");
 
         assertThat(problems).singleElement();
         assertThat(problems.get(0).category()).isEqualTo(RiffleValidationError.NOT_ALLOWED);
@@ -120,22 +120,22 @@ class SchemaConstraintTest {
 
     @Test
     void allowedDecimalsAreEqualByValueNotBySpelling() {
-        assertThat(problems(memberSchema("type : decimal\nvalues : [\n    1.50\n]"), "value : 1.5\n"))
+        assertThat(problems(memberSchema("type : decimal\nvalues [\n    1.50\n]"), "value : 1.5\n"))
                 .isEmpty();
     }
 
     @Test
     void integersTheHostCannotHoldCompareAsText() {
-        String schema = memberSchema("type : array\nunique : true\nitems : {\n    type : integer\n}");
+        String schema = memberSchema("type : array\nunique : true\nitems {\n    type : integer\n}");
 
         assertThat(problems(schema, """
-                value : [
+                value [
                     99999999999999999999
                     99999999999999999999
                 ]
                 """)).extracting(RiffleProblem::category).contains(RiffleValidationError.DUPLICATE);
         assertThat(problems(schema, """
-                value : [
+                value [
                     99999999999999999999
                     99999999999999999998
                 ]
@@ -146,16 +146,16 @@ class SchemaConstraintTest {
 
     @Test
     void decimalsTheHostCannotHoldCompareAsText() {
-        String schema = memberSchema("type : array\nunique : true\nitems : {\n    type : decimal\n}");
+        String schema = memberSchema("type : array\nunique : true\nitems {\n    type : decimal\n}");
 
         assertThat(problems(schema, """
-                value : [
+                value [
                     1e99999999999
                     1e99999999999
                 ]
                 """)).extracting(RiffleProblem::category).contains(RiffleValidationError.DUPLICATE);
         assertThat(problems(schema, """
-                value : [
+                value [
                     1e99999999999
                     2e99999999999
                 ]
@@ -177,14 +177,14 @@ class SchemaConstraintTest {
     void anArrayShorterOrLongerThanItsNodeAllowsIsRejected() {
         String schema = """
                 riffleSchema : 1
-                root : {
+                root {
                     type : map
-                    keys : {
-                        value : {
+                    keys {
+                        value {
                             type : array
                             minItems : 2
                             maxItems : 3
-                            items : {
+                            items {
                                 type : string
                             }
                         }
@@ -192,17 +192,17 @@ class SchemaConstraintTest {
                 }
                 """;
 
-        assertThat(reasonOfSingleProblem(problems(schema, "value : [\n    a\n]")))
+        assertThat(reasonOfSingleProblem(problems(schema, "value [\n    a\n]")))
                 .isEqualTo("expected at least 2 elements");
-        assertThat(reasonOfSingleProblem(problems(schema, "value : [\n    a\n    b\n    c\n    d\n]")))
+        assertThat(reasonOfSingleProblem(problems(schema, "value [\n    a\n    b\n    c\n    d\n]")))
                 .isEqualTo("expected at most 3 elements");
     }
 
     @Test
     void arrayElementsAreDistinctByTheirValueWhenTheNodeAcceptsAnything() {
-        String schema = memberSchema("type : array\nunique : true\nitems : {\n    type : any\n}");
+        String schema = memberSchema("type : array\nunique : true\nitems {\n    type : any\n}");
         List<RiffleProblem> problems = problems(schema, """
-                value : [
+                value [
                     a
                     b
                     a
@@ -217,9 +217,9 @@ class SchemaConstraintTest {
     @Test
     void nestedArraysAreDistinctByTheirContents() {
         String schema = memberSchema(
-                "type : array\nunique : true\nitems : {\n    type : array\n    items : {\n        type : string\n    }\n}");
+                "type : array\nunique : true\nitems {\n    type : array\n    items {\n        type : string\n    }\n}");
         List<RiffleProblem> problems = problems(schema, """
-                value : [
+                value [
                     [
                         a
                     ]
@@ -236,8 +236,8 @@ class SchemaConstraintTest {
     @Test
     void arrayElementsAreDistinctUnderTheTypeTheirNodeDeclares() {
         List<RiffleProblem> problems =
-                problems(memberSchema("type : array\nunique : true\nitems : {\n    type : decimal\n}"), """
-                value : [
+                problems(memberSchema("type : array\nunique : true\nitems {\n    type : decimal\n}"), """
+                value [
                     7
                     7.0
                 ]
@@ -250,8 +250,8 @@ class SchemaConstraintTest {
     @Test
     void arrayElementsHoldingTheSameDecimalValueAreDuplicates() {
         List<RiffleProblem> problems =
-                problems(memberSchema("type : array\nunique : true\nitems : {\n    type : decimal\n}"), """
-                value : [
+                problems(memberSchema("type : array\nunique : true\nitems {\n    type : decimal\n}"), """
+                value [
                     1.5
                     1.50
                 ]
@@ -265,19 +265,19 @@ class SchemaConstraintTest {
     void aNamedMemberOfArrayElementsDecidesDistinctness() {
         String schema = """
                 riffleSchema : 1
-                root : {
+                root {
                     type : map
-                    keys : {
-                        value : {
+                    keys {
+                        value {
                             type : array
                             uniqueKey : id
-                            items : {
+                            items {
                                 type : map
-                                keys : {
-                                    id : {
+                                keys {
+                                    id {
                                         type : decimal
                                     }
-                                    label : {
+                                    label {
                                         type : string
                                         optional : true
                                     }
@@ -289,7 +289,7 @@ class SchemaConstraintTest {
                 """;
 
         List<RiffleProblem> problems = problems(schema, """
-                value : [
+                value [
                     {
                         id : 1.5
                         label : first
@@ -309,17 +309,17 @@ class SchemaConstraintTest {
     @ParameterizedTest
     @ValueSource(strings = {"declared", "otherKeys", "kindUnion", "taggedUnion"})
     void uniqueKeyUsesTheMemberTypeOfTheSelectedMap(String shape) {
-        String kind = shape.equals("taggedUnion") ? "kind : {\ntype : string\n}\n" : "";
-        String map = "type : map\nkeys : {\nid : {\ntype : decimal\n}\n" + kind + "}\n";
+        String kind = shape.equals("taggedUnion") ? "kind {\ntype : string\n}\n" : "";
+        String map = "type : map\nkeys {\nid {\ntype : decimal\n}\n" + kind + "}\n";
         String item = switch (shape) {
-            case "otherKeys" -> "type : map\notherKeys : {\ntype : decimal\n}\n";
-            case "kindUnion" -> "type : kindUnion\nstring : {\ntype : string\n}\nmap : {\n" + map + "}\n";
-            case "taggedUnion" -> "type : taggedUnion\ndiscriminator : kind\ncases : {\nentry : {\n" + map + "}\n}\n";
+            case "otherKeys" -> "type : map\notherKeys {\ntype : decimal\n}\n";
+            case "kindUnion" -> "type : kindUnion\nstring {\ntype : string\n}\nmap {\n" + map + "}\n";
+            case "taggedUnion" -> "type : taggedUnion\ndiscriminator : kind\ncases {\nentry {\n" + map + "}\n}\n";
             default -> map;
         };
-        String schema = memberSchema("type : array\nuniqueKey : id\nitems : {\n" + item + "}\n");
+        String schema = memberSchema("type : array\nuniqueKey : id\nitems {\n" + item + "}\n");
         String tag = shape.equals("taggedUnion") ? "kind : entry\n" : "";
-        String document = "value : [\n{\n" + tag + "id : 1.50\n}\n{\n" + tag + "id : 1.5\n}\n]\n";
+        String document = "value [\n{\n" + tag + "id : 1.50\n}\n{\n" + tag + "id : 1.5\n}\n]\n";
 
         assertThat(problems(schema, document)).singleElement().satisfies(problem -> {
             assertThat(problem.category()).isEqualTo(RiffleValidationError.DUPLICATE);
@@ -331,19 +331,19 @@ class SchemaConstraintTest {
     void elementsWithoutTheNamedMemberTakeNoPartInDistinctness() {
         String schema = """
                 riffleSchema : 1
-                root : {
+                root {
                     type : map
-                    keys : {
-                        value : {
+                    keys {
+                        value {
                             type : array
                             uniqueKey : id
-                            items : {
+                            items {
                                 type : map
-                                keys : {
-                                    id : {
+                                keys {
+                                    id {
                                         type : decimal
                                     }
-                                    other : {
+                                    other {
                                         type : string
                                         optional : true
                                     }
@@ -355,7 +355,7 @@ class SchemaConstraintTest {
                 """;
 
         assertThat(problems(schema, """
-                        value : [
+                        value [
                             {
                                 other : one
                             }
@@ -372,10 +372,10 @@ class SchemaConstraintTest {
 
     @Test
     void aMapOrAnArraySaysWhatKindItWanted() {
-        RiffleSchema array = RiffleSchema.parse(memberSchema("type : array\nitems : {\n    type : string\n}"));
+        RiffleSchema array = RiffleSchema.parse(memberSchema("type : array\nitems {\n    type : string\n}"));
         RiffleSchema union = RiffleSchema.parse(
                 memberSchema(
-                        "type : taggedUnion\ndiscriminator : kind\ncases : {\n    a : {\n        type : map\n        keys : {\n            kind : {\n                type : string\n                values : [\n                    a\n                ]\n            }\n        }\n    }\n}"));
+                        "type : taggedUnion\ndiscriminator : kind\ncases {\n    a {\n        type : map\n        keys {\n            kind {\n                type : string\n                values [\n                    a\n                ]\n            }\n        }\n    }\n}"));
 
         assertThat(array.validate(Riffle.parse("value : nope\n")))
                 .singleElement()
@@ -391,19 +391,19 @@ class SchemaConstraintTest {
     void aDiscriminatingMemberThatIsNotAStringIsReported() {
         RiffleSchema schema = RiffleSchema.parse("""
                 riffleSchema : 1
-                root : {
+                root {
                     type : map
-                    keys : {
-                        value : {
+                    keys {
+                        value {
                             type : taggedUnion
                             discriminator : kind
-                            cases : {
-                                a : {
+                            cases {
+                                a {
                                     type : map
-                                    keys : {
-                                        kind : {
+                                    keys {
+                                        kind {
                                             type : string
-                                            values : [
+                                            values [
                                                 a
                                             ]
                                         }
@@ -415,7 +415,7 @@ class SchemaConstraintTest {
                 }
                 """);
 
-        List<RiffleProblem> problems = schema.validate(Riffle.parse("value : {\n    kind : [\n        a\n    ]\n}\n"));
+        List<RiffleProblem> problems = schema.validate(Riffle.parse("value {\n    kind [\n        a\n    ]\n}\n"));
 
         assertThat(problems).singleElement();
         assertThat(problems.get(0).category()).isEqualTo(RiffleValidationError.WRONG_KIND);
@@ -425,10 +425,10 @@ class SchemaConstraintTest {
     @Test
     void aSchemaDocumentWhoseVersionEntryIsAMapIsNotALoadableVersion() {
         RiffleObject document = Riffle.parse("""
-                riffleSchema : {
+                riffleSchema {
                     x : 1
                 }
-                root : {
+                root {
                     type : map
                 }
                 """);
@@ -446,7 +446,7 @@ class SchemaConstraintTest {
     void anAllowedValueListQuotesWhatNeedsQuoting() {
         // `#tag` is written quoted in the schema because a bare `#` would open a comment.
         List<RiffleProblem> found =
-                problems(memberSchema("type : string\nvalues : [\n    \"#tag\"\n    plain\n]"), "value : other\n");
+                problems(memberSchema("type : string\nvalues [\n    \"#tag\"\n    plain\n]"), "value : other\n");
 
         assertThat(found).singleElement();
         assertThat(found.get(0).reason()).isEqualTo("expected one of the values \"#tag\", plain");
@@ -464,7 +464,7 @@ class SchemaConstraintTest {
         assertThat(padded.validate(Riffle.parse("value : \"x \"\n"))).isEmpty();
         assertThat(padded.validate(Riffle.parse("value : x\n"))).singleElement();
 
-        RiffleSchema values = RiffleSchema.parse(memberSchema("type : string\nvalues : [\n    \" padded \"\n]"));
+        RiffleSchema values = RiffleSchema.parse(memberSchema("type : string\nvalues [\n    \" padded \"\n]"));
         assertThat(values.validate(Riffle.parse("value : \" padded \"\n"))).isEmpty();
         assertThat(values.validate(Riffle.parse("value : padded\n"))).singleElement();
     }
@@ -497,7 +497,7 @@ class SchemaConstraintTest {
     void valuesAndAnUpperBoundOfTheSameKindAreOneProblemNotTwo() {
         RiffleSchemaException failure = catchThrowableOfType(
                 RiffleSchemaException.class,
-                () -> RiffleSchema.parse(memberSchema("type : integer\nvalues : [\n    1\n]\nmax : 9")));
+                () -> RiffleSchema.parse(memberSchema("type : integer\nvalues [\n    1\n]\nmax : 9")));
 
         assertThat(failure.problems())
                 .singleElement()
@@ -507,24 +507,24 @@ class SchemaConstraintTest {
 
     @Test
     void anElementTheItemNodeTypeCannotInterpretIsComparedAsText() {
-        assertThat(problems(memberSchema("type : array\nunique : true\nitems : {\n    type : integer\n}"), """
-                        value : [
+        assertThat(problems(memberSchema("type : array\nunique : true\nitems {\n    type : integer\n}"), """
+                        value [
                             7
                             abc
                         ]
                         """))
                 .extracting(RiffleProblem::category)
                 .doesNotContain(RiffleValidationError.DUPLICATE);
-        assertThat(problems(memberSchema("type : array\nunique : true\nitems : {\n    type : decimal\n}"), """
-                        value : [
+        assertThat(problems(memberSchema("type : array\nunique : true\nitems {\n    type : decimal\n}"), """
+                        value [
                             1.5
                             abc
                         ]
                         """))
                 .extracting(RiffleProblem::category)
                 .doesNotContain(RiffleValidationError.DUPLICATE);
-        assertThat(problems(memberSchema("type : array\nunique : true\nitems : {\n    type : decimal\n}"), """
-                        value : [
+        assertThat(problems(memberSchema("type : array\nunique : true\nitems {\n    type : decimal\n}"), """
+                        value [
                             abc
                             abc
                         ]

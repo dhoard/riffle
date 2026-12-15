@@ -51,14 +51,14 @@ tabs : """
 		second
 		"""
 singleLineQuotes : """abc"""
-list : [
+list [
     """
     a
     b
     """
     plain
 ]
-nested : {
+nested {
     inner : """
         c
         d

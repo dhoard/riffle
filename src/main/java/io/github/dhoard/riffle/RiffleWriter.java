@@ -46,7 +46,8 @@ final class RiffleWriter {
                 Map.Entry<String, RiffleValue> entry = frame.entries.get(frame.index++);
                 // A key is always written bare: the key alphabet of §6.2 is exactly the bare form, so
                 // no key a value tree can hold needs quoting.
-                out.append(indent(frame.level)).append(entry.getKey()).append(" : ");
+                out.append(indent(frame.level)).append(entry.getKey());
+                out.append(entry.getValue() instanceof RiffleString ? " : " : " ");
                 emitValue(entry.getValue(), frame.level, stack);
             } else {
                 RiffleValue element = frame.values.get(frame.index++);

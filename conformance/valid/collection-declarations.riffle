@@ -1,0 +1,32 @@
+name : gateway
+empty :
+quoted : "[literal text]"
+
+server {
+    host : localhost
+    port : 8080
+    tls {}
+    protocols [
+        http
+        https
+    ]
+}
+
+workers [
+    {
+        name : worker-1
+        labels []
+    }
+    [
+        one
+        two
+    ]
+    {}
+    []
+]
+
+options {}
+plugins []
+script : """
+    echo "Hello"
+    """

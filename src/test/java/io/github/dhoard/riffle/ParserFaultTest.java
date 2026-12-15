@@ -18,11 +18,10 @@ import org.junit.jupiter.params.provider.ValueSource;
 class ParserFaultTest {
     @Test
     void anArrayCloserWithoutAnOpenCollectionIsUnexpected() {
-        assertThatThrownBy(() -> Riffle.parse("x : []\n  ]\n"))
-                .isInstanceOfSatisfying(RiffleParseException.class, e -> {
-                    assertThat(e.category()).isEqualTo(RiffleError.UNEXPECTED_CLOSER);
-                    assertThat(e.location()).isEqualTo(new RiffleLocation(null, 2, 3));
-                });
+        assertThatThrownBy(() -> Riffle.parse("x []\n  ]\n")).isInstanceOfSatisfying(RiffleParseException.class, e -> {
+            assertThat(e.category()).isEqualTo(RiffleError.UNEXPECTED_CLOSER);
+            assertThat(e.location()).isEqualTo(new RiffleLocation(null, 2, 3));
+        });
     }
 
     /** The closer's kind is judged before any text after it (§9.2, §10 rule 5). */
@@ -161,11 +160,53 @@ class ParserFaultTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"/#\n# \uD800\n#/", "x : \"\"\"\n\uDC00\n\"\"\"", "x : [\n\"\uD800\"\n]"})
+    @ValueSource(strings = {"/#\n# \uD800\n#/", "x : \"\"\"\n\uDC00\n\"\"\"", "x [\n\"\uD800\"\n]"})
     void unpairedSurrogatesAreRejectedInEveryScannerMode(String document) {
         assertThatThrownBy(() -> Riffle.parse(document)).isInstanceOfSatisfying(RiffleParseException.class, e -> {
             assertThat(e.category()).isEqualTo(RiffleError.INVALID_UTF8);
             assertThat(e.location().line()).isEqualTo(2);
         });
+    }
+
+    @Test
+    void duplicateKeysPrecedeLegacyAndMalformedCollectionSyntax() {
+        for (String document :
+                new String[] {"k : first\n\"k\" : {}\n", "k : first\nk : []\n", "k : first\nk { x : y }\n"}) {
+            assertThatThrownBy(() -> Riffle.parse(document)).isInstanceOfSatisfying(RiffleParseException.class, e -> {
+                assertThat(e.category()).isEqualTo(RiffleError.DUPLICATE_KEY);
+                assertThat(e.location().line()).isEqualTo(2);
+            });
+        }
+    }
+
+    @Test
+    void missingDelimiterPrecedesKeyValidationAndFirstDelimiterWins() {
+        assertThatThrownBy(() -> Riffle.parse("a b\n")).isInstanceOfSatisfying(RiffleParseException.class, e -> {
+            assertThat(e.category()).isEqualTo(RiffleError.MISSING_ENTRY_DELIMITER);
+            assertThat(e.location().line()).isOne();
+        });
+        assertThatThrownBy(() -> Riffle.parse("a b { x : y }\n"))
+                .isInstanceOfSatisfying(RiffleParseException.class, e -> {
+                    assertThat(e.category()).isEqualTo(RiffleError.INVALID_KEY);
+                    assertThat(e.location().line()).isOne();
+                });
+        assertThatThrownBy(() -> Riffle.parse("\"\\q\" x\n")).isInstanceOfSatisfying(RiffleParseException.class, e -> {
+            assertThat(e.category()).isEqualTo(RiffleError.INVALID_ESCAPE);
+            assertThat(e.location().line()).isOne();
+        });
+    }
+
+    @Test
+    void documentLevelFaultsPrecedeNewSyntaxFaults() {
+        assertThatThrownBy(() -> Riffle.parse("server {\n\uFEFF\n}\n"))
+                .isInstanceOfSatisfying(RiffleParseException.class, e -> {
+                    assertThat(e.category()).isEqualTo(RiffleError.INVALID_CHARACTER);
+                    assertThat(e.location().line()).isEqualTo(2);
+                });
+        assertThatThrownBy(() -> Riffle.parse("k : {\nserver {\n\uDC00\n"))
+                .isInstanceOfSatisfying(RiffleParseException.class, e -> {
+                    assertThat(e.category()).isEqualTo(RiffleError.INVALID_UTF8);
+                    assertThat(e.location().line()).isEqualTo(3);
+                });
     }
 }

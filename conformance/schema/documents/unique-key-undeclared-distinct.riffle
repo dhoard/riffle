@@ -1,11 +1,11 @@
-values : [
+values [
     {
-        id : {
+        id {
             a : 1
         }
     }
     {
-        id : {
+        id {
             a : 2
         }
     }

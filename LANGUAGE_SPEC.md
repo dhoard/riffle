@@ -20,8 +20,8 @@ Schema validation is specified separately by [`SCHEMA_SPEC.md`](SCHEMA_SPEC.md),
 Core properties:
 
 - The document root is an **implicit, insertion-ordered map** of string keys to values.
-- A map member uses `key : value`; each member occupies **one logical line**, except that a collection or raw block value spans its own block of subsequent lines.
-- An array contains one element per logical line, except that a collection or raw block element spans its own block.
+- A map member is either a named string assignment `key : value` or a named collection declaration `key {`, `key [`, `key {}`, or `key []`; each member occupies **one logical line**, except that a collection or raw block value spans its own block of subsequent lines.
+- An array contains one element per logical line, except that a collection or raw block element spans its own block. An array element is a value, not a named entry.
 - `{` and `}` delimit maps; `[` and `]` delimit arrays; indentation and trailing horizontal whitespace have no syntactic significance outside raw blocks (§4).
 - No commas or semicolons delimit entries. A **newline**, not whitespace alone, terminates each entry.
 - `#` starts a line comment as the first non-whitespace character of a line; `//` is ordinary text. A line holding `/#` and a line holding `#/` delimit a nestable block comment region. Comments occupy whole lines and are never part of a value (§8).
@@ -36,12 +36,12 @@ schemaVersion : 1
 provider : chatgpt
 model : gpt-6-sol
 transport : chatgpt-oauth
-capabilities : {
+capabilities {
     tools : true
     streaming : true
     contextWindow : 272000
     maxOutputTokens : 128000
-    reasoning : [
+    reasoning [
         none
         low
         medium
@@ -51,12 +51,12 @@ capabilities : {
     ]
     defaultReasoning : high
     tokenizer : heuristic
-    replayRequirements : [
+    replayRequirements [
         chatgpt-oauth
     ]
 }
-options : {
-    chatgpt-oauth : {}
+options {
+    chatgpt-oauth {}
 }
 ```
 
@@ -69,8 +69,8 @@ The value model contains exactly these three kinds:
 | Kind | Syntax | Portable semantics |
 | --- | --- | --- |
 | `string` | `text`, `"text"`, or a raw block | A finite sequence of Unicode scalar values other than `U+0000` (§3.1) |
-| `map` | `{ ... }` | An ordered map from strings to values |
-| `array` | `[ ... ]` | An ordered sequence of values |
+| `map` | `{ ... }`, declared as `key { ... }`, `key {}`, `{}`, or an anonymous `{ ... }` element | An ordered map from strings to values |
+| `array` | `[ ... ]`, declared as `key [ ... ]`, `key []`, `[]`, or an anonymous `[ ... ]` element | An ordered sequence of values |
 
 There is **no type inference**. `123`, `true`, `null`, and `~` are strings. A program that wants the number 123 or the boolean true asks for that interpretation (§13). An absent key is the only way to express "no value".
 
@@ -96,11 +96,11 @@ Source locations, key paths, comments, and original quoting are diagnostic or au
 
 1. Files MUST be valid UTF-8. A UTF-8 BOM at the start MAY be accepted and ignored; the reference implementation accepts and ignores it. A BOM elsewhere is invalid and MUST be reported as `INVALID_CHARACTER`.
 2. Line endings MAY be LF (`\n`) or CRLF (`\r\n`). A lone CR (`\r`) is invalid. The final line MAY omit its line terminator.
-3. Spaces (`U+0020`) and horizontal tabs (`U+0009`) are indentation and horizontal separators. Outside a raw block, **leading and trailing horizontal whitespace on a line is never significant**: a parser reads a line as if that whitespace had been removed. Indentation may therefore be any number of spaces and tabs in any order, and any amount of trailing whitespace may follow a complete entry, element, opener, closer, or comment delimiter. Whitespace around `:` between a key and its value is a separator and is likewise insignificant (§6.1, §9). An interior space stays data; a horizontal tab is a control character, so a bare value cannot hold one and MUST be quoted or written as a raw block (§5.1). Whitespace inside a quoted string is always data (§5.2). A raw block has exactly two exceptions: the closer's leading whitespace is not ignored, because it defines the indentation removed from every content line, and trailing whitespace on a content line is preserved (§5.3).
+3. Spaces (`U+0020`) and horizontal tabs (`U+0009`) are indentation and horizontal separators. Outside a raw block, **leading and trailing horizontal whitespace on a line is never significant**: a parser reads a line as if that whitespace had been removed. Indentation may therefore be any number of spaces and tabs in any order, and any amount of trailing whitespace may follow a complete entry, element, opener, closer, or comment delimiter. Whitespace between a key and its entry delimiter (`:`, `{`, or `[`) is a separator and is likewise insignificant (§6.1, §9). An interior space stays data; a horizontal tab is a control character, so a bare value cannot hold one and MUST be quoted or written as a raw block (§5.1). Whitespace inside a quoted string is always data (§5.2). A raw block has exactly two exceptions: the closer's leading whitespace is not ignored, because it defines the indentation removed from every content line, and trailing whitespace on a content line is preserved (§5.3).
 4. Blank lines and comment-only lines are ignored, including inside collections. Inside a raw block they are content.
-5. An entry or close delimiter MUST terminate at EOL, followed only by optional horizontal whitespace. No two map members or array elements may occur on the same line.
-6. A `{` or `[` opening block MUST be the last syntactic token on its line. Its contents begin on following lines. An empty collection MAY be written inline as `{}` or `[]`, or as an empty block (`{` then `}` on separate lines, likewise `[` and `]`); the canonical serializer writes the inline form (§11). Interior whitespace inside an inline empty collection (`{ }`, `[ ]`) is invalid.
-7. A nonempty block's `}` or `]` MUST be on its own line, apart from indentation and trailing whitespace. An implementation SHOULD report a value that starts with `{` or `[` and is neither an opener nor an empty collection with a diagnostic that first suggests quoting the value, then names the block form. An empty collection written with interior whitespace is likewise invalid; the diagnostic SHOULD name `{}` or `[]` rather than describe the collection as nonempty.
+5. An entry, element, or close delimiter MUST terminate at EOL, followed only by optional horizontal whitespace. No two map members or array elements may occur on the same line.
+6. A `{` or `[` opening block MUST be the last syntactic token on its line. Its contents begin on following lines. In a map, a named collection is declared directly after its key, without a colon: `key {`, `key [`, `key {}`, or `key []`. An array element is an anonymous collection value, never a named entry. An empty collection MAY be written inline as `{}` or `[]`, or as an empty block (`{` then `}` on separate lines, likewise `[` and `]`); the canonical serializer writes the inline form (§11). Interior whitespace inside an inline empty collection (`{ }`, `[ ]`) is invalid.
+7. A nonempty block's `}` or `]` MUST be on its own line, apart from indentation and trailing whitespace. An implementation SHOULD report a collection declaration or array element that starts with `{` or `[` and is neither an opener nor an empty collection with a diagnostic that first suggests quoting the value, then names the block form. An empty collection written with interior whitespace is likewise invalid; the diagnostic SHOULD name `{}` or `[]` rather than describe the collection as nonempty. A colon before a collection (`key : {`, `key : [`, `key : {}`, `key : []`) is `INVALID_VALUE`: the declaration omits the colon, and a literal string starting with a brace or bracket must be quoted (§9.2.1).
 8. A string spans physical lines only through a raw block (§5.3). There is no continuation character.
 9. **Line terminators and whitespace are exactly these characters.** Only LF and CRLF end a line. `U+000B` (vertical tab), `U+000C` (form feed), `U+0085` (next line), `U+2028` (line separator), and `U+2029` (paragraph separator) do not end a line: they are characters on the line, subject to the character rules of the construct that holds them. Only `U+0020` and `U+0009` are horizontal whitespace. `U+00A0`, `U+3000`, and every other Unicode space character are ordinary characters, never trimmed and never a separator. Lines are numbered from 1, and a CRLF counts as one line terminator. Many host functions for splitting lines or trimming whitespace use broader definitions (Appendix B), so an implementation MUST NOT rely on them.
 10. **Document-level character rules.** Three rules apply to every character of the document, including comment lines, block-comment regions, and raw-block content:
@@ -133,7 +133,7 @@ The first non-whitespace character of a **bare value or array element** MUST NOT
 
 A bare string MUST NOT contain an unescaped ASCII control character (`U+0000`–`U+001F` or `U+007F`) or a literal `U+FEFF`. Backslashes in bare strings are ordinary literal characters; there are no bare-string escapes. Quoting is the escape hatch.
 
-A horizontal tab is `U+0009` and therefore a control character for this rule: `k : a<TAB>b` is `INVALID_CHARACTER`, and a value that holds a tab MUST be quoted (`k : "a\tb"`) or written as a raw block. A space (`U+0020`) is not a control character, so interior spaces stay data in a bare value (§4.3). Raw-block content is the exception: a tab is legal there (§5.3).
+A horizontal tab is `U+0009` and therefore a control character for this rule: `k : a<TAB>b` is `INVALID_CHARACTER`, and a value that holds a tab MUST be quoted (`k : "a\tb"`) or written as a raw block. A space (`U+0020`) is not a control character, so interior spaces stay data in a bare value (§4.3). Raw-block content is the exception: a tab is legal there (§5.3). A named collection is declared without a colon (`k {`), so a string assignment whose fragment starts with `{` or `[` is `INVALID_VALUE` rather than a collection or a bare string (§9.2.1).
 
 ### 5.2 Quoted strings
 
@@ -143,7 +143,7 @@ A value fragment that is exactly `"""` after trimming horizontal whitespace is a
 
 **Quoted values** (map values and array elements) are EOL-delimited. The opening delimiter is the first `"` of the value fragment. The closing delimiter is the **last `"` of that fragment**, before optional trailing horizontal whitespace. Every `"` inside the two delimiters is literal data, whether written literally or as `\"`; both spellings decode to the same quote character. The closing delimiter is a delimiter even when the immediately preceding character is a backslash, so `x : "abc\"` has a closing quote but an unfinished interior escape and is `INVALID_ESCAPE`. To end a value with a literal quote, write `x : "abc\""` or `x : "abc""`. A quoted value with no closing delimiter on its physical line is `UNTERMINATED_STRING`; escape validation applies only to the interior span. Anything after the closing delimiter other than horizontal whitespace is `TRAILING_TOKENS`, because a comment occupies a whole line (§8.1): `x : "a" # comment` is rejected rather than read as `a`.
 
-**Quoted keys are different in their delimiter.** A key terminates at `:` rather than EOL, so its closing delimiter is the first unescaped `"`; interior literal quotes in a key MUST be written `\"`. Quoting is spelling, not permission: the decoded text MUST still satisfy the key alphabet of §6.2, so a key written with `\"` inside it always names an invalid key.
+**Quoted keys are different in their delimiter.** A key terminates at its entry delimiter (`:`, `{`, or `[`) rather than EOL, so its closing delimiter is the first unescaped `"`; interior literal quotes in a key MUST be written `\"`. Quoting is spelling, not permission: the decoded text MUST still satisfy the key alphabet of §6.2, so a key written with `\"` inside it always names an invalid key.
 
 Supported escapes are exactly `\"`, `\\`, `\n`, `\r`, `\t`, `\b`, `\f`, and `\uXXXX` (four ASCII hexadecimal digits, in either case: `0`–`9`, `a`–`f`, `A`–`F`). A `\uXXXX` escape denotes the code point with that value. An escape for a high surrogate MUST be immediately followed by an escape for a low surrogate; the pair denotes the corresponding supplementary code point. An isolated surrogate escape MUST be rejected with `INVALID_ESCAPE`, and so MUST `\u0000`. Invalid escape sequences and unclosed quotes MUST fail. Literal newlines, literal carriage returns, other unescaped control characters, and literal `U+FEFF` inside quoted strings are invalid; use `\uFEFF` for the last.
 
@@ -172,7 +172,7 @@ query : """
     """
 ```
 
-1. **Opener.** A map value or array element whose entire value fragment, after trimming horizontal whitespace, is exactly `"""`. Raw blocks are allowed only for values and array elements, never for keys.
+1. **Opener.** A named string assignment (`key : """`) or an array element whose entire value fragment, after trimming horizontal whitespace, is exactly `"""`. Raw blocks are allowed only for string values and array elements, never for keys or collection declarations.
 2. **Closer.** The first subsequent physical line whose content, after trimming leading and trailing horizontal whitespace, is exactly `"""`. The content cannot contain such a line, and there is no escape for it. Only space and tab are horizontal whitespace (§4.3), so a delimiter surrounded by any other character is content, not a closer: a `"""` followed or preceded by another Unicode space such as `U+00A0`, `U+2028`, or `U+3000`, or by a control character such as `U+000B`, does not close the block. A document whose only delimiter-like line is such a line is `UNTERMINATED_STRING`.
 3. **Content is raw.** No escapes are processed. Backslashes, quotes, `#`, `//`, `/#`, `#/`, `{`, `[`, `@`, and every other character are literal data. Lines inside a raw block are never treated as comments, block-comment delimiters, entries, or closers of a collection.
 4. **Indentation stripping.** Let `P` be the exact sequence of leading horizontal whitespace characters on the closer line. Each content line is processed as follows:
@@ -190,49 +190,62 @@ Because the closer decides how content lines are read, a parser locates the clos
 
 ### 6.1 Map form
 
-A root document consists of zero or more map entries. A nested map is opened with `{` and closed with `}`. Every entry has the form:
+A root document consists of zero or more map entries. A nested map is opened with `{` and closed with `}`. Every entry is exactly one of these named forms:
 
 ```riffle
-key : value
+name : value
+emptyMap {}
+emptyList []
+server {
+    host : localhost
+}
+values [
+    item
+]
 ```
 
-Exactly one `:` separates the key from the value; `=` has no separator meaning. Additional `:` characters in an unquoted value are ordinary string characters. Spaces and tabs around the delimiter are optional: `key:value`, `key : value`, and `key: value` are equivalent.
+- `key : value` is exclusively a **string assignment**. The colon is mandatory before every named string, including a raw block (`key : """`). A string assignment has its existing bare, quoted, empty (`key :`), and raw multiline forms, and its value runs to end of line (or the raw block body).
+- `key {` opens a map block and `key [` opens an array block; their matching closers remain on separate lines. `key {}` and `key []` are inline empty collections. Empty block forms (`key {` then `}` on separate lines, likewise `[` and `]`) remain valid and normalize to the inline empty forms.
+- A colon is **prohibited** before a collection. `key : {`, `key : [`, `key : {}`, `key : []`, and any other value whose first non-whitespace character after the colon is `{` or `[` are `INVALID_VALUE`. They are never silently treated as strings.
+- There is no colon-free string form: `key value`, `key "value"`, and `key """` are `MISSING_ENTRY_DELIMITER`.
+- Whitespace between the key and its entry delimiter is optional. `key:value`, `key : value`, and `key: value` are equivalent; `server{`, `server {`, and `server<TAB>{` are equivalent; `items[]` and `"items" []` are valid. `=` has no separator meaning.
+- The entry delimiter is the **first** `:`, `{`, or `[` of a bare key's content (§9.2.1), so a delimiter followed by more text is parsed from that delimiter; additional `:` characters in an unquoted string value after the colon are ordinary string characters.
 
 ### 6.2 Keys
 
 A key MUST match `[A-Za-z0-9_][A-Za-z0-9_.-]*`: ASCII letters, ASCII digits, `_`, `-` and `.`, where the first character is a letter, a digit, or `_`. Examples: `provider`, `chatgpt-oauth`, `1`, `schema.version`, `_private`, `v2`. This is the only key alphabet: a string that fails it is not a key in any spelling. A failing key is reported as `INVALID_KEY` at the start of the key, unless an earlier rule rejects the line first: a literal `U+FEFF` is `INVALID_CHARACTER` (§3.1), and a malformed or forbidden escape is `INVALID_ESCAPE` (§5.2).
 
 - **Bare key:** a key written without quotes, as above.
-- **Quoted key:** a double-quoted string using the escape rules in §5.2. A quoted key is checked after its escapes are decoded, so quoting changes how a key is written and never what it may be. `"schema.version" : value` names the same key as `schema.version : value`, and the canonical serializer writes it bare (§11.2). `"" : value`, `"display name" : value`, `".hidden" : value` and `"-x" : value` are all `INVALID_KEY`.
+- **Quoted key:** a double-quoted string using the escape rules in §5.2, followed by optional horizontal whitespace and then one of `:`, `{`, or `[`. A quoted key is checked after its escapes are decoded, so quoting changes how a key is written and never what it may be. `"schema.version" : value` names the same key as `schema.version : value`, `"items" []` names the same key as `items []`, and the canonical serializer writes every key bare (§11.2). `"" : value`, `"display name" : value`, `".hidden" : value`, and `"-x" : value` are all `INVALID_KEY`.
 - An escape does not widen the alphabet: `"\u0041" : value` is the key `A`, and `"\u4E2D" : value` is `INVALID_KEY`. A key therefore holds no `U+0000`, no `U+FEFF`, no whitespace, no punctuation other than `-` and `.`, and no non-ASCII character.
 - Keys are always strings. Thus `1 : value` has string key `"1"`.
-- A dot in a key is a literal dot, not a path separator. `a.b : x` and `a : { b : x }` are structurally different.
-- A bare spelling and a quoted spelling that decode to the same text are one key, so `a.b : x` and `"a.b" : y` in one map are duplicate keys.
-- Duplicate keys within the same map MUST be rejected. The same key may occur in different nested maps.
+- A dot in a key is a literal dot, not a path separator. `a.b : x` and `a { b : x }` are structurally different.
+- A bare spelling and a quoted spelling that decode to the same text are one key, and the entry delimiter does not belong to the key, so `a.b : x` and `"a.b" : y`, or `k : x` and `k {}` in one map, are duplicate keys.
+- Duplicate keys within the same map MUST be rejected, before the value or collection syntax of the later entry is examined. The same key may occur in different nested maps.
 - Key insertion order MUST be preserved in the semantic map model.
 
 ## 7. Collections
 
 ### 7.1 Maps
 
-A map value is `{}` or a block opened by `{` and closed by `}`. Nested map entries follow exactly the same rules as root entries.
+A named map value is declared as `key {}` (inline empty) or `key {`, with the block closed by `}`; a nested map entry uses the same entry forms as a root entry. An anonymous map as an array element is `{}` or `{` on its own line closed by `}`.
 
 ```riffle
-empty : {}
-server : {
+empty {}
+server {
     host : localhost
     port : 8080
 }
 ```
 
-`{ a : 1 }` is invalid: nonempty collections are multiline. A standalone map can appear as an array element with `{` on its own line.
+`key : {` and `key : {}` are invalid: a named collection is declared without a colon (§6.1). `{ a : 1 }` is invalid: nonempty collections are multiline. A standalone map can appear as an array element with `{` on its own line.
 
 ### 7.2 Arrays
 
-An array is `[]` or a block opened by `[` and closed by `]`. It holds one value per line. Elements MAY be strings, raw blocks, or nested collections. A map entry's `:` is not used for array elements.
+A named array value is declared as `key []` (inline empty) or `key [`, with the block closed by `]`; an anonymous array as an array element is `[]` or `[` on its own line closed by `]`. It holds one value per line. Elements MAY be strings, raw blocks, or nested collections. A map entry's `:` is not used for array elements.
 
 ```riffle
-values : [
+values [
     hello
     123
     true
@@ -245,6 +258,27 @@ values : [
     ]
 ]
 ```
+
+**Array elements are contextual values, not named entries.** An array element is an entire line fragment, so map-entry delimiter detection is never applied inside an array. These elements are literal strings, not a declaration and a collection:
+
+```riffle
+values [
+    name : value
+    server {
+    items []
+    https://example.org/x
+    {
+        key : nested
+    }
+    [
+        nested
+    ]
+    "{}"
+    {}
+]
+```
+
+The first three elements are the literal strings `name : value`, `server {`, and `items []`; `"{}"` is the string `{}`; the unquoted `{}` and the two block elements are actual collections. This contextual distinction is intentional.
 
 ### 7.3 Collection boundaries
 
@@ -259,7 +293,7 @@ Two comment forms are supported, and both occupy whole lines: **line comments**,
 - A line comment occupies a whole line: a line whose first non-whitespace character is `#` is a comment, and every character on it is ignored. Only the document-level rules of §4 item 10 apply to its text.
 - A `#` that is not the first non-whitespace character of a line is ordinary text. `name : prod # primary` is the string `prod # primary`, `url : https://example.org/a#fragment` keeps its fragment, and `path//segment` and `a // b` are bare strings. Values need no escaping because of this rule, so a comment cannot share a line with a value.
 - Because `#` starts a comment at the beginning of a line, an array element that begins with `#` must be quoted.
-- Text after a complete non-bare value is `TRAILING_TOKENS`: `k : "v" # note` and `k : {} # note` are rejected rather than read as a value with a comment.
+- Text after a complete non-bare value is `TRAILING_TOKENS`: `k : "v" # note` and `k {} # note` are rejected rather than read as a value with a comment.
 - A line comment ends at the line ending: it does not open or close a block comment, and a `#` on a comment line is not a marker.
 
 ### 8.2 Block comments
@@ -280,7 +314,7 @@ A block comment is a region of whole lines. Its delimiters are lines, not tokens
 # configuration
 /#
 disabled until the port allocation lands
-handler : {
+handler {
 #
 nested regions need their own closer
 /#
@@ -292,7 +326,7 @@ pattern : path//segment
 slashes : a // b
 name : hello # this is the value, not a comment
 port : 8080
-servers : [
+servers [
     /#
     second
     #/ text after the closer keeps the region open
@@ -308,14 +342,17 @@ Important: `name : hello #world` has the string value `hello #world`, because a 
 This grammar describes the syntactic structure of the physical lines that remain after the scanner of §9.1 has consumed comments. It is intentionally line-oriented rather than pretending the language is whitespace-delimited. `EOL` is LF, CRLF, or end-of-file, as appropriate. `S` is zero or more spaces/tabs. Additional lexical and semantic constraints in §§3–8 are normative.
 
 ```ebnf
-Document         = { BlankOrComment | MapEntryLine } ;
-MapEntryLine      = S, Key, S, ":", S, ValueStart, S, EOL, [ Body ] ;
+Document          = { BlankOrComment | MapEntryLine } ;
+MapEntryLine      = S, Key, S, ( StringAssignment | CollectionStart ), S, EOL, [ Body ] ;
+StringAssignment  = ":", S, StringStart ;
+StringStart       = Scalar | RawBlockOpen ;
+CollectionStart   = EmptyMap | EmptyArray | MapOpen | ArrayOpen ;
+ValueStart        = StringStart | CollectionStart ;
+ArrayElementLine  = S, ValueStart, S, EOL, [ Body ] ;
 Key               = BareKey | QuotedString ;
 BareKey           = ( ASCII_LETTER | DIGIT | "_" ),
                     { ASCII_LETTER | DIGIT | "_" | "." | "-" } ;
 
-ValueStart        = Scalar | EmptyMap | EmptyArray | MapOpen | ArrayOpen
-                  | RawBlockOpen ;
 Scalar            = BareString | QuotedString ;
 
 EmptyMap          = "{}" ;
@@ -328,7 +365,6 @@ Body              = MapBody | ArrayBody | RawBlockBody ;
 MapBody           = { BlankOrComment | MapEntryLine }, MapCloseLine ;
 ArrayBody         = { BlankOrComment | ArrayElementLine }, ArrayCloseLine ;
 RawBlockBody      = { RawContentLine }, RawBlockCloseLine ;
-ArrayElementLine  = S, ValueStart, S, EOL, [ Body ] ;
 MapCloseLine      = S, "}", S, EOL ;
 ArrayCloseLine    = S, "]", S, EOL ;
 RawBlockCloseLine = S, '"""', S, EOL ;
@@ -338,7 +374,7 @@ S                 = { " " | TAB } ;
 
 Every `S` is optional and may be empty (§4.3). The leading `S` of a `RawBlockCloseLine` is also the indentation `P` that §5.3 removes from content lines: it does not affect that the line is a closer, but it is significant once the closer is recognized.
 
-`QuotedString` has two distinct delimiter rules: quoted values use the EOL/last-quote rule of §5.2, while quoted keys retain the first-unescaped-quote rule of §5.2. `Key` is a lexical category only: the string a key denotes, after the escapes of §5.2 are decoded, MUST match `BareKey` (§6.2), so a quoted key can never name a key a bare key could not. `BlankOrComment`, `BareString`, `RawContentLine`, `Body` association, and the scanner behavior for comments are defined by §§3–8 and are not independent token-level productions. A `RawContentLine` is any physical line that is not a `RawBlockCloseLine`. A `Body` is present when the opener is the block form (`{`, `[`, or `"""`); the inline empty forms (`{}`, `[]`) have no `Body`. It is specifically the body matching that opener, not an optional arbitrary suffix. A bare scalar is recognized only when the entire non-comment value fragment is consumed, subject to the reserved-prefix rules. This specification favors unambiguous implementation behavior over a compact standalone EBNF.
+`QuotedString` has two distinct delimiter rules: quoted values use the EOL/last-quote rule of §5.2, while quoted keys retain the first-unescaped-quote rule of §5.2. `Key` is a lexical category only: the string a key denotes, after the escapes of §5.2 are decoded, MUST match `BareKey` (§6.2), so a quoted key can never name a key a bare key could not. `BlankOrComment`, `BareString`, `RawContentLine`, `Body` association, and the scanner behavior for comments are defined by §§3–8 and are not independent token-level productions. A `RawContentLine` is any physical line that is not a `RawBlockCloseLine`. A `Body` is present **only** when its matching opener takes a body: `MapOpen` (`{`) takes a `MapBody`, `ArrayOpen` (`[`) takes an `ArrayBody`, and `RawBlockOpen` (`"""`) takes a `RawBlockBody`. A `Scalar`, `EmptyMap`, or `EmptyArray` has no `Body`, and a `Body` must match the opener on the same line. A bare scalar is recognized only when the entire non-comment value fragment is consumed, subject to the reserved-prefix rules. This specification favors unambiguous implementation behavior over a compact standalone EBNF: in a map context `MapEntryLine` is recognized by the delimiter scan of §9.2.1, while in an array context `ArrayElementLine` uses the generic value-fragment parser of §9.2.2 and never named-entry detection.
 
 ### 9.1 Parser algorithm (normative behavior)
 
@@ -353,7 +389,7 @@ A raw-block opener inside a block comment is commented-out text, and a `/#` line
 1. Decode UTF-8 and check the whole document against the document-level rules of §4 item 10 (§9.2). Then normalize CRLF to LF for line scanning, and track original line/column positions.
 2. Start in normal mode with a root map context.
 3. For each line in normal mode, skip blank and line-comment lines; a comment line is one whose first non-whitespace character is `#` (§8.1). On a line whose first non-whitespace characters are `/#`, enter block-comment mode until the nesting depth returns to zero; a document that ends first fails with `UNCLOSED_COMMENT`.
-4. In a map context, parse one key, `:`, then a single value start; in an array context, parse one element value start. A key that repeats one already present in the current map fails with `DUPLICATE_KEY` at that point, before its value is read.
+4. In a map context, parse one key and then its entry delimiter (`:`, `{`, or `[`), which selects a string assignment or a collection declaration; in an array context, parse one element value start without named-entry detection. The key is validated and checked for a repeat with one already present in the current map at that point, before its value or collection syntax is read; a repeat fails with `DUPLICATE_KEY`.
 5. If the value is a raw-block opener, enter raw-block mode, read the block, and complete the entry or element. A document that ends first fails with `UNTERMINATED_STRING`.
 6. If the value starts a nonempty block, insert its collection node at that position and push its map/array context. Do not complete the parent entry a second time when closing the block.
 7. On a standalone matching closer, pop the current context. Reject mismatched and root-level closers.
@@ -391,56 +427,95 @@ A document-level fault is therefore reported before every other fault, wherever 
    2. If the delimiter does not close the innermost open collection, report `MISMATCHED_CLOSER`.
    3. If the content holds anything after the delimiter, report `TRAILING_TOKENS`.
    4. Otherwise close the innermost collection. It becomes the value of the entry or element that opened it.
-5. Any other content is an entry in a map context (the root or a nested map) and an element in an array context. An entry is a key (§9.2.1), then a `:`, then a value fragment (§9.2.2). An element is a value fragment made of the whole content.
+5. Any other content is an entry in a map context (the root or a nested map) and an element in an array context. An entry is a key and entry delimiter (§9.2.1), then either a string fragment after `:` or a collection fragment beginning at `{`/`[` (§9.2.2). An element is a value fragment made of the whole content, with no named-entry scan.
 
 When the document ends in normal mode with a collection still open, report `UNCLOSED_COLLECTION`.
 
 **Block-comment mode.** Each line is processed in order. If its content starts with `/#`, the depth increases by one. Otherwise, if its content is exactly `#/`, the depth decreases by one. When the depth reaches zero, normal mode resumes on the next line. When the document ends in this mode, report `UNCLOSED_COMMENT`.
 
-#### 9.2.1 Keys
+#### 9.2.1 Keys and entry delimiters
 
-A **quoted key** is a content that starts with `"`:
+In a **map context only**, an entry is scanned for a key and one of the three entry delimiters `:`, `{`, or `[` in this order:
 
-1. Find the closing delimiter by scanning the content from the character after the opening quote. The scan ends at the end of the content, so trailing whitespace never takes part in it. A `\` consumes itself and the character after it, and the first `"` that is not consumed this way is the closing delimiter.
-2. If the scan reaches a `\` that is the last character of the content, report `INVALID_ESCAPE`. A quoted key `"a\` is therefore `INVALID_ESCAPE` whether or not spaces or tabs follow it. A `\` that an earlier `\` consumed does not count: `"a\\` (escaped backslash, no closing quote) is `UNTERMINATED_STRING`.
-3. If the content ends with no closing delimiter, report `UNTERMINATED_STRING`.
-4. Decode the interior span between the delimiters from left to right and report the first fault found: `INVALID_ESCAPE` for an escape that §5.2 does not allow, or `INVALID_CHARACTER` for a literal control character.
-5. Skip horizontal whitespace after the closing delimiter. If the next character is not `:`, report `MISSING_COLON`.
+1. **Quoted key.** If the content starts with `"`:
+   1. Find the closing delimiter by scanning the content from the character after the opening quote. The scan ends at the end of the content, so trailing whitespace never takes part in it. A `\` consumes itself and the character after it, and the first `"` that is not consumed this way is the closing delimiter.
+   2. If the scan reaches a `\` that is the last character of the content, report `INVALID_ESCAPE`. A quoted key `"a\` is therefore `INVALID_ESCAPE` whether or not spaces or tabs follow it. A `\` that an earlier `\` consumed does not count: `"a\\` (escaped backslash, no closing quote) is `UNTERMINATED_STRING`.
+   3. If the content ends with no closing delimiter, report `UNTERMINATED_STRING`.
+   4. Decode the interior span between the delimiters from left to right and report the first fault found: `INVALID_ESCAPE` for an escape that §5.2 does not allow, or `INVALID_CHARACTER` for a literal control character.
+   5. Skip horizontal whitespace after the closing delimiter. The next character MUST be `:`, `{`, or `[`; otherwise report `MISSING_ENTRY_DELIMITER`.
+2. **Bare key.** Any other content is scanned to the **first** occurrence of any of `:`, `{`, or `[`. If none exists, report `MISSING_ENTRY_DELIMITER`. The key span is everything before that delimiter, with trailing horizontal whitespace removed. The first delimiter wins even when a later `:` occurs inside malformed inline collection text, so `a b { x : y }` has key span `a b` and fails as `INVALID_KEY` rather than accepting a key prefix from a later colon.
 
-A **bare key** is any other content. Its key span runs from the first character of the content to the first `:` on the line, or to the end of the line when the line has no `:`. If the line has no `:`, report `MISSING_COLON`. Otherwise the key is the key span with its trailing horizontal whitespace removed.
+After the delimiter has been located, for both spellings:
 
-Then, for both spellings:
+1. If the key text (decoded, for a quoted key) does not match the alphabet of §6.2, report `INVALID_KEY`. An empty key span fails this check, so `{`, `[]`, and `: value` at the root are `INVALID_KEY`.
+2. If the current map already holds the key, report `DUPLICATE_KEY`. This check precedes the value or collection syntax on that line, so a duplicate key followed by a colon-prefixed collection, a malformed inline collection, or an unterminated raw block reports `DUPLICATE_KEY`.
 
-1. If the key text (decoded, for a quoted key) does not match the alphabet of §6.2, report `INVALID_KEY`.
-2. If the current map already holds the key, report `DUPLICATE_KEY`.
+An absent delimiter precedes the key-alphabet and duplicate checks. The delimiter then selects what follows:
 
-These steps give the following results:
+- **`:` (string assignment).** Skip horizontal whitespace after the colon. If nothing remains, the value is the empty string. Otherwise parse the remaining fragment as a **string only**; before generic value parsing, a fragment whose first character is `{` or `[` is rejected with `INVALID_VALUE`. This includes both legal-looking and malformed collection syntax (`key : {`, `key : [`, `key : {}`, `key : []`, `key : [a-z]+`, `key : { a : b }`). The diagnostic MUST say that a map/array declaration omits the colon and that a literal string starting with a brace or bracket must be quoted, and MUST NOT echo the fragment. All other string handling is unchanged (§9.2.2).
+- **`{` or `[` (collection declaration).** Use the fragment beginning **at that delimiter**, not after it, and apply the collection logic of §9.2.2: an adjacent matching closer is an empty collection, trailing tokens after a complete empty collection are `TRAILING_TOKENS`, a lone opener starts a block, and any other inline content is `UNSUPPORTED_INLINE_COLLECTION`. Do not scan for a later colon. The collection node's source location is the opening brace or bracket.
+
+In an **array context** the key scan is never used: an element line is a value fragment made of the whole content (§9.2.2), so `name : value`, `server {`, and `items []` are literal strings when they appear as array elements.
+
+These steps give the following results (each line considered individually at the root):
 
 | Line | Result | Reason |
 | --- | --- | --- |
+| `k` | `MISSING_ENTRY_DELIMITER` | No `:`, `{`, or `[` |
+| `k = value` | `MISSING_ENTRY_DELIMITER` | No entry delimiter |
+| `k value` | `MISSING_ENTRY_DELIMITER` | No entry delimiter |
+| `k """` | `MISSING_ENTRY_DELIMITER` | No entry delimiter |
+| `"k" text {` | `MISSING_ENTRY_DELIMITER` | Quoted key is not followed by a delimiter |
+| `""" : x` | `MISSING_ENTRY_DELIMITER` | The quoted key `""` is followed by `"` |
+| `"a" "b" : c` | `MISSING_ENTRY_DELIMITER` | Quoted key is followed by another quote |
 | `a b : c` | `INVALID_KEY` | The key span is `a b` |
-| `foo bar` | `MISSING_COLON` | The line has no `:` |
+| `a b {` | `INVALID_KEY` | The key span is `a b` |
+| `"a b" []` | `INVALID_KEY` | Decoded key is outside the alphabet |
+| `{` or `[]` | `INVALID_KEY` | Empty bare key before the delimiter |
+| `: value` | `INVALID_KEY` | Empty bare key before the colon |
 | `"" : x` | `INVALID_KEY` | The empty key fails the alphabet |
-| `""" : x` | `MISSING_COLON` | The quoted key `""` is followed by `"` |
-| `"a" "b" : c` | `MISSING_COLON` | |
+| `k : {`, `k : [`, `k : {}`, `k : []` | `INVALID_VALUE` | A colon is prohibited before a collection |
+| `k { x : y }` | `UNSUPPORTED_INLINE_COLLECTION` | Nonempty inline map |
+| `k [ one ]` | `UNSUPPORTED_INLINE_COLLECTION` | Nonempty inline array |
+| `k { }` or `k [ ]` | `UNSUPPORTED_INLINE_COLLECTION` | Whitespace inside an empty collection |
+| `k {} # comment` or `k []x` | `TRAILING_TOKENS` | Text after a complete empty collection |
+| `k : }` or `k : ]` | `INVALID_VALUE` | Reserved first character of a string value |
+| `k : "{}"` | valid string | Quoted value starting with `{` |
+| `k : prefix { x : y }` | valid string | The string starts with `p`, so `{` is ordinary data |
+| `k {` followed by EOF | `UNCLOSED_COLLECTION` | A closer is expected |
 | a bare key holding a tab or another control character | `INVALID_KEY` | Token-level rule |
 | a bare key holding `U+FEFF` | `INVALID_CHARACTER` | Document check, before any line is read |
 | a quoted key holding a literal control character | `INVALID_CHARACTER` | §5.2 |
 
-#### 9.2.2 Value fragments
+#### 9.2.2 Value fragments and collection starts
 
-A **value fragment** is the text after the entry's `:`, or the whole content of an element line, with leading and trailing horizontal whitespace removed.
+A **string fragment** is the text after an entry's `:`, with leading and trailing horizontal whitespace removed. An **array element fragment** is the whole content of an element line, with leading and trailing horizontal whitespace removed. A **collection start** is the fragment beginning at an entry's `{` or `[` delimiter, or the whole content of an array element line that begins with `{` or `[`, with trailing horizontal whitespace removed.
 
-1. An empty fragment is the empty string. Only an entry can have one, because an empty element line is a blank line.
-2. A fragment that is exactly `"""` opens a raw block (§9.2.3).
-3. Any other fragment that starts with `"` is a **quoted value**. Its closing delimiter is the last `"` of the fragment, provided that this is not the opening quote.
+For a string assignment (map context after `:`), the fragment is parsed as a string only:
+
+1. A fragment starting with `{` or `[` is `INVALID_VALUE` before any collection or generic value logic (§9.2.1); this covers both well-formed and malformed collection-looking text.
+2. An empty fragment is the empty string. Only an entry can have one, because an empty element line is a blank line.
+3. A fragment that is exactly `"""` opens a raw block (§9.2.3).
+4. Any other fragment that starts with `"` is a **quoted value**. Its closing delimiter is the last `"` of the fragment, provided that this is not the opening quote.
    - If there is no closing delimiter, report `UNTERMINATED_STRING`.
    - Otherwise decode the interior span from left to right. Report the first `INVALID_ESCAPE` or `INVALID_CHARACTER` found.
    - Then, if the text after the closing delimiter holds anything other than horizontal whitespace, report `TRAILING_TOKENS`.
+5. Any other fragment is read by its first character:
+   - `@`, `}`, or `]` is `INVALID_VALUE`.
+   - `{` or `[` was already rejected in step 1.
+   - Anything else is a bare string, and its first control character (§5.1) is `INVALID_CHARACTER`.
+
+For a collection declaration's collection start (map context at `{` or `[`), an array element fragment, or an array element's collection start, generic value-fragment parsing applies without the string-only restriction or named-key scan:
+
+1. An empty array-element fragment cannot occur (the line is blank).
+2. A fragment that is exactly `"""` opens a raw block (§9.2.3).
+3. Any other fragment that starts with `"` is a **quoted value**, parsed by the quoted-value rules above.
 4. Any other fragment is read by its first character:
-   - `@`, `}`, or `]` (possible only for an entry value) is `INVALID_VALUE`.
+   - `@`, `}`, or `]` is `INVALID_VALUE`.
    - `{` or `[` followed directly by its matching closer is an empty collection, and any character after it is `TRAILING_TOKENS`. Otherwise, any character after the opener is `UNSUPPORTED_INLINE_COLLECTION`. Otherwise the opener starts a block. If a host-configured depth limit is set and the new collection exceeds it, report `RESOURCE_LIMIT_EXCEEDED` (§12).
    - Anything else is a bare string, and its first control character (§5.1) is `INVALID_CHARACTER`.
+
+A map entry's collection start is evaluated only after the key and duplicate checks of §9.2.1, and it begins at the delimiter character itself, never at a later colon.
 
 #### 9.2.3 Raw blocks
 
@@ -468,22 +543,22 @@ The following categories, triggering conditions, and reported lines are normativ
 | `UNTERMINATED_STRING` | A quoted string has no closing quote on its line, or a raw block has no closer | The line of the opening quote; for a raw block, the line of its opener |
 | `INVALID_INDENTATION` | A raw-block content line does not begin with the closer's indentation | The content line |
 | `INVALID_KEY` | A map key is empty or holds a character outside the key alphabet of §6.2 | The entry line |
-| `MISSING_COLON` | A map entry has no `:`, or a key is not followed by one | The entry line |
+| `MISSING_ENTRY_DELIMITER` | A map entry lacks one of the required delimiters (`:`, `{`, or `[`), or a quoted key is not followed by one of them | The entry line |
 | `TRAILING_TOKENS` | Characters remain after a complete value or closer, other than horizontal whitespace | The line holding them |
-| `INVALID_VALUE` | A bare value starts with a reserved character | The line of the value |
+| `INVALID_VALUE` | A bare value starts with a reserved character, or a string assignment's value starts with `{` or `[` because a collection declaration omits the colon | The line of the value |
 | `DUPLICATE_KEY` | The same key appears twice in one map | The line of the later key |
 | `UNEXPECTED_CLOSER` | A closing delimiter has no open collection | The closer line |
 | `MISMATCHED_CLOSER` | A closing delimiter does not match the open collection | The closer line |
 | `UNCLOSED_COLLECTION` | The document ended inside a collection | The line of the opener of the **innermost** open collection |
 | `UNCLOSED_COMMENT` | The document ended inside a block comment | The line of the **outermost** open `/#` |
-| `UNSUPPORTED_INLINE_COLLECTION` | A value starting with `{` or `[` is neither an opener nor an empty collection, or an empty collection had interior whitespace | The line of the value |
+| `UNSUPPORTED_INLINE_COLLECTION` | A collection declaration or array element starting with `{` or `[` is neither an opener nor an empty collection, or an empty collection had interior whitespace | The line of the collection start |
 | `RESOURCE_LIMIT_EXCEEDED` | A host-configured nesting limit in §12 was exceeded | The line of the opener of the first collection that exceeds the limit |
 
 **Fault precedence.** §9.2 decides which fault is reported. These consequences of it are stated here because they are easy to get wrong:
 
 1. **Document-level faults first.** The document check of §9.2 runs before any line is read, so a document-level fault (§4 item 10) anywhere in the document is reported before every other fault, even one on an earlier line: `a b : x<U+FEFF>` is `INVALID_CHARACTER`, not `INVALID_KEY`, and an unterminated raw block whose content holds malformed UTF-8 is `INVALID_UTF8`. Among document-level faults, malformed UTF-8 precedes a lone CR, which precedes a stray `U+FEFF`, wherever each one is.
 2. **Scan order, not reported line.** Every other fault is met in the order in which §9.2 processes lines. An unclosed collection, an unclosed block comment, and an unterminated raw block are met only when the end of the document is reached, so any fault met earlier is reported instead, even if it is on a later line than the opener.
-3. **Key before value.** Within one entry the key is read before its value, so `INVALID_KEY`, `MISSING_COLON`, or `DUPLICATE_KEY` is reported before any fault in that entry's value, including a raw block with no closer.
+3. **Delimiter and key before value.** Within one entry the key and its delimiter are scanned first, then the key is validated, then a duplicate is checked, all before value or collection syntax. An absent delimiter is `MISSING_ENTRY_DELIMITER` before key validation; once a delimiter is found, `INVALID_KEY` and `DUPLICATE_KEY` precede any fault in that entry's value or collection, including a colon-prefixed collection, a malformed inline collection, or a raw block with no closer. A quoted key's escape/control validation precedes its delimiter check (§9.2.1).
 4. **Quoted interior before trailing text.** Within one quoted value the interior span is validated before what follows the closing delimiter, so `INVALID_ESCAPE` or `INVALID_CHARACTER` is reported before `TRAILING_TOKENS`.
 5. **Closer kind before trailing text.** On a closer line, `UNEXPECTED_CLOSER` and `MISMATCHED_CLOSER` precede `TRAILING_TOKENS`, so `} x` at the root is `UNEXPECTED_CLOSER`, and `} x` inside an array is `MISMATCHED_CLOSER`.
 6. **Raw-block content.** An unterminated block is reported before any token-level fault on its content lines. Within one content line, `INVALID_CHARACTER` precedes `INVALID_INDENTATION` (§5.3).
@@ -553,10 +628,23 @@ Canonical output bytes MUST be:
 
 ### 11.2 Value rendering
 
-- A map root emits one `key : value` line per entry in insertion order, with exactly one space before and one space after the colon.
-- An array emits one element per line in element order.
-- A collection at nesting level `n` writes its entries or elements with `4n` spaces of indentation. The root map is level 0. A nonempty collection value is written as `key : {` or `key : [` (or a bare `{` or `[` as an array element), followed by its contents one level deeper, and then a closer line with the indentation of the line that opened it.
-- `{}` and `[]` are emitted for empty collections; nonempty collections use multiline block syntax.
+- A map root emits one entry per line in insertion order. A named entry's spelling depends on its value kind:
+
+  | Value kind | Named entry | Array element |
+  | --- | --- | --- |
+  | Bare string | `key : text` | `text` |
+  | Empty string | `key : ""` | `""` |
+  | Quoted string | `key : "text"` | `"text"` |
+  | Raw block | `key : """` | `"""` |
+  | Empty map | `key {}` | `{}` |
+  | Empty array | `key []` | `[]` |
+  | Map block | `key {` | `{` |
+  | Array block | `key [` | `[` |
+
+  A string assignment has exactly one space before and one space after the colon. A named collection has exactly one ASCII space between the key and its collection opener and no colon.
+- An array emits one element per line in element order, with each element rendered by the same value form as its row above and no key prefix.
+- A collection at nesting level `n` writes its entries or elements with `4n` spaces of indentation. The root map is level 0. A nonempty collection value is written as `key {` or `key [` (or a bare `{` or `[` as an array element), followed by its contents one level deeper, and then a closer line with the indentation of the line that opened it.
+- `{}` and `[]` are emitted for empty collections; nonempty collections use multiline block syntax. There is no writer option for the old colon-prefixed collection syntax.
 - Every key is emitted bare. The key alphabet of §6.2 is exactly the bare-key form, so a key never needs quoting and a canonical document holds no quoted key; a key that was written quoted is emitted in its bare form.
 - A string value is emitted in the first of these forms that applies:
   1. **Bare**, when the string satisfies all of the following:
@@ -589,7 +677,7 @@ Riffle 0.1.0 has no portable nesting limit. A parser and a canonical serializer 
 
 A host MAY supply an optional maximum nesting depth. The limit counts nonempty collections between the root map and a value; the root map itself, an inline empty collection, and a raw block do not count. A document that exceeds a configured limit MUST be rejected with `RESOURCE_LIMIT_EXCEEDED`, and a serializer given the same limit MUST reject a deeper value tree. The way a host supplies and enforces that limit is outside the portable syntax contract.
 
-A parser checks the limit at each block opener (`{` or `[` that ends its line), because it cannot know whether the block will hold anything. A collection written in block form therefore counts even when its closer follows on the next line. With a limit of 1, `a : {` + `b : {` + `}` + `}` is rejected at line 2, while `a : {` + `b : {}` + `}` is accepted. A serializer writes every empty collection inline, so an empty collection never counts against a serializer's limit. The error is reported at the opener of the first collection whose depth exceeds the limit (§10).
+A parser checks the limit at each block opener (`{` or `[` that ends its line), because it cannot know whether the block will hold anything. A collection written in block form therefore counts even when its closer follows on the next line. With a limit of 1, `a {` + `b {` + `}` + `}` is rejected at line 2, while `a {` + `b {}` + `}` is accepted. A serializer writes every empty collection inline, so an empty collection never counts against a serializer's limit. The error is reported at the opener of the first collection whose depth exceeds the limit (§10).
 
 Implementations MAY impose additional documented limits on total input size, line length, string length, or output size. Such limits MUST NOT reject any fixture in the conformance suite or otherwise change the meaning of a conforming document. There is no mandatory document-size limit.
 
@@ -672,12 +760,12 @@ url : https://example.org/a#fragment
 note : prod # primary
 
 # empty collections
-emptyMap : {}
-emptyArray : []
+emptyMap {}
+emptyArray []
 
 # nested values and mixed array
-complex : {
-    items : [
+complex {
+    items [
         text
         9000000000
         1.25
@@ -711,23 +799,38 @@ In the inputs, `\n` separates lines. Each row gives the required category and th
 | Input | Category | Line | Note |
 | --- | --- | --- | --- |
 | `x : 1 y : 2` | — | — | Valid: this is one entry whose value is the string `1 y : 2`, not two entries |
-| `x : {} y : 2` | `TRAILING_TOKENS` | 1 | Two entries cannot share a line |
+| `x : prefix { x : y }` | — | — | Valid literal string: only a fragment starting with `{` or `[` is rejected after `:` |
+| `x : "{}"` | — | — | Valid quoted string |
+| `x {} y : 2` | `TRAILING_TOKENS` | 1 | Two entries cannot share a line |
+| `x : {} y : 2` | `INVALID_VALUE` | 1 | A colon is prohibited before a collection |
+| `x : {`, `x : [`, `x : {}`, `x : []` | `INVALID_VALUE` | 1 | A named collection omits the colon; quote a literal string starting with a brace or bracket |
+| `x : [a-z]+` | `INVALID_VALUE` | 1 | Colon-prefixed collection-looking fragment |
 | `x : @int 1` | `INVALID_VALUE` | 1 | `@` is a reserved first character; write `x : 1` |
 | `x : @scope/name` | `INVALID_VALUE` | 1 | Quote the value |
-| `x : { a : b }` | `UNSUPPORTED_INLINE_COLLECTION` | 1 | A nonempty inline map is forbidden |
-| `x : [ one ]` | `UNSUPPORTED_INLINE_COLLECTION` | 1 | A nonempty inline array is forbidden |
-| `x : [a-z]+` | `UNSUPPORTED_INLINE_COLLECTION` | 1 | Quote the value |
-| `x : { }` | `UNSUPPORTED_INLINE_COLLECTION` | 1 | An empty collection has no interior whitespace; write `{}` or a block |
-| `x : {}}` | `TRAILING_TOKENS` | 1 | `{}` is complete, so the `}` after it is trailing text (§9.2.2) |
-| `x : [\n  1\n}` | `MISMATCHED_CLOSER` | 3 | |
+| `x { a : b }` | `UNSUPPORTED_INLINE_COLLECTION` | 1 | A nonempty inline map is forbidden |
+| `x [ one ]` | `UNSUPPORTED_INLINE_COLLECTION` | 1 | A nonempty inline array is forbidden |
+| `x [a-z]+` | `UNSUPPORTED_INLINE_COLLECTION` | 1 | Quote the value |
+| `x { }` or `x [ ]` | `UNSUPPORTED_INLINE_COLLECTION` | 1 | An empty collection has no interior whitespace; write `{}` or `[]`, or a block |
+| `x {}}` or `x []x` | `TRAILING_TOKENS` | 1 | `{}` or `[]` is complete, so text after it is trailing (§9.2.2) |
+| `x {} # comment` | `TRAILING_TOKENS` | 1 | A comment cannot follow a value (§8.1) |
+| `x : }` or `x : ]` | `INVALID_VALUE` | 1 | Reserved first character |
+| `x [\n  1\n}` | `MISMATCHED_CLOSER` | 3 | |
 | `}` | `UNEXPECTED_CLOSER` | 1 | |
 | `} x` | `UNEXPECTED_CLOSER` | 1 | The closer kind is checked before trailing text (§10) |
-| `x : [\n  } x\n]` | `MISMATCHED_CLOSER` | 2 | A line that starts with `}` is a closer line, even in an array |
-| `x : {\n  y : [\n` | `UNCLOSED_COLLECTION` | 2 | Reported at the innermost opener |
+| `x [\n  } x\n]` | `MISMATCHED_CLOSER` | 2 | A line that starts with `}` is a closer line, even in an array |
+| `x {\n  y [\n` | `UNCLOSED_COLLECTION` | 2 | Reported at the innermost opener |
+| `x {` (followed by EOF) | `UNCLOSED_COLLECTION` | 1 | Reported at the opener |
 | `x : a\nx : b` | `DUPLICATE_KEY` | 2 | |
+| `x : first\nx : {}` | `DUPLICATE_KEY` | 2 | Duplicate precedes the illegal colon-prefixed collection |
 | `@int 1 : a` | `INVALID_KEY` | 1 | |
-| `foo bar` | `MISSING_COLON` | 1 | The line has no `:` (§9.2.1) |
-| `a b : c` | `INVALID_KEY` | 1 | The key span is `a b` (§9.2.1) |
+| `foo bar` | `MISSING_ENTRY_DELIMITER` | 1 | The line has no `:`, `{`, or `[` (§9.2.1) |
+| `k`, `k = value`, `k value`, `k """` | `MISSING_ENTRY_DELIMITER` | 1 | No entry delimiter |
+| `"k" text {` | `MISSING_ENTRY_DELIMITER` | 1 | Quoted key is not followed by `:`, `{`, or `[` |
+| `""" : x` | `MISSING_ENTRY_DELIMITER` | 1 | The quoted key `""` is followed by `"` |
+| `a b : c`, `a b {` | `INVALID_KEY` | 1 | The key span is `a b` (§9.2.1) |
+| `"a b" []` | `INVALID_KEY` | 1 | Decoded key is outside the alphabet |
+| `{` or `[]` at the root | `INVALID_KEY` | 1 | Empty bare key before the delimiter |
+| `: value` | `INVALID_KEY` | 1 | Empty bare key |
 | `"display name" : a` | `INVALID_KEY` | 1 | A key cannot hold a space (§6.2) |
 | `"" : a` | `INVALID_KEY` | 1 | A key cannot be empty |
 | `".hidden" : a` | `INVALID_KEY` | 1 | A key cannot begin with a dot |
@@ -735,7 +838,7 @@ In the inputs, `\n` separates lines. Each row gives the required category and th
 | `x : "abc` | `UNTERMINATED_STRING` | 1 | |
 | `x : "bad\q"` | `INVALID_ESCAPE` | 1 | |
 | `x : "\u0000"` | `INVALID_ESCAPE` | 1 | `U+0000` is banned from strings |
-| `x : {\n y : z` | `UNCLOSED_COLLECTION` | 1 | |
+| `x {\n y : z` | `UNCLOSED_COLLECTION` | 1 | |
 | `/#\n x : y` | `UNCLOSED_COMMENT` | 1 | Text inside the region is never parsed |
 | `/#\n/#\n#/` | `UNCLOSED_COMMENT` | 1 | Reported at the outermost opener |
 | `x : """\n  text` | `UNTERMINATED_STRING` | 1 | Reported at the opener |
@@ -745,14 +848,14 @@ In the inputs, `\n` separates lines. Each row gives the required category and th
 | `x : "a\q" junk` | `INVALID_ESCAPE` | 1 | The interior span is validated before trailing text (§10) |
 | `x : 1\nx : @bad` | `DUPLICATE_KEY` | 2 | The key is read before the value (§10) |
 | `x : "a" # comment` | `TRAILING_TOKENS` | 1 | A comment cannot follow a value (§8.1) |
-| `x : {} # comment` | `TRAILING_TOKENS` | 1 | A comment cannot follow a value (§8.1) |
+| `x {} # comment` | `TRAILING_TOKENS` | 1 | A comment cannot follow a value (§8.1) |
 | `# a<U+FEFF>b` | `INVALID_CHARACTER` | 1 | Document-level rules apply inside comments (§4 item 10) |
 | `}\n<malformed UTF-8>` | `INVALID_UTF8` | 2 | Document-level faults precede every other fault (§9.2) |
 | `a : x<U+FEFF>\nb : <malformed UTF-8>` | `INVALID_UTF8` | 2 | Malformed UTF-8 precedes a stray `U+FEFF`, wherever each is (§9.2) |
 
 ### 15.3 Required test categories
 
-Implementations SHOULD include table-driven tests covering UTF-8 and Unicode escapes; LF/CRLF/EOF; line and block comments and URL fragments; bare versus quoted strings; raw blocks and their interaction with block comments; every accepted form, boundary, and rejection of §13; empty and nested collections; the key alphabet of §6.2 in both bare and quoted spelling; order preservation; duplicate keys spelled bare and spelled quoted; delimiter mismatch; extra same-line tokens; accurate line/column errors; serializer/parser semantic round trips; and resource-limit failures.
+Implementations SHOULD include table-driven tests covering UTF-8 and Unicode escapes; LF/CRLF/EOF; line and block comments and URL fragments; bare versus quoted strings; raw blocks and their interaction with block comments; every accepted form, boundary, and rejection of §13; named map and array declarations (blocks and inline empty forms) at root and nested in maps and arrays, anonymous collections inside arrays, and mixed arrays; array elements that look like named entries remaining literal strings; the key alphabet of §6.2 in both bare and quoted spelling; optional horizontal whitespace between a key and any of its three delimiters; explicit rejection of every old colon-prefixed collection form, missing delimiters, invalid keys, inline nonempty collections, malformed empty forms, trailing tokens, and mismatched closer forms with the required category and line; duplicate keys across string/map/array kinds and duplicate-before-value precedence; order preservation; accurate line/column errors and source locations; canonical bytes for both named and array forms; serializer/parser semantic round trips; and resource-limit failures.
 
 ## 16. Non-goals for 0.1.0
 

@@ -247,17 +247,28 @@ def parse(data, max_depth=None) -> Map:
             continue
 
         if top.kind == "map":
-            key, frag_start = _read_key(content, lineno, col0)
+            key, delimiter, frag_start = _read_key(content, lineno, col0)
             if not is_valid_key(key):
                 raise RiffleParseError("INVALID_KEY", lineno, col0, "key is outside the key alphabet")
             entries = top.value.entries
             if key in entries:
                 raise RiffleParseError("DUPLICATE_KEY", lineno, col0, f"duplicate key '{key}'")
-            rest = content[frag_start:]
-            stripped = rest.lstrip(_HWS)
-            fcol = col0 + frag_start + (len(rest) - len(stripped))
-            fragment = stripped.rstrip(_HWS)
             seg = key
+            if delimiter == ":":
+                rest = content[frag_start:]
+                stripped = rest.lstrip(_HWS)
+                fcol = col0 + frag_start + (len(rest) - len(stripped))
+                fragment = stripped.rstrip(_HWS)
+                if fragment and fragment[0] in "{[":
+                    raise RiffleParseError(
+                        "INVALID_VALUE",
+                        lineno,
+                        fcol,
+                        "a map or array declaration omits the colon; a literal string starting with a brace or bracket must be quoted",
+                    )
+            else:
+                fragment = content[frag_start:].rstrip(_HWS)
+                fcol = col0 + frag_start
         else:
             entries = None
             fragment = content
@@ -302,7 +313,11 @@ def parse(data, max_depth=None) -> Map:
 
 
 def _read_key(content: str, lineno: int, col0: int):
-    """Read the key of an entry line (§9.2.1). Returns ``(key, index_after_colon)``."""
+    """Read the key of an entry line (§9.2.1).
+
+    Returns ``(key, delimiter, fragment_start)`` where ``fragment_start`` is after the colon for
+    a string assignment and at the opener for a collection declaration.
+    """
     n = len(content)
     if content[0] == '"':
         j = 1
@@ -322,13 +337,25 @@ def _read_key(content: str, lineno: int, col0: int):
         k = j + 1
         while k < n and content[k] in _HWS:
             k += 1
-        if k >= n or content[k] != ":":
-            raise RiffleParseError("MISSING_COLON", lineno, col0 + k, "key is not followed by ':'")
-        return key, k + 1
-    colon = content.find(":")
-    if colon < 0:
-        raise RiffleParseError("MISSING_COLON", lineno, col0, "entry has no ':'")
-    return content[:colon].rstrip(_HWS), colon + 1
+        if k >= n or content[k] not in ":{[":
+            raise RiffleParseError(
+                "MISSING_ENTRY_DELIMITER", lineno, col0 + k, "key is not followed by ':', '{', or '['"
+            )
+        delimiter = content[k]
+        return key, delimiter, k + 1 if delimiter == ":" else k
+    delimiter_index = -1
+    for idx, ch in enumerate(content):
+        if ch in ":{[":
+            delimiter_index = idx
+            break
+    if delimiter_index < 0:
+        raise RiffleParseError("MISSING_ENTRY_DELIMITER", lineno, col0, "entry has no ':', '{', or '['")
+    delimiter = content[delimiter_index]
+    return (
+        content[:delimiter_index].rstrip(_HWS),
+        delimiter,
+        delimiter_index + 1 if delimiter == ":" else delimiter_index,
+    )
 
 
 def _read_raw_block(lines, start: int, opener_line: int, column: int, path):
