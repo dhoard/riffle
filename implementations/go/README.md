@@ -1,6 +1,6 @@
 # Riffle for Go
 
-Go implementation of **Riffle 0.1.0** (`LANGUAGE_SPEC.md`) and **Riffle schema version 1**
+Go implementation of **Riffle 0.1.0** (`LANGUAGE_SPEC.md`) and **Riffle schema version 0.1.0**
 (`SCHEMA_SPEC.md`). The module path is `github.com/dhoard/riffle/implementations/go`; the package
 name is `riffle`. It uses only the Go standard library (the conformance harness uses
 `encoding/json` only to read the fixture manifests).

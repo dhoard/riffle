@@ -57,7 +57,7 @@ class DiagnosticsSecrecyTest {
      * each holds the value it rejects, so none may print it.
      */
     private static final String CONSTRAINTD_SCHEMA = """
-            riffleSchema = 1
+            riffleSchema = 0.1.0
             root ={
                 type = map
                 keys ={

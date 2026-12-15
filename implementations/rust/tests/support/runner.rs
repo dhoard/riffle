@@ -457,7 +457,7 @@ fn harness_schema(pattern: &str) -> Value {
     let root_node = Value::map(vec![("type", Value::string("map")), ("keys", keys_node)])
         .expect("harness root node");
     Value::map(vec![
-        ("riffleSchema", Value::string("1")),
+        ("riffleSchema", Value::string("0.1.0")),
         ("root", root_node),
     ])
     .expect("harness document")

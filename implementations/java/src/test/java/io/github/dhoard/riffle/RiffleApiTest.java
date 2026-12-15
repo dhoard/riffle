@@ -20,7 +20,7 @@ import org.junit.jupiter.api.io.TempDir;
 class RiffleApiTest {
 
     private static final String SCHEMA = """
-            riffleSchema = 1
+            riffleSchema = 0.1.0
             root ={
                 type = map
                 keys ={
@@ -79,7 +79,7 @@ class RiffleApiTest {
     @Test
     void aSchemaRejectsADocumentBeyondTheConfiguredDepth() {
         RiffleSchema schema = RiffleSchema.parse("""
-                riffleSchema = 1
+                riffleSchema = 0.1.0
                 root ={
                     type = map
                     keys ={
@@ -188,7 +188,7 @@ class RiffleApiTest {
 
     @Test
     void theShippedMetaSchemaIsLoadedFromTheJar() {
-        assertThat(MetaSchema.text()).startsWith("riffleSchema = 1");
+        assertThat(MetaSchema.text()).startsWith("riffleSchema = 0.1.0");
         assertThat(MetaSchema.schema()).isNotNull();
         assertThat(MetaSchema.root().kind()).isEqualTo(SchemaNode.Kind.MAP);
     }

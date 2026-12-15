@@ -93,7 +93,7 @@ func TestTreeDepthAndMapOrderSemantics(t *testing.T) {
 }
 
 func TestSchemaRulesAndDisabledCombinations(t *testing.T) {
-	base := `riffleSchema = 1
+	base := `riffleSchema = 0.1.0
 root ={
     type = map
     keys ={
@@ -152,7 +152,7 @@ root ={
 		{fmt.Sprintf(base, "    rules =[\n        ={\n            rule = exactlyOne\n            keys =[\n                = a\n            ]\n        }\n    ]"), "INVALID_RULE", "/root/rules[0]"},
 		{fmt.Sprintf(base, "    rules =[\n        ={\n            rule = atMostOne\n            keys =[\n                = a\n            ]\n        }\n    ]"), "INVALID_RULE", "/root/rules[0]"},
 		{fmt.Sprintf(base, "    rules =[\n        ={\n            rule = requires\n            key = a\n            keys =[\n                = z\n            ]\n        }\n    ]"), "INVALID_RULE", "/root/rules[0]"},
-		{`riffleSchema = 1
+		{`riffleSchema = 0.1.0
 root ={
     type = map
     keys ={
@@ -166,7 +166,7 @@ root ={
     }
 }
 `, "INVALID_CONSTRAINT", "/root/keys/a"},
-		{`riffleSchema = 1
+		{`riffleSchema = 0.1.0
 root ={
     type = map
     keys ={
@@ -180,13 +180,13 @@ root ={
     }
 }
 `, "INVALID_CONSTRAINT", "/root/keys/a"},
-		{`riffleSchema = 1
+		{`riffleSchema = 0.1.0
 root ={
     type = integer
     minExclusive = true
 }
 `, "UNKNOWN_KEY", "/root/minExclusive"},
-		{`riffleSchema = 1
+		{`riffleSchema = 0.1.0
 root ={
     type = decimal
     min = 1
@@ -194,7 +194,7 @@ root ={
     minExclusive = true
 }
 `, "INVALID_CONSTRAINT", "/root"},
-		{`riffleSchema = 1
+		{`riffleSchema = 0.1.0
 root ={
     type = array
     unique = true
@@ -204,7 +204,7 @@ root ={
     }
 }
 `, "INVALID_CONSTRAINT", "/root"},
-		{`riffleSchema = 1
+		{`riffleSchema = 0.1.0
 root ={
     type = map
     keys ={
@@ -238,7 +238,7 @@ root2 = 1
 
 func TestSchemaReferencesCyclesAndDefaultsThroughRefs(t *testing.T) {
 	// Non-consuming circular reference is rejected at the first ref site in document order.
-	_, err := LoadSchema([]byte(`riffleSchema = 1
+	_, err := LoadSchema([]byte(`riffleSchema = 0.1.0
 definitions ={
     a ={
         type = ref
@@ -265,12 +265,12 @@ root ={
 		t.Fatalf("circular reference: %v", err)
 	}
 	// Unknown definition target.
-	_, err = LoadSchema([]byte("riffleSchema = 1\nroot ={\n    type = ref\n    definition = missing\n}\n"))
+	_, err = LoadSchema([]byte("riffleSchema = 0.1.0\nroot ={\n    type = ref\n    definition = missing\n}\n"))
 	if !errors.As(err, &se) || se.Problems[0].Category != "UNKNOWN_DEFINITION" || se.Problems[0].Path() != "/root/type" {
 		t.Fatalf("unknown definition: %v", err)
 	}
 	// Defaults travel through refs and kind unions.
-	s := mustSchema(t, `riffleSchema = 1
+	s := mustSchema(t, `riffleSchema = 0.1.0
 definitions ={
     item ={
         type = map

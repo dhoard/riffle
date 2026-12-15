@@ -59,7 +59,7 @@ class KeyLocationTest {
 
     @Test
     void keepsTheKeyOfAMemberWhoseValueHasNoLocation() {
-        RiffleSchema schema = RiffleSchema.parse("riffleSchema = 1\nroot ={\n    type = map\n    keys ={\n"
+        RiffleSchema schema = RiffleSchema.parse("riffleSchema = 0.1.0\nroot ={\n    type = map\n    keys ={\n"
                 + "        port ={\n            type = integer\n            min = 1024\n        }\n    }\n}\n");
         RiffleObject document = RiffleObject.of(Map.of("port", RiffleString.of("80")));
 

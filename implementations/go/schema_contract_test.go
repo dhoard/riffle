@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-const serviceSchema = `riffleSchema = 1
+const serviceSchema = `riffleSchema = 0.1.0
 root ={
     type = map
     keys ={
@@ -139,7 +139,7 @@ func TestSchemaServiceExamplesAndDefaults(t *testing.T) {
 }
 
 func TestSchemaKindUnionTaggedUnionAndNull(t *testing.T) {
-	kindUnion := mustSchema(t, `riffleSchema = 1
+	kindUnion := mustSchema(t, `riffleSchema = 0.1.0
 root ={
     type = map
     keys ={
@@ -172,7 +172,7 @@ root ={
 	if p := validationProblemsOf(t, kindUnion, "mode = 1.5"); len(p) != 1 || p[0].Category != "INVALID_FORMAT" || p[0].Path() != "/mode" {
 		t.Fatalf("mode float: %v", p)
 	}
-	withoutNull := mustSchema(t, `riffleSchema = 1
+	withoutNull := mustSchema(t, `riffleSchema = 0.1.0
 root ={
     type = map
     keys ={
@@ -191,7 +191,7 @@ root ={
 	if p := validationProblemsOf(t, withoutNull, "mode =~"); len(p) != 1 || p[0].Category != "WRONG_KIND" || p[0].Path() != "/mode" {
 		t.Fatalf("null without alternative: %v", p)
 	}
-	tagged := mustSchema(t, `riffleSchema = 1
+	tagged := mustSchema(t, `riffleSchema = 0.1.0
 root ={
     type = map
     keys ={
@@ -218,7 +218,7 @@ root ={
 }
 
 func TestSchemaNullDefaultsUniqueAndUniqueKey(t *testing.T) {
-	schemaText := `riffleSchema = 1
+	schemaText := `riffleSchema = 0.1.0
 root ={
     type = map
     keys ={
@@ -324,19 +324,19 @@ func TestSchemaInvalidDocumentsTable(t *testing.T) {
 	}{
 		{"root ={\n    type = any\n}", "MISSING", "/riffleSchema"},
 		{"riffleSchema = 2\nroot ={\n    type = any\n}", "UNSUPPORTED_VERSION", "/riffleSchema"},
-		{"riffleSchema = 1\nroot ={\n    type = any\n}\nversion = 1", "UNKNOWN_KEY", "/version"},
-		{"riffleSchema = 1\nroot ={\n    type = string\n    minLength = -1\n}", "OUT_OF_RANGE", "/root/minLength"},
-		{"riffleSchema = 1\nroot ={\n    type = null\n}", "INVALID_ROOT", "/root"},
-		{"riffleSchema = 1\nroot ={\n    type = integer\n    minLength = 3\n}", "UNKNOWN_KEY", "/root/minLength"},
-		{"riffleSchema = 1\nroot ={\n    type = maps\n}", "NOT_ALLOWED", "/root/type"},
-		{"riffleSchema = 1\nroot ={\n    type = map\n    keyPattern = x\n}", "INVALID_CONSTRAINT", "/root"},
-		{"riffleSchema = 1\nroot ={\n    type = string\n    pattern = \"([a-z]\"\n}", "INVALID_PATTERN", "/root/pattern"},
-		{"riffleSchema = 1\ndefinitions ={\n    unused ={\n        type = any\n    }\n}\nroot ={\n    type = map\n}", "UNUSED_DEFINITION", "/definitions/unused"},
-		{"riffleSchema = 1\nroot ={\n    type = integer\n    min = 1\n    max = 0\n}", "INVALID_CONSTRAINT", "/root"},
-		{"riffleSchema = 1\nroot ={\n    type = map\n    keys ={\n        a ={\n            type = any\n            default = 1\n        }\n    }\n}", "INVALID_CONSTRAINT", "/root/keys/a"},
-		{"riffleSchema = 1\nroot ={\n    type = map\n    keys ={\n        a ={\n            type = kindUnion\n            string ={\n                type = string\n            }\n            null ={\n                type = string\n            }\n        }\n    }\n}", "INVALID_CONSTRAINT", "/root/keys/a/null"},
-		{"riffleSchema = 1\nroot ={\n    type = string\n}", "INVALID_ROOT", "/root"},
-		{"riffleSchema = 1\nroot ={\n    type = map\n    keys ={\n        s ={\n            type = string\n            optional = true\n            default =~\n        }\n    }\n}", "INVALID_DEFAULT", "/root/keys/s/default"},
+		{"riffleSchema = 0.1.0\nroot ={\n    type = any\n}\nversion = 1", "UNKNOWN_KEY", "/version"},
+		{"riffleSchema = 0.1.0\nroot ={\n    type = string\n    minLength = -1\n}", "OUT_OF_RANGE", "/root/minLength"},
+		{"riffleSchema = 0.1.0\nroot ={\n    type = null\n}", "INVALID_ROOT", "/root"},
+		{"riffleSchema = 0.1.0\nroot ={\n    type = integer\n    minLength = 3\n}", "UNKNOWN_KEY", "/root/minLength"},
+		{"riffleSchema = 0.1.0\nroot ={\n    type = maps\n}", "NOT_ALLOWED", "/root/type"},
+		{"riffleSchema = 0.1.0\nroot ={\n    type = map\n    keyPattern = x\n}", "INVALID_CONSTRAINT", "/root"},
+		{"riffleSchema = 0.1.0\nroot ={\n    type = string\n    pattern = \"([a-z]\"\n}", "INVALID_PATTERN", "/root/pattern"},
+		{"riffleSchema = 0.1.0\ndefinitions ={\n    unused ={\n        type = any\n    }\n}\nroot ={\n    type = map\n}", "UNUSED_DEFINITION", "/definitions/unused"},
+		{"riffleSchema = 0.1.0\nroot ={\n    type = integer\n    min = 1\n    max = 0\n}", "INVALID_CONSTRAINT", "/root"},
+		{"riffleSchema = 0.1.0\nroot ={\n    type = map\n    keys ={\n        a ={\n            type = any\n            default = 1\n        }\n    }\n}", "INVALID_CONSTRAINT", "/root/keys/a"},
+		{"riffleSchema = 0.1.0\nroot ={\n    type = map\n    keys ={\n        a ={\n            type = kindUnion\n            string ={\n                type = string\n            }\n            null ={\n                type = string\n            }\n        }\n    }\n}", "INVALID_CONSTRAINT", "/root/keys/a/null"},
+		{"riffleSchema = 0.1.0\nroot ={\n    type = string\n}", "INVALID_ROOT", "/root"},
+		{"riffleSchema = 0.1.0\nroot ={\n    type = map\n    keys ={\n        s ={\n            type = string\n            optional = true\n            default =~\n        }\n    }\n}", "INVALID_DEFAULT", "/root/keys/s/default"},
 	}
 	for _, tc := range cases {
 		_, err := LoadSchema([]byte(tc.text))
@@ -354,7 +354,7 @@ func TestSchemaInvalidDocumentsTable(t *testing.T) {
 }
 
 func TestSchemaMemberOfNullRuleInvalid(t *testing.T) {
-	_, err := LoadSchema([]byte(`riffleSchema = 1
+	_, err := LoadSchema([]byte(`riffleSchema = 0.1.0
 root ={
     type = map
     keys ={
@@ -381,7 +381,7 @@ root ={
 	if !errors.As(err, &se) || len(se.Problems) != 1 || se.Problems[0].Category != "INVALID_RULE" || se.Problems[0].Path() != "/root/rules[0]" {
 		t.Fatalf("memberOf null rule: %v", err)
 	}
-	memberOf := mustSchema(t, `riffleSchema = 1
+	memberOf := mustSchema(t, `riffleSchema = 0.1.0
 root ={
     type = map
     keys ={
@@ -419,7 +419,7 @@ root ={
 }
 
 func TestSchemaUniqueDecimalAndEmptyNullArrays(t *testing.T) {
-	s := mustSchema(t, `riffleSchema = 1
+	s := mustSchema(t, `riffleSchema = 0.1.0
 root ={
     type = map
     keys ={
@@ -456,7 +456,7 @@ root ={
 }
 
 func TestSchemaDeepRecursiveValidationAndDefaults(t *testing.T) {
-	schemaText := `riffleSchema = 1
+	schemaText := `riffleSchema = 0.1.0
 definitions ={
     tree ={
         type = map

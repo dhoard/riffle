@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "riffle"
 version = "0.1.0"
-description = "Riffle 0.1.0 language and schema version 1 implementation for Python"
+description = "Riffle 0.1.0 language and schema version 0.1.0 implementation for Python"
 readme = "README.md"
 requires-python = ">=3.9"
 license = "MIT"

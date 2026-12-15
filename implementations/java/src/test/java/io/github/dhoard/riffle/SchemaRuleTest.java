@@ -18,7 +18,7 @@ class SchemaRuleTest {
     /** A root map declaring {@code keys} and the {@code rules} list {@code rules}. */
     private static String rulesSchema(String keys, String rules) {
         return """
-                riffleSchema = 1
+                riffleSchema = 0.1.0
                 root ={
                     type = map
                     keys ={
@@ -212,7 +212,7 @@ class SchemaRuleTest {
     @Test
     void aUnionOfKindsNamesTheAlternativesItDeclares() {
         RiffleSchema schema = RiffleSchema.parse("""
-                riffleSchema = 1
+                riffleSchema = 0.1.0
                 root ={
                     type = map
                     keys ={
@@ -241,7 +241,7 @@ class SchemaRuleTest {
     @Test
     void aUnionAcceptsTheInterpretationsItsAlternativeDescribes() {
         RiffleSchema schema = RiffleSchema.parse("""
-                riffleSchema = 1
+                riffleSchema = 0.1.0
                 root ={
                     type = map
                     keys ={
@@ -288,7 +288,7 @@ class SchemaRuleTest {
     @Test
     void aTaggedUnionMayBeTheRootOfASchema() {
         RiffleSchema schema = RiffleSchema.parse("""
-                riffleSchema = 1
+                riffleSchema = 0.1.0
                 root ={
                     type = taggedUnion
                     discriminator = kind

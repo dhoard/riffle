@@ -23,7 +23,7 @@ import org.junit.jupiter.api.io.TempDir;
 class SchemaLoadTest {
 
     private static final String SERVICE = """
-            riffleSchema = 1
+            riffleSchema = 0.1.0
             root ={
                 type = map
                 keys ={
@@ -57,7 +57,7 @@ class SchemaLoadTest {
     void anUnresolvedReferenceIsReportedOnlyByTheReferenceItself() {
         RiffleSchemaException memberOf =
                 catchThrowableOfType(RiffleSchemaException.class, () -> RiffleSchema.parse("""
-                riffleSchema = 1
+                riffleSchema = 0.1.0
                 root ={
                     type = map
                     keys ={
@@ -88,7 +88,7 @@ class SchemaLoadTest {
 
         RiffleSchemaException discriminator =
                 catchThrowableOfType(RiffleSchemaException.class, () -> RiffleSchema.parse("""
-                riffleSchema = 1
+                riffleSchema = 0.1.0
                 root ={
                     type = taggedUnion
                     discriminator = kind
@@ -115,7 +115,7 @@ class SchemaLoadTest {
     void reportsOnlyTheFirstProblemAtEachNode() {
         RiffleSchemaException failure =
                 catchThrowableOfType(RiffleSchemaException.class, () -> RiffleSchema.parse("""
-                riffleSchema = 1
+                riffleSchema = 0.1.0
                 root ={
                     type = map
                     keys ={
@@ -227,7 +227,7 @@ class SchemaLoadTest {
 
     @Test
     void readsTheVersionAsTextBecauseThatIsWhatADocumentHolds() {
-        assertThatCode(() -> RiffleSchema.parse("riffleSchema = \"1\"\nroot ={\n    type = map\n}\n"))
+        assertThatCode(() -> RiffleSchema.parse("riffleSchema = \"0.1.0\"\nroot ={\n    type = map\n}\n"))
                 .doesNotThrowAnyException();
     }
 
@@ -236,7 +236,7 @@ class SchemaLoadTest {
         RiffleSchemaException failure = catchThrowableOfType(
                 RiffleSchemaException.class,
                 () -> RiffleSchema.parse(
-                        "riffleSchema = 1\ndefinitions ={\n    unused ={\n        type = any\n" + "    }\n}\n"));
+                        "riffleSchema = 0.1.0\ndefinitions ={\n    unused ={\n        type = any\n" + "    }\n}\n"));
 
         assertThat(failure.problems()).singleElement().satisfies(problem -> {
             assertThat(problem.category()).isEqualTo(RiffleValidationError.MISSING);
@@ -247,7 +247,7 @@ class SchemaLoadTest {
     @Test
     void stopsAfterTheStructurePhase(@TempDir Path directory) throws IOException {
         String schema = """
-                riffleSchema = 1
+                riffleSchema = 0.1.0
                 definitions ={
                     unused ={
                         type = maps
@@ -271,7 +271,7 @@ class SchemaLoadTest {
     @Test
     void reportsOnlyTheUnusedDefinitionItCannotReach() {
         String schema = """
-                riffleSchema = 1
+                riffleSchema = 0.1.0
                 definitions ={
                     point ={
                         type = map
@@ -300,7 +300,7 @@ class SchemaLoadTest {
     @Test
     void reportsAnUnusedDefinitionNamedRoot() {
         String schema = """
-                riffleSchema = 1
+                riffleSchema = 0.1.0
                 definitions ={
                     root ={
                         type = any
@@ -325,7 +325,7 @@ class SchemaLoadTest {
     @Test
     void loadsAReachableDefinitionNamedRoot() {
         String schema = """
-                riffleSchema = 1
+                riffleSchema = 0.1.0
                 definitions ={
                     root ={
                         type = map
@@ -342,7 +342,7 @@ class SchemaLoadTest {
 
     @Test
     void quotesAKeyThatHoldsADotWhenItReportsAProblem() {
-        RiffleSchema schema = RiffleSchema.parse("riffleSchema = 1\nroot ={\n    type = map\n    keys ={\n"
+        RiffleSchema schema = RiffleSchema.parse("riffleSchema = 0.1.0\nroot ={\n    type = map\n    keys ={\n"
                 + "        display.name ={\n            type = string\n            notBlank = true\n        }\n"
                 + "    }\n}\n");
 
@@ -357,7 +357,7 @@ class SchemaLoadTest {
 
     @Test
     void loadsADeeplyNestedSchemaWithoutACap() {
-        StringBuilder deep = new StringBuilder("riffleSchema = 1\nroot ={\n");
+        StringBuilder deep = new StringBuilder("riffleSchema = 0.1.0\nroot ={\n");
         for (int level = 0; level < 500; level++) {
             deep.append("    type = map\n    keys ={\n        child ={\n");
         }
@@ -373,7 +373,7 @@ class SchemaLoadTest {
 
     @Test
     void appliesAConfiguredNestingCapToASchemaDocument(@TempDir Path directory) throws IOException {
-        StringBuilder deep = new StringBuilder("riffleSchema = 1\nroot ={\n");
+        StringBuilder deep = new StringBuilder("riffleSchema = 0.1.0\nroot ={\n");
         for (int level = 0; level <= 100; level++) {
             deep.append("    items ={\n");
         }
@@ -393,7 +393,7 @@ class SchemaLoadTest {
     @Test
     void handsTheHostAnImmutableProblemList() throws IOException {
         String schema = """
-                riffleSchema = 1
+                riffleSchema = 0.1.0
                 root ={
                     type = string
                 }

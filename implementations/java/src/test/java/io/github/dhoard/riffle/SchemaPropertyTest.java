@@ -22,7 +22,7 @@ class SchemaPropertyTest {
 
     /** A schema that mixes every node kind the validator dispatches on. */
     private static final String WIDE = """
-            riffleSchema = 1
+            riffleSchema = 0.1.0
             definitions ={
                 node ={
                     type = map
@@ -162,7 +162,7 @@ class SchemaPropertyTest {
 
     /** A schema that takes any document at all. */
     private static final String OPEN =
-            "riffleSchema = 1\nroot ={\n    type = map\n    otherKeys ={\n" + "        type = any\n    }\n}\n";
+            "riffleSchema = 0.1.0\nroot ={\n    type = map\n    otherKeys ={\n" + "        type = any\n    }\n}\n";
 
     @Test
     void validationNeverThrowsAndAlwaysNamesAPlaceInTheDocument() {
@@ -285,7 +285,7 @@ class SchemaPropertyTest {
     @Timeout(value = 60, unit = TimeUnit.SECONDS, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
     @Test
     void aHundredThousandElementsAreValidatedInTime() {
-        RiffleSchema schema = RiffleSchema.parse("riffleSchema = 1\nroot ={\n    type = map\n    keys ={\n"
+        RiffleSchema schema = RiffleSchema.parse("riffleSchema = 0.1.0\nroot ={\n    type = map\n    keys ={\n"
                 + "        values ={\n            type = array\n            unique = true\n            items ={\n"
                 + "                type = decimal\n            }\n        }\n    }\n}\n");
         StringBuilder document = new StringBuilder("values =[\n");

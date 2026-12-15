@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
 class SchemaValidationTest {
 
     private static final String MAP_SCHEMA = """
-            riffleSchema = 1
+            riffleSchema = 0.1.0
             root ={
                 type = map
                 keys ={
@@ -85,7 +85,7 @@ class SchemaValidationTest {
 
     @Test
     void checksTheEntriesItHoldsBeforeTheKeysThatAreAbsent() {
-        RiffleSchema schema = RiffleSchema.parse("riffleSchema = 1\nroot ={\n    type = map\n    keys ={\n"
+        RiffleSchema schema = RiffleSchema.parse("riffleSchema = 0.1.0\nroot ={\n    type = map\n    keys ={\n"
                 + "        late ={\n            type = integer\n        }\n        early ={\n            type"
                 + "  = integer\n        }\n    }\n}\n");
         String document = "early = not-a-number\n";
@@ -121,7 +121,7 @@ class SchemaValidationTest {
 
     @Test
     void reportsTheLaterValueOfADuplicate() {
-        RiffleSchema schema = RiffleSchema.parse("riffleSchema = 1\nroot ={\n    type = map\n    keys ={\n"
+        RiffleSchema schema = RiffleSchema.parse("riffleSchema = 0.1.0\nroot ={\n    type = map\n    keys ={\n"
                 + "        codes ={\n            type = array\n            unique = true\n            items ={\n"
                 + "                type = string\n            }\n        }\n    }\n}\n");
 
@@ -137,7 +137,7 @@ class SchemaValidationTest {
     }
 
     private static final String UNDECLARED_KEY_SCHEMA = """
-            riffleSchema = 1
+            riffleSchema = 0.1.0
             root ={
                 type = map
                 keys ={
@@ -196,7 +196,7 @@ class SchemaValidationTest {
 
     @Test
     void walksIntoEveryElementOfAnArray() {
-        RiffleSchema schema = RiffleSchema.parse("riffleSchema = 1\nroot ={\n    type = map\n    keys ={\n"
+        RiffleSchema schema = RiffleSchema.parse("riffleSchema = 0.1.0\nroot ={\n    type = map\n    keys ={\n"
                 + "        servers ={\n            type = array\n            items ={\n                type = map\n"
                 + "                keys ={\n                    port ={\n                        type = integer\n"
                 + "                        min = 1024\n                    }\n                }\n            }\n"
@@ -215,7 +215,7 @@ class SchemaValidationTest {
 
     @Test
     void stopsInsideAValueOfTheWrongKind() {
-        RiffleSchema schema = RiffleSchema.parse("riffleSchema = 1\nroot ={\n    type = map\n    keys ={\n"
+        RiffleSchema schema = RiffleSchema.parse("riffleSchema = 0.1.0\nroot ={\n    type = map\n    keys ={\n"
                 + "        env ={\n            type = map\n            keys ={\n                region ={\n"
                 + "                    type = string\n                    notBlank = true\n                }\n"
                 + "            }\n        }\n    }\n}\n");
@@ -231,7 +231,7 @@ class SchemaValidationTest {
 
     @Test
     void selectsTheCaseThatTheDiscriminatorNames() {
-        RiffleSchema schema = RiffleSchema.parse("riffleSchema = 1\nroot ={\n    type = map\n    keys ={\n"
+        RiffleSchema schema = RiffleSchema.parse("riffleSchema = 0.1.0\nroot ={\n    type = map\n    keys ={\n"
                 + "        shape ={\n            type = taggedUnion\n            discriminator = kind\n"
                 + "            cases ={\n                circle ={\n                    type = map\n"
                 + "                    keys ={\n                        kind ={\n                            type = string\n"
@@ -256,7 +256,7 @@ class SchemaValidationTest {
 
     @Test
     void asksTheUnionForTheKindTheValueHas() {
-        RiffleSchema schema = RiffleSchema.parse("riffleSchema = 1\nroot ={\n    type = map\n    keys ={\n"
+        RiffleSchema schema = RiffleSchema.parse("riffleSchema = 0.1.0\nroot ={\n    type = map\n    keys ={\n"
                 + "        label ={\n            type = kindUnion\n            string ={\n                type = string\n"
                 + "                pattern = \"[A-Za-z0-9]+\"\n            }\n            map ={\n                type = map\n"
                 + "                otherKeys ={\n                    type = any\n                }\n            }\n"

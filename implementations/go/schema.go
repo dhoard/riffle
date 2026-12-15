@@ -1659,8 +1659,8 @@ func LoadSchemaDocument(doc Value) (*Schema, error) {
 	if !ok {
 		return nil, &SchemaError{Problems: []Problem{{Category: "MISSING", PathCell: childPath(rootPath, "riffleSchema"), Line: doc.line, Column: doc.column, Reason: "the schema has no riffleSchema key"}}}
 	}
-	if version.kind != KindString || version.str != "1" {
-		return nil, &SchemaError{Problems: []Problem{{Category: "UNSUPPORTED_VERSION", PathCell: childPath(rootPath, "riffleSchema"), Line: version.line, Column: version.column, Reason: "riffleSchema must be the string 1"}}}
+	if version.kind != KindString || version.str != "0.1.0" {
+		return nil, &SchemaError{Problems: []Problem{{Category: "UNSUPPORTED_VERSION", PathCell: childPath(rootPath, "riffleSchema"), Line: version.line, Column: version.column, Reason: "riffleSchema must be the string 0.1.0"}}}
 	}
 	meta, err := metaSchemaInstance()
 	if err != nil {

@@ -78,12 +78,12 @@ fn manifest_strictness_and_resource_failures() {
     write_file(
         &root,
         "schema/bad.riffle",
-        "riffleSchema = 1\nroot ={\n    type = map\n    keys ={\n        a ={\n            type = integer\n        }\n        unknown = 1\n    }\n}\n",
+        "riffleSchema = 0.1.0\nroot ={\n    type = map\n    keys ={\n        a ={\n            type = integer\n        }\n        unknown = 1\n    }\n}\n",
     );
     write_file(
         &root,
         "schema/valid.riffle",
-        "riffleSchema = 1\nroot ={\n    type = map\n    keys ={\n        a ={\n            type = integer\n        }\n    }\n}\n",
+        "riffleSchema = 0.1.0\nroot ={\n    type = map\n    keys ={\n        a ={\n            type = integer\n        }\n    }\n}\n",
     );
     write_file(
         &root,

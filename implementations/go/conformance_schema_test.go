@@ -154,7 +154,7 @@ func validationErrorProblems(err error) ([]Problem, bool) {
 }
 
 func harnessSchema(pattern string) (Value, error) {
-	riffleSchema := NewString("1")
+	riffleSchema := NewString("0.1.0")
 	valueNode, err := NewMap(
 		Entry{Key: "type", Value: NewString("string")},
 		Entry{Key: "pattern", Value: NewString(pattern)},

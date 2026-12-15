@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test;
 class SchemaDefaultsTest {
 
     private static final String SERVICE = """
-            riffleSchema = 1
+            riffleSchema = 0.1.0
             root ={
                 type = map
                 keys ={
@@ -172,7 +172,7 @@ class SchemaDefaultsTest {
     void reportsADefaultThatDoesNotSatisfyItsOwnNode() {
         RiffleSchemaException failure = catchThrowableOfType(
                 RiffleSchemaException.class,
-                () -> RiffleSchema.parse("riffleSchema = 1\nroot ={\n    type = map\n    keys ={\n        port ={\n"
+                () -> RiffleSchema.parse("riffleSchema = 0.1.0\nroot ={\n    type = map\n    keys ={\n        port ={\n"
                         + "            type = integer\n            min = 1024\n            optional = true\n"
                         + "            default = 80\n        }\n    }\n}\n"));
 
@@ -214,8 +214,8 @@ class SchemaDefaultsTest {
             nested = (level % 2 == 0 ? " =[\n" : " ={\nk ") + nested + (level % 2 == 0 ? "]\n" : "}\n");
         }
         RiffleSchema schema = RiffleSchema.parse(
-                "riffleSchema = 1\nroot ={\ntype = map\nkeys ={\n" + "value ={\ntype = any\noptional = true\ndefault "
-                        + nested + "}\n}\n}\n",
+                "riffleSchema = 0.1.0\nroot ={\ntype = map\nkeys ={\n"
+                        + "value ={\ntype = any\noptional = true\ndefault " + nested + "}\n}\n}\n",
                 RiffleOptions.UNBOUNDED);
 
         RiffleObject input = Riffle.parse("");
@@ -261,7 +261,7 @@ class SchemaDefaultsTest {
                         + "        keys ={\n            leaf ={\n                type = string\n                optional = true\n"
                         + "                default = filled\n            }\n        }\n    }\n",
                 levels);
-        return "riffleSchema = 1\ndefinitions ={\n"
+        return "riffleSchema = 0.1.0\ndefinitions ={\n"
                 + String.join("", definitions) + last + "}\nroot ={\n    type = ref\n"
                 + "    definition = d0\n}\n";
     }

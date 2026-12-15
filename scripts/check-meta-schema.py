@@ -83,7 +83,7 @@ def sync(root: str) -> None:
 def self_test() -> None:
     with tempfile.TemporaryDirectory() as tmp:
         with open(os.path.join(tmp, SPEC), "w", encoding="utf-8", newline="") as fh:
-            fh.write("# Spec\n\n## 15. Meta-schema\n\n```riffle\nriffleSchema = 1\n```\n")
+            fh.write("# Spec\n\n## 15. Meta-schema\n\n```riffle\nriffleSchema = 0.1.0\n```\n")
         sync(tmp)
         if check(tmp):
             raise AssertionError("freshly synchronized copies should check clean")

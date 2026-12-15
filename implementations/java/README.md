@@ -540,7 +540,7 @@ instructions and lines, 95% of branches, 99% of methods, and 100% of classes.
   leave a partial document; write a temporary file and move it if that matters.
 - A schema constrains the four value kinds: strings, explicit null, maps, and arrays. It has no dates,
   durations, or enum kind, it cannot reach across documents, and it never coerces a value into another kind.
-  Schema version 1 has no extension mechanism, and an unknown keyword is a problem rather than a thing to
+  Schema version 0.1.0 has no extension mechanism, and an unknown keyword is a problem rather than a thing to
   ignore.
 - Version 0.1.0 is unreleased; the language, the schemas, and the API may still change.
 

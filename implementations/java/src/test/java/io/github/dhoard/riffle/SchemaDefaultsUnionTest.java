@@ -14,7 +14,7 @@ class SchemaDefaultsUnionTest {
     @Test
     void aDefaultInsideAUnionOfKindsIsFilled() {
         RiffleSchema schema = RiffleSchema.parse("""
-                riffleSchema = 1
+                riffleSchema = 0.1.0
                 root ={
                     type = map
                     keys ={
@@ -50,7 +50,7 @@ class SchemaDefaultsUnionTest {
     @Test
     void aDefaultInsideATaggedUnionCaseIsFilled() {
         RiffleSchema schema = RiffleSchema.parse("""
-                riffleSchema = 1
+                riffleSchema = 0.1.0
                 root ={
                     type = map
                     keys ={
@@ -92,7 +92,7 @@ class SchemaDefaultsUnionTest {
     @Test
     void aDefaultThatIsAMapOrAnArrayKeepsItsShapeAndTakesThePathItLandsAt() {
         RiffleSchema schema = RiffleSchema.parse("""
-                riffleSchema = 1
+                riffleSchema = 0.1.0
                 root ={
                     type = map
                     keys ={
@@ -157,7 +157,7 @@ class SchemaDefaultsUnionTest {
     @Test
     void aDefaultReachedThroughADefinitionIsFilled() {
         RiffleSchema schema = RiffleSchema.parse("""
-                riffleSchema = 1
+                riffleSchema = 0.1.0
                 definitions ={
                     settings ={
                         type = map
@@ -191,7 +191,7 @@ class SchemaDefaultsUnionTest {
     @Test
     void anEmptyArrayNeedsNoFilling() {
         RiffleSchema schema = RiffleSchema.parse("""
-                riffleSchema = 1
+                riffleSchema = 0.1.0
                 root ={
                     type = map
                     keys ={

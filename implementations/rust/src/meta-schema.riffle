@@ -1,5 +1,5 @@
-riffleSchema = 1
-description = The meta-schema for Riffle schema version 1; it validates every schema document.
+riffleSchema = 0.1.0
+description = The meta-schema for Riffle schema version 0.1.0; it validates every schema document.
 definitions ={
     version ={
         type = string
