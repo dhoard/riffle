@@ -45,7 +45,8 @@ message =<< EOF
 
 The complete normative contracts are [`LANGUAGE_SPEC.md`](LANGUAGE_SPEC.md) and
 [`SCHEMA_SPEC.md`](SCHEMA_SPEC.md). The shared test contract is the
-[conformance corpus](conformance/README.md).
+[conformance corpus](conformance/README.md). AI agents authoring `.riffle` documents should start
+with the task-focused [`AI_GUIDE.md`](AI_GUIDE.md).
 
 ## Design principles
 
@@ -182,6 +183,7 @@ riffle/
   README.md               language-first overview (this file)
   LANGUAGE_SPEC.md        normative language specification
   SCHEMA_SPEC.md          normative schema specification
+  AI_GUIDE.md             authoring guide for AI agents
   CONTRIBUTING.md         contribution and verification workflow
   LICENSE                 MIT license
   build.sh                root build and test orchestrator
