@@ -27,7 +27,7 @@ class SchemaSemanticTest {
     /** A root map whose only declared member is described by {@code member}. */
     private static String memberSchema(String member) {
         return """
-                riffleSchema = 1
+                riffleSchema = 0.1.0
                 root ={
                     type = map
                     keys ={
@@ -43,7 +43,7 @@ class SchemaSemanticTest {
     private static String mapSchema(String keys, String extra) {
         String tail = extra.isBlank() ? "" : extra.indent(4);
         return """
-                riffleSchema = 1
+                riffleSchema = 0.1.0
                 root ={
                     type = map
                     keys ={
@@ -85,7 +85,7 @@ class SchemaSemanticTest {
     @Test
     void aKeyPatternNeedsOtherKeys() {
         assertThat(reasonOfSingleProblem("""
-                riffleSchema = 1
+                riffleSchema = 0.1.0
                 root ={
                     type = map
                     keys ={
@@ -120,7 +120,7 @@ class SchemaSemanticTest {
     @Test
     void optionalAndDefaultBelongToAMemberNode() {
         assertThat(reasonOfSingleProblem("""
-                riffleSchema = 1
+                riffleSchema = 0.1.0
                 root ={
                     type = map
                     optional = true
@@ -143,7 +143,7 @@ class SchemaSemanticTest {
     @Test
     void aCaseOfATaggedUnionMustDescribeAMap() {
         List<RiffleProblem> found = problems("""
-                riffleSchema = 1
+                riffleSchema = 0.1.0
                 root ={
                     type = map
                     keys ={
@@ -169,7 +169,7 @@ class SchemaSemanticTest {
     @Test
     void aCaseWhoseDiscriminatorIsNotAStringIsRejected() {
         assertThat(reasonOfSingleProblem("""
-                riffleSchema = 1
+                riffleSchema = 0.1.0
                 root ={
                     type = map
                     keys ={
@@ -197,7 +197,7 @@ class SchemaSemanticTest {
     void aCaseOrAlternativeThatRefersToAMissingDefinitionIsLeftAlone() {
         // The missing name is reported once; the walk does not guess what it would have constrained.
         assertThat(problems("""
-                riffleSchema = 1
+                riffleSchema = 0.1.0
                 root ={
                     type = map
                     keys ={
@@ -218,7 +218,7 @@ class SchemaSemanticTest {
                 .extracting(RiffleProblem::category)
                 .isEqualTo(RiffleValidationError.UNKNOWN_DEFINITION);
         assertThat(problems("""
-                riffleSchema = 1
+                riffleSchema = 0.1.0
                 root ={
                     type = map
                     keys ={
@@ -243,7 +243,7 @@ class SchemaSemanticTest {
     @Test
     void aReferenceChainThatNeverEndsIsLeftAloneByTheCaseCheck() {
         assertThat(problems("""
-                riffleSchema = 1
+                riffleSchema = 0.1.0
                 definitions ={
                     middle ={
                         type = ref
@@ -274,7 +274,7 @@ class SchemaSemanticTest {
     @Test
     void aRootThatRefersToAMissingDefinitionIsNotJudgedForItsKind() {
         assertThat(problems("""
-                riffleSchema = 1
+                riffleSchema = 0.1.0
                 root ={
                     type = ref
                     definition = missing
@@ -288,7 +288,7 @@ class SchemaSemanticTest {
     @Test
     void aDefaultOnAnUnresolvedMemberIsNotJudgedAgainstItsNode() {
         assertThat(problems("""
-                riffleSchema = 1
+                riffleSchema = 0.1.0
                 root ={
                     type = map
                     keys ={
@@ -305,7 +305,7 @@ class SchemaSemanticTest {
                 .extracting(RiffleProblem::category)
                 .isEqualTo(RiffleValidationError.UNKNOWN_DEFINITION);
         assertThat(problems("""
-                riffleSchema = 1
+                riffleSchema = 0.1.0
                 definitions ={
                     middle ={
                         type = ref
@@ -459,7 +459,7 @@ class SchemaSemanticTest {
     @Test
     void aCycleOfDefinitionsThatConsumesNoDataIsRejected() {
         assertThat(problems("""
-                riffleSchema = 1
+                riffleSchema = 0.1.0
                 definitions ={
                     a ={
                         type = ref
@@ -488,7 +488,7 @@ class SchemaSemanticTest {
     void everyInterpretationIsALegalStringAlternativeOfAKindUnion() {
         for (String type : new String[] {"string", "integer", "decimal", "boolean"}) {
             String schema = """
-                    riffleSchema = 1
+                    riffleSchema = 0.1.0
                     root ={
                         type = map
                         keys ={
@@ -512,7 +512,7 @@ class SchemaSemanticTest {
     @Test
     void anArrayAlternativeOfAKindUnionMustDescribeAnArray() {
         assertThat(reasonOfSingleProblem("""
-                riffleSchema = 1
+                riffleSchema = 0.1.0
                 root ={
                     type = map
                     keys ={

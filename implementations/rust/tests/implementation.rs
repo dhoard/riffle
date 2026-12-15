@@ -131,7 +131,7 @@ fn map_order_equality_and_canonical_bytes() {
 
 #[test]
 fn diagnostics_never_hold_data_values() {
-    let schema_text = b"riffleSchema = 1\nroot ={\n    type = map\n    keys ={\n        secret ={\n            type = string\n            maxLength = 3\n        }\n    }\n}\n";
+    let schema_text = b"riffleSchema = 0.1.0\nroot ={\n    type = map\n    keys ={\n        secret ={\n            type = string\n            maxLength = 3\n        }\n    }\n}\n";
     let schema = Schema::load(schema_text).unwrap();
     let secret = "SUPER_SECRET_VALUE_123";
     let doc = parse(format!("secret = {}\n", secret).as_bytes()).unwrap();
@@ -144,7 +144,7 @@ fn diagnostics_never_hold_data_values() {
 
 #[test]
 fn concurrent_validation_and_immutable_defaults() {
-    let schema_text = b"riffleSchema = 1\nroot ={\n    type = map\n    keys ={\n        name ={\n            type = string\n            optional = true\n            default = fallback\n        }\n        port ={\n            type = integer\n            min = 1\n            max = 65535\n        }\n    }\n}\n";
+    let schema_text = b"riffleSchema = 0.1.0\nroot ={\n    type = map\n    keys ={\n        name ={\n            type = string\n            optional = true\n            default = fallback\n        }\n        port ={\n            type = integer\n            min = 1\n            max = 65535\n        }\n    }\n}\n";
     let schema = Arc::new(Schema::load(schema_text).unwrap());
     let input = Arc::new(parse(b"port = 8080\n").unwrap());
     let filled = schema.apply_defaults(&input).unwrap();
@@ -179,7 +179,7 @@ fn concurrent_validation_and_immutable_defaults() {
 
 #[test]
 fn schema_unknown_keyword_is_rejected() {
-    let schema_text = b"riffleSchema = 1\nroot ={\n    type = string\n    minLenght = 3\n}\n";
+    let schema_text = b"riffleSchema = 0.1.0\nroot ={\n    type = string\n    minLenght = 3\n}\n";
     match Schema::load(schema_text) {
         Err(RiffleError::Schema(se)) => {
             assert!(se.problems.iter().any(|p| p.category == "UNKNOWN_KEY"));
@@ -190,7 +190,7 @@ fn schema_unknown_keyword_is_rejected() {
 
 #[test]
 fn explicit_null_and_optional_defaults() {
-    let schema_text = b"riffleSchema = 1\nroot ={\n    type = map\n    keys ={\n        value ={\n            type = kindUnion\n            string ={\n                type = string\n            }\n            null ={\n                type = null\n            }\n        }\n    }\n}\n";
+    let schema_text = b"riffleSchema = 0.1.0\nroot ={\n    type = map\n    keys ={\n        value ={\n            type = kindUnion\n            string ={\n                type = string\n            }\n            null ={\n                type = null\n            }\n        }\n    }\n}\n";
     let schema = Schema::load(schema_text).unwrap();
     let doc = parse(b"value =~\n").unwrap();
     assert!(schema.validate(&doc).is_empty());

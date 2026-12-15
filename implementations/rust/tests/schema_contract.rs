@@ -3,7 +3,7 @@ mod contract;
 use contract::*;
 use riffle::{write, Kind, RiffleError, Schema, Value};
 
-const SERVICE_SCHEMA: &str = r#"riffleSchema = 1
+const SERVICE_SCHEMA: &str = r#"riffleSchema = 0.1.0
 root ={
     type = map
     keys ={
@@ -118,7 +118,7 @@ fn schema_service_examples_and_defaults() {
 #[test]
 fn schema_kind_union_tagged_union_and_null() {
     let kind_union = must_schema(
-        r#"riffleSchema = 1
+        r#"riffleSchema = 0.1.0
 root ={
     type = map
     keys ={
@@ -152,7 +152,7 @@ root ={
         vec!["INVALID_FORMAT /mode 1"]
     );
     let without_null = must_schema(
-        r#"riffleSchema = 1
+        r#"riffleSchema = 0.1.0
 root ={
     type = map
     keys ={
@@ -174,7 +174,7 @@ root ={
         vec!["WRONG_KIND /mode 1"]
     );
     let tagged = must_schema(
-        r#"riffleSchema = 1
+        r#"riffleSchema = 0.1.0
 root ={
     type = map
     keys ={
@@ -205,7 +205,7 @@ root ={
 #[test]
 fn schema_null_defaults_unique_and_unique_key() {
     let schema = must_schema(
-        r#"riffleSchema = 1
+        r#"riffleSchema = 0.1.0
 root ={
     type = map
     keys ={
@@ -299,19 +299,19 @@ fn schema_invalid_documents_table() {
     let cases: &[(&str, &str, &str)] = &[
         ("root ={\n    type = any\n}", "MISSING", "/riffleSchema"),
         ("riffleSchema = 2\nroot ={\n    type = any\n}", "UNSUPPORTED_VERSION", "/riffleSchema"),
-        ("riffleSchema = 1\nroot ={\n    type = any\n}\nversion = 1", "UNKNOWN_KEY", "/version"),
-        ("riffleSchema = 1\nroot ={\n    type = string\n    minLength = -1\n}", "OUT_OF_RANGE", "/root/minLength"),
-        ("riffleSchema = 1\nroot ={\n    type = null\n}", "INVALID_ROOT", "/root"),
-        ("riffleSchema = 1\nroot ={\n    type = integer\n    minLength = 3\n}", "UNKNOWN_KEY", "/root/minLength"),
-        ("riffleSchema = 1\nroot ={\n    type = maps\n}", "NOT_ALLOWED", "/root/type"),
-        ("riffleSchema = 1\nroot ={\n    type = map\n    keyPattern = x\n}", "INVALID_CONSTRAINT", "/root"),
-        ("riffleSchema = 1\nroot ={\n    type = string\n    pattern = \"([a-z]\"\n}", "INVALID_PATTERN", "/root/pattern"),
-        ("riffleSchema = 1\ndefinitions ={\n    unused ={\n        type = any\n    }\n}\nroot ={\n    type = map\n}", "UNUSED_DEFINITION", "/definitions/unused"),
-        ("riffleSchema = 1\nroot ={\n    type = integer\n    min = 1\n    max = 0\n}", "INVALID_CONSTRAINT", "/root"),
-        ("riffleSchema = 1\nroot ={\n    type = map\n    keys ={\n        a ={\n            type = any\n            default = 1\n        }\n    }\n}", "INVALID_CONSTRAINT", "/root/keys/a"),
-        ("riffleSchema = 1\nroot ={\n    type = map\n    keys ={\n        a ={\n            type = kindUnion\n            string ={\n                type = string\n            }\n            null ={\n                type = string\n            }\n        }\n    }\n}", "INVALID_CONSTRAINT", "/root/keys/a/null"),
-        ("riffleSchema = 1\nroot ={\n    type = string\n}", "INVALID_ROOT", "/root"),
-        ("riffleSchema = 1\nroot ={\n    type = map\n    keys ={\n        s ={\n            type = string\n            optional = true\n            default =~\n        }\n    }\n}", "INVALID_DEFAULT", "/root/keys/s/default"),
+        ("riffleSchema = 0.1.0\nroot ={\n    type = any\n}\nversion = 1", "UNKNOWN_KEY", "/version"),
+        ("riffleSchema = 0.1.0\nroot ={\n    type = string\n    minLength = -1\n}", "OUT_OF_RANGE", "/root/minLength"),
+        ("riffleSchema = 0.1.0\nroot ={\n    type = null\n}", "INVALID_ROOT", "/root"),
+        ("riffleSchema = 0.1.0\nroot ={\n    type = integer\n    minLength = 3\n}", "UNKNOWN_KEY", "/root/minLength"),
+        ("riffleSchema = 0.1.0\nroot ={\n    type = maps\n}", "NOT_ALLOWED", "/root/type"),
+        ("riffleSchema = 0.1.0\nroot ={\n    type = map\n    keyPattern = x\n}", "INVALID_CONSTRAINT", "/root"),
+        ("riffleSchema = 0.1.0\nroot ={\n    type = string\n    pattern = \"([a-z]\"\n}", "INVALID_PATTERN", "/root/pattern"),
+        ("riffleSchema = 0.1.0\ndefinitions ={\n    unused ={\n        type = any\n    }\n}\nroot ={\n    type = map\n}", "UNUSED_DEFINITION", "/definitions/unused"),
+        ("riffleSchema = 0.1.0\nroot ={\n    type = integer\n    min = 1\n    max = 0\n}", "INVALID_CONSTRAINT", "/root"),
+        ("riffleSchema = 0.1.0\nroot ={\n    type = map\n    keys ={\n        a ={\n            type = any\n            default = 1\n        }\n    }\n}", "INVALID_CONSTRAINT", "/root/keys/a"),
+        ("riffleSchema = 0.1.0\nroot ={\n    type = map\n    keys ={\n        a ={\n            type = kindUnion\n            string ={\n                type = string\n            }\n            null ={\n                type = string\n            }\n        }\n    }\n}", "INVALID_CONSTRAINT", "/root/keys/a/null"),
+        ("riffleSchema = 0.1.0\nroot ={\n    type = string\n}", "INVALID_ROOT", "/root"),
+        ("riffleSchema = 0.1.0\nroot ={\n    type = map\n    keys ={\n        s ={\n            type = string\n            optional = true\n            default =~\n        }\n    }\n}", "INVALID_DEFAULT", "/root/keys/s/default"),
     ];
     for (text, category, path) in cases {
         match Schema::load(text.as_bytes()) {
@@ -328,7 +328,7 @@ fn schema_invalid_documents_table() {
 
 #[test]
 fn schema_member_of_null_rule_and_validation() {
-    let bad_rule = r#"riffleSchema = 1
+    let bad_rule = r#"riffleSchema = 0.1.0
 root ={
     type = map
     keys ={
@@ -360,7 +360,7 @@ root ={
         other => panic!("expected INVALID_RULE, got {:?}", other),
     }
     let member_of = must_schema(
-        r#"riffleSchema = 1
+        r#"riffleSchema = 0.1.0
 root ={
     type = map
     keys ={
@@ -399,7 +399,7 @@ root ={
 #[test]
 fn schema_unique_decimal_and_empty_null_arrays() {
     let schema = must_schema(
-        r#"riffleSchema = 1
+        r#"riffleSchema = 0.1.0
 root ={
     type = map
     keys ={
@@ -434,7 +434,7 @@ root ={
 #[test]
 fn schema_deep_recursive_validation_and_defaults() {
     let schema = must_schema(
-        r#"riffleSchema = 1
+        r#"riffleSchema = 0.1.0
 definitions ={
     tree ={
         type = map

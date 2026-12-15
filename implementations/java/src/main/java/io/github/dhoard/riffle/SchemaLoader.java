@@ -40,7 +40,7 @@ final class SchemaLoader {
     static final String TYPE_KIND_UNION = "kindUnion";
 
     /** The only schema version this implementation loads. */
-    static final String SUPPORTED_VERSION = "1";
+    static final String SUPPORTED_VERSION = "0.1.0";
 
     private SchemaLoader() {}
 

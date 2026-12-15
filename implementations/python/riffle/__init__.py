@@ -1,4 +1,4 @@
-"""Riffle 0.1.0 and Riffle schema version 1, implemented from the specifications alone.
+"""Riffle 0.1.0 and Riffle schema version 0.1.0, implemented from the specifications alone.
 
 Python 3 standard library only.
 """

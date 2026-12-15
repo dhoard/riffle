@@ -1,6 +1,6 @@
 # Riffle Schema Specification
 
-**Version:** 1
+**Version:** 0.1.0
 **Status:** Normative schema specification
 **Applies to:** Riffle implementations that offer schema validation, independent of host language
 **Requires:** Riffle Language Specification 0.1.0
@@ -18,7 +18,7 @@ program asks for defaults explicitly (§13). The text the author writes remains 
 program receives.
 
 The normative terms **MUST**, **MUST NOT**, **SHOULD**, and **MAY** have their usual requirements
-meanings. This document defines schema version 1, identified by the value `1` in the
+meanings. This document defines schema version 0.1.0, identified by the value `0.1.0` in the
 `riffleSchema` key of a schema document. An implementation MUST NOT invent additional keywords or
 silent coercion.
 
@@ -64,7 +64,7 @@ Core properties:
 The schema:
 
 ```riffle
-riffleSchema = 1
+riffleSchema = 0.1.0
 root ={
     type = map
     keys ={
@@ -170,7 +170,7 @@ A schema document may hold only these top-level keys:
 
 | Key | Required | Meaning |
 | --- | --- | --- |
-| `riffleSchema` | yes | The schema-format version; the string `1` and nothing else (§11) |
+| `riffleSchema` | yes | The schema-format version; the string `0.1.0` and nothing else (§11) |
 | `description` | no | Free text for the reader of the schema; it never affects validation and never appears in a problem |
 | `root` | yes | The node that describes the data document (§4) |
 | `definitions` | no | A map from a name to a node, for reuse through `ref` (§9) |
@@ -575,7 +575,7 @@ document**, and its path is the path of that text within the schema document.
 
 | Category | Trigger |
 | --- | --- |
-| `UNSUPPORTED_VERSION` | `riffleSchema` is not the string `1` |
+| `UNSUPPORTED_VERSION` | `riffleSchema` is not the string `0.1.0` |
 | `INVALID_PATTERN` | A `pattern` or `keyPattern` is not a valid I-Regexp, or a range quantifier is malformed or too large (§6) |
 | `INVALID_CONSTRAINT` | A keyword combination or a declared bound is not usable: an empty allowed range, `values` combined with another constraint, duplicate `values` entries, an exclusive flag without its bound, `keyPattern` without `otherKeys`, `unique` with `uniqueKey`, `optional` or `default` on a node that is not a member, `default` without `optional = true`, a malformed `taggedUnion` or `kindUnion` (§9) |
 | `INVALID_DEFAULT` | A `default` does not satisfy the node it belongs to |
@@ -605,9 +605,10 @@ Loading a schema document MUST run these phases in order. A later phase runs onl
 phases produced no problem, because the semantic checks of phase 3 need well-formed structure.
 
 1. **Version.** If the document has no `riffleSchema` key, report `MISSING` at the root (line 1).
-   If its value is anything other than the string `1`, report `UNSUPPORTED_VERSION`; a map, an
-   array, and the strings `01`, `1.0`, and `2` all qualify, while `riffleSchema = "1"` is the string
-   `1` and is accepted. In either case stop: no other phase runs, and no other problem is reported.
+   If its value is anything other than the string `0.1.0`, report `UNSUPPORTED_VERSION`; a map, an
+   array, and the strings `01`, `1.0`, and `2` all qualify, while `riffleSchema = "0.1.0"` is the
+   string `0.1.0` and is accepted. In either case stop: no other phase runs, and no other problem is
+   reported.
 2. **Structure.** Validate the schema document as data against the meta-schema of §15, collecting
    **every** problem it reports, in the order of §12. Paths and locations are those of the schema
    document.
@@ -819,8 +820,8 @@ pattern validity. The meta-schema additionally permits `optional` and `default` 
 because it cannot express the member-position rule; phase 3 rejects them elsewhere.
 
 ```riffle
-riffleSchema = 1
-description = The meta-schema for Riffle schema version 1; it validates every schema document.
+riffleSchema = 0.1.0
+description = The meta-schema for Riffle schema version 0.1.0; it validates every schema document.
 definitions ={
     version ={
         type = string
@@ -1481,7 +1482,7 @@ examples here are the ones a first implementation should pass before opening the
 The schema of §2, the meta-schema of §15, and each schema below MUST load with no problem.
 
 ```riffle
-riffleSchema = 1
+riffleSchema = 0.1.0
 root ={
     type = map
     otherKeys ={
@@ -1491,7 +1492,7 @@ root ={
 ```
 
 ```riffle
-riffleSchema = 1
+riffleSchema = 0.1.0
 definitions ={
     tree ={
         type = map
@@ -1517,7 +1518,7 @@ root ={
 ```
 
 ```riffle
-riffleSchema = 1
+riffleSchema = 0.1.0
 root ={
     type = map
     keys ={
@@ -1535,7 +1536,7 @@ root ={
 ```
 
 ```riffle
-riffleSchema = 1
+riffleSchema = 0.1.0
 root ={
     type = map
     keys ={
@@ -1581,18 +1582,18 @@ Each input is one schema document. It MUST load with exactly the listed problem.
 | --- | --- | --- |
 | `root ={\n    type = any\n}` | `MISSING` | `/riffleSchema` |
 | `riffleSchema = 2\nroot ={\n    type = any\n}` | `UNSUPPORTED_VERSION` | `/riffleSchema` |
-| `riffleSchema = 1\nroot ={\n    type = any\n}\nversion = 1` | `UNKNOWN_KEY` | `/version` |
-| `riffleSchema = 1\nroot ={\n    type = string\n    minLength = -1\n}` | `OUT_OF_RANGE` | `/root/minLength` |
-| `riffleSchema = 1\nroot ={\n    type = null\n}` | `INVALID_ROOT` | `/root` |
-| `riffleSchema = 1\nroot ={\n    type = map\n    keys ={\n        a ={\n            type = kindUnion\n            string ={\n                type = string\n            }\n            null ={\n                type = string\n            }\n        }\n    }\n}` | `INVALID_CONSTRAINT` | `/root/keys/a/null` |
-| `riffleSchema = 1\nroot ={\n    type = integer\n    minLength = 3\n}` | `UNKNOWN_KEY` | `/root/minLength` |
-| `riffleSchema = 1\nroot ={\n    type = maps\n}` | `NOT_ALLOWED` | `/root/type` |
-| `riffleSchema = 1\nroot ={\n    type = map\n    keyPattern = x\n}` | `INVALID_CONSTRAINT` | `/root` |
-| `riffleSchema = 1\nroot ={\n    type = string\n    pattern = "([a-z]"\n}` | `INVALID_PATTERN` | `/root/pattern` |
-| `riffleSchema = 1\ndefinitions ={\n    unused ={\n        type = any\n    }\n}\nroot ={\n    type = map\n}` | `UNUSED_DEFINITION` | `/definitions/unused` |
-| `riffleSchema = 1\nroot ={\n    type = integer\n    min = 1\n    max = 0\n}` | `INVALID_CONSTRAINT` | `/root` |
-| `riffleSchema = 1\nroot ={\n    type = map\n    keys ={\n        a ={\n            type = any\n            default = 1\n        }\n    }\n}` | `INVALID_CONSTRAINT` | `/root/keys/a` |
-| `riffleSchema = 1\nroot ={\n    type = string\n}` | `INVALID_ROOT` | `/root` |
+| `riffleSchema = 0.1.0\nroot ={\n    type = any\n}\nversion = 1` | `UNKNOWN_KEY` | `/version` |
+| `riffleSchema = 0.1.0\nroot ={\n    type = string\n    minLength = -1\n}` | `OUT_OF_RANGE` | `/root/minLength` |
+| `riffleSchema = 0.1.0\nroot ={\n    type = null\n}` | `INVALID_ROOT` | `/root` |
+| `riffleSchema = 0.1.0\nroot ={\n    type = map\n    keys ={\n        a ={\n            type = kindUnion\n            string ={\n                type = string\n            }\n            null ={\n                type = string\n            }\n        }\n    }\n}` | `INVALID_CONSTRAINT` | `/root/keys/a/null` |
+| `riffleSchema = 0.1.0\nroot ={\n    type = integer\n    minLength = 3\n}` | `UNKNOWN_KEY` | `/root/minLength` |
+| `riffleSchema = 0.1.0\nroot ={\n    type = maps\n}` | `NOT_ALLOWED` | `/root/type` |
+| `riffleSchema = 0.1.0\nroot ={\n    type = map\n    keyPattern = x\n}` | `INVALID_CONSTRAINT` | `/root` |
+| `riffleSchema = 0.1.0\nroot ={\n    type = string\n    pattern = "([a-z]"\n}` | `INVALID_PATTERN` | `/root/pattern` |
+| `riffleSchema = 0.1.0\ndefinitions ={\n    unused ={\n        type = any\n    }\n}\nroot ={\n    type = map\n}` | `UNUSED_DEFINITION` | `/definitions/unused` |
+| `riffleSchema = 0.1.0\nroot ={\n    type = integer\n    min = 1\n    max = 0\n}` | `INVALID_CONSTRAINT` | `/root` |
+| `riffleSchema = 0.1.0\nroot ={\n    type = map\n    keys ={\n        a ={\n            type = any\n            default = 1\n        }\n    }\n}` | `INVALID_CONSTRAINT` | `/root/keys/a` |
+| `riffleSchema = 0.1.0\nroot ={\n    type = string\n}` | `INVALID_ROOT` | `/root` |
 
 The first two rows show phase one of §11: an unreadable version stops the load, so nothing else the
 document gets wrong is reported. `any` cannot be the root node, because the root of a document is a
@@ -1644,7 +1645,7 @@ diagnostic-only rendering of invalid requested keys containing `/`, `[`, `"` and
 matching; a pathological pattern such as `(a+)+b` against 100000 `a` characters; and identical
 results from repeated or concurrent validation with one schema.
 
-## 17. Non-goals for schema version 1
+## 17. Non-goals for schema version 0.1.0
 
 The following are deliberately excluded:
 
@@ -1667,7 +1668,7 @@ These may be considered in future versions only through explicit changes to this
 
 ## 18. Implementation acceptance criteria
 
-An implementation of schema version 1 is conformant when it:
+An implementation of schema version 0.1.0 is conformant when it:
 
 1. Passes every case of the schema conformance suite in `conformance/schema/`, which is part of
    this contract, and in particular loads every valid schema of the suite, including the
@@ -1688,7 +1689,7 @@ An implementation of schema version 1 is conformant when it:
    documents (§12).
 9. Applies defaults exactly as §13 states, produces the exact output of every defaults case of the
    suite, and never inserts a default in any other situation.
-10. Does not introduce undocumented extensions that change the meaning of a conforming version 1
+10. Does not introduce undocumented extensions that change the meaning of a conforming version 0.1.0
     schema or document.
 
 ## Appendix A: Java mapping (non-normative)

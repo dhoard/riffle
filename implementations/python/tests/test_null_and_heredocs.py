@@ -90,7 +90,7 @@ def test_parser_heredoc_delimiters_and_exact_closer_matching():
     assert (exc.value.category, exc.value.line) == ("INVALID_INDENTATION", 2)
 
 
-NULL_SCHEMA = '''riffleSchema = 1
+NULL_SCHEMA = '''riffleSchema = 0.1.0
 root ={
     type = map
     keys ={
@@ -175,7 +175,7 @@ def test_schema_kind_union_tagged_union_and_member_of_with_null():
     with_null = load_schema(NULL_SCHEMA)
     assert _categories(with_null, "one =~\n") == []
 
-    without_null = load_schema('''riffleSchema = 1
+    without_null = load_schema('''riffleSchema = 0.1.0
 root ={
     type = map
     keys ={
@@ -193,7 +193,7 @@ root ={
 ''')
     assert _categories(without_null, "mode =~\n") == [("WRONG_KIND", "/mode")]
 
-    tagged = load_schema('''riffleSchema = 1
+    tagged = load_schema('''riffleSchema = 0.1.0
 root ={
     type = map
     keys ={
@@ -217,7 +217,7 @@ root ={
     assert _categories(tagged, "shape =~\n") == [("WRONG_KIND", "/shape")]
 
     with pytest.raises(RiffleSchemaError) as exc:
-        load_schema('''riffleSchema = 1
+        load_schema('''riffleSchema = 0.1.0
 root ={
     type = map
     keys ={
@@ -242,7 +242,7 @@ root ={
 ''')
     assert [(p.category, p.path_text) for p in exc.value.problems] == [("INVALID_RULE", "/root/rules[0]")]
 
-    member_of = load_schema('''riffleSchema = 1
+    member_of = load_schema('''riffleSchema = 0.1.0
 root ={
     type = map
     keys ={
@@ -279,7 +279,7 @@ root ={
 
 def test_null_default_on_non_null_node_is_invalid_default():
     with pytest.raises(RiffleSchemaError) as exc:
-        load_schema('''riffleSchema = 1
+        load_schema('''riffleSchema = 0.1.0
 root ={
     type = map
     keys ={

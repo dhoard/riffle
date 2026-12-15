@@ -1,6 +1,6 @@
 # Riffle schema conformance suite
 
-This directory is a language-independent test contract for **Riffle schema version 1**. It is
+This directory is a language-independent test contract for **Riffle schema version 0.1.0**. It is
 derived from [`SCHEMA_SPEC.md`](../../SCHEMA_SPEC.md), not from any implementation. The Java, Python,
 Go, and Rust implementations all execute these fixtures directly, and any other implementation can
 use them without reading implementation source.
@@ -69,7 +69,7 @@ runner loads this schema, with the case's `pattern` as the value of `pattern`. T
 written as a quoted Riffle string, or in any other spelling whose decoded text is the pattern:
 
 ```riffle
-riffleSchema = 1
+riffleSchema = 0.1.0
 root ={
     type = map
     keys ={

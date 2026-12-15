@@ -203,7 +203,7 @@ func TestNullMissingAndTypedAccessors(t *testing.T) {
 }
 
 func TestDiagnosticsSecrecy(t *testing.T) {
-	schemaText := []byte("riffleSchema = 1\nroot ={\n    type = map\n    keys ={\n        secret ={\n            type = string\n            maxLength = 3\n        }\n    }\n}\n")
+	schemaText := []byte("riffleSchema = 0.1.0\nroot ={\n    type = map\n    keys ={\n        secret ={\n            type = string\n            maxLength = 3\n        }\n    }\n}\n")
 	schema, err := LoadSchema(schemaText)
 	if err != nil {
 		t.Fatal(err)
@@ -223,7 +223,7 @@ func TestDiagnosticsSecrecy(t *testing.T) {
 }
 
 func TestConcurrentValidationAndImmutableDefaults(t *testing.T) {
-	schemaText := []byte("riffleSchema = 1\nroot ={\n    type = map\n    keys ={\n        name ={\n            type = string\n            optional = true\n            default = fallback\n        }\n        port ={\n            type = integer\n            min = 1\n            max = 65535\n        }\n    }\n}\n")
+	schemaText := []byte("riffleSchema = 0.1.0\nroot ={\n    type = map\n    keys ={\n        name ={\n            type = string\n            optional = true\n            default = fallback\n        }\n        port ={\n            type = integer\n            min = 1\n            max = 65535\n        }\n    }\n}\n")
 	schema, err := LoadSchema(schemaText)
 	if err != nil {
 		t.Fatal(err)
@@ -317,8 +317,8 @@ func TestRunnerSelfTests(t *testing.T) {
 	write("valid/a.riffle", "x = 1\n")
 	write("canonical/a.riffle", "x = 2\n")
 	write("invalid/a.riffle", "x = 1\n")
-	write("schema/valid.riffle", "riffleSchema = 1\nroot ={\n    type = map\n    keys ={\n        a ={\n            type = integer\n        }\n    }\n}\n")
-	write("schema/bad.riffle", "riffleSchema = 1\nroot ={\n    type = map\n    keys ={\n        a ={\n            type = integer\n        }\n        unknown = 1\n    }\n}\n")
+	write("schema/valid.riffle", "riffleSchema = 0.1.0\nroot ={\n    type = map\n    keys ={\n        a ={\n            type = integer\n        }\n    }\n}\n")
+	write("schema/bad.riffle", "riffleSchema = 0.1.0\nroot ={\n    type = map\n    keys ={\n        a ={\n            type = integer\n        }\n        unknown = 1\n    }\n}\n")
 	write("schema/document.riffle", "a = not-integer\nb = extra\n")
 
 	langCaseObj := func(obj map[string]any) langCase {

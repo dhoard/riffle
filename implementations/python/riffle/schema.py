@@ -1,4 +1,4 @@
-"""Riffle schemas, version 1 (SCHEMA_SPEC.md).
+"""Riffle schemas, version 0.1.0 (SCHEMA_SPEC.md).
 
 * :func:`load_schema` parses a schema document and loads it in the three phases of §11.
 * :meth:`Schema.validate` reports every problem in the order of §12.
@@ -1110,9 +1110,9 @@ def load_schema_document(doc: Map) -> Schema:
     if version is None:
         raise RiffleSchemaError([Problem("MISSING", (root_path, "riffleSchema"), doc.line, doc.column,
                                          "the schema has no riffleSchema key")])
-    if not (isinstance(version, Str) and version.text == "1"):
+    if not (isinstance(version, Str) and version.text == "0.1.0"):
         raise RiffleSchemaError([Problem("UNSUPPORTED_VERSION", (root_path, "riffleSchema"), version.line,
-                                         version.column, "riffleSchema must be the string 1")])
+                                         version.column, "riffleSchema must be the string 0.1.0")])
     # Phase 2: structure against the meta-schema.
     problems = _meta_schema().validate(doc)
     if problems:

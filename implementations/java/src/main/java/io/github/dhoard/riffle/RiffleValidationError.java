@@ -32,7 +32,7 @@ public enum RiffleValidationError {
     UNKNOWN_KEY,
     /** A rule of the schema's {@code rules} list is not satisfied. */
     RULE_VIOLATION,
-    /** The {@code riffleSchema} key of a schema document is not the string {@code 1}. */
+    /** The {@code riffleSchema} key of a schema document is not the string {@code 0.1.0}. */
     UNSUPPORTED_VERSION,
     /** A {@code pattern} or {@code keyPattern} is not a valid I-Regexp. */
     INVALID_PATTERN,

@@ -1,6 +1,6 @@
 # Riffle for Python
 
-Python 3 implementation of **Riffle 0.1.0** (`LANGUAGE_SPEC.md`) and **Riffle schema version 1**
+Python 3 implementation of **Riffle 0.1.0** (`LANGUAGE_SPEC.md`) and **Riffle schema version 0.1.0**
 (`SCHEMA_SPEC.md`), using only the Python standard library. It is one of four independent
 implementations in this repository (Java, Python, Go, Rust) and implements the same contract and
 [shared conformance corpus](../../conformance/README.md).
@@ -22,7 +22,7 @@ riffle.is_null(riffle.get(doc, "/nullable"))   # True
 riffle.write(doc)                              # b"port = 8080\nnullable =~\n"
 
 schema = riffle.load_schema(b"""
-riffleSchema = 1
+riffleSchema = 0.1.0
 root ={
     type = map
     keys ={

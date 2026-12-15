@@ -92,7 +92,7 @@ fn tree_depth_and_map_order_semantics() {
 fn schema_rules_and_invalid_combinations() {
     let base = |rules: &str| {
         format!(
-            "riffleSchema = 1\nroot ={{\n    type = map\n    keys ={{\n        a ={{\n            type = string\n            optional = true\n        }}\n        b ={{\n            type = string\n            optional = true\n        }}\n        c ={{\n            type = string\n            optional = true\n        }}\n    }}\n    rules =[\n{}\n    ]\n}}\n",
+            "riffleSchema = 0.1.0\nroot ={{\n    type = map\n    keys ={{\n        a ={{\n            type = string\n            optional = true\n        }}\n        b ={{\n            type = string\n            optional = true\n        }}\n        c ={{\n            type = string\n            optional = true\n        }}\n    }}\n    rules =[\n{}\n    ]\n}}\n",
             rules
         )
     };
@@ -175,27 +175,27 @@ fn schema_rules_and_invalid_combinations() {
             "/root/rules[0]",
         ),
         (
-            "riffleSchema = 1\nroot ={\n    type = map\n    keys ={\n        a ={\n            type = string\n            values =[\n                = x\n            ]\n            notBlank = true\n        }\n    }\n}\n".to_string(),
+            "riffleSchema = 0.1.0\nroot ={\n    type = map\n    keys ={\n        a ={\n            type = string\n            values =[\n                = x\n            ]\n            notBlank = true\n        }\n    }\n}\n".to_string(),
             "INVALID_CONSTRAINT",
             "/root/keys/a",
         ),
         (
-            "riffleSchema = 1\nroot ={\n    type = map\n    keys ={\n        a ={\n            type = string\n            values =[\n                = x\n                = \"x\"\n            ]\n        }\n    }\n}\n".to_string(),
+            "riffleSchema = 0.1.0\nroot ={\n    type = map\n    keys ={\n        a ={\n            type = string\n            values =[\n                = x\n                = \"x\"\n            ]\n        }\n    }\n}\n".to_string(),
             "INVALID_CONSTRAINT",
             "/root/keys/a",
         ),
         (
-            "riffleSchema = 1\nroot ={\n    type = integer\n    minExclusive = true\n}\n".to_string(),
+            "riffleSchema = 0.1.0\nroot ={\n    type = integer\n    minExclusive = true\n}\n".to_string(),
             "UNKNOWN_KEY",
             "/root/minExclusive",
         ),
         (
-            "riffleSchema = 1\nroot ={\n    type = decimal\n    min = 1\n    max = 1\n    minExclusive = true\n}\n".to_string(),
+            "riffleSchema = 0.1.0\nroot ={\n    type = decimal\n    min = 1\n    max = 1\n    minExclusive = true\n}\n".to_string(),
             "INVALID_CONSTRAINT",
             "/root",
         ),
         (
-            "riffleSchema = 1\nroot ={\n    type = array\n    unique = true\n    uniqueKey = x\n    items ={\n        type = any\n    }\n}\n".to_string(),
+            "riffleSchema = 0.1.0\nroot ={\n    type = array\n    unique = true\n    uniqueKey = x\n    items ={\n        type = any\n    }\n}\n".to_string(),
             "INVALID_CONSTRAINT",
             "/root",
         ),
@@ -220,7 +220,7 @@ fn schema_rules_and_invalid_combinations() {
 
 #[test]
 fn schema_references_cycles_and_defaults_through_refs() {
-    let cyclic = r#"riffleSchema = 1
+    let cyclic = r#"riffleSchema = 0.1.0
 definitions ={
     a ={
         type = ref
@@ -248,7 +248,7 @@ root ={
         }
         other => panic!("expected CIRCULAR_DEFINITION, got {:?}", other),
     }
-    let unknown = "riffleSchema = 1\nroot ={\n    type = ref\n    definition = missing\n}\n";
+    let unknown = "riffleSchema = 0.1.0\nroot ={\n    type = ref\n    definition = missing\n}\n";
     match Schema::load(unknown.as_bytes()) {
         Err(RiffleError::Schema(se)) => {
             assert_eq!(se.problems[0].category, "UNKNOWN_DEFINITION");
@@ -257,7 +257,7 @@ root ={
         other => panic!("expected UNKNOWN_DEFINITION, got {:?}", other),
     }
     let schema = must_schema(
-        r#"riffleSchema = 1
+        r#"riffleSchema = 0.1.0
 definitions ={
     item ={
         type = map

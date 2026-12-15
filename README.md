@@ -6,7 +6,7 @@ and user-defined heredocs make structured text predictable to write, edit and va
 language and schema specifications define a single contract shared by independent Java, Python,
 Go and Rust implementations.
 
-**Language version:** 0.1.0 · **Schema version:** 1 · **Manifest format:** 1 · **License:** MIT
+**Language version:** 0.1.0 · **Schema version:** 0.1.0 · **Manifest format:** 1 · **License:** MIT
 
 ```riffle
 # Literal text, explicit null, empty string and nested collections
@@ -65,7 +65,7 @@ The complete normative contracts are [`LANGUAGE_SPEC.md`](LANGUAGE_SPEC.md) and
 - **Optional schemas.** A schema validates documents and never changes them; defaults are a
   separate explicit operation.
 - **Generic structure.** The language adds no content-specific semantics. It is aimed at
-  configuration and structured documents, not as a replacement for JSON network interchange.
+  configuration and structured documents.
 
 ## Quick language guide
 
@@ -99,7 +99,7 @@ vocabulary is closed: unknown keywords are rejected. Validation reports every pr
 deterministic order; inserting defaults is an explicit, separate operation.
 
 ```riffle
-riffleSchema = 1
+riffleSchema = 0.1.0
 root ={
     type = map
     keys ={
@@ -143,10 +143,10 @@ specifications and the same conformance manifests, and none is the reference or 
 
 | Implementation | Version | Requirements | Language & schema support | Guide |
 | --- | --- | --- | --- | --- |
-| Java | 0.1.0 (`io.github.dhoard:riffle`) | JDK 17+, Maven 3.9+ (wrapper included) | Full language + schema 1 | [Java guide](implementations/java/README.md) |
-| Python | 0.1.0 (`riffle` package) | Python 3.9+; standard library runtime | Full language + schema 1 | [Python guide](implementations/python/README.md) |
-| Go | 0.1.0 (`github.com/dhoard/riffle/implementations/go`) | Go 1.23+; standard library runtime | Full language + schema 1 | [Go guide](implementations/go/README.md) |
-| Rust | 0.1.0 (`riffle` crate) | Rust 1.74+ (edition 2021) | Full language + schema 1 | [Rust guide](implementations/rust/README.md) |
+| Java | 0.1.0 (`io.github.dhoard:riffle`) | JDK 17+, Maven 3.9+ (wrapper included) | Full language + schema 0.1.0 | [Java guide](implementations/java/README.md) |
+| Python | 0.1.0 (`riffle` package) | Python 3.9+; standard library runtime | Full language + schema 0.1.0 | [Python guide](implementations/python/README.md) |
+| Go | 0.1.0 (`github.com/dhoard/riffle/implementations/go`) | Go 1.23+; standard library runtime | Full language + schema 0.1.0 | [Go guide](implementations/go/README.md) |
+| Rust | 0.1.0 (`riffle` crate) | Rust 1.74+ (edition 2021) | Full language + schema 0.1.0 | [Rust guide](implementations/rust/README.md) |
 
 Each guide contains idiomatic usage examples, the value model, errors, paths, sessions for schemas
 and defaults, documented limits, and exact build/test commands. No implementation is published from
@@ -155,7 +155,7 @@ this repository; all local builds and tests run from a checkout.
 ## Specifications and conformance
 
 - [`LANGUAGE_SPEC.md`](LANGUAGE_SPEC.md) — Riffle 0.1.0 language contract.
-- [`SCHEMA_SPEC.md`](SCHEMA_SPEC.md) — Riffle schema version 1 contract, including the normative
+- [`SCHEMA_SPEC.md`](SCHEMA_SPEC.md) — Riffle schema version 0.1.0 contract, including the normative
   §15 meta-schema and the strict I-Regexp profile.
 - [`conformance/manifest.json`](conformance/manifest.json) — 294 language cases: valid documents with
   exact canonical bytes and assertions, invalid documents with exact error categories/lines, write

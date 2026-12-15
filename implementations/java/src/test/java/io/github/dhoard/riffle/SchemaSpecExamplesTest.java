@@ -32,7 +32,7 @@ class SchemaSpecExamplesTest {
 
     /** The kindUnion §16.3 describes in prose, written as a schema document. */
     private static final String KIND_UNION = """
-            riffleSchema = 1
+            riffleSchema = 0.1.0
             root ={
                 type = map
                 keys ={
@@ -60,7 +60,7 @@ class SchemaSpecExamplesTest {
 
     /** The array-with-`values` schema §16.3 describes in prose, written as a schema document. */
     private static final String DECIMAL_VALUES = """
-            riffleSchema = 1
+            riffleSchema = 0.1.0
             root ={
                 type = map
                 keys ={

@@ -331,7 +331,7 @@ class IRegexpTest {
                 .hasMessageContaining("states");
 
         String schema = """
-                riffleSchema = 1
+                riffleSchema = 0.1.0
                 root ={
                     type = map
                     keys ={
@@ -359,7 +359,7 @@ class IRegexpTest {
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("nest");
 
-        String schema = "riffleSchema = 1\nroot ={\n    type = map\n    keys ={\n        x ={\n"
+        String schema = "riffleSchema = 0.1.0\nroot ={\n    type = map\n    keys ={\n        x ={\n"
                 + "            type = string\n            pattern = \"" + tooDeep + "\"\n"
                 + "        }\n    }\n}\n";
         assertThatThrownBy(() -> RiffleSchema.parse(schema))

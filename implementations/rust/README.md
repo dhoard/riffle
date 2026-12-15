@@ -1,6 +1,6 @@
 # Riffle for Rust
 
-Rust implementation of **Riffle 0.1.0** (`LANGUAGE_SPEC.md`) and **Riffle schema version 1**
+Rust implementation of **Riffle 0.1.0** (`LANGUAGE_SPEC.md`) and **Riffle schema version 0.1.0**
 (`SCHEMA_SPEC.md`). The library crate is named `riffle` and has no runtime dependencies.
 
 ## Requirements
@@ -22,7 +22,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     assert_eq!(out, b"port = 8080\nnullable =~\n");
 
     let schema = Schema::load(br#"
-riffleSchema = 1
+riffleSchema = 0.1.0
 root ={
     type = map
     keys ={

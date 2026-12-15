@@ -12,7 +12,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 /** Invalid references are schema problems even when rules or defaults depend on them. */
 class SchemaMalformedReferenceTest {
     private static String prefix(boolean cycle) {
-        return "riffleSchema = 1\n"
+        return "riffleSchema = 0.1.0\n"
                 + (cycle ? "definitions ={\nbroken ={\ntype = ref\ndefinition = broken\n}\n}\n" : "");
     }
 
@@ -84,7 +84,7 @@ class SchemaMalformedReferenceTest {
     @Test
     void aDefaultCannotEnterANonConsumingUnionCycleWhileTheSchemaIsLoading() {
         String schema = """
-                riffleSchema = 1
+                riffleSchema = 0.1.0
                 definitions ={
                     broken ={
                         type = kindUnion

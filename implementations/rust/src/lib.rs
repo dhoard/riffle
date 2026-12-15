@@ -1,4 +1,4 @@
-//! Riffle 0.1.0 and Riffle schema version 1.
+//! Riffle 0.1.0 and Riffle schema version 0.1.0.
 //!
 //! The library implements the language and schema specifications directly: an immutable
 //! four-kind value model (string, explicit null, insertion-ordered map, array), a parser and

@@ -9,7 +9,7 @@ class SchemaBoundaryTest {
     @Test
     void repeatedRequiresOperandsAreAnInvalidRule() {
         String schema = """
-                riffleSchema = 1
+                riffleSchema = 0.1.0
                 root ={
                     type = map
                     keys ={
@@ -44,7 +44,7 @@ class SchemaBoundaryTest {
     @Test
     void defaultsOnAParsedSubtreeKeepTheOriginalDocumentPath() {
         RiffleSchema schema = RiffleSchema.parse("""
-                riffleSchema = 1
+                riffleSchema = 0.1.0
                 root ={
                     type = map
                     keys ={

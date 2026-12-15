@@ -21,7 +21,7 @@ class SchemaConstraintTest {
     /** A root map with one member declared by {@code member}. */
     private static String memberSchema(String member) {
         return """
-                riffleSchema = 1
+                riffleSchema = 0.1.0
                 root ={
                     type = map
                     keys ={
@@ -176,7 +176,7 @@ class SchemaConstraintTest {
     @Test
     void anArrayShorterOrLongerThanItsNodeAllowsIsRejected() {
         String schema = """
-                riffleSchema = 1
+                riffleSchema = 0.1.0
                 root ={
                     type = map
                     keys ={
@@ -264,7 +264,7 @@ class SchemaConstraintTest {
     @Test
     void aNamedMemberOfArrayElementsDecidesDistinctness() {
         String schema = """
-                riffleSchema = 1
+                riffleSchema = 0.1.0
                 root ={
                     type = map
                     keys ={
@@ -330,7 +330,7 @@ class SchemaConstraintTest {
     @Test
     void elementsWithoutTheNamedMemberTakeNoPartInDistinctness() {
         String schema = """
-                riffleSchema = 1
+                riffleSchema = 0.1.0
                 root ={
                     type = map
                     keys ={
@@ -390,7 +390,7 @@ class SchemaConstraintTest {
     @Test
     void aDiscriminatingMemberThatIsNotAStringIsReported() {
         RiffleSchema schema = RiffleSchema.parse("""
-                riffleSchema = 1
+                riffleSchema = 0.1.0
                 root ={
                     type = map
                     keys ={

@@ -1,4 +1,4 @@
-riffleSchema = 1
+riffleSchema = 0.1.0
 definitions ={
     n ={
         type = integer

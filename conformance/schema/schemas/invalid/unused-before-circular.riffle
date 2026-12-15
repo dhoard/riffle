@@ -1,4 +1,4 @@
-riffleSchema = 1
+riffleSchema = 0.1.0
 definitions ={
     c1 ={
         type = ref

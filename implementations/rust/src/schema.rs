@@ -2278,7 +2278,7 @@ impl Schema {
             Some(v) => v,
         };
         let version_text = version.as_str().ok();
-        if version_text != Some("1") {
+        if version_text != Some("0.1.0") {
             let mut segs = root_segments.clone();
             segs.push(Segment::Key("riffleSchema".to_string()));
             return Err(crate::errors::RiffleError::Schema(SchemaError {
@@ -2287,7 +2287,7 @@ impl Schema {
                     path: render_segments(&segs),
                     line: version.line(),
                     column: version.column(),
-                    reason: "riffleSchema must be the string 1".to_string(),
+                    reason: "riffleSchema must be the string 0.1.0".to_string(),
                 }],
             }));
         }

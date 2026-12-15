@@ -35,7 +35,7 @@ contributing are:
 | Path | Purpose |
 | --- | --- |
 | [`LANGUAGE_SPEC.md`](LANGUAGE_SPEC.md) | Normative Riffle 0.1.0 language contract |
-| [`SCHEMA_SPEC.md`](SCHEMA_SPEC.md) | Normative schema version 1 contract, including the §15 meta-schema |
+| [`SCHEMA_SPEC.md`](SCHEMA_SPEC.md) | Normative schema version 0.1.0 contract, including the §15 meta-schema |
 | [`conformance/`](conformance/README.md) | Shared language fixtures and manifest |
 | [`conformance/schema/`](conformance/schema/README.md) | Shared schema fixtures, manifest, and meta-schema copy |
 | [`implementations/`](implementations/) | Independent Java, Python, Go, and Rust libraries |

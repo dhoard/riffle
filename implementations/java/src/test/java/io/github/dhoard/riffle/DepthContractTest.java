@@ -11,7 +11,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 /** Public operations share the nesting-counting rule of RiffleOptions. */
 class DepthContractTest {
     private static final RiffleSchema OPEN = RiffleSchema.parse("""
-            riffleSchema = 1
+            riffleSchema = 0.1.0
             root ={
                 type = map
                 otherKeys ={
@@ -48,7 +48,7 @@ class DepthContractTest {
             case "map" -> "otherKeys ={\ntype = any\n}\n";
             default -> "";
         };
-        RiffleSchema schema = RiffleSchema.parse("riffleSchema = 1\nroot ={\ntype = map\nkeys ={\n"
+        RiffleSchema schema = RiffleSchema.parse("riffleSchema = 0.1.0\nroot ={\ntype = map\nkeys ={\n"
                 + "value ={\ntype = " + type + "\n" + children + "optional = true\ndefault " + value + "}\n}\n}\n");
         RiffleObject document = Riffle.parse("");
 

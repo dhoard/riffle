@@ -118,7 +118,7 @@ class NullAndHeredocTest {
     }
 
     private static final String NULL_SCHEMA = """
-            riffleSchema = 1
+            riffleSchema = 0.1.0
             root ={
                 type = map
                 keys ={
@@ -217,7 +217,7 @@ class NullAndHeredocTest {
         assertThat(withNull.validate(Riffle.parse("one =~\n"))).isEmpty();
 
         RiffleSchema withoutNull = RiffleSchema.parse("""
-                        riffleSchema = 1
+                        riffleSchema = 0.1.0
                         root ={
                             type = map
                             keys ={
@@ -241,7 +241,7 @@ class NullAndHeredocTest {
                 });
 
         RiffleSchema tagged = RiffleSchema.parse("""
-                        riffleSchema = 1
+                        riffleSchema = 0.1.0
                         root ={
                             type = map
                             keys ={
@@ -268,7 +268,7 @@ class NullAndHeredocTest {
         });
 
         assertThatThrownBy(() -> RiffleSchema.parse("""
-                                        riffleSchema = 1
+                                        riffleSchema = 0.1.0
                                         root ={
                                             type = map
                                             keys ={
@@ -304,7 +304,7 @@ class NullAndHeredocTest {
                         }));
 
         RiffleSchema memberOf = RiffleSchema.parse("""
-                        riffleSchema = 1
+                        riffleSchema = 0.1.0
                         root ={
                             type = map
                             keys ={
@@ -341,7 +341,7 @@ class NullAndHeredocTest {
     void nullDefaultOnNonNullNodeIsInvalidDefault() {
         RiffleSchemaException failure = org.assertj.core.api.Assertions.catchThrowableOfType(
                 RiffleSchemaException.class, () -> RiffleSchema.parse("""
-                                        riffleSchema = 1
+                                        riffleSchema = 0.1.0
                                         root ={
                                             type = map
                                             keys ={

@@ -190,7 +190,7 @@ class SchemaConformanceTest {
         root.put("type", RiffleString.of("map"));
         root.put("keys", RiffleObject.of(Map.of("value", RiffleObject.of(member))));
         Map<String, RiffleValue> schema = new LinkedHashMap<>();
-        schema.put("riffleSchema", RiffleString.of("1"));
+        schema.put("riffleSchema", RiffleString.of("0.1.0"));
         schema.put("root", RiffleObject.of(root));
         return RiffleSchema.parse(Riffle.write(RiffleObject.of(schema)));
     }

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Runner for the Riffle schema version 1 conformance suite (conformance/schema/README.md).
+"""Runner for the Riffle schema version 0.1.0 conformance suite (conformance/schema/README.md).
 
 Usage:
     python3 run_schema_conformance.py [--suite DIR] [--json OUT] [--verbose]
@@ -164,7 +164,7 @@ def run_defaults(suite, case) -> None:
 def harness_schema(pattern: str):
     """The README harness schema, built as a tree and written with the canonical writer."""
     tree = Map.from_pairs([
-        ("riffleSchema", Str("1")),
+        ("riffleSchema", Str("0.1.0")),
         ("root", Map.from_pairs([
             ("type", Str("map")),
             ("keys", Map.from_pairs([
