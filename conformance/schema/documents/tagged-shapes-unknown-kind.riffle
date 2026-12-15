@@ -1,4 +1,4 @@
-shape {
-    kind : triangle
-    side : 1
+shape ={
+    kind = triangle
+    side = 1
 }

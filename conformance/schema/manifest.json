@@ -2818,6 +2818,257 @@
       "id": "pattern.invalid.property-ampersand-category",
       "expectation": "pattern-invalid",
       "pattern": "\\p{L&}"
+    },
+    {
+      "id": "schema-valid.null-types",
+      "expectation": "schema-valid",
+      "schema": "schemas/valid/null-types.riffle"
+    },
+    {
+      "id": "schema-valid.null-constraints",
+      "expectation": "schema-valid",
+      "schema": "schemas/valid/null-constraints.riffle"
+    },
+    {
+      "id": "schema-valid.member-of-null-input",
+      "expectation": "schema-valid",
+      "schema": "schemas/valid/member-of-null-input.riffle"
+    },
+    {
+      "id": "schema-invalid.null-type-as-value",
+      "expectation": "schema-invalid",
+      "schema": "schemas/invalid/null-type-as-value.riffle",
+      "problems": [
+        {
+          "category": "WRONG_KIND",
+          "path": "/root/type",
+          "line": 3
+        }
+      ]
+    },
+    {
+      "id": "schema-invalid.null-kind-union-branch-wrong-type",
+      "expectation": "schema-invalid",
+      "schema": "schemas/invalid/null-kind-union-branch-wrong-type.riffle",
+      "problems": [
+        {
+          "category": "INVALID_CONSTRAINT",
+          "path": "/root/keys/value/null",
+          "line": 10
+        }
+      ]
+    },
+    {
+      "id": "schema-invalid.null-kind-union-only-one",
+      "expectation": "schema-invalid",
+      "schema": "schemas/invalid/null-kind-union-only-one.riffle",
+      "problems": [
+        {
+          "category": "INVALID_CONSTRAINT",
+          "path": "/root/keys/value",
+          "line": 5
+        }
+      ]
+    },
+    {
+      "id": "schema-invalid.null-default-for-string",
+      "expectation": "schema-invalid",
+      "schema": "schemas/invalid/null-default-for-string.riffle",
+      "problems": [
+        {
+          "category": "INVALID_DEFAULT",
+          "path": "/root/keys/value/default",
+          "line": 8
+        }
+      ]
+    },
+    {
+      "id": "schema-invalid.null-node-extra-keyword",
+      "expectation": "schema-invalid",
+      "schema": "schemas/invalid/null-node-extra-keyword.riffle",
+      "problems": [
+        {
+          "category": "UNKNOWN_KEY",
+          "path": "/root/keys/value/min",
+          "line": 7
+        }
+      ]
+    },
+    {
+      "id": "schema-invalid.member-of-null",
+      "expectation": "schema-invalid",
+      "schema": "schemas/invalid/member-of-null.riffle",
+      "problems": [
+        {
+          "category": "INVALID_RULE",
+          "path": "/root/rules[0]",
+          "line": 18
+        }
+      ]
+    },
+    {
+      "id": "document.null-valid",
+      "expectation": "document",
+      "schema": "schemas/valid/null-types.riffle",
+      "input": "documents/null-valid.riffle",
+      "problems": []
+    },
+    {
+      "id": "document.null-defaults-empty",
+      "expectation": "document",
+      "schema": "schemas/valid/null-types.riffle",
+      "input": "documents/null-defaults-empty.riffle",
+      "problems": []
+    },
+    {
+      "id": "document.null-missing-required",
+      "expectation": "document",
+      "schema": "schemas/valid/null-types.riffle",
+      "input": "documents/null-missing-required.riffle",
+      "problems": [
+        {
+          "category": "MISSING",
+          "path": "/requiredNull",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "id": "document.null-wrong-kind",
+      "expectation": "document",
+      "schema": "schemas/valid/null-types.riffle",
+      "input": "documents/null-wrong-kind.riffle",
+      "problems": [
+        {
+          "category": "WRONG_KIND",
+          "path": "/requiredNull",
+          "line": 1
+        },
+        {
+          "category": "WRONG_KIND",
+          "path": "/requiredNullable",
+          "line": 2
+        }
+      ]
+    },
+    {
+      "id": "document.null-required-present",
+      "expectation": "document",
+      "schema": "schemas/valid/null-types.riffle",
+      "input": "documents/null-required-present.riffle",
+      "problems": []
+    },
+    {
+      "id": "document.null-empty-string-wrong-kind",
+      "expectation": "document",
+      "schema": "schemas/valid/null-types.riffle",
+      "input": "documents/null-empty-string-wrong-kind.riffle",
+      "problems": [
+        {
+          "category": "WRONG_KIND",
+          "path": "/requiredNull",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "id": "document.null-any-value",
+      "expectation": "document",
+      "schema": "schemas/valid/null-types.riffle",
+      "input": "documents/null-any-value.riffle",
+      "problems": []
+    },
+    {
+      "id": "document.null-presence-rule-valid",
+      "expectation": "document",
+      "schema": "schemas/valid/null-constraints.riffle",
+      "input": "documents/null-presence-rule-valid.riffle",
+      "problems": []
+    },
+    {
+      "id": "document.null-presence-rule-violation",
+      "expectation": "document",
+      "schema": "schemas/valid/null-constraints.riffle",
+      "input": "documents/null-presence-rule-violation.riffle",
+      "problems": [
+        {
+          "category": "RULE_VIOLATION",
+          "path": "/rule",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "id": "document.null-unique-duplicate",
+      "expectation": "document",
+      "schema": "schemas/valid/null-constraints.riffle",
+      "input": "documents/null-unique-duplicate.riffle",
+      "problems": [
+        {
+          "category": "DUPLICATE",
+          "path": "/items[1]",
+          "line": 3
+        }
+      ]
+    },
+    {
+      "id": "document.null-unique-distinct",
+      "expectation": "document",
+      "schema": "schemas/valid/null-constraints.riffle",
+      "input": "documents/null-unique-distinct.riffle",
+      "problems": []
+    },
+    {
+      "id": "document.null-uniquekey-duplicate",
+      "expectation": "document",
+      "schema": "schemas/valid/null-constraints.riffle",
+      "input": "documents/null-uniquekey-duplicate.riffle",
+      "problems": [
+        {
+          "category": "DUPLICATE",
+          "path": "/maps[1]",
+          "line": 5
+        }
+      ]
+    },
+    {
+      "id": "document.null-uniquekey-absent-vs-null",
+      "expectation": "document",
+      "schema": "schemas/valid/null-constraints.riffle",
+      "input": "documents/null-uniquekey-absent-vs-null.riffle",
+      "problems": []
+    },
+    {
+      "id": "document.member-of-null-input",
+      "expectation": "document",
+      "schema": "schemas/valid/member-of-null-input.riffle",
+      "input": "documents/member-of-null-input.riffle",
+      "problems": [
+        {
+          "category": "WRONG_KIND",
+          "path": "/choice",
+          "line": 1
+        },
+        {
+          "category": "RULE_VIOLATION",
+          "path": "/choice",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "id": "defaults.null-default-inserted",
+      "expectation": "defaults",
+      "schema": "schemas/valid/null-types.riffle",
+      "input": "documents/null-defaults-empty.riffle",
+      "expectedCanonical": "defaults/null-default-inserted-expected.riffle"
+    },
+    {
+      "id": "defaults.null-default-not-overwritten",
+      "expectation": "defaults",
+      "schema": "schemas/valid/null-types.riffle",
+      "input": "documents/null-defaults-present.riffle",
+      "expectedCanonical": "defaults/null-default-not-overwritten-expected.riffle"
     }
   ]
 }

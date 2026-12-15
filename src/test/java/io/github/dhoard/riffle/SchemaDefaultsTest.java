@@ -18,50 +18,50 @@ import org.junit.jupiter.api.Test;
 class SchemaDefaultsTest {
 
     private static final String SERVICE = """
-            riffleSchema : 1
-            root {
-                type : map
-                keys {
-                    name {
-                        type : string
-                        notBlank : true
+            riffleSchema = 1
+            root ={
+                type = map
+                keys ={
+                    name ={
+                        type = string
+                        notBlank = true
                     }
-                    port {
-                        type : integer
-                        min : 1
-                        optional : true
-                        default : 8080
+                    port ={
+                        type = integer
+                        min = 1
+                        optional = true
+                        default = 8080
                     }
-                    options {
-                        type : map
-                        optional : true
-                        default {}
-                        keys {
-                            verbose {
-                                type : boolean
-                                optional : true
-                                default : false
+                    options ={
+                        type = map
+                        optional = true
+                        default ={}
+                        keys ={
+                            verbose ={
+                                type = boolean
+                                optional = true
+                                default = false
                             }
-                            level {
-                                type : integer
-                                optional : true
-                                default : 3
+                            level ={
+                                type = integer
+                                optional = true
+                                default = 3
                             }
                         }
                     }
-                    tags {
-                        type : array
-                        optional : true
-                        items {
-                            type : map
-                            keys {
-                                kind {
-                                    type : string
+                    tags ={
+                        type = array
+                        optional = true
+                        items ={
+                            type = map
+                            keys ={
+                                kind ={
+                                    type = string
                                 }
-                                weight {
-                                    type : integer
-                                    optional : true
-                                    default : 1
+                                weight ={
+                                    type = integer
+                                    optional = true
+                                    default = 1
                                 }
                             }
                         }
@@ -74,7 +74,7 @@ class SchemaDefaultsTest {
     void insertsAbsentMembersAfterTheOnesTheDocumentHad() {
         RiffleSchema schema = RiffleSchema.parse(SERVICE);
 
-        RiffleObject filled = schema.applyDefaults(Riffle.parse("name : gateway\nport : 9090\n"));
+        RiffleObject filled = schema.applyDefaults(Riffle.parse("name = gateway\nport = 9090\n"));
 
         assertThat(filled.entries().keySet()).containsExactly("name", "port", "options");
         assertThat(filled.getString("port")).isEqualTo("9090");
@@ -87,7 +87,7 @@ class SchemaDefaultsTest {
     void changesNothingWhenEveryDefaultIsAlreadyPresent() {
         RiffleSchema schema = RiffleSchema.parse(SERVICE);
         RiffleObject document =
-                Riffle.parse("name : gateway\nport : 1\noptions {\n    verbose : true\n    level : 9\n}\n");
+                Riffle.parse("name = gateway\nport = 1\noptions ={\n    verbose = true\n    level = 9\n}\n");
 
         assertThat(schema.applyDefaults(document)).isEqualTo(document);
     }
@@ -96,7 +96,7 @@ class SchemaDefaultsTest {
     void fillsInsideTheValuesItInsertsAndTheOnesTheDocumentHad() {
         RiffleSchema schema = RiffleSchema.parse(SERVICE);
 
-        RiffleObject filled = schema.applyDefaults(Riffle.parse("name : gateway\noptions {\n    level : 9\n}\n"));
+        RiffleObject filled = schema.applyDefaults(Riffle.parse("name = gateway\noptions ={\n    level = 9\n}\n"));
 
         assertThat(filled.getObject("options").entries().keySet()).containsExactly("level", "verbose");
         assertThat(filled.getObject("options").getString("verbose")).isEqualTo("false");
@@ -106,8 +106,8 @@ class SchemaDefaultsTest {
     void fillsEveryElementOfAnArray() {
         RiffleSchema schema = RiffleSchema.parse(SERVICE);
 
-        RiffleObject filled = schema.applyDefaults(Riffle.parse("name : gateway\ntags [\n    {\n        kind : a\n"
-                + "    }\n    {\n        kind : b\n        weight : 5\n    }\n]\n"));
+        RiffleObject filled = schema.applyDefaults(Riffle.parse("name = gateway\ntags =[\n    ={\n        kind = a\n"
+                + "    }\n     ={\n        kind = b\n        weight = 5\n    }\n]\n"));
 
         assertThat(filled.getArray("tags").getObject(0).entries().keySet()).containsExactly("kind", "weight");
         assertThat(filled.getArray("tags").getObject(0).getInt("weight")).isEqualTo(1);
@@ -119,7 +119,7 @@ class SchemaDefaultsTest {
     void givesAnInsertedValueNoLocationAndAPathOfWhereItLanded() {
         RiffleSchema schema = RiffleSchema.parse(SERVICE);
 
-        RiffleObject filled = schema.applyDefaults(Riffle.parse("name : gateway\n"));
+        RiffleObject filled = schema.applyDefaults(Riffle.parse("name = gateway\n"));
 
         assertThat(filled.keyLocation("port")).isNull();
         assertThat(filled.get("port").location()).isEmpty();
@@ -131,7 +131,7 @@ class SchemaDefaultsTest {
     @Test
     void leavesTheDocumentItWasGivenAlone() {
         RiffleSchema schema = RiffleSchema.parse(SERVICE);
-        RiffleObject document = Riffle.parse("name : gateway\n");
+        RiffleObject document = Riffle.parse("name = gateway\n");
 
         RiffleObject filled = schema.applyDefaults(document);
 
@@ -160,7 +160,7 @@ class SchemaDefaultsTest {
         RiffleSchema schema = RiffleSchema.parse(SERVICE);
 
         RiffleValidationException failure = catchThrowableOfType(
-                RiffleValidationException.class, () -> schema.applyDefaults(Riffle.parse("name :\nport : 0\n")));
+                RiffleValidationException.class, () -> schema.applyDefaults(Riffle.parse("name =\nport = 0\n")));
 
         assertThat(failure.problems()).hasSize(2);
         assertThat(failure.problems())
@@ -172,9 +172,9 @@ class SchemaDefaultsTest {
     void reportsADefaultThatDoesNotSatisfyItsOwnNode() {
         RiffleSchemaException failure = catchThrowableOfType(
                 RiffleSchemaException.class,
-                () -> RiffleSchema.parse("riffleSchema : 1\nroot {\n    type : map\n    keys {\n        port {\n"
-                        + "            type : integer\n            min : 1024\n            optional : true\n"
-                        + "            default : 80\n        }\n    }\n}\n"));
+                () -> RiffleSchema.parse("riffleSchema = 1\nroot ={\n    type = map\n    keys ={\n        port ={\n"
+                        + "            type = integer\n            min = 1024\n            optional = true\n"
+                        + "            default = 80\n        }\n    }\n}\n"));
 
         assertThat(failure.problems()).singleElement().satisfies(problem -> {
             assertThat(problem.category()).isEqualTo(RiffleValidationError.INVALID_DEFAULT);
@@ -185,7 +185,7 @@ class SchemaDefaultsTest {
     @Test
     void fillsDeepTreesAndAppliesAConfiguredCapToTheResult() {
         RiffleSchema schema = RiffleSchema.parse(chain(200), RiffleOptions.UNBOUNDED);
-        RiffleObject document = Riffle.parse("leaf : x\n");
+        RiffleObject document = Riffle.parse("leaf = x\n");
 
         RiffleObject filled = schema.applyDefaults(document, RiffleOptions.UNBOUNDED);
 
@@ -201,7 +201,7 @@ class SchemaDefaultsTest {
     @Test
     void fillingIsIdempotent() {
         RiffleSchema schema = RiffleSchema.parse(SERVICE);
-        RiffleObject once = schema.applyDefaults(Riffle.parse("name : gateway\n"));
+        RiffleObject once = schema.applyDefaults(Riffle.parse("name = gateway\n"));
 
         assertThat(schema.applyDefaults(once)).isEqualTo(once);
     }
@@ -209,12 +209,12 @@ class SchemaDefaultsTest {
     @Test
     void copiesDeepDefaultsWithoutUsingTheCallStack() {
         int levels = 10_000;
-        String nested = "[\n{\nk :\n}\n]\n";
+        String nested = " =[\n={\nk =\n}\n]\n";
         for (int level = 0; level < levels; level++) {
-            nested = (level % 2 == 0 ? "[\n" : "{\nk ") + nested + (level % 2 == 0 ? "]\n" : "}\n");
+            nested = (level % 2 == 0 ? " =[\n" : " ={\nk ") + nested + (level % 2 == 0 ? "]\n" : "}\n");
         }
         RiffleSchema schema = RiffleSchema.parse(
-                "riffleSchema : 1\nroot {\ntype : map\nkeys {\n" + "value {\ntype : any\noptional : true\ndefault "
+                "riffleSchema = 1\nroot ={\ntype = map\nkeys ={\n" + "value ={\ntype = any\noptional = true\ndefault "
                         + nested + "}\n}\n}\n",
                 RiffleOptions.UNBOUNDED);
 
@@ -246,24 +246,24 @@ class SchemaDefaultsTest {
         for (int level = 0; level < levels; level++) {
             definitions.add(String.format(
                     Locale.ROOT,
-                    "    d%d {\n        type : map\n"
-                            + "        keys {\n            leaf {\n                type : string\n"
-                            + "                optional : true\n                default : filled\n            }\n"
-                            + "            next {\n                type : ref\n                definition : d%d\n"
-                            + "                optional : true\n                default {\n                }\n            }\n"
+                    "    d%d ={\n        type = map\n"
+                            + "        keys ={\n            leaf ={\n                type = string\n"
+                            + "                optional = true\n                default = filled\n            }\n"
+                            + "            next ={\n                type = ref\n                definition = d%d\n"
+                            + "                optional = true\n                default ={\n                }\n            }\n"
                             + "        }\n    }\n",
                     level,
                     level + 1));
         }
         String last = String.format(
                 Locale.ROOT,
-                "    d%d {\n        type : map\n"
-                        + "        keys {\n            leaf {\n                type : string\n                optional : true\n"
-                        + "                default : filled\n            }\n        }\n    }\n",
+                "    d%d ={\n        type = map\n"
+                        + "        keys ={\n            leaf ={\n                type = string\n                optional = true\n"
+                        + "                default = filled\n            }\n        }\n    }\n",
                 levels);
-        return "riffleSchema : 1\ndefinitions {\n"
-                + String.join("", definitions) + last + "}\nroot {\n    type : ref\n"
-                + "    definition : d0\n}\n";
+        return "riffleSchema = 1\ndefinitions ={\n"
+                + String.join("", definitions) + last + "}\nroot ={\n    type = ref\n"
+                + "    definition = d0\n}\n";
     }
 
     /** Counts how deep the {@code key} chain reaches in a filled document. */

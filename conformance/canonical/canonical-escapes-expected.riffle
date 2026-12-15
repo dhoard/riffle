@@ -1,12 +1,12 @@
-controls : "a\b\f\u0001\u001F\u007Fz"
-bom : "\uFEFF"
-cr : "a\rb"
-crlf : "a\r\nb"
-backslash : a\b
-tab : "a\tb"
-quoteInside : say "hi"
-endQuote : x"
-startQuote : ""x"
-astral : 😀
-lowerHex : é
-nel : ab
+controls = "a\b\f\u0001\u001F\u007Fz"
+bom = "\uFEFF"
+cr = "a\rb"
+crlf = "a\r\nb"
+backslash = a\b
+tab = "a\tb"
+quoteInside = say "hi"
+endQuote = x"
+startQuote = ""x"
+astral = 😀
+lowerHex = é
+nel = ab

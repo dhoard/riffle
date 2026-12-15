@@ -7,7 +7,7 @@ parser decides anything, and decimals never pass through binary floating point.
 from __future__ import annotations
 
 from .errors import RiffleAccessError
-from .model import Arr, Map, Str, kind_of
+from .model import Arr, Map, Null, Str, kind_of
 from .path import parse_path, segments_of
 
 __all__ = [
@@ -28,6 +28,8 @@ __all__ = [
     "as_boolean",
     "as_map",
     "as_array",
+    "is_null",
+    "as_null",
 ]
 
 INT64_MIN = -(2**63)
@@ -317,5 +319,17 @@ def as_map(value) -> Map:
 def as_array(value) -> Arr:
     if not isinstance(value, Arr):
         raise RiffleAccessError("WRONG_KIND", f"an array was requested but the value is a {kind_of(value)}",
+                                value.path, value.line, value.column)
+    return value
+
+
+def is_null(value) -> bool:
+    """True when ``value`` is explicit null."""
+    return isinstance(value, Null)
+
+
+def as_null(value) -> Null:
+    if not isinstance(value, Null):
+        raise RiffleAccessError("WRONG_KIND", f"null was requested but the value is a {kind_of(value)}",
                                 value.path, value.line, value.column)
     return value

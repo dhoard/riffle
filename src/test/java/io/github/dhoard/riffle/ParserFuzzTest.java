@@ -28,9 +28,9 @@ class ParserFuzzTest {
         "\\u0041",
         "\\uD83D",
         "\\uDCA1",
-        "{",
+        " ={",
         "}",
-        "[",
+        " =[",
         "]",
         "{}",
         "[]",
@@ -57,20 +57,48 @@ class ParserFuzzTest {
         "\n    \"\"\"\n",
         "\n\t\"\"\"",
         "    text",
-        "k : v",
-        "k :",
-        "k : {",
-        "k : [",
-        "k : {}",
-        "k : []",
-        "k {",
+        "k = v",
+        "k =",
+        "k = {",
+        "k = [",
+        "k = {}",
+        "k = []",
+        "k ={",
         "k [",
-        "k {}",
-        "k []",
-        "\"k\" : v",
-        "\"k\" {",
-        "\"k\" []",
-        "k : \"v\""
+        "k ={}",
+        "k =[]",
+        "\"k\" = v",
+        "\"k\" ={",
+        "\"k\" =[]",
+        "k = \"v\"",
+        " =~",
+        "=~",
+        "x =~",
+        "k =~",
+        "\n=~",
+        " =<< EOF",
+        "k =<< EOF",
+        "k =<< EOF\n",
+        "k =<< EOF\n    body\n    EOF",
+        "k =<< EOF\n    EOF1\n    EOF",
+        "k =<< EOF\n    EOF\n    EOF",
+        "\n    EOF",
+        "\n    EOF1",
+        "k =\"\"\"",
+        "\"\"\"\"",
+        "#x",
+        "/#x",
+        "@scope",
+        "{x",
+        "[x",
+        "~x",
+        "<x",
+        "=x",
+        "\"\"",
+        "x = prefix { a = b }",
+        "x = {}",
+        "x = []",
+        "x = \"\""
     };
 
     @Test
@@ -91,6 +119,17 @@ class ParserFuzzTest {
             assertThat(Riffle.write(Riffle.parse(written))).as(document).isEqualTo(written);
         }
         assertThat(accepted).as("the corpus must accept some documents").isPositive();
+    }
+
+    @Test
+    void deepNestedDocumentsRoundTripWithUnboundedOptions() {
+        int depth = 1000;
+        String document = "root =[\n" + "=[\n".repeat(depth) + "= x\n" + "]\n".repeat(depth) + "]\n";
+        RiffleObject parsed = Riffle.parse(document, RiffleOptions.UNBOUNDED);
+        String written = Riffle.write(parsed, RiffleOptions.UNBOUNDED);
+        assertThat(Riffle.parse(written, RiffleOptions.UNBOUNDED)).isEqualTo(parsed);
+        assertThat(Riffle.write(Riffle.parse(written, RiffleOptions.UNBOUNDED), RiffleOptions.UNBOUNDED))
+                .isEqualTo(written);
     }
 
     private static String randomDocument(Random random) {

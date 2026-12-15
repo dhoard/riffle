@@ -1,23 +1,23 @@
-riffleSchema : 1
-root {
-    type : map
-    keys {
-        a {
-            type : string
-            optional : true
+riffleSchema = 1
+root ={
+    type = map
+    keys ={
+        a ={
+            type = string
+            optional = true
         }
-        b {
-            type : string
-            optional : true
+        b ={
+            type = string
+            optional = true
         }
     }
-    rules [
-        {
-            rule : requires
-            key : a
-            keys [
-                a
-                b
+    rules =[
+        ={
+            rule = requires
+            key = a
+            keys =[
+                = a
+                = b
             ]
         }
     ]

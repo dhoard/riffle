@@ -1,22 +1,22 @@
-riffleSchema : 1
-definitions {
-    left {
-        type : ref
-        definition : right
+riffleSchema = 1
+definitions ={
+    left ={
+        type = ref
+        definition = right
     }
-    right {
-        type : ref
-        definition : left
+    right ={
+        type = ref
+        definition = left
     }
-    away {
-        type : string
+    away ={
+        type = string
     }
-    nowhere {
-        type : ref
-        definition : absent
+    nowhere ={
+        type = ref
+        definition = absent
     }
 }
-root {
-    type : ref
-    definition : left
+root ={
+    type = ref
+    definition = left
 }

@@ -1,0 +1,15 @@
+riffleSchema = 1
+root ={
+    type = map
+    keys ={
+        value ={
+            type = kindUnion
+            string ={
+                type = string
+            }
+            null ={
+                type = string
+            }
+        }
+    }
+}

@@ -48,6 +48,9 @@ final class TreeDepth {
         while (!pending.isEmpty()) {
             RiffleValue current = pending.pop();
             int depth = depths.pop();
+            if (current instanceof RiffleNull) {
+                continue;
+            }
             if (current instanceof RiffleObject map) {
                 if (map.entries().isEmpty()) {
                     continue;

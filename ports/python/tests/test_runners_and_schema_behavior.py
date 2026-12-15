@@ -80,7 +80,7 @@ def test_repeated_and_concurrent_validation_is_identical():
 def test_no_data_in_problem_reasons():
     schema = load_schema(SERVICE_SCHEMA)
     secret = "s3cr3t-value"
-    doc = parse(f"name : {secret}\nport : {secret}\nurl : {secret}\nenv {{\n    lower{secret.replace('-', '_')} : {secret}\n}}\n")
+    doc = parse(f"name = {secret}\nport = {secret}\nurl = {secret}\nenv ={{\n    lower{secret.replace('-', '_')} = {secret}\n}}\n")
     problems = schema.validate(doc)
     assert problems
     for p in problems:
@@ -89,25 +89,25 @@ def test_no_data_in_problem_reasons():
 
 def test_defaults_only_by_explicit_operation():
     schema = load_schema(SERVICE_SCHEMA)
-    doc = parse("name : gateway\n")
+    doc = parse("name = gateway\n")
     assert schema.validate(doc) == []
     assert "port" not in doc.entries  # validation inserted nothing
     filled = schema.apply_defaults(doc)
     assert "port" not in doc.entries  # the input is unchanged
-    assert write(filled) == b"name : gateway\nport : 8080\n"
+    assert write(filled) == b"name = gateway\nport = 8080\n"
 
 
 def test_deep_validation_and_defaults_without_recursion():
     from test_spec_examples import VALID_16_1
 
     tree_schema = VALID_16_1[1].replace(
-        "            children {\n                type : array\n                optional : true\n",
-        "            tag {\n                type : string\n                optional : true\n                default : leaf\n            }\n"
-        "            children {\n                type : array\n                optional : true\n",
+        "            children ={\n                type = array\n                optional = true\n",
+        "            tag ={\n                type = string\n                optional = true\n                default = leaf\n            }\n"
+        "            children ={\n                type = array\n                optional = true\n",
     )
     schema = load_schema(tree_schema)
     depth = 5000
-    text = "name : n\nchildren [\n" + "{\nname : n\nchildren [\n" * depth + "]\n}\n" * depth + "]\n"
+    text = "name = n\nchildren =[\n" + "={\nname = n\nchildren =[\n" * depth + "]\n}\n" * depth + "]\n"
     doc = parse(text)
     assert schema.validate(doc) == []
     filled = schema.apply_defaults(doc)
@@ -115,5 +115,5 @@ def test_deep_validation_and_defaults_without_recursion():
     for _ in range(depth):
         assert node.entries["tag"].text == "leaf"
         node = node.entries["children"].items[0]
-    bad = parse(text + "extra : 1\n")
+    bad = parse(text + "extra = 1\n")
     assert [p.category for p in schema.validate(bad)] == ["UNKNOWN_KEY"]

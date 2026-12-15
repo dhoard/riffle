@@ -1,15 +1,15 @@
 /#
 commented : """
 #/
-after : value
-raw : """
+after = value
+raw =<< EOF
     /#
     not a comment
     #/
-    """
+    EOF
 /#
 """
 also commented
 """
 #/
-last : end
+last = end

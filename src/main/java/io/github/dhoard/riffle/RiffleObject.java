@@ -164,6 +164,17 @@ public final class RiffleObject implements RiffleContainer {
     }
 
     /**
+     * Returns the explicit null value of a required key.
+     *
+     * @param key the key
+     * @return the null value
+     * @throws RiffleAccessException if the key is missing or its value is not explicit null
+     */
+    public RiffleNull getNull(String key) {
+        return get(key).asNull();
+    }
+
+    /**
      * Returns the entries in document order.
      *
      * @return an unmodifiable map

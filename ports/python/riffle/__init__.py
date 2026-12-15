@@ -11,6 +11,7 @@ from .access import (
     as_int32,
     as_int64,
     as_map,
+    as_null,
     as_string,
     exists,
     find,
@@ -19,6 +20,7 @@ from .access import (
     interpret_decimal,
     interpret_int32,
     interpret_int64,
+    is_null,
     resolve,
 )
 from .errors import (
@@ -29,7 +31,7 @@ from .errors import (
     RiffleValidationError,
     RiffleWriteError,
 )
-from .model import Arr, Map, Str, Value, is_valid_key, semantic_equal
+from .model import Arr, Map, Null, Str, Value, is_valid_key, semantic_equal
 from .parser import parse
 from .path import parse_path, render_path
 from .pattern import PatternError, compile_pattern
@@ -39,12 +41,13 @@ from .writer import write, write_text
 __version__ = "0.1.0"
 
 __all__ = [
-    "Arr", "Map", "Str", "Value", "RDecimal", "Problem", "Schema",
+    "Arr", "Map", "Null", "Str", "Value", "RDecimal", "Problem", "Schema",
     "RiffleError", "RiffleParseError", "RiffleAccessError", "RiffleWriteError",
     "RiffleSchemaError", "RiffleValidationError", "PatternError",
     "parse", "write", "write_text", "parse_path", "render_path", "is_valid_key", "semantic_equal",
     "resolve", "get", "find", "exists",
     "as_string", "as_int32", "as_int64", "as_decimal", "as_boolean", "as_map", "as_array",
+    "is_null", "as_null",
     "interpret_int32", "interpret_int64", "interpret_decimal", "interpret_boolean",
     "compile_pattern", "load_schema", "load_schema_document", "parse_with_schema", "META_SCHEMA_TEXT",
 ]

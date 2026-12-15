@@ -1,33 +1,33 @@
-riffleSchema : 1
-definitions {
-    a {
-        type : ref
-        definition : b
+riffleSchema = 1
+definitions ={
+    a ={
+        type = ref
+        definition = b
     }
-    b {
-        type : ref
-        definition : a
+    b ={
+        type = ref
+        definition = a
     }
 }
-root {
-    type : map
-    keys {
-        k {
-            type : ref
-            definition : a
+root ={
+    type = map
+    keys ={
+        k ={
+            type = ref
+            definition = a
         }
-        list {
-            type : array
-            items {
-                type : string
+        list ={
+            type = array
+            items ={
+                type = string
             }
         }
     }
-    rules [
-        {
-            rule : memberOf
-            key : k
-            array : list
+    rules =[
+        ={
+            rule = memberOf
+            key = k
+            array = list
         }
     ]
 }

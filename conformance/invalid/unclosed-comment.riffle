@@ -1,4 +1,4 @@
-alpha : one
+alpha = one
 
 /#
   beta : two

@@ -1,4 +1,4 @@
-shape {
-    radius : x
-    extra : 1
+shape ={
+    radius = x
+    extra = 1
 }

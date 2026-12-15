@@ -166,7 +166,8 @@ final class SchemaAnalysis {
             children.addAll(union.cases().values());
         }
         if (node instanceof SchemaNode.KindUnionNode union) {
-            for (SchemaNode alternative : new SchemaNode[] {union.string(), union.map(), union.array()}) {
+            for (SchemaNode alternative :
+                    new SchemaNode[] {union.string(), union.map(), union.array(), union.nullNode()}) {
                 if (alternative != null) {
                     children.add(alternative);
                 }
@@ -341,7 +342,7 @@ final class SchemaAnalysis {
                     RiffleValidationError.INVALID_CONSTRAINT,
                     node.path(),
                     node.location(),
-                    "`default` needs `optional : true` on the same node");
+                    "`default` needs `optional = true` on the same node");
         }
     }
 
@@ -428,12 +429,15 @@ final class SchemaAnalysis {
         if (union.array() != null) {
             declared.put("array", union.array());
         }
+        if (union.nullNode() != null) {
+            declared.put("null", union.nullNode());
+        }
         if (declared.size() < 2) {
             add(
                     RiffleValidationError.INVALID_CONSTRAINT,
                     union.path(),
                     union.location(),
-                    "`kindUnion` needs at least two of `string`, `map` and `array`");
+                    "`kindUnion` needs at least two of `string`, `map`, `array` and `null`");
         }
         for (Map.Entry<String, SchemaNode> entry : declared.entrySet()) {
             SchemaNode alternative = entry.getValue();
@@ -461,6 +465,7 @@ final class SchemaAnalysis {
                         || kind == SchemaNode.Kind.DECIMAL
                         || kind == SchemaNode.Kind.BOOLEAN;
             case "map" -> kind == SchemaNode.Kind.MAP || kind == SchemaNode.Kind.TAGGED_UNION;
+            case "null" -> kind == SchemaNode.Kind.NULL;
             default -> kind == SchemaNode.Kind.ARRAY;
         };
     }
@@ -469,6 +474,7 @@ final class SchemaAnalysis {
         return switch (alternative) {
             case "string" -> "a string, which includes the integer, decimal and boolean interpretations";
             case "map" -> "a map or a tagged union";
+            case "null" -> "a null node";
             default -> "an array";
         };
     }
@@ -530,10 +536,11 @@ final class SchemaAnalysis {
                 return true;
             }
             if (current instanceof SchemaNode.KindUnionNode union) {
-                for (String kind : List.of("string", "map", "array")) {
+                for (String kind : List.of("string", "map", "array", "null")) {
                     SchemaNode alternative = switch (kind) {
                         case "string" -> union.string();
                         case "map" -> union.map();
+                        case "null" -> union.nullNode();
                         default -> union.array();
                     };
                     if (alternative != null

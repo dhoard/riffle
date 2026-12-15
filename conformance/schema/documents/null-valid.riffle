@@ -1,0 +1,7 @@
+requiredNull =~
+requiredNullable =~
+optionalNullable =~
+anyValue =~
+other =[
+    =~
+]

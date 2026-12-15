@@ -1,0 +1,11 @@
+riffleSchema = 1
+root ={
+    type = map
+    keys ={
+        value ={
+            type = string
+            optional = true
+            default =~
+        }
+    }
+}

@@ -1,4 +1,4 @@
-shape {
-    kind {}
-    radius : x
+shape ={
+    kind ={}
+    radius = x
 }

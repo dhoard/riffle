@@ -1,5 +1,5 @@
-name {
-    first : gateway
+name ={
+    first = gateway
 }
-port : 80
-command : run
+port = 80
+command = run

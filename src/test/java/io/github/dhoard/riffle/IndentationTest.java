@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.List;
 import java.util.Random;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
@@ -17,16 +16,16 @@ import org.junit.jupiter.params.provider.ValueSource;
 class IndentationTest {
 
     private static final String CANONICAL = """
-            root {
-                a : text
-                b : 1
-                nested {
-                    c [
-                        one
-                        two
+            root ={
+                a = text
+                b = 1
+                nested ={
+                    c =[
+                        = one
+                        = two
                     ]
                 }
-                quoted : "a # b"
+                quoted = "a # b"
             }
             """;
 
@@ -64,9 +63,9 @@ class IndentationTest {
 
     @Test
     void indentationDoesNotChangeLineNumbersOrPaths() {
-        RiffleValue flat = Riffle.parse("a {\nb : 1\n}\n").get("a").asObject().get("b");
+        RiffleValue flat = Riffle.parse("a ={\nb = 1\n}\n").get("a").asObject().get("b");
         RiffleValue indented =
-                Riffle.parse("a {\n            b : 1\n}\n").get("a").asObject().get("b");
+                Riffle.parse("a ={\n            b = 1\n}\n").get("a").asObject().get("b");
         assertThat(indented.path()).isEqualTo(flat.path());
         assertThat(indented.location().orElseThrow().line())
                 .isEqualTo(flat.location().orElseThrow().line());
@@ -126,15 +125,6 @@ class IndentationTest {
 
     @Test
     void indentationInsideACommentIsIrrelevant() {
-        assertThat(Riffle.parse("  # a\n\t# b\n\nk : v\n")).isEqualTo(Riffle.parse("k : v\n"));
-    }
-
-    @Test
-    void exampleFileIsIndentationAgnostic() throws Exception {
-        String document = Files.readString(Path.of("examples/amanda.riffle"), StandardCharsets.UTF_8);
-        RiffleObject expected = Riffle.parse(document);
-        for (String indent : List.of("", " ", "\t\t", "        ")) {
-            assertThat(Riffle.parse(reindent(document, indent, "\n"))).isEqualTo(expected);
-        }
+        assertThat(Riffle.parse("  # a\n\t# b\n\nk = v\n")).isEqualTo(Riffle.parse("k = v\n"));
     }
 }

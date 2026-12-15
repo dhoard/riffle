@@ -1,7 +1,7 @@
 ﻿# c
-port : 8080
-name : "x"
-list [
-    a
-    {}
+port = 8080
+name = "x"
+list =[
+    = a
+    ={}
 ]

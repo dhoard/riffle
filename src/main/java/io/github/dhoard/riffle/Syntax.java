@@ -8,9 +8,6 @@ final class Syntax {
      */
     static final char BYTE_ORDER_MARK = '\uFEFF';
 
-    /** Opens and closes a multiline raw block; it is always alone on its line. */
-    static final String RAW_BLOCK_DELIMITER = "\"\"\"";
-
     private Syntax() {}
 
     /** Riffle horizontal whitespace is space and tab. */
@@ -75,27 +72,15 @@ final class Syntax {
     }
 
     /**
-     * Returns whether {@code text} can be written as a bare value without changing meaning. A
-     * byte-order mark cannot: the parser accepts one only at the start of a document.
+     * Returns whether {@code text} can be written as a bare value without changing meaning. Only a
+     * leading double quote is structural; a byte-order mark, control character, or edge horizontal
+     * whitespace cannot appear in a bare value.
      */
     static boolean isBareValue(String text) {
-        if (text.isEmpty()) {
+        if (text.isEmpty() || text.charAt(0) == '"') {
             return false;
         }
-        char first = text.charAt(0);
-        switch (first) {
-            case '@', '{', '[', '}', ']', '"' -> {
-                return false;
-            }
-            default -> {}
-        }
-        // A string that begins with `#` would be a comment line, and one that begins with `/#`
-        // would open a block comment, when it is written at the start of a line, which is how every
-        // array element is written (LANGUAGE_SPEC.md §8).
-        if (first == '#' || text.startsWith("/#")) {
-            return false;
-        }
-        if (isHorizontalWhitespace(first) || isHorizontalWhitespace(text.charAt(text.length() - 1))) {
+        if (isHorizontalWhitespace(text.charAt(0)) || isHorizontalWhitespace(text.charAt(text.length() - 1))) {
             return false;
         }
         for (int i = 0; i < text.length(); i++) {
@@ -107,16 +92,11 @@ final class Syntax {
         return true;
     }
 
-    /** Returns whether {@code line} holds only the raw-block delimiter and horizontal whitespace. */
-    static boolean isRawBlockDelimiter(String line) {
-        return trim(line).equals(RAW_BLOCK_DELIMITER);
-    }
-
     /**
-     * Returns whether {@code text} is written as a raw block: it spans lines, and every character
-     * and line can appear literally inside one (LANGUAGE_SPEC.md §11.2).
+     * Returns whether {@code text} can be written as a heredoc: it spans lines, and every character
+     * can appear literally inside one (LANGUAGE_SPEC.md §11.2).
      */
-    static boolean isRawBlockText(String text) {
+    static boolean isHeredocText(String text) {
         if (text.indexOf('\n') < 0) {
             return false;
         }
@@ -126,12 +106,22 @@ final class Syntax {
                 return false;
             }
         }
-        for (String line : text.split("\n", -1)) {
-            if (isRawBlockDelimiter(line)) {
-                return false;
-            }
-        }
         return true;
+    }
+
+    /** Returns whether {@code c} may start a heredoc delimiter token. */
+    static boolean isDelimiterStart(char c) {
+        return isAsciiLetter(c) || c == '_';
+    }
+
+    /** Returns whether {@code c} may continue a heredoc delimiter token. */
+    static boolean isDelimiterChar(char c) {
+        return isDelimiterStart(c) || isAsciiDigit(c);
+    }
+
+    /** Returns whether {@code line} is the closer for {@code delimiter}, trimming only ASCII HWS. */
+    static boolean isHeredocDelimiter(String line, String delimiter) {
+        return trim(line).equals(delimiter);
     }
 
     /**
@@ -145,11 +135,10 @@ final class Syntax {
     }
 
     /**
-     * Returns {@code text} as an EOL-delimited quoted value with literal interior quotes. The
-     * one-character string {@code "} escapes its quote, because {@code """} opens a raw block.
+     * Returns {@code text} as an EOL-delimited quoted value with literal interior quotes.
      */
     static String quoteValue(String text) {
-        return text.equals("\"") ? "\"\\\"\"" : quote(text, false);
+        return quote(text, false);
     }
 
     /**

@@ -20,20 +20,20 @@ import org.junit.jupiter.api.io.TempDir;
 class RiffleApiTest {
 
     private static final String SCHEMA = """
-            riffleSchema : 1
-            root {
-                type : map
-                keys {
-                    name {
-                        type : string
-                        notBlank : true
+            riffleSchema = 1
+            root ={
+                type = map
+                keys ={
+                    name ={
+                        type = string
+                        notBlank = true
                     }
                 }
             }
             """;
 
     private static final String DOCUMENT = """
-            name : widget
+            name = widget
             """;
 
     @TempDir
@@ -71,7 +71,7 @@ class RiffleApiTest {
         RiffleSchema schema = RiffleSchema.parse(SCHEMA);
 
         RiffleValidationException failure = catchThrowableOfType(
-                RiffleValidationException.class, () -> Riffle.parse(new StringReader("name :\n"), schema));
+                RiffleValidationException.class, () -> Riffle.parse(new StringReader("name =\n"), schema));
 
         assertThat(failure.problems()).extracting(RiffleProblem::category).containsExactly(RiffleValidationError.BLANK);
     }
@@ -79,15 +79,15 @@ class RiffleApiTest {
     @Test
     void aSchemaRejectsADocumentBeyondTheConfiguredDepth() {
         RiffleSchema schema = RiffleSchema.parse("""
-                riffleSchema : 1
-                root {
-                    type : map
-                    keys {
-                        outer {
-                            type : map
-                            keys {
-                                inner {
-                                    type : string
+                riffleSchema = 1
+                root ={
+                    type = map
+                    keys ={
+                        outer ={
+                            type = map
+                            keys ={
+                                inner ={
+                                    type = string
                                 }
                             }
                         }
@@ -96,10 +96,10 @@ class RiffleApiTest {
                 """);
 
         RiffleObject document = Riffle.parse("""
-                outer {
-                    inner {
-                        deeper {
-                            x : 1
+                outer ={
+                    inner ={
+                        deeper ={
+                            x = 1
                         }
                     }
                 }
@@ -121,10 +121,10 @@ class RiffleApiTest {
     @Test
     void writingAFileRoundTripsThroughTheSameValue() throws IOException {
         RiffleObject document = Riffle.parse("""
-                name : widget
-                list [
-                    a
-                    b
+                name = widget
+                list =[
+                    = a
+                    = b
                 ]
                 """);
         Path file = directory.resolve("written.riffle");
@@ -165,7 +165,7 @@ class RiffleApiTest {
 
         assertThat(schema.validated(document)).isSameAs(document);
         assertThat(schema.validate(document)).isEmpty();
-        assertThatThrownBy(() -> schema.validated(Riffle.parse("name :\n")))
+        assertThatThrownBy(() -> schema.validated(Riffle.parse("name =\n")))
                 .isInstanceOf(RiffleValidationException.class);
     }
 
@@ -188,7 +188,7 @@ class RiffleApiTest {
 
     @Test
     void theShippedMetaSchemaIsLoadedFromTheJar() {
-        assertThat(MetaSchema.text()).startsWith("riffleSchema : 1");
+        assertThat(MetaSchema.text()).startsWith("riffleSchema = 1");
         assertThat(MetaSchema.schema()).isNotNull();
         assertThat(MetaSchema.root().kind()).isEqualTo(SchemaNode.Kind.MAP);
     }

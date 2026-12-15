@@ -34,6 +34,7 @@ final class SchemaLoader {
     static final String TYPE_MAP = "map";
     static final String TYPE_ARRAY = "array";
     static final String TYPE_ANY = "any";
+    static final String TYPE_NULL = "null";
     static final String TYPE_REF = "ref";
     static final String TYPE_TAGGED_UNION = "taggedUnion";
     static final String TYPE_KIND_UNION = "kindUnion";
@@ -128,6 +129,7 @@ final class SchemaLoader {
             case MAP -> TYPE_MAP;
             case ARRAY -> TYPE_ARRAY;
             case ANY -> TYPE_ANY;
+            case NULL -> TYPE_NULL;
             case REF -> TYPE_REF;
             case TAGGED_UNION -> TYPE_TAGGED_UNION;
             case KIND_UNION -> TYPE_KIND_UNION;

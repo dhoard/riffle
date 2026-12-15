@@ -4,10 +4,12 @@ This directory is a language-independent test contract for Riffle 0.1.0. It is d
 [`LANGUAGE_SPEC.md`](../LANGUAGE_SPEC.md), not from the Java implementation. A future Go, Rust,
 Python, or other implementation can use these fixtures without reading Java source.
 
-The live fixtures use the current colon-free named collection syntax: `key : value` is a string
-assignment, while a named map or array is declared as `key {}`, `key []`, `key {`, or `key [`.
-Fixtures under `invalid/` whose IDs begin with `invalid.legacy-colon` intentionally exercise the
-rejected old colon-prefixed collection forms and expect `INVALID_VALUE` at the entry line.
+The live fixtures use the unified assignment grammar: every entry uses `=`, with `key = value` for
+a string, `key =~` for explicit null, `key =<< EOF` for a heredoc, `key ={` / `key =[` for block
+collections, and `key ={}` / `key =[]` for empty collections. Fixtures under `invalid/` whose IDs
+begin with `invalid.legacy-colon` intentionally exercise the rejected old colon forms and expect
+`MISSING_ENTRY_DELIMITER` at the entry line. Heredoc fixtures retain some historical `raw-block`
+case IDs, but their syntax is the `=<<` heredoc of LANGUAGE_SPEC.md §5.3.
 
 ## Layout
 
@@ -63,7 +65,9 @@ line for each category, so the pair is the same for every conforming parser.
 
 A semantic assertion has `path`, `kind`, and (for `string` only) a string-valued `value`:
 
-- `kind` is one of `string`, `map`, `array`, or `missing`.
+- `kind` is one of `string`, `null`, `map`, `array`, or `missing`.
+- `null` asserts that a value is present and of kind explicit null; it is distinct from both a
+  string and `missing`.
 - `missing` asserts that no key or element exists at the path: reading the path reports the access
   category `MISSING` (spec §13.3). Any other outcome, including `WRONG_KIND`, fails the assertion.
 - Paths use the normative absolute path syntax of spec §10.1: a leading `/`, slash-separated key
@@ -89,7 +93,7 @@ either an expected `value` or an expected `error`:
 | `integer64` | signed 64-bit integer | base-10 text, with `-` for negatives and no `-0` |
 | `decimal` | exact decimal | normalized `<coefficient>E<exponent>`, described below |
 | `boolean` | boolean | `true` or `false` |
-| `map`, `array` | the collection itself | no `value`; without an `error`, the read must succeed |
+| `map`, `array`, `null` | the collection or explicit null itself | no `value`; without an `error`, the read must succeed |
 
 - Expected values are always JSON strings, never JSON numbers, so no JSON parser can round them.
 - A decimal `value` is the normalized form of spec §13.2: an optional `-`, the coefficient digits
@@ -109,6 +113,7 @@ with values no document spells directly, and with values no document can hold:
 | Notation | Value |
 | --- | --- |
 | a JSON string | a Riffle string with exactly that text |
+| `{"null": true}` | explicit Riffle null |
 | `{"map": [["key", value], ...]}` | a map with those entries in that order |
 | `{"array": [value, ...]}` | an array with those elements in that order |
 
@@ -146,7 +151,7 @@ over every other fault in the document.
 
 For every `valid` case:
 
-1. Parse the input into the string, map, and array value model.
+1. Parse the input into the four-kind value model: string, explicit null, map, and array.
 2. Produce the canonical output described in spec §11 and compare **bytes exactly** with
    `expectedCanonical`: UTF-8, LF, four-space indentation, final LF (or zero bytes for an empty
    document), no BOM, no comments.
@@ -168,10 +173,11 @@ text. For every `path-invalid` case, refuse the path with the exact `error` cate
 Every implementation should also demonstrate:
 
 - No type inference: every scalar is a string until a program interprets it.
-- The same interpretation for a value written bare, quoted, or as a raw block.
+- The same interpretation for a value written bare, quoted, or in a heredoc.
 - Exactly the forms of spec §13, without delegating to host-language number or boolean parsers.
-- Raw-block content that is never read as comments, and block comments that never read raw-block
-  delimiters.
+- Explicit null presence, equality, access, and round-trip behavior.
+- Heredoc content that is never read as comments, block comments that never read heredoc
+  delimiters, and deterministic canonical delimiter collision selection (`EOF`, `EOF1`, ...).
 - Preservation of map insertion order and array order.
 
 ## Adding a case

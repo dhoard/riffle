@@ -12,29 +12,30 @@ import org.junit.jupiter.params.provider.ValueSource;
 /** Invalid references are schema problems even when rules or defaults depend on them. */
 class SchemaMalformedReferenceTest {
     private static String prefix(boolean cycle) {
-        return "riffleSchema : 1\n" + (cycle ? "definitions {\nbroken {\ntype : ref\ndefinition : broken\n}\n}\n" : "");
+        return "riffleSchema = 1\n"
+                + (cycle ? "definitions ={\nbroken ={\ntype = ref\ndefinition = broken\n}\n}\n" : "");
     }
 
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
     void memberOfDoesNotDereferenceAnUnresolvedArrayNode(boolean cycle) {
         String schema = prefix(cycle) + """
-                root {
-                    type : map
-                    keys {
-                        selected {
-                            type : string
+                root ={
+                    type = map
+                    keys ={
+                        selected ={
+                            type = string
                         }
-                        allowed {
-                            type : ref
-                            definition : broken
+                        allowed ={
+                            type = ref
+                            definition = broken
                         }
                     }
-                    rules [
-                        {
-                            rule : memberOf
-                            key : selected
-                            array : allowed
+                    rules =[
+                        ={
+                            rule = memberOf
+                            key = selected
+                            array = allowed
                         }
                     ]
                 }
@@ -46,19 +47,19 @@ class SchemaMalformedReferenceTest {
     @ValueSource(booleans = {false, true})
     void aDefaultDoesNotValidateThroughAnUnresolvedChild(boolean cycle) {
         String schema = prefix(cycle) + """
-                root {
-                    type : map
-                    keys {
-                        value {
-                            type : map
-                            optional : true
-                            default {
-                                child : text
+                root ={
+                    type = map
+                    keys ={
+                        value ={
+                            type = map
+                            optional = true
+                            default ={
+                                child = text
                             }
-                            keys {
-                                child {
-                                    type : ref
-                                    definition : broken
+                            keys ={
+                                child ={
+                                    type = ref
+                                    definition = broken
                                 }
                             }
                         }
@@ -83,27 +84,27 @@ class SchemaMalformedReferenceTest {
     @Test
     void aDefaultCannotEnterANonConsumingUnionCycleWhileTheSchemaIsLoading() {
         String schema = """
-                riffleSchema : 1
-                definitions {
-                    broken {
-                        type : kindUnion
-                        string {
-                            type : string
+                riffleSchema = 1
+                definitions ={
+                    broken ={
+                        type = kindUnion
+                        string ={
+                            type = string
                         }
-                        map {
-                            type : ref
-                            definition : broken
+                        map ={
+                            type = ref
+                            definition = broken
                         }
                     }
                 }
-                root {
-                    type : map
-                    keys {
-                        value {
-                            type : ref
-                            definition : broken
-                            optional : true
-                            default {}
+                root ={
+                    type = map
+                    keys ={
+                        value ={
+                            type = ref
+                            definition = broken
+                            optional = true
+                            default ={}
                         }
                     }
                 }

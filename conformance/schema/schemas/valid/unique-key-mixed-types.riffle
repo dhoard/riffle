@@ -1,44 +1,44 @@
-riffleSchema : 1
-root {
-    type : map
-    keys {
-        list {
-            type : array
-            uniqueKey : id
-            items {
-                type : taggedUnion
-                discriminator : t
-                cases {
-                    i {
-                        type : map
-                        keys {
-                            t {
-                                type : string
+riffleSchema = 1
+root ={
+    type = map
+    keys ={
+        list ={
+            type = array
+            uniqueKey = id
+            items ={
+                type = taggedUnion
+                discriminator = t
+                cases ={
+                    i ={
+                        type = map
+                        keys ={
+                            t ={
+                                type = string
                             }
-                            id {
-                                type : integer
-                            }
-                        }
-                    }
-                    d {
-                        type : map
-                        keys {
-                            t {
-                                type : string
-                            }
-                            id {
-                                type : decimal
+                            id ={
+                                type = integer
                             }
                         }
                     }
-                    s {
-                        type : map
-                        keys {
-                            t {
-                                type : string
+                    d ={
+                        type = map
+                        keys ={
+                            t ={
+                                type = string
                             }
-                            id {
-                                type : string
+                            id ={
+                                type = decimal
+                            }
+                        }
+                    }
+                    s ={
+                        type = map
+                        keys ={
+                            t ={
+                                type = string
+                            }
+                            id ={
+                                type = string
                             }
                         }
                     }

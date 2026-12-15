@@ -61,82 +61,85 @@ class WriterTest {
                 "dashed-key", s("v"),
                 "a.b", s("dotted"));
         assertThat(Riffle.write(document)).isEqualTo("""
-                name : Amanda
-                url : https://example.com:8080/a?b=1#c
-                empty : ""
-                padded : "  x  "
-                nullText : null
-                marker : "@int 1"
-                brace : "}"
-                hash : "# x"
-                commentish : a # b
-                newline : \"""
+                name = Amanda
+                url = https://example.com:8080/a?b=1#c
+                empty =
+                padded = "  x  "
+                nullText = null
+                marker = @int 1
+                brace = }
+                hash = # x
+                commentish = a # b
+                newline =<< EOF
                     a
                     b
-                    \"""
-                tab : "a\\tb"
-                number : 42
-                flag : true
-                emptyMap {}
-                emptyArray []
-                map {
-                    a : b
+                    EOF
+                tab = "a\\tb"
+                number = 42
+                flag = true
+                emptyMap ={}
+                emptyArray =[]
+                map ={
+                    a = b
                 }
-                list [
-                    a
-                    1
+                list =[
+                    = a
+                    = 1
                 ]
-                dashed-key : v
-                a.b : dotted
+                dashed-key = v
+                a.b = dotted
                 """);
     }
 
     @Test
     void canonicalSeparatorHasOneSpaceOnEachSide() {
-        RiffleObject parsed = Riffle.parse("a:b\n   c   :   d\n\"e.f\":g\nmessage:Hello: world\n");
-        assertThat(Riffle.write(parsed)).isEqualTo("a : b\nc : d\ne.f : g\nmessage : Hello: world\n");
+        RiffleObject parsed = Riffle.parse("a = b\n   c   =   d\n\"e.f\" = g\nmessage = Hello: world\n");
+        assertThat(Riffle.write(parsed)).isEqualTo("a = b\nc = d\ne.f = g\nmessage = Hello: world\n");
     }
 
     @ParameterizedTest(name = "[{index}] {0}")
     @MethodSource("stringSpellings")
     void stringsAreQuotedOnlyWhenRequired(String text, String expected) {
         String written = Riffle.write(object("k", s(text)));
-        assertThat(written).isEqualTo("k : " + expected + "\n");
+        assertThat(written).isEqualTo("k " + expected + "\n");
         assertThat(Riffle.parse(written)).isEqualTo(object("k", s(text)));
     }
 
     static java.util.stream.Stream<Arguments> stringSpellings() {
         return java.util.stream.Stream.of(
-                Arguments.of("text", "text"),
-                Arguments.of("null", "null"),
-                Arguments.of("true", "true"),
-                Arguments.of("123", "123"),
-                Arguments.of("~", "~"),
-                Arguments.of("a=b", "a=b"),
-                Arguments.of("https://x/y#frag", "https://x/y#frag"),
-                Arguments.of("a//b", "a//b"),
-                Arguments.of("", "\"\""),
-                Arguments.of(" x", "\" x\""),
-                Arguments.of("x ", "\"x \""),
-                Arguments.of("  x  ", "\"  x  \""),
-                Arguments.of("@int 1", "\"@int 1\""),
-                Arguments.of("@scope/name", "\"@scope/name\""),
-                Arguments.of("#x", "\"#x\""),
-                Arguments.of("//x", "//x"),
-                Arguments.of("# x", "\"# x\""),
-                Arguments.of("a # b", "a # b"),
-                Arguments.of("a // b", "a // b"),
-                Arguments.of("{", "\"{\""),
-                Arguments.of("}", "\"}\""),
-                Arguments.of("[", "\"[\""),
-                Arguments.of("]", "\"]\""),
-                Arguments.of("\"quoted\"", "\"\"quoted\"\""),
-                Arguments.of("back\\slash", "back\\slash"),
-                Arguments.of("line1\nline2", "\"\"\"\n    line1\n    line2\n    \"\"\""),
-                Arguments.of("line1\r\nline2", "\"line1\\r\\nline2\""),
-                Arguments.of("\"", "\"\\\"\""),
-                Arguments.of("tab\there", "\"tab\\there\""),
-                Arguments.of("é", "é"));
+                Arguments.of("text", "= text"),
+                Arguments.of("null", "= null"),
+                Arguments.of("true", "= true"),
+                Arguments.of("123", "= 123"),
+                Arguments.of("~", "= ~"),
+                Arguments.of("a=b", "= a=b"),
+                Arguments.of("https://x/y#frag", "= https://x/y#frag"),
+                Arguments.of("a//b", "= a//b"),
+                Arguments.of("", "="),
+                Arguments.of(" x", "= \" x\""),
+                Arguments.of("x ", "= \"x \""),
+                Arguments.of("  x  ", "= \"  x  \""),
+                Arguments.of("@int 1", "= @int 1"),
+                Arguments.of("@scope/name", "= @scope/name"),
+                Arguments.of("#x", "= #x"),
+                Arguments.of("//x", "= //x"),
+                Arguments.of("# x", "= # x"),
+                Arguments.of("a # b", "= a # b"),
+                Arguments.of("a // b", "= a // b"),
+                Arguments.of("{", "= {"),
+                Arguments.of("}", "= }"),
+                Arguments.of("[", "= ["),
+                Arguments.of("]", "= ]"),
+                Arguments.of("\"quoted\"", "= \"\"quoted\"\""),
+                Arguments.of("back\\slash", "= back\\slash"),
+                Arguments.of("line1\nline2", "=<< EOF\n    line1\n    line2\n    EOF"),
+                Arguments.of("line1\r\nline2", "= \"line1\\r\\nline2\""),
+                Arguments.of("\"", "= \"\"\""),
+                Arguments.of("tab\there", "= \"tab\\there\""),
+                Arguments.of("é", "= é"),
+                Arguments.of("\uFEFF", "= \"\\uFEFF\""),
+                Arguments.of("\u0001", "= \"\\u0001\""),
+                Arguments.of("line\nEOF\nline", "=<< EOF1\n    line\n    EOF\n    line\n    EOF1"));
     }
 
     @Test
@@ -148,27 +151,27 @@ class WriterTest {
                 "1", s("v"),
                 "_x", s("v"));
         assertThat(Riffle.write(document)).isEqualTo("""
-                provider : v
-                a.b : v
-                chatgpt-oauth : v
-                1 : v
-                _x : v
+                provider = v
+                a.b = v
+                chatgpt-oauth = v
+                1 = v
+                _x = v
                 """);
         assertThat(Riffle.parse(Riffle.write(document))).isEqualTo(document);
     }
 
     @Test
     void aQuotedKeyIsWrittenBareAndNamesTheSameKey() {
-        RiffleObject parsed = Riffle.parse("\"a.b\" : v\n\"\\u0041\" : v\n");
+        RiffleObject parsed = Riffle.parse("\"a.b\" = v\n\"\\u0041\" = v\n");
 
         assertThat(parsed.entries()).containsOnlyKeys("a.b", "A");
-        assertThat(Riffle.write(parsed)).isEqualTo("a.b : v\nA : v\n");
+        assertThat(Riffle.write(parsed)).isEqualTo("a.b = v\nA = v\n");
     }
 
     @Test
     void commentsAreNotPreserved() {
-        String withComments = "# header\nk : v\n\n# footer\n";
-        assertThat(Riffle.write(Riffle.parse(withComments))).isEqualTo("k : v\n");
+        String withComments = "# header\nk = v\n\n# footer\n";
+        assertThat(Riffle.write(Riffle.parse(withComments))).isEqualTo("k = v\n");
     }
 
     @Test
@@ -226,7 +229,7 @@ class WriterTest {
         Path file = directory.resolve("config.riffle");
         RiffleObject value = object("port", s("80"));
         Riffle.write(file, value);
-        assertThat(Files.readString(file, StandardCharsets.UTF_8)).isEqualTo("port : 80\n");
+        assertThat(Files.readString(file, StandardCharsets.UTF_8)).isEqualTo("port = 80\n");
         RiffleObject parsed = Riffle.parse(file);
         assertThat(parsed).isEqualTo(value);
         assertThat(parsed.get("port").location().flatMap(RiffleLocation::source))
@@ -239,7 +242,7 @@ class WriterTest {
     @Test
     void parseErrorsInFilesNameTheFile(@TempDir Path directory) throws IOException {
         Path file = directory.resolve("bad.riffle");
-        Files.writeString(file, "a : 1\nb : @int\n", StandardCharsets.UTF_8);
+        Files.writeString(file, "a = 1\nb =@int\n", StandardCharsets.UTF_8);
         assertThatThrownBy(() -> Riffle.parse(file)).isInstanceOfSatisfying(RiffleParseException.class, e -> {
             assertThat(e.location().source()).contains(file.toString());
             assertThat(e.getMessage()).startsWith(file + ":2:");
@@ -272,7 +275,7 @@ class WriterTest {
 
     @Test
     void readerIsFullyConsumedAndLeftOpen() throws IOException {
-        TrackingReader reader = new TrackingReader("a : text\nb : \"x\\ny\"\n");
+        TrackingReader reader = new TrackingReader("a = text\nb = \"x\\ny\"\n");
         RiffleObject parsed = Riffle.parse(reader);
         assertThat(parsed.get("b").asString()).isEqualTo("x\ny");
         assertThat(parsed.get("a").location().flatMap(RiffleLocation::source)).isEmpty();
@@ -320,7 +323,7 @@ class WriterTest {
                 "em", object(),
                 "ea", array());
         String written = Riffle.write(document);
-        assertThat(written).isEqualTo("m {\n    k : v\n}\na [\n    x\n]\nem {}\nea []\n");
+        assertThat(written).isEqualTo("m ={\n    k = v\n}\na =[\n    = x\n]\nem ={}\nea =[]\n");
         assertThat(Riffle.parse(written)).isEqualTo(document);
         assertThat(Riffle.write(Riffle.parse(written))).isEqualTo(written);
     }

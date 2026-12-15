@@ -1,13 +1,13 @@
-riffleSchema : 1
-definitions {
-    c1 {
-        type : ref
-        definition : c1
+riffleSchema = 1
+definitions ={
+    c1 ={
+        type = ref
+        definition = c1
     }
-    u {
-        type : string
+    u ={
+        type = string
     }
 }
-root {
-    type : map
+root ={
+    type = map
 }

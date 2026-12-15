@@ -13,8 +13,8 @@ import java.util.OptionalInt;
  * evade a caller's limit.</p>
  *
  * <p>The cap counts nonempty collections between the root map and a value. The root map itself, an
- * empty collection, and a raw block do not count, matching the counting rule formerly used by the
- * language specification. Instances are immutable and safe to share between threads.</p>
+ * empty collection, a string, a heredoc, and explicit null do not count, matching the counting rule
+ * of the language specification (§12). Instances are immutable and safe to share between threads.</p>
  */
 public final class RiffleOptions {
 

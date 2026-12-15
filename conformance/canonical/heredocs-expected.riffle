@@ -1,0 +1,59 @@
+adjacent = alpha
+spaced = beta
+tabSeparated = gamma
+empty =
+oneBlank =
+oneLine = 8080
+leadingTrailing = "  padded    "
+extraIndent =<< EOF
+      deeper
+    flush
+    EOF
+tabs =<< EOF
+    first
+    second
+    EOF
+whitespaceLines =<< EOF
+    a
+
+
+        
+    b   
+    EOF
+finalLf =<< EOF
+    a
+
+    EOF
+multipleFinalLf =<< EOF
+    a
+
+
+    EOF
+literal =<< EOF1
+    inner =<< EOF
+        payload
+        EOF
+    # text
+    /# literal
+    #/
+    """
+    EOF # not a closer
+    EOF1
+caseSensitive = case
+collision =<< EOF3
+    EOF
+    EOF1
+    EOF2
+    EOF3
+collisionPadded =<< EOF2
+      EOF  
+    EOF1	
+    EOF2
+gaps =<< EOF1
+    EOF
+    EOF2
+    EOF1
+list =[
+    = inside array
+    = << EOF
+]

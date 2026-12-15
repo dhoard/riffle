@@ -1,14 +1,14 @@
-list [
-    a
-    b
-    c
-    d
+list =[
+    = a
+    = b
+    = c
+    = d
 ]
-bag {
-    x : 1
-    y : 2
-    z : 3
+bag ={
+    x = 1
+    y = 2
+    z = 3
 }
-ratio : 1
-word : "abcd"
-level : 01
+ratio = 1
+word = "abcd"
+level = 01

@@ -1,28 +1,28 @@
-riffleSchema : 1
-definitions {
-    n {
-        type : integer
+riffleSchema = 1
+definitions ={
+    n ={
+        type = integer
     }
 }
-root {
-    type : map
-    keys {
-        k {
-            type : ref
-            definition : n
+root ={
+    type = map
+    keys ={
+        k ={
+            type = ref
+            definition = n
         }
-        arr {
-            type : array
-            items {
-                type : integer
+        arr ={
+            type = array
+            items ={
+                type = integer
             }
         }
     }
-    rules [
-        {
-            rule : memberOf
-            key : k
-            array : arr
+    rules =[
+        ={
+            rule = memberOf
+            key = k
+            array = arr
         }
     ]
 }

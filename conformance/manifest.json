@@ -1132,13 +1132,6 @@
       "errorLine": 1
     },
     {
-      "id": "invalid.equals-separator",
-      "expectation": "invalid",
-      "input": "invalid/equals-separator.riffle",
-      "errorCategory": "MISSING_ENTRY_DELIMITER",
-      "errorLine": 1
-    },
-    {
       "id": "invalid.unterminated-quoted-value",
       "expectation": "invalid",
       "input": "invalid/unterminated-quoted-value.riffle",
@@ -1269,13 +1262,6 @@
       "expectation": "invalid",
       "input": "invalid/nul-escape-key.riffle",
       "errorCategory": "INVALID_ESCAPE",
-      "errorLine": 1
-    },
-    {
-      "id": "invalid.unquoted-bracket",
-      "expectation": "invalid",
-      "input": "invalid/unquoted-bracket.riffle",
-      "errorCategory": "INVALID_VALUE",
       "errorLine": 1
     },
     {
@@ -3571,49 +3557,49 @@
       "id": "invalid.legacy-colon-map",
       "expectation": "invalid",
       "input": "invalid/legacy-colon-map.riffle",
-      "errorCategory": "INVALID_VALUE",
+      "errorCategory": "MISSING_ENTRY_DELIMITER",
       "errorLine": 1
     },
     {
       "id": "invalid.legacy-colon-array",
       "expectation": "invalid",
       "input": "invalid/legacy-colon-array.riffle",
-      "errorCategory": "INVALID_VALUE",
+      "errorCategory": "MISSING_ENTRY_DELIMITER",
       "errorLine": 1
     },
     {
       "id": "invalid.legacy-colon-empty-map",
       "expectation": "invalid",
       "input": "invalid/legacy-colon-empty-map.riffle",
-      "errorCategory": "INVALID_VALUE",
+      "errorCategory": "MISSING_ENTRY_DELIMITER",
       "errorLine": 1
     },
     {
       "id": "invalid.legacy-colon-empty-array",
       "expectation": "invalid",
       "input": "invalid/legacy-colon-empty-array.riffle",
-      "errorCategory": "INVALID_VALUE",
+      "errorCategory": "MISSING_ENTRY_DELIMITER",
       "errorLine": 1
     },
     {
       "id": "invalid.legacy-colon-quoted-key",
       "expectation": "invalid",
       "input": "invalid/legacy-colon-quoted-key.riffle",
-      "errorCategory": "INVALID_VALUE",
+      "errorCategory": "MISSING_ENTRY_DELIMITER",
       "errorLine": 1
     },
     {
       "id": "invalid.legacy-colon-no-spaces",
       "expectation": "invalid",
       "input": "invalid/legacy-colon-no-spaces.riffle",
-      "errorCategory": "INVALID_VALUE",
+      "errorCategory": "MISSING_ENTRY_DELIMITER",
       "errorLine": 1
     },
     {
       "id": "invalid.legacy-colon-malformed",
       "expectation": "invalid",
       "input": "invalid/legacy-colon-malformed.riffle",
-      "errorCategory": "INVALID_VALUE",
+      "errorCategory": "MISSING_ENTRY_DELIMITER",
       "errorLine": 1
     },
     {
@@ -3691,6 +3677,866 @@
       "expectation": "invalid",
       "input": "invalid/empty-collection-trailing-comment.riffle",
       "errorCategory": "TRAILING_TOKENS",
+      "errorLine": 1
+    },
+    {
+      "id": "valid.assignment-grammar",
+      "expectation": "valid",
+      "input": "valid/assignment-grammar.riffle",
+      "expectedCanonical": "canonical/assignment-grammar-expected.riffle",
+      "semantics": [
+        {
+          "path": "/",
+          "kind": "map"
+        },
+        {
+          "path": "/name",
+          "kind": "string",
+          "value": "example"
+        },
+        {
+          "path": "/empty",
+          "kind": "string",
+          "value": ""
+        },
+        {
+          "path": "/emptyQuoted",
+          "kind": "string",
+          "value": ""
+        },
+        {
+          "path": "/nullable",
+          "kind": "null"
+        },
+        {
+          "path": "/literalNull",
+          "kind": "string",
+          "value": "null"
+        },
+        {
+          "path": "/literalTilde",
+          "kind": "string",
+          "value": "~"
+        },
+        {
+          "path": "/literalMap",
+          "kind": "string",
+          "value": "{}"
+        },
+        {
+          "path": "/literalArray",
+          "kind": "string",
+          "value": "[]"
+        },
+        {
+          "path": "/literalHeredoc",
+          "kind": "string",
+          "value": "<< EOF"
+        },
+        {
+          "path": "/literalOperator",
+          "kind": "string",
+          "value": "=<< EOF"
+        },
+        {
+          "path": "/color",
+          "kind": "string",
+          "value": "#FF0000"
+        },
+        {
+          "path": "/pattern",
+          "kind": "string",
+          "value": "[a-z]+"
+        },
+        {
+          "path": "/package",
+          "kind": "string",
+          "value": "@example/core"
+        },
+        {
+          "path": "/path",
+          "kind": "string",
+          "value": "C:\\Users\\example"
+        },
+        {
+          "path": "/closeBrace",
+          "kind": "string",
+          "value": "}"
+        },
+        {
+          "path": "/closeBracket",
+          "kind": "string",
+          "value": "]"
+        },
+        {
+          "path": "/colonOnly",
+          "kind": "string",
+          "value": ":"
+        },
+        {
+          "path": "/equalsOnly",
+          "kind": "string",
+          "value": "="
+        },
+        {
+          "path": "/commentHash",
+          "kind": "string",
+          "value": "#x"
+        },
+        {
+          "path": "/commentBlock",
+          "kind": "string",
+          "value": "/#x"
+        },
+        {
+          "path": "/commentClose",
+          "kind": "string",
+          "value": "#/x"
+        },
+        {
+          "path": "/commentSlashStar",
+          "kind": "string",
+          "value": "/*x"
+        },
+        {
+          "path": "/commentSlashSlash",
+          "kind": "string",
+          "value": "//x"
+        },
+        {
+          "path": "/tripleQuote",
+          "kind": "string",
+          "value": "\""
+        },
+        {
+          "path": "/tabbed",
+          "kind": "string",
+          "value": "tab value"
+        },
+        {
+          "path": "/settings",
+          "kind": "map"
+        },
+        {
+          "path": "/settings/enabled",
+          "kind": "string",
+          "value": "true"
+        },
+        {
+          "path": "/settings/endpoint",
+          "kind": "string",
+          "value": "https://example.org/api#fragment"
+        },
+        {
+          "path": "/settings/fallback",
+          "kind": "null"
+        },
+        {
+          "path": "/items",
+          "kind": "array"
+        },
+        {
+          "path": "/items[0]",
+          "kind": "string",
+          "value": "foo"
+        },
+        {
+          "path": "/items[1]",
+          "kind": "string",
+          "value": "bar"
+        },
+        {
+          "path": "/items[2]",
+          "kind": "string",
+          "value": ""
+        },
+        {
+          "path": "/items[3]",
+          "kind": "null"
+        },
+        {
+          "path": "/items[4]",
+          "kind": "string",
+          "value": "<< EOF"
+        },
+        {
+          "path": "/items[5]",
+          "kind": "map"
+        },
+        {
+          "path": "/items[6]",
+          "kind": "array"
+        },
+        {
+          "path": "/items[7]",
+          "kind": "map"
+        },
+        {
+          "path": "/items[7]/name",
+          "kind": "string",
+          "value": "nested"
+        },
+        {
+          "path": "/items[8]",
+          "kind": "array"
+        },
+        {
+          "path": "/items[8][0]",
+          "kind": "string",
+          "value": "inner"
+        },
+        {
+          "path": "/items[9]",
+          "kind": "string",
+          "value": "Multiline\nvalue"
+        },
+        {
+          "path": "/empty-map",
+          "kind": "map"
+        },
+        {
+          "path": "/empty-array",
+          "kind": "array"
+        },
+        {
+          "path": "/content",
+          "kind": "string",
+          "value": "# Introduction\n\nArbitrary multiline text, including quotes, comments and code."
+        }
+      ],
+      "accessors": [
+        {
+          "path": "/nullable",
+          "as": "null"
+        },
+        {
+          "path": "/settings/fallback",
+          "as": "null"
+        },
+        {
+          "path": "/items[3]",
+          "as": "null"
+        },
+        {
+          "path": "/literalNull",
+          "as": "string",
+          "value": "null"
+        },
+        {
+          "path": "/literalTilde",
+          "as": "string",
+          "value": "~"
+        },
+        {
+          "path": "/items[2]",
+          "as": "string",
+          "value": ""
+        },
+        {
+          "path": "/items[0]",
+          "as": "null",
+          "error": "WRONG_KIND"
+        },
+        {
+          "path": "/items",
+          "as": "null",
+          "error": "WRONG_KIND"
+        },
+        {
+          "path": "/nullable",
+          "as": "string",
+          "error": "WRONG_KIND"
+        },
+        {
+          "path": "/nullable/x",
+          "as": "string",
+          "error": "WRONG_KIND"
+        },
+        {
+          "path": "/missing",
+          "as": "string",
+          "error": "MISSING"
+        },
+        {
+          "path": "/settings/enabled",
+          "as": "boolean",
+          "value": "true"
+        },
+        {
+          "path": "/settings",
+          "as": "map"
+        },
+        {
+          "path": "/items",
+          "as": "array"
+        },
+        {
+          "path": "/items[7]/name",
+          "as": "string",
+          "value": "nested"
+        }
+      ]
+    },
+    {
+      "id": "valid.heredocs",
+      "expectation": "valid",
+      "input": "valid/heredocs.riffle",
+      "expectedCanonical": "canonical/heredocs-expected.riffle",
+      "semantics": [
+        {
+          "path": "/",
+          "kind": "map"
+        },
+        {
+          "path": "/adjacent",
+          "kind": "string",
+          "value": "alpha"
+        },
+        {
+          "path": "/spaced",
+          "kind": "string",
+          "value": "beta"
+        },
+        {
+          "path": "/tabSeparated",
+          "kind": "string",
+          "value": "gamma"
+        },
+        {
+          "path": "/empty",
+          "kind": "string",
+          "value": ""
+        },
+        {
+          "path": "/oneBlank",
+          "kind": "string",
+          "value": ""
+        },
+        {
+          "path": "/oneLine",
+          "kind": "string",
+          "value": "8080"
+        },
+        {
+          "path": "/leadingTrailing",
+          "kind": "string",
+          "value": "  padded    "
+        },
+        {
+          "path": "/extraIndent",
+          "kind": "string",
+          "value": "  deeper\nflush"
+        },
+        {
+          "path": "/tabs",
+          "kind": "string",
+          "value": "first\nsecond"
+        },
+        {
+          "path": "/whitespaceLines",
+          "kind": "string",
+          "value": "a\n\n\n    \nb   "
+        },
+        {
+          "path": "/finalLf",
+          "kind": "string",
+          "value": "a\n"
+        },
+        {
+          "path": "/multipleFinalLf",
+          "kind": "string",
+          "value": "a\n\n"
+        },
+        {
+          "path": "/literal",
+          "kind": "string",
+          "value": "inner =<< EOF\n    payload\n    EOF\n# text\n/# literal\n#/\n\"\"\"\nEOF # not a closer"
+        },
+        {
+          "path": "/caseSensitive",
+          "kind": "string",
+          "value": "case"
+        },
+        {
+          "path": "/collision",
+          "kind": "string",
+          "value": "EOF\nEOF1\nEOF2"
+        },
+        {
+          "path": "/collisionPadded",
+          "kind": "string",
+          "value": "  EOF  \nEOF1\t"
+        },
+        {
+          "path": "/gaps",
+          "kind": "string",
+          "value": "EOF\nEOF2"
+        },
+        {
+          "path": "/list",
+          "kind": "array"
+        },
+        {
+          "path": "/list[0]",
+          "kind": "string",
+          "value": "inside array"
+        },
+        {
+          "path": "/list[1]",
+          "kind": "string",
+          "value": "<< EOF"
+        }
+      ],
+      "accessors": [
+        {
+          "path": "/adjacent",
+          "as": "string",
+          "value": "alpha"
+        },
+        {
+          "path": "/spaced",
+          "as": "string",
+          "value": "beta"
+        },
+        {
+          "path": "/tabSeparated",
+          "as": "string",
+          "value": "gamma"
+        },
+        {
+          "path": "/empty",
+          "as": "string",
+          "value": ""
+        },
+        {
+          "path": "/oneBlank",
+          "as": "string",
+          "value": ""
+        },
+        {
+          "path": "/oneLine",
+          "as": "string",
+          "value": "8080"
+        },
+        {
+          "path": "/finalLf",
+          "as": "string",
+          "value": "a\n"
+        },
+        {
+          "path": "/collisionPadded",
+          "as": "string",
+          "value": "  EOF  \nEOF1\t"
+        },
+        {
+          "path": "/list[0]",
+          "as": "string",
+          "value": "inside array"
+        },
+        {
+          "path": "/list[1]",
+          "as": "string",
+          "value": "<< EOF"
+        }
+      ]
+    },
+    {
+      "id": "write.null",
+      "expectation": "write",
+      "tree": {
+        "map": [
+          [
+            "nothing",
+            {
+              "null": true
+            }
+          ],
+          [
+            "empty",
+            ""
+          ],
+          [
+            "quoted",
+            "\""
+          ],
+          [
+            "nested",
+            {
+              "map": [
+                [
+                  "items",
+                  {
+                    "array": [
+                      {
+                        "null": true
+                      },
+                      "x"
+                    ]
+                  }
+                ]
+              ]
+            }
+          ]
+        ]
+      },
+      "expectedCanonical": "canonical/write-null-expected.riffle"
+    },
+    {
+      "id": "write.heredoc-collision",
+      "expectation": "write",
+      "tree": {
+        "map": [
+          [
+            "collision",
+            "EOF\nEOF1\nEOF2"
+          ],
+          [
+            "padded",
+            "  EOF  \nEOF1\t\n"
+          ],
+          [
+            "gaps",
+            "EOF\nEOF2\n"
+          ],
+          [
+            "empty",
+            ""
+          ],
+          [
+            "quote",
+            "\""
+          ]
+        ]
+      },
+      "expectedCanonical": "canonical/write-heredoc-collision-expected.riffle"
+    },
+    {
+      "id": "invalid.assignment-missing-separator-bare",
+      "expectation": "invalid",
+      "input": "invalid/assignment-missing-separator-bare.riffle",
+      "errorCategory": "MISSING_ENTRY_DELIMITER",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.assignment-missing-separator-null",
+      "expectation": "invalid",
+      "input": "invalid/assignment-missing-separator-null.riffle",
+      "errorCategory": "MISSING_ENTRY_DELIMITER",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.assignment-missing-separator-quoted",
+      "expectation": "invalid",
+      "input": "invalid/assignment-missing-separator-quoted.riffle",
+      "errorCategory": "MISSING_ENTRY_DELIMITER",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.assignment-missing-separator-quoted-null",
+      "expectation": "invalid",
+      "input": "invalid/assignment-missing-separator-quoted-null.riffle",
+      "errorCategory": "MISSING_ENTRY_DELIMITER",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.assignment-missing-hws-bare",
+      "expectation": "invalid",
+      "input": "invalid/assignment-missing-hws-bare.riffle",
+      "errorCategory": "INVALID_VALUE",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.assignment-missing-hws-quoted",
+      "expectation": "invalid",
+      "input": "invalid/assignment-missing-hws-quoted.riffle",
+      "errorCategory": "INVALID_VALUE",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.assignment-missing-hws-equals",
+      "expectation": "invalid",
+      "input": "invalid/assignment-missing-hws-equals.riffle",
+      "errorCategory": "INVALID_VALUE",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.assignment-missing-hws-lt",
+      "expectation": "invalid",
+      "input": "invalid/assignment-missing-hws-lt.riffle",
+      "errorCategory": "INVALID_VALUE",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.assignment-missing-hws-quote-escaped",
+      "expectation": "invalid",
+      "input": "invalid/assignment-missing-hws-quote-escaped.riffle",
+      "errorCategory": "INVALID_VALUE",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.assignment-unknown-operator",
+      "expectation": "invalid",
+      "input": "invalid/assignment-unknown-operator.riffle",
+      "errorCategory": "INVALID_VALUE",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.assignment-missing-hws-brace",
+      "expectation": "invalid",
+      "input": "invalid/assignment-missing-hws-brace.riffle",
+      "errorCategory": "UNSUPPORTED_INLINE_COLLECTION",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.assignment-array-missing-introducer",
+      "expectation": "invalid",
+      "input": "invalid/assignment-array-missing-introducer.riffle",
+      "errorCategory": "INVALID_VALUE",
+      "errorLine": 2
+    },
+    {
+      "id": "invalid.assignment-array-entry-lookalike",
+      "expectation": "invalid",
+      "input": "invalid/assignment-array-entry-lookalike.riffle",
+      "errorCategory": "INVALID_VALUE",
+      "errorLine": 2
+    },
+    {
+      "id": "invalid.assignment-old-colon-later-equals",
+      "expectation": "invalid",
+      "input": "invalid/assignment-old-colon-later-equals.riffle",
+      "errorCategory": "INVALID_KEY",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.assignment-old-brace-declaration",
+      "expectation": "invalid",
+      "input": "invalid/assignment-old-brace-declaration.riffle",
+      "errorCategory": "MISSING_ENTRY_DELIMITER",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.assignment-old-bracket-declaration",
+      "expectation": "invalid",
+      "input": "invalid/assignment-old-bracket-declaration.riffle",
+      "errorCategory": "MISSING_ENTRY_DELIMITER",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.assignment-root-anonymous-string",
+      "expectation": "invalid",
+      "input": "invalid/assignment-root-anonymous-string.riffle",
+      "errorCategory": "INVALID_KEY",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.assignment-root-null",
+      "expectation": "invalid",
+      "input": "invalid/assignment-root-null.riffle",
+      "errorCategory": "INVALID_KEY",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.null-trailing-text",
+      "expectation": "invalid",
+      "input": "invalid/null-trailing-text.riffle",
+      "errorCategory": "TRAILING_TOKENS",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.null-adjacent-text",
+      "expectation": "invalid",
+      "input": "invalid/null-adjacent-text.riffle",
+      "errorCategory": "TRAILING_TOKENS",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.null-trailing-comment",
+      "expectation": "invalid",
+      "input": "invalid/null-trailing-comment.riffle",
+      "errorCategory": "TRAILING_TOKENS",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.quoted-trailing-comment",
+      "expectation": "invalid",
+      "input": "invalid/quoted-trailing-comment.riffle",
+      "errorCategory": "TRAILING_TOKENS",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.empty-map-trailing-text",
+      "expectation": "invalid",
+      "input": "invalid/empty-map-trailing-text.riffle",
+      "errorCategory": "TRAILING_TOKENS",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.empty-array-trailing-text",
+      "expectation": "invalid",
+      "input": "invalid/empty-array-trailing-text.riffle",
+      "errorCategory": "TRAILING_TOKENS",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.heredoc-missing-delimiter",
+      "expectation": "invalid",
+      "input": "invalid/heredoc-missing-delimiter.riffle",
+      "errorCategory": "INVALID_VALUE",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.heredoc-delimiter-digit",
+      "expectation": "invalid",
+      "input": "invalid/heredoc-delimiter-digit.riffle",
+      "errorCategory": "INVALID_VALUE",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.heredoc-delimiter-quoted",
+      "expectation": "invalid",
+      "input": "invalid/heredoc-delimiter-quoted.riffle",
+      "errorCategory": "INVALID_VALUE",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.heredoc-delimiter-hyphen",
+      "expectation": "invalid",
+      "input": "invalid/heredoc-delimiter-hyphen.riffle",
+      "errorCategory": "INVALID_VALUE",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.heredoc-delimiter-hash",
+      "expectation": "invalid",
+      "input": "invalid/heredoc-delimiter-hash.riffle",
+      "errorCategory": "INVALID_VALUE",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.heredoc-delimiter-dot",
+      "expectation": "invalid",
+      "input": "invalid/heredoc-delimiter-dot.riffle",
+      "errorCategory": "INVALID_VALUE",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.heredoc-delimiter-nonascii",
+      "expectation": "invalid",
+      "input": "invalid/heredoc-delimiter-nonascii.riffle",
+      "errorCategory": "INVALID_VALUE",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.heredoc-dash-mode",
+      "expectation": "invalid",
+      "input": "invalid/heredoc-dash-mode.riffle",
+      "errorCategory": "INVALID_VALUE",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.heredoc-trailing-text",
+      "expectation": "invalid",
+      "input": "invalid/heredoc-trailing-text.riffle",
+      "errorCategory": "TRAILING_TOKENS",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.heredoc-trailing-comment",
+      "expectation": "invalid",
+      "input": "invalid/heredoc-trailing-comment.riffle",
+      "errorCategory": "TRAILING_TOKENS",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.heredoc-unterminated",
+      "expectation": "invalid",
+      "input": "invalid/heredoc-unterminated.riffle",
+      "errorCategory": "UNTERMINATED_STRING",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.heredoc-nonascii-closer",
+      "expectation": "invalid",
+      "input": "invalid/heredoc-nonascii-closer.riffle",
+      "errorCategory": "UNTERMINATED_STRING",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.heredoc-suffix-closer",
+      "expectation": "invalid",
+      "input": "invalid/heredoc-suffix-closer.riffle",
+      "errorCategory": "UNTERMINATED_STRING",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.heredoc-case-closer",
+      "expectation": "invalid",
+      "input": "invalid/heredoc-case-closer.riffle",
+      "errorCategory": "UNTERMINATED_STRING",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.heredoc-tab-vs-space-indent",
+      "expectation": "invalid",
+      "input": "invalid/heredoc-tab-vs-space-indent.riffle",
+      "errorCategory": "INVALID_INDENTATION",
+      "errorLine": 2
+    },
+    {
+      "id": "invalid.duplicate-before-malformed-operator",
+      "expectation": "invalid",
+      "input": "invalid/duplicate-before-malformed-operator.riffle",
+      "errorCategory": "DUPLICATE_KEY",
+      "errorLine": 2
+    },
+    {
+      "id": "invalid.duplicate-before-missing-heredoc-closer",
+      "expectation": "invalid",
+      "input": "invalid/duplicate-before-missing-heredoc-closer.riffle",
+      "errorCategory": "DUPLICATE_KEY",
+      "errorLine": 2
+    },
+    {
+      "id": "invalid.c-comment-not-supported",
+      "expectation": "invalid",
+      "input": "invalid/c-comment-not-supported.riffle",
+      "errorCategory": "MISSING_ENTRY_DELIMITER",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.slash-comment-not-supported",
+      "expectation": "invalid",
+      "input": "invalid/slash-comment-not-supported.riffle",
+      "errorCategory": "MISSING_ENTRY_DELIMITER",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.block-comment-same-line-close",
+      "expectation": "invalid",
+      "input": "invalid/block-comment-same-line-close.riffle",
+      "errorCategory": "UNCLOSED_COMMENT",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.bare-string-control-after-operator",
+      "expectation": "invalid",
+      "input": "invalid/bare-string-control-after-operator.riffle",
+      "errorCategory": "INVALID_CHARACTER",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.heredoc-control-before-indent",
+      "expectation": "invalid",
+      "input": "invalid/heredoc-control-before-indent.riffle",
+      "errorCategory": "INVALID_CHARACTER",
+      "errorLine": 2
+    },
+    {
+      "id": "invalid.heredoc-missing-closer-hides-control",
+      "expectation": "invalid",
+      "input": "invalid/heredoc-missing-closer-hides-control.riffle",
+      "errorCategory": "UNTERMINATED_STRING",
       "errorLine": 1
     }
   ]

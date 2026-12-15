@@ -21,12 +21,12 @@ import java.util.Set;
  * {@link RiffleOptions#UNBOUNDED} to remove it.</p>
  *
  * <p>Resulting maps and lists are defensive, deeply converted, and unmodifiable, and iteration
- * order is preserved. Riffle has no null: an absent key is the only way to express "no value". A
- * Java map key must be a Riffle key (LANGUAGE_SPEC.md §6.2), because a value holding a key that
- * Riffle cannot spell could not be written out again.</p>
+ * order is preserved. An explicit Riffle null converts to Java {@code null}, and Java {@code null}
+ * converts to explicit Riffle null; map entries and list positions are retained. A Java map key
+ * must be a Riffle key (LANGUAGE_SPEC.md §6.2), because a value holding a key that Riffle cannot
+ * spell could not be written out again.</p>
  */
 public final class RiffleJavaValues {
-    private static final String NULL_VALUE = "null is not a Riffle value; omit the key instead";
 
     private RiffleJavaValues() {}
 
@@ -34,7 +34,8 @@ public final class RiffleJavaValues {
      * Converts a Riffle value to its native Java representation.
      *
      * @param value the value
-     * @return a {@link String}, an unmodifiable {@link Map}, or an unmodifiable {@link List}
+     * @return a {@link String}, Java {@code null}, an unmodifiable {@link Map}, or an unmodifiable
+     *     {@link List}
      */
     public static Object toJava(RiffleValue value) {
         return toJava(value, RiffleOptions.DEFAULT);
@@ -45,7 +46,8 @@ public final class RiffleJavaValues {
      *
      * @param value the value
      * @param options the resource options
-     * @return a {@link String}, an unmodifiable {@link Map}, or an unmodifiable {@link List}
+     * @return a {@link String}, Java {@code null}, an unmodifiable {@link Map}, or an unmodifiable
+     *     {@link List}
      * @throws NullPointerException if the value or options are null
      * @throws IllegalArgumentException if the value is deeper than a configured cap
      */
@@ -75,6 +77,9 @@ public final class RiffleJavaValues {
                 frame.expanded = true;
                 if (frame.value instanceof RiffleString string) {
                     frame.result = string.text();
+                    frame.ready = true;
+                } else if (frame.value instanceof RiffleNull) {
+                    frame.result = null;
                     frame.ready = true;
                 } else if (frame.value instanceof RiffleObject map) {
                     frame.children = new ArrayList<Object>(map.entries().entrySet());
@@ -146,7 +151,7 @@ public final class RiffleJavaValues {
     /**
      * Converts a Java value to a Riffle value.
      *
-     * @param value the Java value
+     * @param value the Java value, which may be {@code null}
      * @return the corresponding Riffle value, with no source metadata
      */
     public static RiffleValue fromJava(Object value) {
@@ -220,7 +225,8 @@ public final class RiffleJavaValues {
                     }
                 } else {
                     throw new IllegalArgumentException("unsupported Java type "
-                            + frame.source.getClass().getName() + "; Riffle accepts strings, integers, longs, decimals,"
+                            + frame.source.getClass().getName()
+                            + "; Riffle accepts null, strings, integers, longs, decimals,"
                             + " booleans, maps and lists");
                 }
             } else {
@@ -254,7 +260,7 @@ public final class RiffleJavaValues {
      */
     public static RiffleObject fromJava(Map<String, ?> object, RiffleOptions options) {
         if (object == null) {
-            throw new IllegalArgumentException(NULL_VALUE);
+            throw new IllegalArgumentException("null is not a Riffle map");
         }
         return (RiffleObject) fromJava((Object) object, options);
     }
@@ -271,7 +277,7 @@ public final class RiffleJavaValues {
 
     private static RiffleValue scalar(Object value) {
         if (value == null) {
-            throw new IllegalArgumentException(NULL_VALUE);
+            return RiffleNull.of();
         }
         if (value instanceof String string) {
             return RiffleString.of(string);

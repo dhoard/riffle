@@ -1,20 +1,20 @@
-literal : He said "hello"
-escaped : He said "hello"
-padded : "  padded  "
-literalQuotes : ""quoted""
-trailingQuote : hello"
-empty : ""
-hashComment : a # b
-slashComment : a // b
-escapedBoundary : a" # text
-bareQuotes : He said "hello"
-escapedBackslash : line \n
-escapedNewline : """
+literal = He said "hello"
+escaped = He said "hello"
+padded = "  padded  "
+literalQuotes = ""quoted""
+trailingQuote = hello"
+empty =
+hashComment = a # b
+slashComment = a // b
+escapedBoundary = a" # text
+bareQuotes = He said "hello"
+escapedBackslash = line \n
+escapedNewline =<< EOF
     line 
 
-    """
-canonicalLiteral : "  He said "hello"  "
-list [
-    one "two"
-    a # b
+    EOF
+canonicalLiteral = "  He said "hello"  "
+list =[
+    = one "two"
+    = a # b
 ]

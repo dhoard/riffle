@@ -7,11 +7,11 @@ tree is writable: a refused tree produces no output (§11.2).
 from __future__ import annotations
 
 from .errors import RiffleWriteError
-from .model import Arr, Map, Str, is_valid_key
+from .model import Arr, Map, Null, Str, is_valid_key
 
 __all__ = ["write", "write_text", "render_string", "is_bare"]
 
-_RESERVED_FIRST = frozenset('@{[}]"#')
+_HWS = " \t"
 
 
 def _check_text(text: str, what: str) -> None:
@@ -33,32 +33,25 @@ def _has_control(text: str, allowed: str = "") -> bool:
 
 
 def is_bare(text: str) -> bool:
-    """§11.2 form 1: the string parses back to itself both as a map value and an array element."""
+    """Whether ``text`` is the canonical bare string representation."""
     if text == "":
         return False
-    if text[0] in _RESERVED_FIRST or text.startswith("/#"):
+    if text[0] == '"':
         return False
-    if text[0] in " \t" or text[-1] in " \t":
+    if text[0] in _HWS or text[-1] in _HWS:
         return False
-    if "﻿" in text or _has_control(text):
+    if "\ufeff" in text or _has_control(text):
         return False
     return True
 
 
-def _raw_block_ok(text: str) -> bool:
-    if "\n" not in text or "\r" in text or "﻿" in text:
+def _heredoc_ok(text: str) -> bool:
+    if "\n" not in text or "\r" in text or "\ufeff" in text:
         return False
-    if _has_control(text, allowed="\t\n"):
-        return False
-    for line in text.split("\n"):
-        if line.strip(" \t") == '"""':
-            return False
-    return True
+    return not _has_control(text, allowed="\t\n")
 
 
 def _quote(text: str) -> str:
-    if text == '"':
-        return '"\\""'
     out = ['"']
     for ch in text:
         cp = ord(ch)
@@ -82,20 +75,36 @@ def _quote(text: str) -> str:
     return "".join(out)
 
 
+def _heredoc(text: str, level: int) -> str:
+    lines = text.split("\n")
+    present = {line.strip(_HWS) for line in lines}
+    number = 0
+    while True:
+        delimiter = "EOF" if number == 0 else f"EOF{number}"
+        if delimiter not in present:
+            break
+        number += 1
+    indent = "    " * (level + 1)
+    parts = ["=<< ", delimiter, "\n"]
+    for line in lines:
+        if line != "":
+            parts.append(indent)
+        parts.append(line)
+        parts.append("\n")
+    parts.append(indent)
+    parts.append(delimiter)
+    return "".join(parts)
+
+
 def render_string(text: str, level: int) -> str:
-    """Render a string value written at nesting ``level`` (its line's indentation is 4*level)."""
+    """Render a string value written at nesting ``level``; includes its ``=`` introducer."""
+    if text == "":
+        return "="
     if is_bare(text):
-        return text
-    if _raw_block_ok(text):
-        indent = "    " * (level + 1)
-        parts = ['"""\n']
-        for line in text.split("\n"):
-            parts.append((indent + line) if line != "" else "")
-            parts.append("\n")
-        parts.append(indent)
-        parts.append('"""')
-        return "".join(parts)
-    return _quote(text)
+        return "= " + text
+    if _heredoc_ok(text):
+        return _heredoc(text, level)
+    return "= " + _quote(text)
 
 
 _END = object()
@@ -122,33 +131,35 @@ def write_text(tree, max_depth=None) -> str:
             _check_text(key, "key")
             if not is_valid_key(key):
                 raise RiffleWriteError("a key is outside the key alphabet")
-            prefix = indent + key + (" : " if isinstance(value, Str) else " ")
+            prefix = indent + key + " "
         else:
             value = item
             prefix = indent
-        if isinstance(value, Str):
+        if isinstance(value, Null):
+            out.append(prefix + "=~\n")
+        elif isinstance(value, Str):
             _check_text(value.text, "string")
             out.append(prefix + render_string(value.text, level) + "\n")
         elif isinstance(value, Map):
             if not value.entries:
-                out.append(prefix + "{}\n")
+                out.append(prefix + "={}\n")
                 continue
             depth = level + 1
             if max_depth is not None and depth > max_depth:
                 raise RiffleWriteError(f"nesting exceeds the limit of {max_depth}", "RESOURCE_LIMIT_EXCEEDED")
-            out.append(prefix + "{\n")
+            out.append(prefix + "={\n")
             stack.append((iter(value.entries.items()), depth, "}", True))
         elif isinstance(value, Arr):
             if not value.items:
-                out.append(prefix + "[]\n")
+                out.append(prefix + "=[]\n")
                 continue
             depth = level + 1
             if max_depth is not None and depth > max_depth:
                 raise RiffleWriteError(f"nesting exceeds the limit of {max_depth}", "RESOURCE_LIMIT_EXCEEDED")
-            out.append(prefix + "[\n")
+            out.append(prefix + "=[\n")
             stack.append((iter(value.items), depth, "]", False))
         else:
-            raise RiffleWriteError("a value must be a string, map, or array")
+            raise RiffleWriteError("a value must be a string, null, map, or array")
     return "".join(out)
 
 

@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
  * Leading and trailing horizontal whitespace on a line has no syntactic significance outside a raw
  * block (LANGUAGE_SPEC.md §4.3), and the two combine freely. {@link IndentationTest} covers leading
  * whitespace on its own, including randomized reindentation; this class covers both ends together,
- * and the raw block, the one line kind whose trailing whitespace is data (§5.3).
+ * and the heredoc, the one line kind whose trailing whitespace is data (§5.3).
  */
 class WhitespaceTest {
 
@@ -17,20 +17,20 @@ class WhitespaceTest {
 
     private static final List<String> TRAILING = List.of("", " ", "\t", " \t ", "\t  \t");
 
-    /** One line of each normal-mode kind, none of them raw-block content. */
+    /** One line of each normal-mode kind, none of them heredoc content. */
     private static final String DOCUMENT = """
             # a line comment
-            empty :
-            bare : text
-            padded : "  padded  "
-            emptyMap {}
-            emptyArray []
-            map {
-                inner : value
+            empty =
+            bare = text
+            padded = "  padded  "
+            emptyMap ={}
+            emptyArray =[]
+            map ={
+                inner = value
             }
-            array [
-                one
-                two
+            array =[
+                = one
+                = two
             ]
             /#
             commented : 1
@@ -72,7 +72,7 @@ class WhitespaceTest {
 
     @Test
     void onlyWhitespaceInsideTheValueIsKept() {
-        RiffleObject root = Riffle.parse("\t a : \t interior  spaces \t \n\t b : \t \"  padded  \" \t \n\t c : \t \n");
+        RiffleObject root = Riffle.parse("\t a = \t interior  spaces \t \n\t b = \t \"  padded  \" \t \n\t c = \t \n");
 
         assertThat(root.get("a").asString()).isEqualTo("interior  spaces");
         assertThat(root.get("b").asString()).isEqualTo("  padded  ");
@@ -81,20 +81,20 @@ class WhitespaceTest {
 
     @Test
     void aWhitespaceOnlyLineIsBlank() {
-        assertThat(Riffle.parse(" \t  \n\t\nbare : text\n")).isEqualTo(Riffle.parse("bare : text\n"));
+        assertThat(Riffle.parse(" \t  \n\t\nbare = text\n")).isEqualTo(Riffle.parse("bare = text\n"));
     }
 
     @Test
     void rawBlockDelimitersTolerateWhitespaceAtBothEnds() {
-        RiffleObject expected = Riffle.parse("k : \"\"\"\n    one\n    two\n    \"\"\"\n");
+        RiffleObject expected = Riffle.parse("k =<< EOF\n    one\n    two\n    EOF\n");
 
         for (String indent : INDENTS) {
             for (String suffix : TRAILING) {
                 // Content lines take the indentation but no trailing whitespace: theirs is data.
-                String document = indent + "k : \"\"\"" + suffix + "\n"
+                String document = indent + "k =<< EOF" + suffix + "\n"
                         + indent + "    one\n"
                         + indent + "    two\n"
-                        + indent + "    \"\"\"" + suffix + "\n";
+                        + indent + "    EOF" + suffix + "\n";
 
                 assertThat(Riffle.parse(document))
                         .as("leading %s with trailing %s", visible(indent), visible(suffix))
@@ -106,7 +106,7 @@ class WhitespaceTest {
 
     @Test
     void rawBlockContentKeepsItsTrailingWhitespace() {
-        assertThat(Riffle.parse("k : \"\"\"\n    text  \n    \"\"\"\n").get("k").asString())
+        assertThat(Riffle.parse("k =<< EOF\n    text  \n    EOF\n").get("k").asString())
                 .isEqualTo("text  ");
     }
 }

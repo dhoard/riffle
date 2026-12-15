@@ -16,36 +16,31 @@ class DiagnosticsSecrecyTest {
 
     static Stream<String> invalidDocuments() {
         return Stream.of(
-                "k : @" + SECRET + "\n",
-                "k : @int " + SECRET + "\n",
-                "k [" + SECRET + "\n",
-                "k {" + SECRET + "}\n",
-                "k []" + SECRET + "\n",
-                "k {}" + SECRET + "\n",
-                "k : {" + SECRET + "}\n",
-                "k : [" + SECRET + "\n",
-                "k : []" + SECRET + "\n",
-                "k : {}" + SECRET + "\n",
-                "k : }" + SECRET + "\n",
-                "k : ]" + SECRET + "\n",
-                "k : \"" + SECRET + "\n",
-                "k : \"" + SECRET + "\" " + SECRET + "\n",
-                "k : \"\\" + SECRET + "\"\n",
-                "k : \"\\q" + SECRET + "\"\n",
-                "k : \"\\u00" + SECRET + "\"\n",
-                "k : \"\\u0000" + SECRET + "\"\n",
-                "k : \"\\uD83D" + SECRET + "\"\n",
-                "k : " + SECRET + "\u0001\n",
-                "k : " + SECRET + "\uFEFF\n",
-                "k : " + SECRET + "\rnext : 1\n",
-                "k [\n    @" + SECRET + "\n]\n",
-                "k [\n    " + SECRET + "\n}\n",
-                "k {\n    " + SECRET + "\n}\n",
+                "k =@" + SECRET + "\n",
+                "k =@int " + SECRET + "\n",
+                "k =[" + SECRET + "\n",
+                "k ={" + SECRET + "}\n",
+                "k =[]" + SECRET + "\n",
+                "k ={}" + SECRET + "\n",
+                "k = \"" + SECRET + "\n",
+                "k = \"" + SECRET + "\" " + SECRET + "\n",
+                "k = \"\\" + SECRET + "\"\n",
+                "k = \"\\q" + SECRET + "\"\n",
+                "k = \"\\u00" + SECRET + "\"\n",
+                "k = \"\\u0000" + SECRET + "\"\n",
+                "k = \"\\uD83D" + SECRET + "\"\n",
+                "k = " + SECRET + "\u0001\n",
+                "k = " + SECRET + "\uFEFF\n",
+                "k = " + SECRET + "\rnext = 1\n",
+                "k =[\n    =@" + SECRET + "\n]\n",
+                "k =[\n    = " + SECRET + "\n}\n",
+                "k ={\n    " + SECRET + "\n}\n",
                 SECRET + "\n",
                 "/#\n" + SECRET + "\n",
-                "k : \"\"\"\n    " + SECRET + "\n",
-                "k : \"\"\"\n" + SECRET + "\n    \"\"\"\n",
-                "k : \"\"\"\n    " + SECRET + "\u0001\n    \"\"\"\n");
+                "k =<< EOF\n    " + SECRET + "\n",
+                "k =<< EOF\n" + SECRET + "\n    EOF\n",
+                "k =<< EOF\n    " + SECRET + "\u0001\n    EOF\n",
+                "k =<< EOF extra " + SECRET + "\n");
     }
 
     @ParameterizedTest
@@ -62,63 +57,63 @@ class DiagnosticsSecrecyTest {
      * each holds the value it rejects, so none may print it.
      */
     private static final String CONSTRAINTD_SCHEMA = """
-            riffleSchema : 1
-            root {
-                type : map
-                keys {
-                    text {
-                        type : string
-                        pattern : "[a-z]+"
-                        notBlank : true
-                        optional : true
+            riffleSchema = 1
+            root ={
+                type = map
+                keys ={
+                    text ={
+                        type = string
+                        pattern = "[a-z]+"
+                        notBlank = true
+                        optional = true
                     }
-                    number {
-                        type : integer
-                        min : 1024
-                        optional : true
+                    number ={
+                        type = integer
+                        min = 1024
+                        optional = true
                     }
-                    amount {
-                        type : decimal
-                        optional : true
+                    amount ={
+                        type = decimal
+                        optional = true
                     }
-                    flag {
-                        type : boolean
-                        optional : true
+                    flag ={
+                        type = boolean
+                        optional = true
                     }
-                    choice {
-                        type : string
-                        values [
-                            alpha
-                            beta
+                    choice ={
+                        type = string
+                        values =[
+                            = alpha
+                            = beta
                         ]
-                        optional : true
+                        optional = true
                     }
-                    list {
-                        type : array
-                        unique : true
-                        items {
-                            type : string
+                    list ={
+                        type = array
+                        unique = true
+                        items ={
+                            type = string
                         }
-                        optional : true
+                        optional = true
                     }
-                    nested {
-                        type : map
-                        keys {
-                            inner {
-                                type : string
-                                notBlank : true
+                    nested ={
+                        type = map
+                        keys ={
+                            inner ={
+                                type = string
+                                notBlank = true
                             }
                         }
-                        optional : true
+                        optional = true
                     }
                 }
-                minKeys : 2
-                rules [
-                    {
-                        rule : requires
-                        key : text
-                        keys [
-                            choice
+                minKeys = 2
+                rules =[
+                    ={
+                        rule = requires
+                        key = text
+                        keys =[
+                            = choice
                         ]
                     }
                 ]
@@ -127,17 +122,17 @@ class DiagnosticsSecrecyTest {
 
     static List<String> documentsHoldingARejectedValue() {
         return List.of(
-                "text : " + SECRET + "\nflag : true\n",
-                "number : " + SECRET + "\nflag : true\n",
-                "number : 99999999999999999999999\nflag : true\n",
-                "amount : " + SECRET + "\nflag : true\n",
-                "flag : " + SECRET + "\ntext : lower\n",
-                "choice : " + SECRET + "\nflag : true\n",
-                "list [\n    " + SECRET + "\n    " + SECRET + "\n]\nflag : true\n",
-                "nested {}\nflag : true\n",
-                "unknown : " + SECRET + "\nflag : true\n",
-                "text : " + SECRET + "\n",
-                "flag : not-a-boolean\n");
+                "text = " + SECRET + "\nflag = true\n",
+                "number = " + SECRET + "\nflag = true\n",
+                "number = 99999999999999999999999\nflag = true\n",
+                "amount = " + SECRET + "\nflag = true\n",
+                "flag = " + SECRET + "\ntext = lower\n",
+                "choice = " + SECRET + "\nflag = true\n",
+                "list =[\n    = " + SECRET + "\n    = " + SECRET + "\n]\nflag = true\n",
+                "nested ={}\nflag = true\n",
+                "unknown = " + SECRET + "\nflag = true\n",
+                "text = " + SECRET + "\n",
+                "flag = not-a-boolean\n");
     }
 
     @ParameterizedTest
@@ -165,7 +160,7 @@ class DiagnosticsSecrecyTest {
     @Test
     void accessErrorsNeverContainTheValue() {
         String tooLarge = "99999999999999999999";
-        RiffleObject root = Riffle.parse("k : " + SECRET + "\nbig : " + tooLarge + "\n");
+        RiffleObject root = Riffle.parse("k = " + SECRET + "\nbig = " + tooLarge + "\n");
         List<Function<RiffleValue, Object>> accessors = List.of(
                 RiffleValue::asInt,
                 RiffleValue::asLong,

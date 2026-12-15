@@ -175,9 +175,9 @@ class AccessorTest {
     @Test
     void theSpellingOfAValueDoesNotChangeItsInterpretation() {
         RiffleObject root = Riffle.parse("""
-                bare : 8080
-                quoted : "8080"
-                escaped : "\\u0038080"
+                bare = 8080
+                quoted = "8080"
+                escaped = "\\u0038080"
                 """);
         assertThat(root.getInt("bare")).isEqualTo(8080);
         assertThat(root.getInt("quoted")).isEqualTo(8080);
@@ -186,7 +186,7 @@ class AccessorTest {
 
     @Test
     void aQuotedLeadingSpaceIsNotTrimmedByAnAccessor() {
-        RiffleValue value = Riffle.parse("k : \" 5\"\n").get("k");
+        RiffleValue value = Riffle.parse("k = \" 5\"\n").get("k");
         assertThat(value.asString()).isEqualTo(" 5");
         assertThatThrownBy(value::asInt)
                 .isInstanceOfSatisfying(
@@ -227,20 +227,20 @@ class AccessorTest {
     @Test
     void gettersReadEveryInterpretationAndKeepPathsAndLocations() {
         RiffleObject root = Riffle.parse("""
-                s : text
-                n : 3
-                d : 0.5
-                b : true
-                big : 2147483648
-                m {
-                    child : nested
+                s = text
+                n = 3
+                d = 0.5
+                b = true
+                big = 2147483648
+                m ={
+                    child = nested
                 }
-                a [
-                    7
-                    1.25
-                    false
-                    {}
-                    []
+                a =[
+                    = 7
+                    = 1.25
+                    = false
+                    ={}
+                    =[]
                 ]
                 """);
         assertThat(root.getString("s")).isEqualTo("text");
@@ -285,7 +285,7 @@ class AccessorTest {
 
     @Test
     void applicationConversionsDefaultToInvalidValue() {
-        RiffleValue value = Riffle.parse("timeout : soon\n").get("timeout");
+        RiffleValue value = Riffle.parse("timeout = soon\n").get("timeout");
         RiffleAccessException exception = new RiffleAccessException(value, "expected a duration");
         assertThat(exception.category()).isEqualTo(RiffleAccessError.INVALID_VALUE);
         assertThat(exception.getMessage()).isEqualTo("line 1, column 11: /timeout: expected a duration");

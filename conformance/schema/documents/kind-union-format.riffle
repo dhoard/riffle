@@ -1,2 +1,2 @@
-mode : 1.5
-label : text
+mode = 1.5
+label = text

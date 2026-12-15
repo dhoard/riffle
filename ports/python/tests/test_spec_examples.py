@@ -10,6 +10,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from riffle import (  # noqa: E402
     Arr,
     Map,
+    Null,
     RiffleAccessError,
     RiffleParseError,
     RiffleSchemaError,
@@ -19,7 +20,10 @@ from riffle import (  # noqa: E402
     as_decimal,
     as_int32,
     as_int64,
+    as_null,
+    find,
     get,
+    is_null,
     load_schema,
     parse,
     parse_path,
@@ -32,47 +36,49 @@ from riffle import (  # noqa: E402
 # ---------------------------------------------------------------------------- language §15.1
 
 VALID_15_1 = '''# blank string and literal strings
-empty :
-stringTrue : true
-stringNull : null
-stringTilde : ~
-port : 8080
-quotedPort : "8080"
-literalAt : "@scope/name"
+empty =
+stringTrue = true
+stringNull = null
+stringTilde = ~
+port = 8080
+quotedPort = "8080"
+literalAt = "@scope/name"
 
 # quoted key spelling and punctuation
-"dotted.key" : a=b
-url : https://example.org/a#fragment
-note : prod # primary
+"dotted.key" = a=b
+url = https://example.org/a#fragment
+note = prod # primary
 
-# empty collections
-emptyMap {}
-emptyArray []
+# explicit null and literal collections
+nullable =~
+emptyMap ={}
+emptyArray =[]
 
 # nested values and mixed array
-complex {
-    items [
-        text
-        9000000000
-        1.25
-        {
-            enabled : false
+complex ={
+    items =[
+        = text
+        = 9000000000
+        = 1.25
+        =~
+        ={
+            enabled = false
         }
-        [
-            nested
+        =[
+            = nested
         ]
     ]
 }
 
-# multiline raw block
-query : """
+# multiline heredoc
+query =<< EOF
     SELECT *
       FROM users
-    """
+    EOF
 
 # block comment region: whole lines are ignored until the matching `#/`
 /#
-disabled : 1
+disabled = 1
 #/
 '''
 
@@ -82,6 +88,9 @@ def test_15_1_meanings():
     assert get(doc, "/stringTrue").text == "true"
     assert as_boolean(get(doc, "/stringTrue")) is True
     assert get(doc, "/stringNull").text == "null"
+    assert is_null(get(doc, "/nullable")) is True
+    assert semantic_equal(as_null(get(doc, "/nullable")), Null())
+    assert find(doc, "/nullable") is not None
     assert get(doc, "/empty").text == ""
     assert get(doc, "/port").text == get(doc, "/quotedPort").text == "8080"
     assert get(doc, "/dotted.key").text == "a=b"
@@ -95,8 +104,9 @@ def test_15_1_meanings():
         as_int32(get(doc, "/complex/items[1]"))
     assert exc.value.category == "OUT_OF_RANGE"
     assert str(as_decimal(get(doc, "/complex/items[2]"))) == "125E-2"
-    assert get(doc, "/complex/items[3]/enabled").text == "false"
-    assert get(doc, "/complex/items[4][0]").text == "nested"
+    assert is_null(get(doc, "/complex/items[3]")) is True
+    assert get(doc, "/complex/items[4]/enabled").text == "false"
+    assert get(doc, "/complex/items[5][0]").text == "nested"
 
 
 def test_15_1_round_trip():
@@ -105,62 +115,62 @@ def test_15_1_round_trip():
     again = parse(out)
     assert semantic_equal(doc, again)
     assert write(again) == out
-    assert b'"dotted.key"' not in out and b"dotted.key : a=b\n" in out
-    assert b'empty : ""\n' in out
+    assert b'"dotted.key"' not in out and b"dotted.key = a=b\n" in out
+    assert b"empty =\n" in out
+    assert b"nullable =~\n" in out
+    assert b"emptyMap ={}\n" in out
+    assert b"emptyArray =[]\n" in out
 
 
 def test_canonical_example_section_2():
-    text = '''schemaVersion : 1
-provider : chatgpt
-model : gpt-6-sol
-transport : chatgpt-oauth
-capabilities {
-    tools : true
-    streaming : true
-    contextWindow : 272000
-    maxOutputTokens : 128000
-    reasoning [
-        none
-        low
-        medium
-        high
-        xhigh
-        max
+    text = '''schemaVersion = 1
+provider = chatgpt
+model = gpt-6-sol
+transport = chatgpt-oauth
+capabilities ={
+    tools = true
+    streaming = true
+    contextWindow = 272000
+    maxOutputTokens = 128000
+    reasoning =[
+        = none
+        = low
+        = medium
+        = high
+        = xhigh
+        = max
     ]
-    defaultReasoning : high
-    tokenizer : heuristic
-    replayRequirements [
-        chatgpt-oauth
+    defaultReasoning = high
+    tokenizer = heuristic
+    replayRequirements =[
+        = chatgpt-oauth
     ]
 }
-options {
-    chatgpt-oauth {}
+options ={
+    chatgpt-oauth ={}
 }
 '''
     assert write(parse(text)).decode() == text
-
 
 # ---------------------------------------------------------------------------- language §12
 
 
 def test_depth_limit_examples():
     with pytest.raises(RiffleParseError) as exc:
-        parse("a {\nb {\n}\n}", max_depth=1)
+        parse("a ={\nb ={\n}\n}\n", max_depth=1)
     assert (exc.value.category, exc.value.line) == ("RESOURCE_LIMIT_EXCEEDED", 2)
-    parse("a {\nb {}\n}", max_depth=1)
-
+    parse("a ={\nb ={}\n}\n", max_depth=1)
 
 def test_deep_nesting_without_recursion():
     # Canonical output is quadratic in depth (four spaces per level), so parse a much deeper
     # unindented document than the one that is written back.
     deep = 200000
-    parse("a [\n" + "[\n" * deep + "x\n" + "]\n" * deep + "]\n")
+    parse("a =[\n" + "=[\n" * deep + "= x\n" + "]\n" * deep + "]\n")
     depth = 3000
-    text = "a [\n" + "[\n" * depth + "x\n" + "]\n" * depth + "]\n"
+    text = "a =[\n" + "=[\n" * depth + "= x\n" + "]\n" * depth + "]\n"
     doc = parse(text)
     out = write(doc)
     assert semantic_equal(parse(out), doc)
-
 
 # ---------------------------------------------------------------------------- language §10.1
 
@@ -215,7 +225,7 @@ def test_path_faults(text, category):
 
 
 def test_wrong_kind_segment():
-    doc = parse("servers [\n    a\n]\n")
+    doc = parse("servers =[\n    = a\n]\n")
     with pytest.raises(RiffleAccessError) as exc:
         get(doc, "/servers/0")
     assert exc.value.category == "WRONG_KIND"
@@ -309,26 +319,27 @@ def test_writer_forms():
         ("l", Str("x\r\ny")),
         ("m", Arr([Str("#c"), Map(), Arr(), Str("plain")])),
         ("n", Str("\u2028\u0085")),
+        ("o", Null()),
     ])
     out = write(tree).decode()
     assert out == (
-        'a : ""\n'
-        'b : "\\""\n'
-        'c : """\n    x\n    y\n    """\n'
-        'd : "#x"\n'
-        'e : "/#x"\n'
-        'f : " lead"\n'
-        'g : "tab\\there"\n'
-        'h : "\\uFEFF"\n'
-        'i : "\\u0001\\u007F"\n'
-        'j : """\n    end\n\n    """\n'
-        'k : "a\\n\"\"\"\\nb"\n'
-        'l : "x\\r\\ny"\n'
-        'm [\n    "#c"\n    {}\n    []\n    plain\n]\n'
-        'n : \u2028\u0085\n'
+        'a =\n'
+        'b = """\n'
+        'c =<< EOF\n    x\n    y\n    EOF\n'
+        'd = #x\n'
+        'e = /#x\n'
+        'f = " lead"\n'
+        'g = "tab\\there"\n'
+        'h = "\\uFEFF"\n'
+        'i = "\\u0001\\u007F"\n'
+        'j =<< EOF\n    end\n\n    EOF\n'
+        'k =<< EOF\n    a\n    """\n    b\n    EOF\n'
+        'l = "x\\r\\ny"\n'
+        'm =[\n    = #c\n    ={}\n    =[]\n    = plain\n]\n'
+        'n = \u2028\u0085\n'
+        'o =~\n'
     )
     assert semantic_equal(parse(out), tree)
-
 
 def test_writer_refusals():
     with pytest.raises(RiffleWriteError):
@@ -355,59 +366,59 @@ def test_empty_document():
 
 # ---------------------------------------------------------------------------- schema §2
 
-SERVICE_SCHEMA = '''riffleSchema : 1
-root {
-    type : map
-    keys {
-        name {
-            type : string
-            notBlank : true
+SERVICE_SCHEMA = '''riffleSchema = 1
+root ={
+    type = map
+    keys ={
+        name ={
+            type = string
+            notBlank = true
         }
-        port {
-            type : integer
-            min : 1
-            max : 65535
-            optional : true
-            default : 8080
+        port ={
+            type = integer
+            min = 1
+            max = 65535
+            optional = true
+            default = 8080
         }
-        command {
-            type : string
-            optional : true
+        command ={
+            type = string
+            optional = true
         }
-        url {
-            type : string
-            pattern : https?://.+
-            optional : true
+        url ={
+            type = string
+            pattern = https?://.+
+            optional = true
         }
-        env {
-            type : map
-            optional : true
-            keyPattern : "[A-Z_][A-Z0-9_]*"
-            otherKeys {
-                type : string
+        env ={
+            type = map
+            optional = true
+            keyPattern = "[A-Z_][A-Z0-9_]*"
+            otherKeys ={
+                type = string
             }
         }
     }
-    rules [
-        {
-            rule : atMostOne
-            keys [
-                command
-                url
+    rules =[
+        ={
+            rule = atMostOne
+            keys =[
+                = command
+                = url
             ]
         }
     ]
 }
 '''
 
-BAD_SERVICE = '''port : 0
-url : https://example.org
-command : run
-env {
-    region : eu
-    lower_key : x
+BAD_SERVICE = '''port = 0
+url = https://example.org
+command = run
+env ={
+    region = eu
+    lower_key = x
 }
-extra : 1
+extra = 1
 '''
 
 
@@ -417,7 +428,7 @@ def problems_of(schema, text):
 
 def test_service_example():
     schema = load_schema(SERVICE_SCHEMA)
-    assert problems_of(schema, "name : gateway\nport : 8443\nurl : https://example.org/gateway\nenv {\n    STAGE : prod\n}\n") == []
+    assert problems_of(schema, "name = gateway\nport = 8443\nurl = https://example.org/gateway\nenv ={\n    STAGE = prod\n}\n") == []
     assert problems_of(schema, BAD_SERVICE) == [
         ("OUT_OF_RANGE", "/port", 1),
         ("PATTERN_MISMATCH", "/env/region", 5),
@@ -430,132 +441,151 @@ def test_service_example():
 
 def test_16_3_service_cases():
     schema = load_schema(SERVICE_SCHEMA)
-    assert problems_of(schema, "name : gateway") == []
-    assert [p[:2] for p in problems_of(schema, "name : gateway\nport : 70000")] == [("OUT_OF_RANGE", "/port")]
-    assert [p[:2] for p in problems_of(schema, "name : gateway\ncommand : run\nurl : https://x")] == [("RULE_VIOLATION", "/")]
-    assert [p[:2] for p in problems_of(schema, "name : gateway\nunknown : 1")] == [("UNKNOWN_KEY", "/unknown")]
-    assert [p[:2] for p in problems_of(schema, "name :")] == [("BLANK", "/name")]
+    assert problems_of(schema, "name = gateway") == []
+    assert [p[:2] for p in problems_of(schema, "name = gateway\nport = 70000")] == [("OUT_OF_RANGE", "/port")]
+    assert [p[:2] for p in problems_of(schema, "name = gateway\ncommand = run\nurl = https://x")] == [("RULE_VIOLATION", "/")]
+    assert [p[:2] for p in problems_of(schema, "name = gateway\nunknown = 1")] == [("UNKNOWN_KEY", "/unknown")]
+    assert [p[:2] for p in problems_of(schema, "name =")] == [("BLANK", "/name")]
 
 
 def test_service_defaults():
     schema = load_schema(SERVICE_SCHEMA)
-    filled = schema.apply_defaults(parse("name : gateway\n"))
-    assert write(filled) == b"name : gateway\nport : 8080\n"
-    filled = schema.apply_defaults(parse("port : 1\nname : gateway\n"))
-    assert write(filled) == b"port : 1\nname : gateway\n"
+    filled = schema.apply_defaults(parse("name = gateway\n"))
+    assert write(filled) == b"name = gateway\nport = 8080\n"
+    filled = schema.apply_defaults(parse("port = 1\nname = gateway\n"))
+    assert write(filled) == b"port = 1\nname = gateway\n"
 
 
 def test_kind_union_cases():
-    schema = load_schema('''riffleSchema : 1
-root {
-    type : map
-    keys {
-        mode {
-            type : kindUnion
-            string {
-                type : integer
+    schema = load_schema('''riffleSchema = 1
+root ={
+    type = map
+    keys ={
+        mode ={
+            type = kindUnion
+            string ={
+                type = integer
             }
-            map {
-                type : map
+            map ={
+                type = map
             }
-            array {
-                type : array
-                items {
-                    type : any
+            array ={
+                type = array
+                items ={
+                    type = any
                 }
+            }
+            null ={
+                type = null
             }
         }
     }
 }
 ''')
-    assert problems_of(schema, "mode : 3") == []
-    assert problems_of(schema, "mode {\n}") == []
-    assert [p[:2] for p in problems_of(schema, "mode : 1.5")] == [("INVALID_FORMAT", "/mode")]
+    assert problems_of(schema, "mode = 3") == []
+    assert problems_of(schema, "mode ={\n}") == []
+    assert problems_of(schema, "mode =~") == []
+    assert [p[:2] for p in problems_of(schema, "mode = 1.5")] == [("INVALID_FORMAT", "/mode")]
 
 
 def test_unique_decimal_cases():
-    schema = load_schema('''riffleSchema : 1
-root {
-    type : map
-    keys {
-        values {
-            type : array
-            items {
-                type : decimal
+    schema = load_schema('''riffleSchema = 1
+root ={
+    type = map
+    keys ={
+        values ={
+            type = array
+            items ={
+                type = decimal
             }
-            unique : true
+            unique = true
         }
     }
 }
 ''')
-    assert [p[:2] for p in problems_of(schema, "values [\n    1\n    1.0\n]")] == [("DUPLICATE", "/values[1]")]
-    assert [p[:2] for p in problems_of(schema, "values [\n    1\n    -0\n]")] == []
-
+    assert [p[:2] for p in problems_of(schema, "values =[\n    = 1\n    = 1.0\n]")] == [("DUPLICATE", "/values[1]")]
+    assert [p[:2] for p in problems_of(schema, "values =[\n    = 1\n    = -0\n]")] == []
 
 # ---------------------------------------------------------------------------- schema §16.1/16.2
 
 VALID_16_1 = [
-    '''riffleSchema : 1
-root {
-    type : map
-    otherKeys {
-        type : any
+    r'''riffleSchema = 1
+root ={
+    type = map
+    otherKeys ={
+        type = any
     }
 }
 ''',
-    '''riffleSchema : 1
-definitions {
-    tree {
-        type : map
-        keys {
-            name {
-                type : string
+    r'''riffleSchema = 1
+definitions ={
+    tree ={
+        type = map
+        keys ={
+            name ={
+                type = string
             }
-            children {
-                type : array
-                optional : true
-                items {
-                    type : ref
-                    definition : tree
+            children ={
+                type = array
+                optional = true
+                items ={
+                    type = ref
+                    definition = tree
                 }
             }
         }
     }
 }
-root {
-    type : ref
-    definition : tree
+root ={
+    type = ref
+    definition = tree
 }
 ''',
-    '''riffleSchema : 1
-root {
-    type : map
-    keys {
-        shape {
-            type : taggedUnion
-            discriminator : shape
-            cases {
-                circle {
-                    type : map
-                    keys {
-                        shape {
-                            type : string
+    r'''riffleSchema = 1
+root ={
+    type = map
+    keys ={
+        note ={
+            type = null
+            optional = true
+        }
+        fallback ={
+            type = any
+            optional = true
+            default =~
+        }
+    }
+}
+''',
+    r'''riffleSchema = 1
+root ={
+    type = map
+    keys ={
+        shape ={
+            type = taggedUnion
+            discriminator = shape
+            cases ={
+                circle ={
+                    type = map
+                    keys ={
+                        shape ={
+                            type = string
                         }
-                        radius {
-                            type : decimal
-                            min : 0
+                        radius ={
+                            type = decimal
+                            min = 0
                         }
                     }
                 }
-                square {
-                    type : map
-                    keys {
-                        shape {
-                            type : string
+                square ={
+                    type = map
+                    keys ={
+                        shape ={
+                            type = string
                         }
-                        side {
-                            type : decimal
-                            min : 0
+                        side ={
+                            type = decimal
+                            min = 0
                         }
                     }
                 }
@@ -580,20 +610,23 @@ def test_meta_schema_validates_itself():
 
 
 INVALID_16_2 = [
-    ("root {\n    type : any\n}", "MISSING", "/riffleSchema"),
-    ("riffleSchema : 2\nroot {\n    type : any\n}", "UNSUPPORTED_VERSION", "/riffleSchema"),
-    ("riffleSchema : 1\nroot {\n    type : any\n}\nversion : 1", "UNKNOWN_KEY", "/version"),
-    ("riffleSchema : 1\nroot {\n    type : string\n    minLength : -1\n}", "OUT_OF_RANGE", "/root/minLength"),
-    ("riffleSchema : 1\nroot {\n    type : integer\n    minLength : 3\n}", "UNKNOWN_KEY", "/root/minLength"),
-    ("riffleSchema : 1\nroot {\n    type : maps\n}", "NOT_ALLOWED", "/root/type"),
-    ("riffleSchema : 1\nroot {\n    type : map\n    keyPattern : x\n}", "INVALID_CONSTRAINT", "/root"),
-    ('riffleSchema : 1\nroot {\n    type : string\n    pattern : "([a-z]"\n}', "INVALID_PATTERN", "/root/pattern"),
-    ("riffleSchema : 1\ndefinitions {\n    unused {\n        type : any\n    }\n}\nroot {\n    type : map\n}",
+    ("root ={\n    type = any\n}", "MISSING", "/riffleSchema"),
+    ("riffleSchema = 2\nroot ={\n    type = any\n}", "UNSUPPORTED_VERSION", "/riffleSchema"),
+    ("riffleSchema = 1\nroot ={\n    type = any\n}\nversion = 1", "UNKNOWN_KEY", "/version"),
+    ("riffleSchema = 1\nroot ={\n    type = string\n    minLength = -1\n}", "OUT_OF_RANGE", "/root/minLength"),
+    ("riffleSchema = 1\nroot ={\n    type = null\n}", "INVALID_ROOT", "/root"),
+    ("riffleSchema = 1\nroot ={\n    type = integer\n    minLength = 3\n}", "UNKNOWN_KEY", "/root/minLength"),
+    ("riffleSchema = 1\nroot ={\n    type = maps\n}", "NOT_ALLOWED", "/root/type"),
+    ("riffleSchema = 1\nroot ={\n    type = map\n    keyPattern = x\n}", "INVALID_CONSTRAINT", "/root"),
+    ('riffleSchema = 1\nroot ={\n    type = string\n    pattern = "([a-z]"\n}', "INVALID_PATTERN", "/root/pattern"),
+    ("riffleSchema = 1\ndefinitions ={\n    unused ={\n        type = any\n    }\n}\nroot ={\n    type = map\n}",
      "UNUSED_DEFINITION", "/definitions/unused"),
-    ("riffleSchema : 1\nroot {\n    type : integer\n    min : 1\n    max : 0\n}", "INVALID_CONSTRAINT", "/root"),
-    ("riffleSchema : 1\nroot {\n    type : map\n    keys {\n        a {\n            type : any\n            default : 1\n        }\n    }\n}",
+    ("riffleSchema = 1\nroot ={\n    type = integer\n    min = 1\n    max = 0\n}", "INVALID_CONSTRAINT", "/root"),
+    ("riffleSchema = 1\nroot ={\n    type = map\n    keys ={\n        a ={\n            type = any\n            default = 1\n        }\n    }\n}",
      "INVALID_CONSTRAINT", "/root/keys/a"),
-    ("riffleSchema : 1\nroot {\n    type : string\n}", "INVALID_ROOT", "/root"),
+    ("riffleSchema = 1\nroot ={\n    type = map\n    keys ={\n        a ={\n            type = kindUnion\n            string ={\n                type = string\n            }\n            null ={\n                type = string\n            }\n        }\n    }\n}",
+     "INVALID_CONSTRAINT", "/root/keys/a/null"),
+    ("riffleSchema = 1\nroot ={\n    type = string\n}", "INVALID_ROOT", "/root"),
 ]
 
 
@@ -607,34 +640,33 @@ def test_invalid_schemas(text, category, path):
 def test_host_string_surrogates_rejected():
     # LANGUAGE_SPEC §3.1 / Appendix B; GUESSES G16. The manifest cannot carry these (README).
     pair = chr(0xD83D) + chr(0xDE00)  # two surrogate code points, not one supplementary character
-    for text, line in (("a : x\ud800\n", 1), ("a : 1\nb : \udc00", 2), ("# " + pair + "\n", 1)):
+    for text, line in (("a = x\ud800\n", 1), ("a = 1\nb = \udc00", 2), ("# " + pair + "\n", 1)):
         with pytest.raises(RiffleParseError) as exc:
             parse(text)
         assert (exc.value.category, exc.value.line) == ("INVALID_UTF8", line)
-    assert parse("a : \U0001F600").entries["a"].text == "\U0001F600"
-
+    assert parse("a = \U0001F600").entries["a"].text == "\U0001F600" 
 
 # ---------------------------------------------------------------------------- collection declarations
 
 
 def test_named_collection_forms_and_array_context():
-    text = """server {
-    host : localhost
-    tls {}
-    protocols [
-        http
-        https
+    text = """server ={
+    host = localhost
+    tls ={}
+    protocols =[
+        = http
+        = https
     ]
 }
-options {}
-plugins []
-"quoted.items" []
-values [
-    name : value
-    server {
-    items []
-    "{}"
-    {}
+options ={}
+plugins =[]
+"quoted.items" =[]
+values =[
+    = name = value
+    = server ={
+    = items =[]
+    = "{}"
+    ={}
 ]
 """
     doc = parse(text)
@@ -644,15 +676,15 @@ values [
     assert get(doc, "/options").entries == {}
     assert get(doc, "/plugins").items == []
     assert get(doc, "/quoted.items").items == []
-    assert get(doc, "/values[0]").text == "name : value"
-    assert get(doc, "/values[1]").text == "server {"
-    assert get(doc, "/values[2]").text == "items []"
+    assert get(doc, "/values[0]").text == "name = value"
+    assert get(doc, "/values[1]").text == "server ={"
+    assert get(doc, "/values[2]").text == "items =[]"
     assert get(doc, "/values[3]").text == "{}"
     assert get(doc, "/values[4]").entries == {}
     out = write(doc)
     assert parse(out) and semantic_equal(parse(out), doc)
     assert write(parse(out)) == out
-    assert b"server {\n" in out and b"quoted.items []\n" in out
+    assert b"server ={\n" in out and b"quoted.items =[]\n" in out
     assert b" : {" not in out and b" : [" not in out
 
 
@@ -663,7 +695,7 @@ def test_named_collection_canonical_writer():
         ("em", Map()),
         ("ea", Arr()),
     ])
-    assert write(tree) == b"m {\n    k : v\n}\na [\n    x\n]\nem {}\nea []\n"
+    assert write(tree) == b"m ={\n    k = v\n}\na =[\n    = x\n]\nem ={}\nea =[]\n"
     assert semantic_equal(parse(write(tree)), tree)
 
 
@@ -671,36 +703,78 @@ def test_named_collection_canonical_writer():
     "text,category,line",
     [
         ("k", "MISSING_ENTRY_DELIMITER", 1),
-        ("k = value", "MISSING_ENTRY_DELIMITER", 1),
         ("k value", "MISSING_ENTRY_DELIMITER", 1),
         ('k """', "MISSING_ENTRY_DELIMITER", 1),
-        ('"k" text {', "MISSING_ENTRY_DELIMITER", 1),
+        ('"k" text = c', "MISSING_ENTRY_DELIMITER", 1),
         ('""" : x', "MISSING_ENTRY_DELIMITER", 1),
-        ("a b : c", "INVALID_KEY", 1),
-        ("a b {", "INVALID_KEY", 1),
-        ('"a b" []', "INVALID_KEY", 1),
-        ("{", "INVALID_KEY", 1),
-        ("[]", "INVALID_KEY", 1),
-        (": value", "INVALID_KEY", 1),
-        ("k : {", "INVALID_VALUE", 1),
-        ("k : [", "INVALID_VALUE", 1),
-        ("k : {}", "INVALID_VALUE", 1),
-        ("k : []", "INVALID_VALUE", 1),
-        ("k : [a-z]+", "INVALID_VALUE", 1),
-        ("k : { a : b }", "INVALID_VALUE", 1),
-        ("k { x : y }", "UNSUPPORTED_INLINE_COLLECTION", 1),
-        ("k [ one ]", "UNSUPPORTED_INLINE_COLLECTION", 1),
-        ("k { }", "UNSUPPORTED_INLINE_COLLECTION", 1),
-        ("k [ ]", "UNSUPPORTED_INLINE_COLLECTION", 1),
-        ("k {} # comment", "TRAILING_TOKENS", 1),
-        ("k []x", "TRAILING_TOKENS", 1),
-        ("k : }", "INVALID_VALUE", 1),
-        ("k : ]", "INVALID_VALUE", 1),
-        ("k {", "UNCLOSED_COLLECTION", 1),
-        ("k : first\n\"k\" : {}", "DUPLICATE_KEY", 2),
-        ("k : first\nk { invalid", "DUPLICATE_KEY", 2),
-        ("a b { x : y }", "INVALID_KEY", 1),
-        ("a b", "MISSING_ENTRY_DELIMITER", 1),
+        ("a b = c", "INVALID_KEY", 1),
+        ("a b ={", "INVALID_KEY", 1),
+        ('"a b" =[]', "INVALID_KEY", 1),
+        ("= text", "INVALID_KEY", 1),
+        ("={}", "INVALID_KEY", 1),
+        ("=[]", "INVALID_KEY", 1),
+        ("@int 1 = a", "INVALID_KEY", 1),
+        ("a.b = x\n\"a.b\" = y", "DUPLICATE_KEY", 2),
+        ("k= value", "MISSING_ENTRY_DELIMITER", 1),
+        ("k=~", "MISSING_ENTRY_DELIMITER", 1),
+        ('"key"= value', "MISSING_ENTRY_DELIMITER", 1),
+        ("x =foo", "INVALID_VALUE", 1),
+        ("x =+", "INVALID_VALUE", 1),
+        ("x =<EOF", "INVALID_VALUE", 1),
+        ("x ==", "INVALID_VALUE", 1),
+        ('x ="text"', "INVALID_VALUE", 1),
+        ("x =}", "INVALID_VALUE", 1),
+        ("x =]", "INVALID_VALUE", 1),
+        ("x ={ a = b }", "UNSUPPORTED_INLINE_COLLECTION", 1),
+        ("x =[ = a ]", "UNSUPPORTED_INLINE_COLLECTION", 1),
+        ("x ={ }", "UNSUPPORTED_INLINE_COLLECTION", 1),
+        ("x =[ ]", "UNSUPPORTED_INLINE_COLLECTION", 1),
+        ("x ={} y = 2", "TRAILING_TOKENS", 1),
+        ("x ={} # comment", "TRAILING_TOKENS", 1),
+        ('x = "a" # comment', "TRAILING_TOKENS", 1),
+        ("x =~ # note", "TRAILING_TOKENS", 1),
+        ("x =~x", "TRAILING_TOKENS", 1),
+        ("x ={} extra", "TRAILING_TOKENS", 1),
+        ("x =[]x", "TRAILING_TOKENS", 1),
+        ("x =<<", "INVALID_VALUE", 1),
+        ("x =<< 1EOF", "INVALID_VALUE", 1),
+        ('x =<< "EOF"', "INVALID_VALUE", 1),
+        ("x =<< A-B", "INVALID_VALUE", 1),
+        ("x =<<-EOF", "INVALID_VALUE", 1),
+        ("x =<< EOF extra", "TRAILING_TOKENS", 1),
+        ("x =<< EOF # note", "TRAILING_TOKENS", 1),
+        ("x =<< EOF\n  text", "UNTERMINATED_STRING", 1),
+        ("x =<< EOF\ntext\n  EOF", "INVALID_INDENTATION", 2),
+        ("x =<< EOF\n  a\n  EOF\u00a0", "UNTERMINATED_STRING", 1),
+        ("x : {", "MISSING_ENTRY_DELIMITER", 1),
+        ("x : [", "MISSING_ENTRY_DELIMITER", 1),
+        ("x {", "MISSING_ENTRY_DELIMITER", 1),
+        ("x [", "MISSING_ENTRY_DELIMITER", 1),
+        ("x : value = y", "INVALID_KEY", 1),
+        ("x =[\n  = 1\n}", "MISMATCHED_CLOSER", 3),
+        ("}", "UNEXPECTED_CLOSER", 1),
+        ("} x", "UNEXPECTED_CLOSER", 1),
+        ("x =[\n  } x\n]", "MISMATCHED_CLOSER", 2),
+        ("x ={\n  y =[\n", "UNCLOSED_COLLECTION", 2),
+        ("x ={", "UNCLOSED_COLLECTION", 1),
+        ("x = a\nx = b", "DUPLICATE_KEY", 2),
+        ("x = first\nx ={", "DUPLICATE_KEY", 2),
+        ("foo bar", "MISSING_ENTRY_DELIMITER", 1),
+        ('"display name" = a', "INVALID_KEY", 1),
+        ('"" = a', "INVALID_KEY", 1),
+        ('".hidden" = a', "INVALID_KEY", 1),
+        ('x = "abc', "UNTERMINATED_STRING", 1),
+        ('x = "bad\\q"', "INVALID_ESCAPE", 1),
+        ('x = "\\u0000"', "INVALID_ESCAPE", 1),
+        ("x ={\n y = z", "UNCLOSED_COLLECTION", 1),
+        ("/#\n x = y", "UNCLOSED_COMMENT", 1),
+        ("/#\n/#\n#/", "UNCLOSED_COMMENT", 1),
+        ("x = a\tb", "INVALID_CHARACTER", 1),
+        ('x = "a\\q" junk', "INVALID_ESCAPE", 1),
+        ("x = a\nx =@bad", "DUPLICATE_KEY", 2),
+        ("# a\ufeffb", "INVALID_CHARACTER", 1),
+        ("// comment", "MISSING_ENTRY_DELIMITER", 1),
+        ("/* comment */", "MISSING_ENTRY_DELIMITER", 1),
     ],
 )
 def test_entry_delimiter_contract(text, category, line):
@@ -710,27 +784,24 @@ def test_entry_delimiter_contract(text, category, line):
 
 
 def test_entry_delimiter_diagnostics_do_not_echo_legacy_fragments():
-    for text in ("k : {secret}", "k : [a-z]+", 'k : "{}"'):
-        if text == 'k : "{}"':
-            assert get(parse(text), "/k").text == "{}"
-            continue
+    assert get(parse('k = "{}"'), "/k").text == "{}"
+    for text, category in (("k ={secret}", "UNSUPPORTED_INLINE_COLLECTION"), ("k =xsecret", "INVALID_VALUE")):
         with pytest.raises(RiffleParseError) as exc:
             parse(text)
-        assert exc.value.category == "INVALID_VALUE"
-        assert "secret" not in exc.value.reason and "a-z" not in exc.value.reason
+        assert exc.value.category == category
+        assert "secret" not in exc.value.reason
 
 
 def test_named_collection_locations_and_literal_payloads():
-    doc = parse("server {\n    host : localhost\n}\nitems []\nscalar : prefix { x : y }\n")
+    doc = parse("server ={\n    host = localhost\n}\nitems =[]\nscalar = prefix { x = y }\n")
     server = doc.entries["server"]
-    assert (server.line, server.column) == (1, 8)
+    assert (server.line, server.column) == (1, 9)
     assert (server.entries["host"].line, server.entries["host"].column) == (2, 12)
     items = doc.entries["items"]
-    assert (items.line, items.column) == (4, 7)
-    assert doc.entries["scalar"].text == "prefix { x : y }"
-
+    assert (items.line, items.column) == (4, 8)
+    assert doc.entries["scalar"].text == "prefix { x = y }"
 
 def test_document_level_fault_precedes_new_syntax_fault():
     with pytest.raises(RiffleParseError) as exc:
-        parse("k : {\nserver {\n\udc00\n")
+        parse("k ={\nserver ={\n\udc00\n")
     assert (exc.value.category, exc.value.line) == ("INVALID_UTF8", 3)

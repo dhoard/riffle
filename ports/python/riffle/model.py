@@ -1,4 +1,4 @@
-"""Riffle value model: strings, insertion-ordered maps, and arrays (LANGUAGE_SPEC §3).
+"""Riffle value model: strings, explicit null, insertion-ordered maps, and arrays (LANGUAGE_SPEC §3).
 
 Every value may carry diagnostic metadata: a 1-based ``line`` and ``column`` (``None`` for a
 value built in code) and a ``path`` (a linked path cell, see :mod:`riffle.path`, or ``None``).
@@ -12,6 +12,7 @@ from .errors import RiffleWriteError
 __all__ = [
     "Value",
     "Str",
+    "Null",
     "Map",
     "Arr",
     "kind_of",
@@ -62,6 +63,20 @@ class Str(Value):
         return f"Str({self.text!r})"
 
 
+class Null(Value):
+    """Explicit null: a value of its own kind, distinct from an absent member and from empty text."""
+
+    __slots__ = ()
+
+    def __init__(self, line=None, column=None, path=None) -> None:
+        self.line = line
+        self.column = column
+        self.path = path
+
+    def __repr__(self) -> str:  # pragma: no cover - debugging aid
+        return "Null()"
+
+
 class Map(Value):
     __slots__ = ("entries",)
 
@@ -109,6 +124,8 @@ class Arr(Value):
 def kind_of(value: Value) -> str:
     if isinstance(value, Str):
         return "string"
+    if isinstance(value, Null):
+        return "null"
     if isinstance(value, Map):
         return "map"
     if isinstance(value, Arr):
@@ -137,12 +154,17 @@ class SemanticInterner:
     def ident(self, value: Value) -> int:
         if isinstance(value, Str):
             return self._intern(("s", value.text))
+        if isinstance(value, Null):
+            return self._intern(("n",))
         results: dict = {}
         stack = [(value, False)]
         while stack:
             node, expanded = stack.pop()
             if isinstance(node, Str):
                 results[id(node)] = self._intern(("s", node.text))
+                continue
+            if isinstance(node, Null):
+                results[id(node)] = self._intern(("n",))
                 continue
             if not expanded:
                 stack.append((node, True))

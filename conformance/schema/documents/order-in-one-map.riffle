@@ -1,8 +1,8 @@
-c : 1
-extra : 2
-inner {
-    x : y
-    z : 1
+c = 1
+extra = 2
+inner ={
+    x = y
+    z = 1
 }
-b : 1
-a : q
+b = 1
+a = q

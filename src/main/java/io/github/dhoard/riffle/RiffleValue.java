@@ -4,7 +4,7 @@ import java.math.BigDecimal;
 import java.util.Optional;
 
 /**
- * A value in a Riffle document: a string, a map, or an array.
+ * A value in a Riffle document: a string, an explicit null, a map, or an array.
  *
  * <p>A document never declares a number or a boolean. The program decides how to read a string
  * through the {@code asX()} accessors, each of which accepts exactly the forms defined by the
@@ -13,7 +13,7 @@ import java.util.Optional;
  * <p>Each accessor has a matching {@code isX()} predicate that never throws and returns
  * {@code true} exactly when the accessor would succeed.</p>
  */
-public sealed interface RiffleValue permits RiffleContainer, RiffleString {
+public sealed interface RiffleValue permits RiffleContainer, RiffleString, RiffleNull {
 
     /**
      * Returns where this value was parsed.
@@ -55,6 +55,15 @@ public sealed interface RiffleValue permits RiffleContainer, RiffleString {
      */
     default boolean isString() {
         return this instanceof RiffleString;
+    }
+
+    /**
+     * Returns whether this value is explicit null, so that {@link #asNull()} succeeds.
+     *
+     * @return {@code true} for explicit null
+     */
+    default boolean isNull() {
+        return this instanceof RiffleNull;
     }
 
     /**
@@ -136,10 +145,24 @@ public sealed interface RiffleValue permits RiffleContainer, RiffleString {
     }
 
     /**
+     * Returns this value as explicit null.
+     *
+     * @return the null value
+     * @throws RiffleAccessException with {@link RiffleAccessError#WRONG_KIND} if this value is not
+     *     explicit null
+     */
+    default RiffleNull asNull() {
+        if (this instanceof RiffleNull nullValue) {
+            return nullValue;
+        }
+        throw Conversions.wrongKind(this, "null");
+    }
+
+    /**
      * Reads this string as a signed 32-bit integer.
      *
      * @return the integer
-     * @throws RiffleAccessException with {@link RiffleAccessError#WRONG_KIND} for a map or array,
+     * @throws RiffleAccessException with {@link RiffleAccessError#WRONG_KIND} for a map, an array, or null,
      *     {@link RiffleAccessError#INVALID_FORMAT} if the text is not an integer, or
      *     {@link RiffleAccessError#OUT_OF_RANGE} if the integer does not fit in 32 bits
      */
@@ -151,7 +174,7 @@ public sealed interface RiffleValue permits RiffleContainer, RiffleString {
      * Reads this string as a signed 64-bit integer.
      *
      * @return the integer
-     * @throws RiffleAccessException with {@link RiffleAccessError#WRONG_KIND} for a map or array,
+     * @throws RiffleAccessException with {@link RiffleAccessError#WRONG_KIND} for a map, an array, or null,
      *     {@link RiffleAccessError#INVALID_FORMAT} if the text is not an integer, or
      *     {@link RiffleAccessError#OUT_OF_RANGE} if the integer does not fit in 64 bits
      */
@@ -164,7 +187,7 @@ public sealed interface RiffleValue permits RiffleContainer, RiffleString {
      * {@link BigDecimal#stripTrailingZeros()}. The text never passes through binary floating point.
      *
      * @return the decimal
-     * @throws RiffleAccessException with {@link RiffleAccessError#WRONG_KIND} for a map or array,
+     * @throws RiffleAccessException with {@link RiffleAccessError#WRONG_KIND} for a map, an array, or null,
      *     {@link RiffleAccessError#INVALID_FORMAT} if the text is not a decimal, or
      *     {@link RiffleAccessError#OUT_OF_RANGE} if the normalized exponent is out of range
      */
@@ -177,7 +200,7 @@ public sealed interface RiffleValue permits RiffleContainer, RiffleString {
      * are accepted.
      *
      * @return the boolean
-     * @throws RiffleAccessException with {@link RiffleAccessError#WRONG_KIND} for a map or array,
+     * @throws RiffleAccessException with {@link RiffleAccessError#WRONG_KIND} for a map, an array, or null,
      *     or {@link RiffleAccessError#INVALID_FORMAT} for any other text
      */
     default boolean asBoolean() {

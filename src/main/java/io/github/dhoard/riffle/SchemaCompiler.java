@@ -185,7 +185,7 @@ final class SchemaCompiler {
                     }
                 }
                 case SchemaLoader.TYPE_KIND_UNION -> {
-                    for (String name : List.of("string", "map", "array")) {
+                    for (String name : List.of("string", "map", "array", "null")) {
                         RiffleValue alternative = node.find(name).orElse(null);
                         if (alternative != null) {
                             add(alternative, path.key(name), SchemaNode.Position.KIND_ALTERNATIVE, name);
@@ -265,6 +265,7 @@ final class SchemaCompiler {
                             SchemaValues.isTrue(node.find("unique").orElse(null)),
                             textOrNull(node, "uniqueKey"));
                 case SchemaLoader.TYPE_ANY -> new SchemaNode.AnyNode(position, path, location, sites, node);
+                case SchemaLoader.TYPE_NULL -> new SchemaNode.NullNode(position, path, location, sites, node);
                 case SchemaLoader.TYPE_REF -> reference();
                 case SchemaLoader.TYPE_TAGGED_UNION ->
                     new SchemaNode.TaggedUnionNode(
@@ -278,7 +279,8 @@ final class SchemaCompiler {
                             node,
                             compiled.get("string"),
                             compiled.get("map"),
-                            compiled.get("array"));
+                            compiled.get("array"),
+                            compiled.get("null"));
                 default ->
                     throw new IllegalStateException("the schema document declares the unknown type `" + type + "`");
             };
@@ -409,11 +411,11 @@ final class SchemaCompiler {
         if (value == null) {
             return null;
         }
-        if (value instanceof RiffleObject || value instanceof RiffleArray) {
+        if (!(value instanceof RiffleString text)) {
             throw new IllegalStateException(
                     "the schema document holds something other than text for the keyword `" + keyword + "`");
         }
-        return SchemaValues.text(value);
+        return text.text();
     }
 
     /** A counting keyword, which the meta-schema has already confined to a countable integer. */

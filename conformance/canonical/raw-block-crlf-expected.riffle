@@ -1,5 +1,5 @@
-text : """
+text =<< EOF
     a
 
     b
-    """
+    EOF

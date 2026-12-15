@@ -1,5 +1,5 @@
-riffleSchema : 2
-root {
-    type : map
+riffleSchema = 2
+root ={
+    type = map
 }
-unknownKeyword : 1
+unknownKeyword = 1

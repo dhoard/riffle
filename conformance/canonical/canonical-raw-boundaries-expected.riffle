@@ -1,33 +1,41 @@
-endsWithNewline : """
+endsWithNewline =<< EOF
     a
 
-    """
-onlyNewline : """
+    EOF
+onlyNewline =<< EOF
 
 
-    """
-leadingNewline : """
+    EOF
+leadingNewline =<< EOF
 
     a
+    EOF
+tripleLine =<< EOF
+    a
     """
-tripleLine : "a\n"""\nb"
-paddedTriple : "a\n  """  \nb"
-multiCr : "a\nb\rc"
-multiTab : """
+    b
+    EOF
+paddedTriple =<< EOF
+    a
+      """  
+    b
+    EOF
+multiCr = "a\nb\rc"
+multiTab =<< EOF
     a	b
     c
-    """
-multiControl : "a\u0001\nb"
-multiBom : "a\n\uFEFFb"
-wsLines : """
+    EOF
+multiControl = "a\u0001\nb"
+multiBom = "a\n\uFEFFb"
+wsLines =<< EOF
     a
        
 
     b  
-    """
-list [
-    """
+    EOF
+list =[
+    =<< EOF
         x
         y
-        """
+        EOF
 ]

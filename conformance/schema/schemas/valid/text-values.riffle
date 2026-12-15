@@ -1,9 +1,9 @@
-riffleSchema : 1
-root {
-    type : map
-    otherKeys {
-        type : string
-        notBlank : true
-        pattern : "[a-z ]+"
+riffleSchema = 1
+root ={
+    type = map
+    otherKeys ={
+        type = string
+        notBlank = true
+        pattern = "[a-z ]+"
     }
 }

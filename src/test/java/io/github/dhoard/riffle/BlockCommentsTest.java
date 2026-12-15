@@ -29,7 +29,7 @@ class BlockCommentsTest {
                 hiddenMap : {
                 }
                 #/
-                kept : two
+                kept = two
                 """);
         assertThat(root.entries()).containsOnlyKeys("kept");
     }
@@ -44,7 +44,7 @@ class BlockCommentsTest {
                  bar : baz
                  #/
                 #/
-                kept : value
+                kept = value
                 """);
         assertThat(root.entries()).containsOnlyKeys("kept");
         assertThat(root.get("kept").asString()).isEqualTo("value");
@@ -60,25 +60,25 @@ class BlockCommentsTest {
 
     @Test
     void textAfterTheOpenerIsCommentText() {
-        RiffleObject root = map("/# disabled until the port allocation lands\nhidden : 1\n#/\nkept : 2\n");
+        RiffleObject root = map("/# disabled until the port allocation lands\nhidden : 1\n#/\nkept = 2\n");
         assertThat(root.entries()).containsOnlyKeys("kept");
     }
 
     @Test
     void textAfterTheCloserKeepsTheRegionOpen() {
-        RiffleObject root = map("/#\nhidden : 1\n#/ trailing text is still inside\nhidden2 : 2\n#/\nkept : 3\n");
+        RiffleObject root = map("/#\nhidden : 1\n#/ trailing text is still inside\nhidden2 : 2\n#/\nkept = 3\n");
         assertThat(root.entries()).containsOnlyKeys("kept");
     }
 
     @Test
     void theCloserAcceptsTrailingWhitespace() {
-        RiffleObject root = map("/#\nhidden : 1\n#/  \t \nkept : 2\n");
+        RiffleObject root = map("/#\nhidden : 1\n#/  \t \nkept = 2\n");
         assertThat(root.entries()).containsOnlyKeys("kept");
     }
 
     @Test
     void anIndentedRegionIsRecognized() {
-        RiffleObject root = map("  /#\n hidden : 1\n\t#/\nkept : 2\n");
+        RiffleObject root = map("  /#\n hidden : 1\n\t#/\nkept = 2\n");
         assertThat(root.entries()).containsOnlyKeys("kept");
     }
 
@@ -93,7 +93,7 @@ class BlockCommentsTest {
                 "unterminated : x
                 ] }
                 #/
-                kept : fine
+                kept = fine
                 """);
         assertThat(root.entries()).containsOnlyKeys("kept");
         assertThat(root.get("kept").asString()).isEqualTo("fine");
@@ -102,20 +102,20 @@ class BlockCommentsTest {
     @Test
     void aRegionInsideCollectionBodiesHidesEntriesAndElements() {
         RiffleObject root = map("""
-                servers {
+                servers ={
                     # entries below stay disabled
                     /#
                     host : placeholder
                     port : 8080
                     #/
-                    host : real
+                    host = real
                 }
-                values [
-                    first
+                values =[
+                    = first
                     /#
                     second
                     #/
-                    third
+                    = third
                 ]
                 """);
         assertThat(root.get("servers").asObject().entries()).containsOnlyKeys("host");
@@ -127,14 +127,14 @@ class BlockCommentsTest {
 
     @Test
     void aStrayCloserLineIsAnOrdinaryLineComment() {
-        RiffleObject root = map("#/ still just a comment\nkept : 1\n");
+        RiffleObject root = map("#/ still just a comment\nkept = 1\n");
         assertThat(root.entries()).containsOnlyKeys("kept");
-        assertThat(value("k : a #/ tail").asString()).isEqualTo("a #/ tail");
+        assertThat(value("k = a #/ tail").asString()).isEqualTo("a #/ tail");
     }
 
     @Test
     void aCloserLikeTextInsideARegionIsInert() {
-        RiffleObject root = map("/#\n# a line comment mentioning #/ stays text\nhidden : 1\n#/\nkept : 2\n");
+        RiffleObject root = map("/#\n# a line comment mentioning #/ stays text\nhidden : 1\n#/\nkept = 2\n");
         assertThat(root.entries()).containsOnlyKeys("kept");
     }
 
@@ -142,19 +142,19 @@ class BlockCommentsTest {
     void aBlockCommentIsNotAnInlineComment() {
         // §8: the delimiters occupy whole lines, so none of these is a comment; a `#` after a
         // value is part of the value.
-        assertThat(value("k : a /# note #/").asString()).isEqualTo("a /# note #/");
-        assertThat(value("k : a /# note").asString()).isEqualTo("a /# note");
-        assertThat(value("k : a/# note#/").asString()).isEqualTo("a/# note#/");
-        assertThat(value("k : /# note #/ b").asString()).isEqualTo("/# note #/ b");
+        assertThat(value("k = a /# note #/").asString()).isEqualTo("a /# note #/");
+        assertThat(value("k = a /# note").asString()).isEqualTo("a /# note");
+        assertThat(value("k = a/# note#/").asString()).isEqualTo("a/# note#/");
+        assertThat(value("k = /# note #/ b").asString()).isEqualTo("/# note #/ b");
     }
 
     @Test
     void aMarkerLineInsideAnArrayIsARegionNotAnElement() {
-        assertThatThrownBy(() -> Riffle.parse("list [\n /#\n ]\n"))
+        assertThatThrownBy(() -> Riffle.parse("list =[\n /#\n ]\n"))
                 .isInstanceOfSatisfying(
                         RiffleParseException.class,
                         e -> assertThat(e.category()).isEqualTo(RiffleError.UNCLOSED_COMMENT));
-        assertThat(Riffle.parse("list [\n \"/#\"\n \"#/\"\n]\n")
+        assertThat(Riffle.parse("list =[\n = \"/#\"\n = \"#/\"\n]\n")
                         .get("list")
                         .asArray()
                         .values())
@@ -164,7 +164,7 @@ class BlockCommentsTest {
 
     @Test
     void unclosedBlockCommentFailsAtTheOutermostOpener() {
-        assertThatThrownBy(() -> Riffle.parse("ok : 1\n/#\n/#\n#/\n"))
+        assertThatThrownBy(() -> Riffle.parse("ok = 1\n/#\n/#\n#/\n"))
                 .isInstanceOfSatisfying(RiffleParseException.class, e -> {
                     assertThat(e.category()).isEqualTo(RiffleError.UNCLOSED_COMMENT);
                     assertThat(e.location().line()).isEqualTo(2);
@@ -174,7 +174,7 @@ class BlockCommentsTest {
 
     @Test
     void anIndentedUnclosedOpenerReportsItsColumn() {
-        assertThatThrownBy(() -> Riffle.parse("x : 1\n   /#\n"))
+        assertThatThrownBy(() -> Riffle.parse("x = 1\n   /#\n"))
                 .isInstanceOfSatisfying(RiffleParseException.class, e -> {
                     assertThat(e.category()).isEqualTo(RiffleError.UNCLOSED_COMMENT);
                     assertThat(e.location().line()).isEqualTo(2);
@@ -184,7 +184,7 @@ class BlockCommentsTest {
 
     @Test
     void diagnosticsAfterARegionReportSourceLines() {
-        assertThatThrownBy(() -> Riffle.parse("/#\nhidden : 1\n#/\nbroken : \"abc\n"))
+        assertThatThrownBy(() -> Riffle.parse("/#\nhidden : 1\n#/\nbroken = \"abc\n"))
                 .isInstanceOfSatisfying(RiffleParseException.class, e -> {
                     assertThat(e.category()).isEqualTo(RiffleError.UNTERMINATED_STRING);
                     assertThat(e.location().line()).isEqualTo(4);
@@ -199,30 +199,30 @@ class BlockCommentsTest {
 
     @Test
     void regionsWorkWithCrlfAndAtEndOfFile() {
-        assertThat(map("x : 1\r\n/#\r\nhidden : 2\r\n#/\r\nkept : 3\r\n").entries())
+        assertThat(map("x = 1\r\n/#\r\nhidden : 2\r\n#/\r\nkept = 3\r\n").entries())
                 .containsOnlyKeys("x", "kept");
-        assertThat(map("kept : 1\n/#\nhidden : 2\n#/").entries()).containsOnlyKeys("kept");
+        assertThat(map("kept = 1\n/#\nhidden : 2\n#/").entries()).containsOnlyKeys("kept");
     }
 
     @Test
     void canonicalOutputDropsRegionsAndRoundTrips() {
-        String document = "/#\nhidden : 1\nhidden2 {}\n#/\nkept : value\n";
+        String document = "/#\nhidden : 1\nhidden2 {}\n#/\nkept = value\n";
         String written = Riffle.write(Riffle.parse(document));
-        assertThat(written).isEqualTo("kept : value\n");
+        assertThat(written).isEqualTo("kept = value\n");
         assertThat(Riffle.write(Riffle.parse(written))).isEqualTo(written);
     }
 
     @Test
-    void stringsThatBeginWithTheOpenerAreQuoted() {
+    void stringsThatBeginWithTheOpenerAreBareAfterTheOperator() {
         RiffleArray elements = RiffleArray.of(List.of(RiffleString.of("/#not a comment"), RiffleString.of("#/")));
         RiffleObject list = RiffleObject.of(Map.of("list", elements));
         String writtenList = Riffle.write(list);
-        assertThat(writtenList).isEqualTo("list [\n    \"/#not a comment\"\n    \"#/\"\n]\n");
+        assertThat(writtenList).isEqualTo("list =[\n    = /#not a comment\n    = #/\n]\n");
         assertThat(Riffle.parse(writtenList)).isEqualTo(list);
 
         RiffleObject value = RiffleObject.of(Map.of("k", RiffleString.of("/#x")));
         String writtenValue = Riffle.write(value);
-        assertThat(writtenValue).isEqualTo("k : \"/#x\"\n");
+        assertThat(writtenValue).isEqualTo("k = /#x\n");
         assertThat(Riffle.parse(writtenValue)).isEqualTo(value);
     }
 }

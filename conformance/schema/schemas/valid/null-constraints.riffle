@@ -1,0 +1,71 @@
+riffleSchema = 1
+root ={
+    type = map
+    keys ={
+        a ={
+            type = null
+            optional = true
+        }
+        b ={
+            type = string
+            optional = true
+        }
+        rule ={
+            type = map
+            optional = true
+            keys ={
+                one ={
+                    type = null
+                    optional = true
+                }
+                two ={
+                    type = string
+                    optional = true
+                }
+            }
+            rules =[
+                ={
+                    rule = exactlyOne
+                    keys =[
+                        = one
+                        = two
+                    ]
+                }
+            ]
+        }
+        items ={
+            type = array
+            optional = true
+            items ={
+                type = kindUnion
+                string ={
+                    type = string
+                }
+                null ={
+                    type = null
+                }
+            }
+            unique = true
+        }
+        maps ={
+            type = array
+            optional = true
+            items ={
+                type = map
+                keys ={
+                    k ={
+                        type = kindUnion
+                        optional = true
+                        string ={
+                            type = string
+                        }
+                        null ={
+                            type = null
+                        }
+                    }
+                }
+            }
+            uniqueKey = k
+        }
+    }
+}

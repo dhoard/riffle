@@ -225,6 +225,10 @@ class ConformanceTest {
         }
         Map<String, Object> container = object(node);
         assertThat(container).as("tree node").hasSize(1);
+        if (container.containsKey("null")) {
+            assertThat(container.get("null")).as("null tree node").isEqualTo(Boolean.TRUE);
+            return RiffleNull.of();
+        }
         if (container.containsKey("map")) {
             Map<String, RiffleValue> entries = new LinkedHashMap<>();
             for (Object candidate : array(container.get("map"))) {
@@ -275,6 +279,7 @@ class ConformanceTest {
                 assertThat(value.isString()).as(path).isTrue();
                 assertThat(value.asString()).as(path).isEqualTo(string(assertion.get("value")));
             }
+            case "null" -> assertThat(value.isNull()).as(path).isTrue();
             case "map" -> assertThat(value.isObject()).as(path).isTrue();
             case "array" -> assertThat(value.isArray()).as(path).isTrue();
             default -> throw new AssertionError("unknown semantic kind: " + kind);
@@ -329,6 +334,10 @@ class ConformanceTest {
             case "boolean" -> Boolean.toString(value.asBoolean());
             case "map" -> value.asObject().getClass().getSimpleName();
             case "array" -> value.asArray().getClass().getSimpleName();
+            case "null" -> {
+                value.asNull();
+                yield "null";
+            }
             default -> throw new AssertionError("unknown interpretation: " + as);
         };
     }
