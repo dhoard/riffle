@@ -1,10 +1,10 @@
-name : root
-children [
-    {
-        name : branch
-        children [
-            {
-                name : leaf
+name = root
+children =[
+    ={
+        name = branch
+        children =[
+            ={
+                name = leaf
             }
         ]
     }

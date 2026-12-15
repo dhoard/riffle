@@ -25,7 +25,7 @@ import java.util.Set;
  */
 abstract sealed class SchemaNode {
 
-    /** The ten node types of SCHEMA_SPEC.md §4. */
+    /** The eleven node types of SCHEMA_SPEC.md §4. */
     enum Kind {
         STRING,
         INTEGER,
@@ -34,6 +34,7 @@ abstract sealed class SchemaNode {
         MAP,
         ARRAY,
         ANY,
+        NULL,
         REF,
         TAGGED_UNION,
         KIND_UNION
@@ -125,7 +126,7 @@ abstract sealed class SchemaNode {
         return sites.keySet();
     }
 
-    /** Returns whether this member node declares {@code optional : true} (§4). */
+    /** Returns whether this member node declares {@code optional = true} (§4). */
     final boolean optional() {
         return optional;
     }
@@ -141,17 +142,18 @@ abstract sealed class SchemaNode {
     }
 
     /** The keywords of SCHEMA_SPEC.md §4, so that a keyword a type does not allow is a problem. */
-    static final Map<Kind, Set<String>> KEYWORDS = Map.of(
-            Kind.STRING, Set.of("minLength", "maxLength", "notBlank", "pattern", "values"),
-            Kind.INTEGER, Set.of("min", "max", "values"),
-            Kind.DECIMAL, Set.of("min", "max", "minExclusive", "maxExclusive", "values"),
-            Kind.BOOLEAN, Set.of(),
-            Kind.MAP, Set.of("keys", "otherKeys", "keyPattern", "minKeys", "maxKeys", "rules"),
-            Kind.ARRAY, Set.of("items", "minItems", "maxItems", "unique", "uniqueKey"),
-            Kind.ANY, Set.of(),
-            Kind.REF, Set.of("definition"),
-            Kind.TAGGED_UNION, Set.of("discriminator", "cases"),
-            Kind.KIND_UNION, Set.of("string", "map", "array"));
+    static final Map<Kind, Set<String>> KEYWORDS = Map.ofEntries(
+            Map.entry(Kind.STRING, Set.of("minLength", "maxLength", "notBlank", "pattern", "values")),
+            Map.entry(Kind.INTEGER, Set.of("min", "max", "values")),
+            Map.entry(Kind.DECIMAL, Set.of("min", "max", "minExclusive", "maxExclusive", "values")),
+            Map.entry(Kind.BOOLEAN, Set.of()),
+            Map.entry(Kind.MAP, Set.of("keys", "otherKeys", "keyPattern", "minKeys", "maxKeys", "rules")),
+            Map.entry(Kind.ARRAY, Set.of("items", "minItems", "maxItems", "unique", "uniqueKey")),
+            Map.entry(Kind.ANY, Set.of()),
+            Map.entry(Kind.NULL, Set.of()),
+            Map.entry(Kind.REF, Set.of("definition")),
+            Map.entry(Kind.TAGGED_UNION, Set.of("discriminator", "cases")),
+            Map.entry(Kind.KIND_UNION, Set.of("string", "map", "array", "null")));
 
     /** The keywords every node may declare, whatever its type. */
     static final Set<String> UNIVERSAL_KEYWORDS =
@@ -507,6 +509,18 @@ abstract sealed class SchemaNode {
         }
     }
 
+    /** A {@code null} node, which accepts only explicit null and has no constraints of its own. */
+    static final class NullNode extends SchemaNode {
+        NullNode(
+                Position position,
+                RifflePath path,
+                RiffleLocation location,
+                Map<String, Site> sites,
+                RiffleObject node) {
+            super(Kind.NULL, position, path, location, sites, node);
+        }
+    }
+
     /** A {@code ref} node; the target is linked once every definition has been compiled. */
     static final class RefNode extends SchemaNode {
         private final String definition;
@@ -568,6 +582,7 @@ abstract sealed class SchemaNode {
         private final SchemaNode string;
         private final SchemaNode map;
         private final SchemaNode array;
+        private final SchemaNode nullNode;
 
         KindUnionNode(
                 Position position,
@@ -577,11 +592,13 @@ abstract sealed class SchemaNode {
                 RiffleObject node,
                 SchemaNode string,
                 SchemaNode map,
-                SchemaNode array) {
+                SchemaNode array,
+                SchemaNode nullNode) {
             super(Kind.KIND_UNION, position, path, location, sites, node);
             this.string = string;
             this.map = map;
             this.array = array;
+            this.nullNode = nullNode;
         }
 
         SchemaNode string() {
@@ -596,6 +613,10 @@ abstract sealed class SchemaNode {
             return array;
         }
 
+        SchemaNode nullNode() {
+            return nullNode;
+        }
+
         /** Returns the alternative for the kind of {@code value}, or {@code null} when there is none. */
         SchemaNode forValue(RiffleValue value) {
             if (value instanceof RiffleString) {
@@ -604,7 +625,10 @@ abstract sealed class SchemaNode {
             if (value instanceof RiffleObject) {
                 return map;
             }
-            return value instanceof RiffleArray ? array : null;
+            if (value instanceof RiffleArray) {
+                return array;
+            }
+            return value instanceof RiffleNull ? nullNode : null;
         }
     }
 }

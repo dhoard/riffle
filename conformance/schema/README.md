@@ -4,9 +4,10 @@ This directory is a language-independent test contract for **Riffle schema versi
 derived from [`SCHEMA_SPEC.md`](../../SCHEMA_SPEC.md), not from the Java implementation. A future Go,
 Rust, Python, or other implementation can use these fixtures without reading Java source.
 
-Schema documents, data documents, defaults and the meta-schema use Riffle's current colon-free
-named collection syntax (`key {}`, `key []`, `key {`, `key [`); schema semantics and schema version
-are unchanged. The byte-identical meta-schema copy is the current §15 text.
+Schema documents, data documents, defaults and the meta-schema use Riffle's unified assignment
+syntax (`key = value`, `key =~`, `key ={`, `key =[`, `key ={}`, `key =[]`, and heredocs `key =<< EOF`);
+schema semantics include the `null` node type, explicit null checks, and the `null` alternative of
+`kindUnion`. The byte-identical meta-schema copy is the current §15 text.
 
 ## Layout
 
@@ -67,13 +68,13 @@ runner loads this schema, with the case's `pattern` as the value of `pattern`. T
 written as a quoted Riffle string, or in any other spelling whose decoded text is the pattern:
 
 ```riffle
-riffleSchema : 1
-root {
-    type : map
-    keys {
-        value {
-            type : string
-            pattern : "<pattern>"
+riffleSchema = 1
+root ={
+    type = map
+    keys ={
+        value ={
+            type = string
+            pattern = "<pattern>"
         }
     }
 }
@@ -82,7 +83,7 @@ root {
 - For `pattern-invalid`, loading MUST report exactly one problem: `INVALID_PATTERN` at
   `/root/keys/value/pattern`. Its category, path, and count are compared; its line is not, because
   the spelling of the pattern, and so its line, is up to the runner.
-- For `pattern-valid`, loading MUST succeed. Validating the document `value : <text>` MUST then
+- For `pattern-valid`, loading MUST succeed. Validating the document `value = <text>` MUST then
   report no problem for each text of `matches`. For each text of `nonMatches`, it MUST report
   exactly one problem, `PATTERN_MISMATCH` at `/value`.
 - A text may hold characters that a bare Riffle value cannot. Build the document in code, or write
@@ -124,6 +125,11 @@ Implementations should also demonstrate, with their own tests rather than with t
 - That repeated and concurrent validation with one schema give identical results (spec §12).
 - That defaults are inserted only by an explicit defaults operation, and never by loading or
   validation (spec §13).
+- Explicit null schema behavior: only `null`, `any`, and a `kindUnion` `null` alternative accept
+  explicit null; scalar, map, array, and tagged-union nodes reject it as `WRONG_KIND`; a present
+  null counts for presence rules and keeps its value instead of receiving a default; null defaults
+  are inserted metadata-free; all nulls are duplicates for `unique`; a present null member
+  participates in `uniqueKey`; and `memberOf` still requires the four scalar node types.
 
 ## Adding a case
 

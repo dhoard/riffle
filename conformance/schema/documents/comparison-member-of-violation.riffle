@@ -1,4 +1,4 @@
-pick : 2
-choices [
-    1
+pick = 2
+choices =[
+    = 1
 ]

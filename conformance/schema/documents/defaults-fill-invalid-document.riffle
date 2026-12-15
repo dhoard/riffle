@@ -1,6 +1,6 @@
-server {
-    port : x
+server ={
+    port = x
 }
-listeners [
-    {}
+listeners =[
+    ={}
 ]

@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class EOLQuotedStringsTest {
 
     private static String value(String source) {
-        return Riffle.parse("k : " + source + "\n").get("k").asString();
+        return Riffle.parse("k = " + source + "\n").get("k").asString();
     }
 
     private static RiffleObject object(String text) {
@@ -18,7 +18,7 @@ class EOLQuotedStringsTest {
     }
 
     private static void rejects(String source, RiffleError expected) {
-        assertThatThrownBy(() -> Riffle.parse("k : " + source + "\n"))
+        assertThatThrownBy(() -> Riffle.parse("k = " + source + "\n"))
                 .isInstanceOfSatisfying(RiffleParseException.class, e -> {
                     assertThat(e.category()).isEqualTo(expected);
                     assertThat(e.location().line()).isEqualTo(1);
@@ -82,9 +82,9 @@ class EOLQuotedStringsTest {
     @Test
     void arrayElementsUseTheSameValueRule() {
         RiffleObject root = Riffle.parse("""
-                list [
-                    "one "two""
-                    "a # b"
+                list =[
+                    = "one "two""
+                    = "a # b"
                 ]
                 """);
         assertThat(root.get("list").asArray().get(0).asString()).isEqualTo("one \"two\"");
@@ -97,7 +97,7 @@ class EOLQuotedStringsTest {
         // text is `a"b`. A quote is outside the key alphabet, so the document fails as an invalid
         // key rather than as a missing colon or trailing text: that is how the delimiter choice
         // shows itself now that a key cannot be quoted into existence.
-        assertThatThrownBy(() -> Riffle.parse("\"a\\\"b\" : \"He said \"hello\"\"\n"))
+        assertThatThrownBy(() -> Riffle.parse("\"a\\\"b\" = \"He said \"hello\"\"\n"))
                 .isInstanceOfSatisfying(
                         RiffleParseException.class,
                         e -> assertThat(e.category()).isEqualTo(RiffleError.INVALID_KEY));
@@ -112,10 +112,10 @@ class EOLQuotedStringsTest {
     void theCanonicalWriterPrefersLiteralInteriorQuotes() {
         RiffleObject document = object("  He said \"hello\"  ");
         String written = Riffle.write(document);
-        assertThat(written).isEqualTo("k : \"  He said \"hello\"  \"\n");
+        assertThat(written).isEqualTo("k = \"  He said \"hello\"  \"\n");
         assertThat(Riffle.parse(written)).isEqualTo(document);
         assertThat(Riffle.write(Riffle.parse(written))).isEqualTo(written);
-        assertThat(Riffle.write(object("He said \"hello\""))).isEqualTo("k : He said \"hello\"\n");
+        assertThat(Riffle.write(object("He said \"hello\""))).isEqualTo("k = He said \"hello\"\n");
     }
 
     @Test
@@ -126,9 +126,9 @@ class EOLQuotedStringsTest {
             assertThat(Riffle.parse(written)).as(written).isEqualTo(document);
             assertThat(Riffle.write(Riffle.parse(written))).as(written).isEqualTo(written);
         }
-        assertThat(Riffle.write(object("a\" # b"))).isEqualTo("k : a\" # b\n");
-        assertThat(Riffle.write(object("x # y"))).isEqualTo("k : x # y\n");
-        assertThat(Riffle.write(object("#x"))).isEqualTo("k : \"#x\"\n");
+        assertThat(Riffle.write(object("a\" # b"))).isEqualTo("k = a\" # b\n");
+        assertThat(Riffle.write(object("x # y"))).isEqualTo("k = x # y\n");
+        assertThat(Riffle.write(object("#x"))).isEqualTo("k = #x\n");
     }
 
     @Test
@@ -145,9 +145,9 @@ class EOLQuotedStringsTest {
                 }
                 RiffleObject document = object(text.toString());
                 String written = Riffle.write(document);
-                assertThat(Riffle.parse(written)).as("written: %s", written).isEqualTo(document);
+                assertThat(Riffle.parse(written)).as("written = %s", written).isEqualTo(document);
                 assertThat(Riffle.write(Riffle.parse(written)))
-                        .as("written: %s", written)
+                        .as("written = %s", written)
                         .isEqualTo(written);
             }
         }

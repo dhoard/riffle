@@ -1,35 +1,35 @@
-certificate : """
+certificate =<< EOF
     -----BEGIN CERTIFICATE-----
     MIIBszCCAVmgAwIBAgIU
     -----END CERTIFICATE-----
-    """
-query : """
+    EOF
+query =<< EOF
     SELECT * FROM users
     WHERE name LIKE '%\_admin'
-    """
-empty : ""
-oneLine : 8080
-trailingNewline : """
+    EOF
+empty =
+oneLine = 8080
+trailingNewline =<< EOF
     line
 
-    """
-surroundingBlanks : """
+    EOF
+surroundingBlanks =<< EOF
 
     middle
 
-    """
-relative : """
+    EOF
+relative =<< EOF
       deeper
     flush
-    """
-whitespace : """
+    EOF
+whitespace =<< EOF
     keep  
     a	b
       
 
     end
-    """
-literal : """
+    EOF
+literal =<< EOF
     # not a comment
     // text
     /#
@@ -38,26 +38,26 @@ literal : """
     """x
     x"""
     """ y
-    """
-flush : """
+    EOF
+flush =<< EOF
     one
     two
-    """
-tabs : """
+    EOF
+tabs =<< EOF
     first
     second
-    """
-singleLineQuotes : """abc"""
-list [
-    """
+    EOF
+singleLineQuotes = """abc"""
+list =[
+    =<< EOF
         a
         b
-        """
-    plain
+        EOF
+    = plain
 ]
-nested {
-    inner : """
+nested ={
+    inner =<< EOF
         c
         d
-        """
+        EOF
 }

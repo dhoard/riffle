@@ -1,6 +1,6 @@
-lookalikes : """
+lookalikes =<< EOF
      """
     """ 
     """"x
     """　
-    """
+    EOF

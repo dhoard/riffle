@@ -1,4 +1,4 @@
-text [
-    a
+text =[
+    = a
 ]
-stage : dev
+stage = dev

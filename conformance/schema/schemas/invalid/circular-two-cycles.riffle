@@ -1,28 +1,28 @@
-riffleSchema : 1
-definitions {
-    p {
-        type : ref
-        definition : q
+riffleSchema = 1
+definitions ={
+    p ={
+        type = ref
+        definition = q
     }
-    q {
-        type : ref
-        definition : p
+    q ={
+        type = ref
+        definition = p
     }
-    r {
-        type : ref
-        definition : r
+    r ={
+        type = ref
+        definition = r
     }
 }
-root {
-    type : map
-    keys {
-        v {
-            type : ref
-            definition : q
+root ={
+    type = map
+    keys ={
+        v ={
+            type = ref
+            definition = q
         }
-        w {
-            type : ref
-            definition : r
+        w ={
+            type = ref
+            definition = r
         }
     }
 }

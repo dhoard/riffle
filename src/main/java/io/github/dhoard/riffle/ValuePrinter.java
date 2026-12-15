@@ -24,6 +24,8 @@ final class ValuePrinter {
             RiffleValue current = (RiffleValue) item;
             if (current instanceof RiffleString string) {
                 out.append("RiffleString[").append(string.text()).append(']');
+            } else if (current instanceof RiffleNull) {
+                out.append("RiffleNull");
             } else if (current instanceof RiffleObject map) {
                 out.append("RiffleObject{");
                 pending.push("}");

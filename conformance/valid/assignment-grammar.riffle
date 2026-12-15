@@ -1,0 +1,56 @@
+name = example
+empty =
+emptyQuoted = ""
+nullable =~
+literalNull = null
+literalTilde = ~
+literalMap = {}
+literalArray = []
+literalHeredoc = << EOF
+literalOperator = =<< EOF
+color = #FF0000
+pattern = [a-z]+
+package = @example/core
+path = C:\Users\example
+closeBrace = }
+closeBracket = ]
+colonOnly = :
+equalsOnly = =
+commentHash = #x
+commentBlock = /#x
+commentClose = #/x
+commentSlashStar = /*x
+commentSlashSlash = //x
+tripleQuote = """
+tabbed	=	tab value
+settings ={
+    enabled = true
+    endpoint = https://example.org/api#fragment
+    fallback =~
+}
+items =[
+    = foo
+    = bar
+    =
+    =~
+    = << EOF
+    ={}
+    =[]
+    ={
+        name = nested
+    }
+    =[
+        = inner
+    ]
+    =<< EOF
+        Multiline
+        value
+        EOF
+]
+empty-map ={}
+empty-array =[]
+content =<< MARKDOWN
+    # Introduction
+
+    Arbitrary multiline text, including quotes, comments and code.
+    MARKDOWN

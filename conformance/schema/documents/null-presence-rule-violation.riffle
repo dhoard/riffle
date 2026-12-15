@@ -1,0 +1,4 @@
+rule ={
+    one =~
+    two = x
+}

@@ -1,0 +1,10 @@
+riffleSchema = 1
+root ={
+    type = map
+    keys ={
+        value ={
+            type = null
+            min = 1
+        }
+    }
+}

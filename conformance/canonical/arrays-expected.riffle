@@ -1,17 +1,17 @@
-empty []
-mixed [
-    text
-    1
-    0.5
-    true
-    {
-        key : value
+empty =[]
+mixed =[
+    = text
+    = 1
+    = 0.5
+    = true
+    ={
+        key = value
     }
-    [
-        nested
+    =[
+        = nested
     ]
 ]
-emptyNested [
-    []
-    {}
+emptyNested =[
+    =[]
+    ={}
 ]

@@ -9,7 +9,7 @@ import java.util.Random;
 /** Generates values that exercise every kind, quoting rule and multiline spelling. */
 final class RiffleRandom {
     private static final String[] PIECES = {
-        "a", "b", "Z", "0", " ", "\t", "\"", "#", "/", "//", "|", "!", "@", ":", "=", "{", "}", "[", "]", "\n", "é",
+        "a", "b", "Z", "0", " ", "\t", "\"", "#", "/", "//", "|", "!", "@", ":", "=", " ={", "}", " =[", "]", "\n", "é",
         "💡", "null", "true", "int", "\\", ";", ",", "\uFEFF", "\u0001", "\u001f", "\u007F", "~", "\"\"\"", "/#", "#/",
         "    ", "\n\n", "\r"
     };
@@ -26,9 +26,9 @@ final class RiffleRandom {
         "a // b",
         "#x",
         "//x",
-        "{",
+        " ={",
         "}",
-        "[",
+        " =[",
         "]",
         "\"",
         "\\",
@@ -54,7 +54,22 @@ final class RiffleRandom {
         "a\r\nb",
         "a\n\u0001",
         "a\n\uFEFF",
-        "https://x:1/y?a=b#c"
+        "https = //x:1/y?a=b#c",
+        "EOF\n",
+        "EOF1\nEOF\n",
+        "  EOF  \n\tEOF1\t",
+        "a\nEOF\nb",
+        "a\n    EOF1\n    EOF\nb",
+        "{",
+        "[",
+        "}",
+        "]",
+        "=~",
+        "=<< EOF",
+        "~x",
+        "<x",
+        "=x",
+        "@reserved"
     };
     private static final String[] KEY_PIECES = {"a", "b", "Z", "0", "1", ".", "-", "_"};
     private static final String[] KEY_STARTS = {"a", "Z", "0", "1", "_"};
@@ -70,17 +85,18 @@ final class RiffleRandom {
         return objectValue(3);
     }
 
-    /** A tree with no raw blocks in its canonical form, so every line can be reindented freely. */
+    /** A tree with no heredocs in its canonical form, so every line can be reindented freely. */
     RiffleObject singleLineObject() {
         singleLine = true;
         return objectValue(3);
     }
 
     private RiffleValue value(int depth) {
-        int choice = random.nextInt(depth <= 0 ? 2 : 4);
+        int choice = random.nextInt(depth <= 0 ? 3 : 5);
         return switch (choice) {
             case 0, 1 -> RiffleString.of(text());
-            case 2 -> objectValue(depth - 1);
+            case 2 -> RiffleNull.of();
+            case 3 -> objectValue(depth - 1);
             default -> arrayValue(depth - 1);
         };
     }

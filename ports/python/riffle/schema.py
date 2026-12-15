@@ -14,7 +14,7 @@ import os
 
 from .access import RDecimal, decimal_compare, interpret_decimal, interpret_int64
 from .errors import RiffleAccessError, RiffleSchemaError, RiffleValidationError, RiffleWriteError
-from .model import Arr, Map, SemanticInterner, Str, Value, kind_of, tree_depth
+from .model import Arr, Map, Null, SemanticInterner, Str, Value, kind_of, tree_depth
 from .parser import parse
 from .path import ROOT, render_path
 from .pattern import PatternError, compile_pattern
@@ -27,11 +27,12 @@ _CONSTRAINTS = {
     "integer": ("min", "max"),
     "decimal": ("min", "max", "minExclusive", "maxExclusive"),
 }
-_KIND_ALTERNATIVES = ("string", "map", "array")
+_KIND_ALTERNATIVES = ("string", "map", "array", "null")
 _ALTERNATIVE_TYPES = {
     "string": SCALARS,
     "map": ("map", "taggedUnion"),
     "array": ("array",),
+    "null": ("null",),
 }
 _BLANK = frozenset("\t\n\r ")
 
@@ -88,25 +89,35 @@ def _run(gen):
     return result
 
 
+def _clone_value(value: Value) -> Value:
+    if isinstance(value, Str):
+        return Str(value.text)
+    if isinstance(value, Null):
+        return Null()
+    return Map() if isinstance(value, Map) else Arr()
+
+
 def _clone_without_location(value: Value) -> Value:
     """Deep copy with no line, column, or path (an inserted default, §13 item 4)."""
     if isinstance(value, Str):
         return Str(value.text)
+    if isinstance(value, Null):
+        return Null()
     top = Map() if isinstance(value, Map) else Arr()
     stack = [(value, top)]
     while stack:
         src, dst = stack.pop()
         if isinstance(src, Map):
             for key, child in src.entries.items():
-                copy = Str(child.text) if isinstance(child, Str) else (Map() if isinstance(child, Map) else Arr())
+                copy = _clone_value(child)
                 dst.entries[key] = copy
-                if not isinstance(child, Str):
+                if not isinstance(child, (Str, Null)):
                     stack.append((child, copy))
         else:
             for child in src.items:
-                copy = Str(child.text) if isinstance(child, Str) else (Map() if isinstance(child, Map) else Arr())
+                copy = _clone_value(child)
                 dst.items.append(copy)
-                if not isinstance(child, Str):
+                if not isinstance(child, (Str, Null)):
                     stack.append((child, copy))
     return top
 
@@ -276,8 +287,12 @@ def _resolve(node, defs):
     return node
 
 
-_ALTERNATIVE_FITS = {"string": ("string", "integer", "decimal", "boolean"), "map": ("map", "taggedUnion"),
-                     "array": ("array",)}
+_ALTERNATIVE_FITS = {
+    "string": ("string", "integer", "decimal", "boolean"),
+    "map": ("map", "taggedUnion"),
+    "array": ("array",),
+    "null": ("null",),
+}
 
 
 def _has_unusable_reference(node, defs) -> bool:
@@ -431,6 +446,10 @@ class _Validator:
             return
         t = node.type
         if t == "any":
+            return
+        if t == "null":
+            if not isinstance(value, Null):
+                self.add("WRONG_KIND", path, value, "expected null")
             return
         if t in SCALARS:
             if not isinstance(value, Str):

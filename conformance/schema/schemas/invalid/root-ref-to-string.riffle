@@ -1,10 +1,10 @@
-riffleSchema : 1
-definitions {
-    s {
-        type : string
+riffleSchema = 1
+definitions ={
+    s ={
+        type = string
     }
 }
-root {
-    type : ref
-    definition : s
+root ={
+    type = ref
+    definition = s
 }

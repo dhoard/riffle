@@ -264,6 +264,8 @@ public final class RiffleSchema {
             Copy copy = pending.pop();
             if (copy.value() instanceof RiffleString string) {
                 copied.push(new RiffleString(string.text(), copy.path(), null));
+            } else if (copy.value() instanceof RiffleNull) {
+                copied.push(new RiffleNull(copy.path(), null));
             } else if (!copy.finish()) {
                 pending.push(new Copy(copy.value(), copy.path(), true));
                 // Visit children in reverse order, so their copies can be popped in document order.

@@ -22,14 +22,14 @@ class RiffleJavaValuesTest {
     @Test
     void toJavaMapsEveryKindAndKeepsInsertionOrder() {
         RiffleObject root = Riffle.parse("""
-                s : text
-                n : 1
-                m {
-                    x : y
+                s = text
+                n = 1
+                m ={
+                    x = y
                 }
-                a [
-                    x
-                    2
+                a =[
+                    = x
+                    = 2
                 ]
                 """);
 
@@ -79,17 +79,17 @@ class RiffleJavaValuesTest {
         assertThat(root.getObject("m").getString("k")).isEqualTo("v");
         assertThat(root.getArray("a").getBoolean(1)).isFalse();
         assertThat(Riffle.write(root)).isEqualTo("""
-                s : text
-                i : -1
-                l : 9223372036854775807
-                d : 1.5
-                b : true
-                m {
-                    k : v
+                s = text
+                i = -1
+                l = 9223372036854775807
+                d = 1.5
+                b = true
+                m ={
+                    k = v
                 }
-                a [
-                    text
-                    false
+                a =[
+                    = text
+                    = false
                 ]
                 """);
     }
@@ -132,14 +132,14 @@ class RiffleJavaValuesTest {
     @Test
     void roundTripsPreserveTextAndOrder() {
         RiffleObject parsed = Riffle.parse("""
-                s : text
-                n : 1.50
-                m {
-                    child : value
+                s = text
+                n = 1.50
+                m ={
+                    child = value
                 }
-                a [
-                    x
-                    3
+                a =[
+                    = x
+                    = 3
                 ]
                 """);
         RiffleObject roundTripped = RiffleJavaValues.fromJava(RiffleJavaValues.toJava(parsed));
@@ -150,15 +150,33 @@ class RiffleJavaValuesTest {
     }
 
     @Test
-    void nullIsRejectedEverywhere() {
-        assertThatThrownBy(() -> RiffleJavaValues.fromJava((Object) null)).isInstanceOf(IllegalArgumentException.class);
+    @SuppressWarnings("unchecked")
+    void nullConvertsAtTheNativeBoundary() {
+        assertThat(RiffleJavaValues.fromJava((Object) null)).isEqualTo(RiffleNull.of());
+        assertThat(RiffleJavaValues.toJava(RiffleNull.of())).isNull();
         assertThatThrownBy(() -> RiffleJavaValues.fromJava((Map<String, ?>) null))
                 .isInstanceOf(IllegalArgumentException.class);
+
         Map<String, Object> nullMember = new LinkedHashMap<>();
         nullMember.put("k", null);
-        assertThatThrownBy(() -> RiffleJavaValues.fromJava(nullMember)).isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> RiffleJavaValues.fromJava((Object) Arrays.asList("x", null)))
-                .isInstanceOf(IllegalArgumentException.class);
+        RiffleObject converted = RiffleJavaValues.fromJava(nullMember);
+        assertThat(converted.find("k")).contains(RiffleNull.of());
+        Map<String, Object> back = RiffleJavaValues.toJava(converted);
+        assertThat(back).containsKey("k");
+        assertThat(back.get("k")).isNull();
+        assertThatThrownBy(() -> back.put("other", 1)).isInstanceOf(UnsupportedOperationException.class);
+
+        RiffleValue listValue = RiffleJavaValues.fromJava((Object) Arrays.asList("x", null));
+        assertThat(listValue.asArray().get(1)).isEqualTo(RiffleNull.of());
+        List<Object> nativeList = (List<Object>) RiffleJavaValues.toJava(listValue);
+        assertThat(nativeList).hasSize(2);
+        assertThat(nativeList.get(0)).isEqualTo("x");
+        assertThat(nativeList.get(1)).isNull();
+        assertThatThrownBy(() -> nativeList.add("y")).isInstanceOf(UnsupportedOperationException.class);
+
+        RiffleObject parsed = Riffle.parse("k =~\nlist =[\n    =~\n    = x\n]\n");
+        assertThat(RiffleJavaValues.fromJava(RiffleJavaValues.toJava(parsed))).isEqualTo(parsed);
+        assertThat(RiffleJavaValues.toJava((RiffleObject) parsed).get("k")).isNull();
     }
 
     @Test

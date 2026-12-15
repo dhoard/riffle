@@ -1,5 +1,5 @@
-name : first
-Other : second
-extra {
-    deep : value
+name = first
+Other = second
+extra ={
+    deep = value
 }

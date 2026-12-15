@@ -1,4 +1,4 @@
-mode : 3
-label [
-    a
+mode = 3
+label =[
+    = a
 ]

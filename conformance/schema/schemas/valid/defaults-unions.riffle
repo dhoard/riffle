@@ -1,76 +1,76 @@
-riffleSchema : 1
-root {
-    type : map
-    keys {
-        shape {
-            type : taggedUnion
-            discriminator : kind
-            cases {
-                circle {
-                    type : map
-                    keys {
-                        kind {
-                            type : string
+riffleSchema = 1
+root ={
+    type = map
+    keys ={
+        shape ={
+            type = taggedUnion
+            discriminator = kind
+            cases ={
+                circle ={
+                    type = map
+                    keys ={
+                        kind ={
+                            type = string
                         }
-                        radius {
-                            type : decimal
-                            optional : true
-                            default : 1
-                        }
-                    }
-                }
-                square {
-                    type : map
-                    keys {
-                        kind {
-                            type : string
-                        }
-                        side {
-                            type : decimal
-                            optional : true
-                            default : 2
+                        radius ={
+                            type = decimal
+                            optional = true
+                            default = 1
                         }
                     }
                 }
-            }
-        }
-        mode {
-            type : kindUnion
-            string {
-                type : string
-            }
-            map {
-                type : map
-                keys {
-                    level {
-                        type : integer
-                        optional : true
-                        default : 3
+                square ={
+                    type = map
+                    keys ={
+                        kind ={
+                            type = string
+                        }
+                        side ={
+                            type = decimal
+                            optional = true
+                            default = 2
+                        }
                     }
                 }
             }
         }
-        items {
-            type : array
-            optional : true
-            items {
-                type : ref
-                definition : item
+        mode ={
+            type = kindUnion
+            string ={
+                type = string
+            }
+            map ={
+                type = map
+                keys ={
+                    level ={
+                        type = integer
+                        optional = true
+                        default = 3
+                    }
+                }
+            }
+        }
+        items ={
+            type = array
+            optional = true
+            items ={
+                type = ref
+                definition = item
             }
         }
     }
 }
-definitions {
-    item {
-        type : map
-        keys {
-            id {
-                type : string
+definitions ={
+    item ={
+        type = map
+        keys ={
+            id ={
+                type = string
             }
-            weight {
-                type : integer
-                optional : true
-                default : 0
+            weight ={
+                type = integer
+                optional = true
+                default = 0
             }
         }
     }

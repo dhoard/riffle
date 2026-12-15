@@ -36,8 +36,8 @@ The definition follows the specification rather than a generic
 key/value grammar, so these cases behave as the language defines them:
 
 - Comments occupy whole lines. `#` is a comment only as the first
-  non-whitespace character of a line, so `url : https://example.org/a#fragment`,
-  `pattern : path//segment` and `hashed : hello#world # data` are all bare
+  non-whitespace character of a line, so `url = https://example.org/a#fragment`,
+  `pattern = path//segment` and `hashed = hello#world # data` are all bare
   strings. `//` is never a comment marker.
 - A line holding `/#` opens a block comment region and a line holding only
   `#/` closes one nesting level; everything between, including entries and
@@ -45,29 +45,33 @@ key/value grammar, so these cases behave as the language defines them:
 - A quoted value is closed by the last quote on its line, so
   `"He said "hello""` contains quotes, and a value cannot be followed by a
   comment: `"a # b"` is the value `a # b`, while `"a" # trailing` is invalid.
-- A quoted key ends at the first unescaped quote, because a key ends at its
-  entry delimiter (`:` for a string assignment, `{` or `[` for a collection
-  declaration). Its decoded text must match the same alphabet as a bare key, so
-  quoting is spelling only: `"schema.version"` names a key, `"display name"`
-  does not.
-- Named collections are declared directly after the key with no colon:
-  `key {}`, `key []`, `key {`, and `key [`, with optional horizontal
-  whitespace and a bare or quoted key. A colon introduces a string assignment
-  only, so the old colon-prefixed forms `key : {}`, `key : []`, `key : {`, and
-  `key : [` are marked `invalid.illegal.legacy-collection.riffle` and never
-  open a collection body.
-- Inside an array, every line is a generic element: `name : value`,
-  `server {`, and `items []` are bare strings, while `"{}"` is a quoted string
-  and an unquoted `{}` is an empty map element.
+- A quoted key ends at the first unescaped quote and is followed by horizontal
+  whitespace and `=`. Its decoded text must match the same alphabet as a bare
+  key, so quoting is spelling only: `"schema.version"` names a key,
+  `"display name"` does not.
+- Every entry uses the unified `=` introducer: `key = value` for a string,
+  `key =~` for explicit null, `key =<< EOF` for a heredoc, `key ={` / `key =[`
+  for block collections, and `key ={}` / `key =[]` for empty collections.
+  Collection and null operators must be contiguous with `=`; `key = {` is a
+  bare string. Old colon forms are marked
+  `invalid.illegal.legacy-colon.riffle` and never open a collection body.
+- Inside an array, every element begins with `=`: `= name = value`,
+  `= server ={`, and `= items =[]` are bare strings, while `= "{}"` is a quoted
+  string, `=~` is explicit null, and `={}` is an empty map element.
 - Nonempty collections are only accepted in block form, an opener must end its
-  line, and a closer must be alone on its line. The inline forms `{ }`
-  and `[ one ]` are marked invalid, and a map line with no entry delimiter is
-  marked `invalid.illegal.missing-entry-delimiter.riffle`.
-- `"""` as the whole value after a string assignment's colon, or as a whole
-  array element, opens a raw block. Its content is a string with no comment or
-  escape scopes, so a `/#` line inside it stays content. A `"""` line inside a
-  block comment stays comment text.
-- A bare value that starts with `@` is marked invalid, because `@` is reserved.
+  line, and a closer must be alone on its line. Inline nonempty collections
+  such as `={ a = b }` are marked invalid, a string value missing the separator
+  space (`x =foo`) is marked `invalid.illegal.missing-separator.riffle`, and a
+  map line with no `=` introducer is marked
+  `invalid.illegal.missing-entry-delimiter.riffle`.
+- A heredoc opener `=<< DELIMITER` starts raw multiline content. Its content is
+  a string with no comment or escape scopes, so `#`, `/#` and backslashes inside
+  stay content. A single multiline match captures the opener delimiter and uses
+  an Oniguruma backreference for the closer, so a delimiter-shaped content line
+  only ends the string when it equals the exact opener delimiter. Both adjacent
+  (`=<<EOF`) and spaced/tab-separated delimiter spellings are recognized.
+- A bare value may start with any character after `= ` except `"`; `@`, `{`,
+  `[`, `}`, `]`, `~`, `<`, `#`, and `=` are all ordinary bare-string data.
 - Quoted-value escapes are highlighted individually: `\" \\ \n \r \t \b \f` and `\uXXXX`,
   with surrogate pairs as two consecutive escapes. Unsupported escapes and
   isolated surrogate escapes are marked invalid.
@@ -83,12 +87,14 @@ The root scope is `source.riffle`. Theme authors can rely on:
 | quote delimiters | `punctuation.definition.string.begin` / `.end.riffle` |
 | bare value | `string.unquoted.riffle` |
 | string escape | `constant.character.escape.riffle` |
-| `:` | `keyword.operator.assignment.riffle` |
+| `=` and `=<<` | `keyword.operator.assignment.riffle` |
+| `=~` explicit null | `constant.language.null.riffle` |
 | collection opener after a key or as an element | `punctuation.section.mapping.begin` / `.array.begin.riffle` |
-| old colon-prefixed collection | `invalid.illegal.legacy-collection.riffle` |
+| old colon entry forms | `invalid.illegal.legacy-colon.riffle` |
+| missing separator after `=` | `invalid.illegal.missing-separator.riffle` |
 | missing entry delimiter | `invalid.illegal.missing-entry-delimiter.riffle` |
-| raw block content | `string.quoted.triple.riffle` |
-| `"""` delimiters | `punctuation.definition.string.begin` / `.end.riffle` |
+| heredoc content | `string.quoted.heredoc.riffle` |
+| heredoc delimiter tokens | `punctuation.definition.string.begin` / `.end.riffle` |
 | `{` `}` | `punctuation.section.mapping.begin` / `.end.riffle` |
 | `[` `]` | `punctuation.section.array.begin` / `.end.riffle` |
 | line comment | `comment.line.number-sign.riffle` |
@@ -100,7 +106,7 @@ The root scope is `source.riffle`. Theme authors can rely on:
 Highlighting is a lexical pass, not a parser. These are deliberately not
 reported, because they are semantic or runtime errors:
 
-- duplicate keys, host-configured nesting limits, and raw-block indentation errors;
+- duplicate keys, host-configured nesting limits, and heredoc indentation errors;
 - escapes inside quoted keys, and a quoted key whose decoded text falls outside the key alphabet
   (`[A-Za-z0-9_][A-Za-z0-9_.-]*`, LANGUAGE_SPEC.md §6.2): `"display name"` is
   scoped as a quoted key but is rejected by the parser, and a lexical rule
@@ -115,3 +121,10 @@ reported, because they are semantic or runtime errors:
 Open `syntax_test_riffle.riffle` in Sublime and use
 *Build With: Syntax Tests* (or run the `syntax_test` build target). The build
 system is part of Sublime; no extra package is required.
+
+In an environment without Sublime Text, the definition can be checked
+statically as YAML and its heredoc/backreference regular expressions can be
+exercised with a small regex harness. The unified-assignment update in this
+repository was checked that way because Sublime Text was unavailable; the
+Sublime syntax-test build itself has not been run here. Run the command above
+in Sublime to verify the assertions interactively.

@@ -1,22 +1,22 @@
 # a comment ignores trailing whitespace	 
  		 
-bare : value	 
-empty :	 
-quoted : "  padded  "	 
-emptyMap {}	 
-emptyArray []	 
-map {	 
-    inner : value	 
+bare = value	 
+empty =	 
+quoted = "  padded  "	 
+emptyMap ={}	 
+emptyArray =[]	 
+map ={	 
+    inner = value	 
 }	 
-array [	 
-    one	 
-    two	 
+array =[	 
+    = one	 
+    = two	 
 ]	 
-rawBlock : """	 
+rawBlock =<< EOF	 
     one
     two
-    """	 
+    EOF	 
 /#	 
 commented : 1	 
 #/	 
-last : done	 
+last = done	 

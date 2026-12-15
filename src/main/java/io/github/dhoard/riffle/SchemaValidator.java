@@ -129,7 +129,7 @@ final class SchemaValidator {
                 SchemaNode.MapNode map = (SchemaNode.MapNode) node;
                 mapChildren(map, (RiffleObject) value, path, work);
             }
-            case ANY -> {}
+            case ANY, NULL -> {}
             default -> throw new IllegalStateException("the schema node " + node.kind() + " was reached unresolved");
         }
     }
@@ -602,6 +602,7 @@ final class SchemaValidator {
             case MAP, TAGGED_UNION -> value instanceof RiffleObject;
             case ARRAY -> value instanceof RiffleArray;
             case ANY -> true;
+            case NULL -> value instanceof RiffleNull;
             default -> value instanceof RiffleString;
         };
     }
@@ -618,12 +619,16 @@ final class SchemaValidator {
             if (union.array() != null) {
                 kinds.add("an array");
             }
+            if (union.nullNode() != null) {
+                kinds.add("null");
+            }
             return "expected " + String.join(", ", kinds);
         }
         return switch (node.kind()) {
             case MAP -> "expected a map";
             case ARRAY -> "expected an array";
             case TAGGED_UNION -> "expected a map";
+            case NULL -> "expected null";
             default -> "expected a string";
         };
     }

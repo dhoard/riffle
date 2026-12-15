@@ -1,9 +1,9 @@
-list [
-    a : b
-    a:b
-    :
-    k : "v"
+list =[
+    = a : b
+    = a:b
+    = :
+    = k : "v"
 ]
-value : : y
-colon : :
-tight : y:z
+value = : y
+colon = :
+tight = y:z

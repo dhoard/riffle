@@ -14,15 +14,15 @@ class ValueAccessTest {
 
     private static RiffleObject document() {
         return Riffle.parse("""
-                s : text
-                i : 3
-                l : 9000000000
-                d : 0.5
-                b : true
-                q : "12"
-                m {}
-                a [
-                    x
+                s = text
+                i = 3
+                l = 9000000000
+                d = 0.5
+                b = true
+                q = "12"
+                m ={}
+                a =[
+                    = x
                 ]
                 """);
     }
@@ -36,10 +36,10 @@ class ValueAccessTest {
 
     @Test
     void getRejectsMissingKeysWithPathAndContainerLocation() {
-        RiffleObject root = Riffle.parse("a {\n    b : text\n}\n");
+        RiffleObject root = Riffle.parse("a ={\n    b = text\n}\n");
         assertThatThrownBy(() -> root.get("a").asObject().get("c"))
                 .isInstanceOfSatisfying(RiffleAccessException.class, e -> {
-                    assertThat(e.getMessage()).isEqualTo("line 1, column 3: /a/c: missing");
+                    assertThat(e.getMessage()).isEqualTo("line 1, column 4: /a/c: missing");
                     assertThat(e.path()).contains(RifflePath.root().key("a").key("c"));
                     assertThat(e.category()).isEqualTo(RiffleAccessError.MISSING);
                 });
@@ -47,7 +47,7 @@ class ValueAccessTest {
 
     @Test
     void entriesKeepDocumentOrderAndAreUnmodifiable() {
-        RiffleObject root = Riffle.parse("b : 1\na : 2\n");
+        RiffleObject root = Riffle.parse("b = 1\na = 2\n");
         assertThat(root.entries().keySet()).containsExactly("b", "a");
         assertThatThrownBy(() -> root.entries().put("c", RiffleString.of("x")))
                 .isInstanceOf(UnsupportedOperationException.class);
@@ -55,7 +55,7 @@ class ValueAccessTest {
 
     @Test
     void arraysAreUnmodifiableAndIndexed() {
-        RiffleArray array = Riffle.parse("a [\nx\ny\n]").get("a").asArray();
+        RiffleArray array = Riffle.parse("a =[\n= x\n= y\n]").get("a").asArray();
         assertThat(array.size()).isEqualTo(2);
         assertThat(array.get(1).asString()).isEqualTo("y");
         assertThat(array.values()).hasSize(2);
@@ -156,13 +156,13 @@ class ValueAccessTest {
 
     @Test
     void objectEqualityIgnoresOrderAndArrayEqualityRespectsIt() {
-        assertThat(Riffle.parse("a : 1\nb : 2\n")).isEqualTo(Riffle.parse("b : 2\na : 1\n"));
-        assertThat(Riffle.parse("a [\nx\ny\n]")).isNotEqualTo(Riffle.parse("a [\ny\nx\n]"));
+        assertThat(Riffle.parse("a = 1\nb = 2\n")).isEqualTo(Riffle.parse("b = 2\na = 1\n"));
+        assertThat(Riffle.parse("a =[\n= x\n= y\n]")).isNotEqualTo(Riffle.parse("a =[\n= y\n= x\n]"));
     }
 
     @Test
     void applicationConversionFailuresUseTheSameFormat() {
-        RiffleValue value = Riffle.parse("timeout : PT30S\n").get("timeout");
+        RiffleValue value = Riffle.parse("timeout = PT30S\n").get("timeout");
         assertThatThrownBy(() -> {
                     throw new RiffleAccessException(value, "expected an ISO-8601 duration such as PT30S");
                 })
@@ -177,7 +177,7 @@ class ValueAccessTest {
     @Test
     void toStringNamesTheKind() {
         assertThat(RiffleString.of("x").toString()).isEqualTo("RiffleString[x]");
-        assertThat(Riffle.parse("a {}\n").toString()).isEqualTo("RiffleObject{a=RiffleObject{}}");
+        assertThat(Riffle.parse("a ={}\n").toString()).isEqualTo("RiffleObject{a=RiffleObject{}}");
     }
 
     @Test
@@ -187,8 +187,8 @@ class ValueAccessTest {
 
     @Test
     void locationsCompareByValue() {
-        RiffleLocation first = Riffle.parse("a : 1\n").get("a").location().orElseThrow();
-        RiffleLocation second = Riffle.parse("a : 2\n").get("a").location().orElseThrow();
+        RiffleLocation first = Riffle.parse("a = 1\n").get("a").location().orElseThrow();
+        RiffleLocation second = Riffle.parse("a = 2\n").get("a").location().orElseThrow();
         assertThat(first).isEqualTo(second).hasSameHashCodeAs(second);
         assertThat(first).hasToString("line 1, column 5");
     }

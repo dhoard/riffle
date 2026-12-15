@@ -21,6 +21,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from riffle import (  # noqa: E402
     Arr,
     Map,
+    Null,
     RiffleAccessError,
     RiffleError,
     RiffleParseError,
@@ -32,6 +33,7 @@ from riffle import (  # noqa: E402
     as_int32,
     as_int64,
     as_map,
+    as_null,
     as_string,
     parse,
     parse_path,
@@ -57,8 +59,8 @@ CASE_FIELDS = {
     "path-invalid": ({"path", "error"}, set()),
 }
 ENCODINGS = {"UTF-8 with BOM", "invalid UTF-8"}
-KINDS = {"string", "map", "array", "missing"}
-ACCESSOR_AS = {"string", "integer32", "integer64", "decimal", "boolean", "map", "array"}
+KINDS = {"string", "null", "map", "array", "missing"}
+ACCESSOR_AS = {"string", "integer32", "integer64", "decimal", "boolean", "map", "array", "null"}
 ACCESS_ERRORS = {"MISSING", "WRONG_KIND", "INVALID_FORMAT", "OUT_OF_RANGE", "INVALID_VALUE"}
 PATH_ERRORS = {"INVALID_PATH", "OUT_OF_RANGE"}
 OPTION_KEYS = {"maxDepth"}
@@ -133,10 +135,10 @@ def check_case_fields(case) -> None:
             raise ManifestError("undefined accessor field")
         if accessor.get("as") not in ACCESSOR_AS:
             raise ManifestError(f"undefined accessor as {accessor.get('as')!r}")
-        if ("value" in accessor) == ("error" in accessor) and accessor["as"] not in ("map", "array"):
+        if ("value" in accessor) == ("error" in accessor) and accessor["as"] not in ("map", "array", "null"):
             raise ManifestError("an accessor has exactly one of value or error")
-        if "value" in accessor and accessor["as"] in ("map", "array"):
-            raise ManifestError("map and array accessors take no value")
+        if "value" in accessor and accessor["as"] in ("map", "array", "null"):
+            raise ManifestError("map, array and null accessors take no value")
         if "error" in accessor and accessor["error"] not in ACCESS_ERRORS:
             raise ManifestError(f"undefined access error {accessor['error']!r}")
     if expectation == "path-invalid" and case["error"] not in PATH_ERRORS:
@@ -165,6 +167,8 @@ def build_tree(notation):
             return Map.from_pairs(pairs)
         if "array" in notation and isinstance(notation["array"], list):
             return Arr([build_tree(item) for item in notation["array"]])
+        if "null" in notation and notation["null"] is True:
+            return Null()
     raise ManifestError("undefined tree notation")
 
 
@@ -191,6 +195,9 @@ def interpret(value, as_name: str) -> str:
     if as_name == "map":
         as_map(value)
         return None
+    if as_name == "null":
+        as_null(value)
+        return None
     as_array(value)
     return None
 
@@ -211,6 +218,9 @@ def check_semantics(doc, assertions) -> None:
                 raise CaseFailure(f"semantic {path}: expected string, got another kind")
             if value.text != assertion["value"]:
                 raise CaseFailure(f"semantic {path}: string text differs")
+        elif kind == "null":
+            if not isinstance(value, Null):
+                raise CaseFailure(f"semantic {path}: expected null, got another kind")
         elif kind == "map" and not isinstance(value, Map):
             raise CaseFailure(f"semantic {path}: expected map")
         elif kind == "array" and not isinstance(value, Arr):

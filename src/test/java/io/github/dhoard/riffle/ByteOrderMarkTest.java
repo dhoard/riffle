@@ -49,13 +49,13 @@ class ByteOrderMarkTest {
     @Test
     void aByteOrderMarkInAKeyIsRejectedInBothSpellings() {
         assertThatThrownBy(() -> object("a" + BOM + "b", "v")).isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> Riffle.parse("\"a\\uFEFFb\" : v\n"))
+        assertThatThrownBy(() -> Riffle.parse("\"a\\uFEFFb\" = v\n"))
                 .isInstanceOfSatisfying(
                         RiffleParseException.class,
                         e -> assertThat(e.category()).isEqualTo(RiffleError.INVALID_KEY));
         // A literal byte-order mark away from the start of the document is rejected as a character
         // before any key is read, so the spelling that shows the character reports that.
-        assertThatThrownBy(() -> Riffle.parse("a" + BOM + "b : v\n"))
+        assertThatThrownBy(() -> Riffle.parse("a" + BOM + "b = v\n"))
                 .isInstanceOfSatisfying(
                         RiffleParseException.class,
                         e -> assertThat(e.category()).isEqualTo(RiffleError.INVALID_CHARACTER));
@@ -63,27 +63,27 @@ class ByteOrderMarkTest {
 
     @Test
     void theCanonicalSpellingOfAByteOrderMarkIsAnEscape() {
-        assertThat(Riffle.write(object("k", "a" + BOM + "b"))).isEqualTo("k : \"a\\uFEFFb\"\n");
+        assertThat(Riffle.write(object("k", "a" + BOM + "b"))).isEqualTo("k = \"a\\uFEFFb\"\n");
     }
 
     @Test
     void parsingAByteOrderMarkEscapeProducesTheCharacter() {
-        assertThat(Riffle.parse("k : \"a\\uFEFFb\"\n").get("k").asString()).isEqualTo("a" + BOM + "b");
+        assertThat(Riffle.parse("k = \"a\\uFEFFb\"\n").get("k").asString()).isEqualTo("a" + BOM + "b");
     }
 
     @Test
     void canonicalOutputContainingAByteOrderMarkIsIdempotent() {
         RiffleObject value = object("k", "a" + BOM + "b");
         String once = Riffle.write(value);
-        assertThat(once).isEqualTo("k : \"a\\uFEFFb\"\n");
+        assertThat(once).isEqualTo("k = \"a\\uFEFFb\"\n");
         assertThat(Riffle.parse(once)).isEqualTo(value);
         assertThat(Riffle.write(Riffle.parse(once))).isEqualTo(once);
     }
 
     @Test
     void aLeadingDocumentByteOrderMarkIsIgnoredButALaterOneIsRejected() {
-        assertThat(Riffle.parse(BOM + "k : v\n")).isEqualTo(object("k", "v"));
-        assertThatThrownBy(() -> Riffle.parse("k : a" + BOM + "b\n"))
+        assertThat(Riffle.parse(BOM + "k = v\n")).isEqualTo(object("k", "v"));
+        assertThatThrownBy(() -> Riffle.parse("k = a" + BOM + "b\n"))
                 .isInstanceOfSatisfying(
                         RiffleParseException.class,
                         e -> assertThat(e.category()).isEqualTo(RiffleError.INVALID_CHARACTER));

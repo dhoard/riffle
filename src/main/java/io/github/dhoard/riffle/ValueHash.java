@@ -24,6 +24,8 @@ final class ValueHash {
             Frame frame = stack.peek();
             if (frame.value instanceof RiffleString string) {
                 frame.hash = string.text().hashCode();
+            } else if (frame.value instanceof RiffleNull) {
+                frame.hash = RiffleNull.of().hashCode();
             } else if (frame.value instanceof RiffleObject map) {
                 if (frame.keys == null) {
                     frame.keys = new ArrayList<>(map.entries().keySet());

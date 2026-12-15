@@ -1,9 +1,9 @@
-shape {
-    kind : square
+shape ={
+    kind = square
 }
-mode {}
-items [
-    {
-        id : x
+mode ={}
+items =[
+    ={
+        id = x
     }
 ]

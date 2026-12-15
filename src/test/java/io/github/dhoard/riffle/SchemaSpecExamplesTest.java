@@ -31,23 +31,26 @@ class SchemaSpecExamplesTest {
 
     /** The kindUnion §16.3 describes in prose, written as a schema document. */
     private static final String KIND_UNION = """
-            riffleSchema : 1
-            root {
-                type : map
-                keys {
-                    mode {
-                        type : kindUnion
-                        string {
-                            type : integer
+            riffleSchema = 1
+            root ={
+                type = map
+                keys ={
+                    mode ={
+                        type = kindUnion
+                        string ={
+                            type = integer
                         }
-                        map {
-                            type : map
+                        map ={
+                            type = map
                         }
-                        array {
-                            type : array
-                            items {
-                                type : any
+                        array ={
+                            type = array
+                            items ={
+                                type = any
                             }
+                        }
+                        null ={
+                            type = null
                         }
                     }
                 }
@@ -56,15 +59,15 @@ class SchemaSpecExamplesTest {
 
     /** The array-with-`values` schema §16.3 describes in prose, written as a schema document. */
     private static final String DECIMAL_VALUES = """
-            riffleSchema : 1
-            root {
-                type : map
-                keys {
-                    values {
-                        type : array
-                        unique : true
-                        items {
-                            type : decimal
+            riffleSchema = 1
+            root ={
+                type = map
+                keys ={
+                    values ={
+                        type = array
+                        unique = true
+                        items ={
+                            type = decimal
                         }
                     }
                 }
@@ -162,15 +165,15 @@ class SchemaSpecExamplesTest {
     void checksTheKindUnionTableOfSectionSixteenThree() throws IOException {
         RiffleSchema schema = RiffleSchema.parse(KIND_UNION);
         List<Row> rows = expectations(tables("### 16.3", "### 16.4").get(1)).stream()
-                .filter(row -> row.cell(1).matches("mode : [^ {]+"))
+                .filter(row -> row.cell(1).matches("mode =(?: |~)[^ {]*"))
                 .toList();
 
         assertThat(rows).as("kindUnion rows").hasSizeGreaterThanOrEqualTo(2);
         for (Row row : rows) {
             assertDocument(row, schema);
         }
-        assertThat(schema.validate(Riffle.parse("mode {}\n"))).isEmpty();
-        assertThat(schema.validate(Riffle.parse("mode {\n    a : 1\n}\n")))
+        assertThat(schema.validate(Riffle.parse("mode ={}\n"))).isEmpty();
+        assertThat(schema.validate(Riffle.parse("mode ={\n    a = 1\n}\n")))
                 .singleElement()
                 .extracting(RiffleProblem::category)
                 .isEqualTo(RiffleValidationError.UNKNOWN_KEY);

@@ -1,5 +1,5 @@
-name : gateway
-command : run
-env [
-    STAGE
+name = gateway
+command = run
+env =[
+    = STAGE
 ]

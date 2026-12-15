@@ -1,5 +1,5 @@
-riffleSchema : 1
-root {
-    type : map
-    keyPattern : x
+riffleSchema = 1
+root ={
+    type = map
+    keyPattern = x
 }

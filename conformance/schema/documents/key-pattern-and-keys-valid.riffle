@@ -1,2 +1,2 @@
-name : first
-other : second
+name = first
+other = second

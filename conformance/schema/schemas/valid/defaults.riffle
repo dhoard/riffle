@@ -1,42 +1,42 @@
-riffleSchema : 1
-root {
-    type : map
-    keys {
-        name {
-            type : string
+riffleSchema = 1
+root ={
+    type = map
+    keys ={
+        name ={
+            type = string
         }
-        port {
-            type : integer
-            optional : true
-            default : 8080
+        port ={
+            type = integer
+            optional = true
+            default = 8080
         }
-        options {
-            type : map
-            optional : true
-            default {
-                verbose : true
+        options ={
+            type = map
+            optional = true
+            default ={
+                verbose = true
             }
-            keys {
-                verbose {
-                    type : boolean
-                    optional : true
-                    default : false
+            keys ={
+                verbose ={
+                    type = boolean
+                    optional = true
+                    default = false
                 }
-                level {
-                    type : integer
-                    optional : true
-                    default : 2
+                level ={
+                    type = integer
+                    optional = true
+                    default = 2
                 }
             }
         }
-        tags {
-            type : array
-            optional : true
-            default [
-                none
+        tags ={
+            type = array
+            optional = true
+            default =[
+                = none
             ]
-            items {
-                type : string
+            items ={
+                type = string
             }
         }
     }

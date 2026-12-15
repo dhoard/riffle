@@ -1,56 +1,56 @@
-riffleSchema : 1
-root {
-    type : map
-    keys {
-        a {
-            type : integer
-            optional : true
+riffleSchema = 1
+root ={
+    type = map
+    keys ={
+        a ={
+            type = integer
+            optional = true
         }
-        b {
-            type : string
+        b ={
+            type = string
         }
-        c {
-            type : string
-            optional : true
+        c ={
+            type = string
+            optional = true
         }
-        numbers {
-            type : array
-            optional : true
-            items {
-                type : integer
+        numbers ={
+            type = array
+            optional = true
+            items ={
+                type = integer
             }
         }
     }
-    rules [
-        {
-            rule : exactlyOne
-            keys [
-                a
+    rules =[
+        ={
+            rule = exactlyOne
+            keys =[
+                = a
             ]
         }
-        {
-            rule : exactlyOne
-            keys [
-                a
-                b
+        ={
+            rule = exactlyOne
+            keys =[
+                = a
+                = b
             ]
         }
-        {
-            rule : requires
-            key : missing
-            keys [
-                c
+        ={
+            rule = requires
+            key = missing
+            keys =[
+                = c
             ]
         }
-        {
-            rule : memberOf
-            key : a
-            array : numbers
+        ={
+            rule = memberOf
+            key = a
+            array = numbers
         }
-        {
-            rule : memberOf
-            key : a
-            array : nothing
+        ={
+            rule = memberOf
+            key = a
+            array = nothing
         }
     ]
 }

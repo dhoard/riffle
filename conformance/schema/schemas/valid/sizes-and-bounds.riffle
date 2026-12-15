@@ -1,54 +1,54 @@
-riffleSchema : 1
-root {
-    type : map
-    keys {
-        list {
-            type : array
-            optional : true
-            minItems : 2
-            maxItems : 3
-            items {
-                type : string
+riffleSchema = 1
+root ={
+    type = map
+    keys ={
+        list ={
+            type = array
+            optional = true
+            minItems = 2
+            maxItems = 3
+            items ={
+                type = string
             }
         }
-        bag {
-            type : map
-            optional : true
-            minKeys : 1
-            maxKeys : 2
-            otherKeys {
-                type : any
+        bag ={
+            type = map
+            optional = true
+            minKeys = 1
+            maxKeys = 2
+            otherKeys ={
+                type = any
             }
         }
-        ratio {
-            type : decimal
-            optional : true
-            min : 0
-            max : 1
-            minExclusive : true
-            maxExclusive : true
+        ratio ={
+            type = decimal
+            optional = true
+            min = 0
+            max = 1
+            minExclusive = true
+            maxExclusive = true
         }
-        level {
-            type : integer
-            optional : true
-            values [
-                0
-                1
+        level ={
+            type = integer
+            optional = true
+            values =[
+                = 0
+                = 1
             ]
         }
-        scale {
-            type : decimal
-            optional : true
-            values [
-                1
-                2.5
+        scale ={
+            type = decimal
+            optional = true
+            values =[
+                = 1
+                = 2.5
             ]
         }
-        word {
-            type : string
-            optional : true
-            minLength : 2
-            maxLength : 3
+        word ={
+            type = string
+            optional = true
+            minLength = 2
+            maxLength = 3
         }
     }
 }

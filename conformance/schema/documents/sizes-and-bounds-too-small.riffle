@@ -1,8 +1,8 @@
-list [
-    a
+list =[
+    = a
 ]
-bag {}
-ratio : 0
-level : 2
-scale : 1.5
-word : a
+bag ={}
+ratio = 0
+level = 2
+scale = 1.5
+word = a

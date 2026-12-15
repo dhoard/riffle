@@ -1,10 +1,10 @@
-riffleSchema : 1
-root {
-    type : map
-    maxKeys : 0
-    keys {
-        a {
-            type : string
+riffleSchema = 1
+root ={
+    type = map
+    maxKeys = 0
+    keys ={
+        a ={
+            type = string
         }
     }
 }

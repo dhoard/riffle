@@ -9,25 +9,25 @@ class SchemaBoundaryTest {
     @Test
     void repeatedRequiresOperandsAreAnInvalidRule() {
         String schema = """
-                riffleSchema : 1
-                root {
-                    type : map
-                    keys {
-                        source {
-                            type : string
+                riffleSchema = 1
+                root ={
+                    type = map
+                    keys ={
+                        source ={
+                            type = string
                         }
-                        target {
-                            type : string
-                            optional : true
+                        target ={
+                            type = string
+                            optional = true
                         }
                     }
-                    rules [
-                        {
-                            rule : requires
-                            key : source
-                            keys [
-                                target
-                                target
+                    rules =[
+                        ={
+                            rule = requires
+                            key = source
+                            keys =[
+                                = target
+                                = target
                             ]
                         }
                     ]
@@ -44,19 +44,19 @@ class SchemaBoundaryTest {
     @Test
     void defaultsOnAParsedSubtreeKeepTheOriginalDocumentPath() {
         RiffleSchema schema = RiffleSchema.parse("""
-                riffleSchema : 1
-                root {
-                    type : map
-                    keys {
-                        retries {
-                            type : integer
-                            optional : true
-                            default : 3
+                riffleSchema = 1
+                root ={
+                    type = map
+                    keys ={
+                        retries ={
+                            type = integer
+                            optional = true
+                            default = 3
                         }
                     }
                 }
                 """);
-        RiffleObject service = Riffle.parse("service {}\n").getObject("service");
+        RiffleObject service = Riffle.parse("service ={}\n").getObject("service");
         RiffleValue retries = schema.applyDefaults(service).get("retries");
         assertThat(retries.path()).contains(RifflePath.parse("/service/retries"));
         assertThat(retries.location()).isEmpty();

@@ -1,68 +1,68 @@
-riffleSchema : 1
-definitions {
-    number {
-        type : decimal
+riffleSchema = 1
+definitions ={
+    number ={
+        type = decimal
     }
 }
-root {
-    type : map
-    keys {
-        decimals {
-            type : array
-            optional : true
-            unique : true
-            items {
-                type : ref
-                definition : number
+root ={
+    type = map
+    keys ={
+        decimals ={
+            type = array
+            optional = true
+            unique = true
+            items ={
+                type = ref
+                definition = number
             }
         }
-        mixed {
-            type : array
-            optional : true
-            unique : true
-            items {
-                type : kindUnion
-                string {
-                    type : decimal
+        mixed ={
+            type = array
+            optional = true
+            unique = true
+            items ={
+                type = kindUnion
+                string ={
+                    type = decimal
                 }
-                map {
-                    type : map
-                    otherKeys {
-                        type : any
+                map ={
+                    type = map
+                    otherKeys ={
+                        type = any
                     }
                 }
             }
         }
-        records {
-            type : array
-            optional : true
-            uniqueKey : id
-            items {
-                type : map
-                keys {
-                    id {
-                        type : integer
+        records ={
+            type = array
+            optional = true
+            uniqueKey = id
+            items ={
+                type = map
+                keys ={
+                    id ={
+                        type = integer
                     }
                 }
             }
         }
-        pick {
-            type : integer
-            optional : true
+        pick ={
+            type = integer
+            optional = true
         }
-        choices {
-            type : array
-            optional : true
-            items {
-                type : integer
+        choices ={
+            type = array
+            optional = true
+            items ={
+                type = integer
             }
         }
     }
-    rules [
-        {
-            rule : memberOf
-            key : pick
-            array : choices
+    rules =[
+        ={
+            rule = memberOf
+            key = pick
+            array = choices
         }
     ]
 }

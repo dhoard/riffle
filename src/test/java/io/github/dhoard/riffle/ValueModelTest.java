@@ -33,13 +33,13 @@ class ValueModelTest {
     @Test
     void aParsedTreeEqualsTheSameTreeBuiltInCode() {
         RiffleObject parsed = Riffle.parse("""
-                list [
-                    a
-                    b
+                list =[
+                    = a
+                    = b
                 ]
-                nested {
-                    deep {
-                        x : 1
+                nested ={
+                    deep ={
+                        x = 1
                     }
                 }
                 """);
@@ -154,14 +154,14 @@ class ValueModelTest {
     @Test
     void anEmptyArrayAndAnEmptyMapAddNoDepth() {
         RiffleObject empties = Riffle.parse("""
-                emptyMap {
+                emptyMap ={
                 }
-                emptyArray [
+                emptyArray =[
                 ]
                 """);
         RiffleObject scalars = Riffle.parse("""
-                a : 1
-                b : two
+                a = 1
+                b = two
                 """);
 
         assertThat(TreeDepth.of(empties)).isEqualTo(TreeDepth.of(scalars));

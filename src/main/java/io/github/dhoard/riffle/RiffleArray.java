@@ -125,6 +125,17 @@ public final class RiffleArray implements RiffleContainer {
     }
 
     /**
+     * Returns the explicit null at {@code index}.
+     *
+     * @param index the zero-based index
+     * @return the null value
+     * @throws RiffleAccessException if the index is out of range or the element is not explicit null
+     */
+    public RiffleNull getNull(int index) {
+        return get(index).asNull();
+    }
+
+    /**
      * Returns the number of elements.
      *
      * @return the size

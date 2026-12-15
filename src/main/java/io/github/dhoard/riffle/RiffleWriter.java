@@ -3,8 +3,10 @@ package io.github.dhoard.riffle;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /** Writes the canonical document form of LANGUAGE_SPEC.md §11.2, in which every key is bare. */
 final class RiffleWriter {
@@ -45,9 +47,9 @@ final class RiffleWriter {
             if (frame.map) {
                 Map.Entry<String, RiffleValue> entry = frame.entries.get(frame.index++);
                 // A key is always written bare: the key alphabet of §6.2 is exactly the bare form, so
-                // no key a value tree can hold needs quoting.
-                out.append(indent(frame.level)).append(entry.getKey());
-                out.append(entry.getValue() instanceof RiffleString ? " : " : " ");
+                // no key a value tree can hold needs quoting. Every value emitter writes its own
+                // '=' introducer.
+                out.append(indent(frame.level)).append(entry.getKey()).append(' ');
                 emitValue(entry.getValue(), frame.level, stack);
             } else {
                 RiffleValue element = frame.values.get(frame.index++);
@@ -58,52 +60,70 @@ final class RiffleWriter {
     }
 
     private void emitValue(RiffleValue value, int level, Deque<Frame> stack) {
-        if (value instanceof RiffleString string) {
+        if (value instanceof RiffleNull) {
+            out.append("=~\n");
+        } else if (value instanceof RiffleString string) {
             out.append(text(string.text(), level));
         } else if (value instanceof RiffleObject map) {
             if (map.entries().isEmpty()) {
-                out.append("{}\n");
+                out.append("={}\n");
                 return;
             }
             checkDepth(level + 1);
-            out.append("{\n");
+            out.append("={\n");
             stack.push(Frame.map(map, level + 1));
         } else {
             RiffleArray array = (RiffleArray) value;
             if (array.values().isEmpty()) {
-                out.append("[]\n");
+                out.append("=[]\n");
                 return;
             }
             checkDepth(level + 1);
-            out.append("[\n");
+            out.append("=[\n");
             stack.push(Frame.array(array, level + 1));
         }
     }
 
-    /** Writes a string bare when possible, then as a raw block, and otherwise quoted. */
+    /** Writes a string empty, bare, as a heredoc, or quoted, in that order. */
     private static String text(String text, int level) {
+        if (text.isEmpty()) {
+            return "=\n";
+        }
         if (Syntax.isBareValue(text)) {
-            return text + "\n";
+            return "= " + text + "\n";
         }
-        if (Syntax.isRawBlockText(text)) {
-            return rawBlock(text, level + 1);
+        if (Syntax.isHeredocText(text)) {
+            return heredoc(text, level);
         }
-        return Syntax.quoteValue(text) + "\n";
+        return "= " + Syntax.quoteValue(text) + "\n";
     }
 
     /**
-     * Writes a raw block whose content and closer sit at {@code level}. Empty lines carry no
-     * indentation; every other line, even one of only whitespace, carries all of it.
+     * Writes a heredoc whose content and closer sit one level deeper than its opener. Empty lines
+     * carry no indentation; every other line, even one of only whitespace, carries all of it. The
+     * first delimiter in EOF, EOF1, EOF2, ... that no trimmed content line equals is chosen.
      */
-    private static String rawBlock(String text, int level) {
-        StringBuilder block = new StringBuilder(Syntax.RAW_BLOCK_DELIMITER).append('\n');
-        for (String line : text.split("\n", -1)) {
+    private static String heredoc(String text, int level) {
+        String[] lines = text.split("\n", -1);
+        Set<String> present = new HashSet<>();
+        for (String line : lines) {
+            present.add(Syntax.trim(line));
+        }
+        long number = 0;
+        String delimiter;
+        do {
+            delimiter = number == 0 ? "EOF" : "EOF" + number;
+            number++;
+        } while (present.contains(delimiter));
+        String indent = indent(level + 1);
+        StringBuilder block = new StringBuilder("=<< ").append(delimiter).append('\n');
+        for (String line : lines) {
             if (!line.isEmpty()) {
-                block.append(indent(level)).append(line);
+                block.append(indent).append(line);
             }
             block.append('\n');
         }
-        block.append(indent(level)).append(Syntax.RAW_BLOCK_DELIMITER).append('\n');
+        block.append(indent).append(delimiter).append('\n');
         return block.toString();
     }
 

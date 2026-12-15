@@ -1,11 +1,11 @@
-list [
-    a
-    b
+list =[
+    = a
+    = b
 ]
-bag {
-    x : 1
+bag ={
+    x = 1
 }
-ratio : 0.5
-level : -0
-scale : 1.0
-word : 😀😀😀
+ratio = 0.5
+level = -0
+scale = 1.0
+word = 😀😀😀

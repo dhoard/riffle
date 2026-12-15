@@ -1,10 +1,10 @@
-riffleSchema : 1
-root {
-    type : map
-    keys {
-        v {
-            type : string
-            pattern : "[z-a]"
+riffleSchema = 1
+root ={
+    type = map
+    keys ={
+        v ={
+            type = string
+            pattern = "[z-a]"
         }
     }
 }

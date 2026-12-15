@@ -1,32 +1,32 @@
-name : gateway
-empty :
-quoted : "[literal text]"
+name = gateway
+empty =
+quoted = "[literal text]"
 
-server {
-    host : localhost
-    port : 8080
-    tls {}
-    protocols [
-        http
-        https
+server ={
+    host = localhost
+    port = 8080
+    tls ={}
+    protocols =[
+        = http
+        = https
     ]
 }
 
-workers [
-    {
-        name : worker-1
-        labels []
+workers =[
+    ={
+        name = worker-1
+        labels =[]
     }
-    [
-        one
-        two
+    =[
+        = one
+        = two
     ]
-    {}
-    []
+    ={}
+    =[]
 ]
 
-options {}
-plugins []
-script : """
+options ={}
+plugins =[]
+script =<< EOF
     echo "Hello"
-    """
+    EOF

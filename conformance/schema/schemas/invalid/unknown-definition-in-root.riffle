@@ -1,10 +1,10 @@
-riffleSchema : 1
-root {
-    type : map
-    keys {
-        v {
-            type : ref
-            definition : nope
+riffleSchema = 1
+root ={
+    type = map
+    keys ={
+        v ={
+            type = ref
+            definition = nope
         }
     }
 }

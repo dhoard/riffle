@@ -24,35 +24,35 @@ import org.junit.jupiter.params.provider.ValueSource;
 class RiffleAccessorTest {
 
     private static final String DOCUMENT = """
-            servers [
-                {
-                    host : server1.local
-                    port : 8080
+            servers =[
+                ={
+                    host = server1.local
+                    port = 8080
                 }
-                {
-                    host : server2.local
-                    port : 9090
+                ={
+                    host = server2.local
+                    port = 9090
                 }
             ]
-            matrix [
-                [
-                    10
-                    20
+            matrix =[
+                =[
+                    = 10
+                    = 20
                 ]
             ]
-            settings {
-                0 : numeric-key
+            settings ={
+                0 = numeric-key
             }
-            schema.version : 1
-            a..b : double-dot
-            emptyMap {}
-            emptyArray []
-            scalar : text
-            flag : true
-            amount : 1.25
-            big : 2147483648
-            badInt : 12.0
-            secret : s3cr3t
+            schema.version = 1
+            a..b = double-dot
+            emptyMap ={}
+            emptyArray =[]
+            scalar = text
+            flag = true
+            amount = 1.25
+            big = 2147483648
+            badInt = 12.0
+            secret = s3cr3t
             """;
 
     private static RiffleObject document() {

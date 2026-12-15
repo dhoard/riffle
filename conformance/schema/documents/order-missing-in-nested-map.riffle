@@ -1,5 +1,5 @@
-a : 1
-req : r
+a = 1
+req = r
 
-inner {
+inner ={
 }

@@ -1,22 +1,22 @@
-riffleSchema : 1
-root {
-    type : map
-    keys {
-        a {
-            type : integer
-            values [
-                1
-                2
+riffleSchema = 1
+root ={
+    type = map
+    keys ={
+        a ={
+            type = integer
+            values =[
+                = 1
+                = 2
             ]
-            minValue : 1
+            minValue = 1
         }
-        b {
-            type : map
-            minKeys : -2
+        b ={
+            type = map
+            minKeys = -2
         }
-        c {
-            type : array
+        c ={
+            type = array
         }
     }
-    tyep : map
+    tyep = map
 }

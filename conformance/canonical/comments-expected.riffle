@@ -1,10 +1,10 @@
-url : https://example.com/a#frag
-pattern : path//segment
-slashes : a // b
-value : hello # part of the value
-count : 42
-list [
-    first
-    second
+url = https://example.com/a#frag
+pattern = path//segment
+slashes = a // b
+value = hello # part of the value
+count = 42
+list =[
+    = first
+    = second
 ]
-empty {}
+empty ={}

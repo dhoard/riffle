@@ -1,12 +1,12 @@
-empty : ""
-stringTrue : true
-stringNull : null
-bareWithHash : https://example.org/a#fragment
-bareWithSlashes : path//segment
-displayName : Jane Doe
-escaped : """
+empty =
+stringTrue = true
+stringNull = null
+bareWithHash = https://example.org/a#fragment
+bareWithSlashes = path//segment
+displayName = Jane Doe
+escaped =<< EOF
     line one
     line two ☺
-    """
-literalAt : "@int 123"
-equals : a=b
+    EOF
+literalAt = @int 123
+equals = a=b

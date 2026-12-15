@@ -8,23 +8,23 @@ weight : @int not-a-number
 nested : {}
 # a line comment marker is text inside a region
 #/
-name : keeper
+name = keeper
 
-service {
+service ={
     # region inside a map body
     /#
     host : placeholder
     port : 8080
     #/
-    host : real
+    host = real
 }
 
-values [
-    first
+values =[
+    = first
     /#
     second
     #/ text after the closer keeps the region open
     third
     #/
-    fourth
+    = fourth
 ]

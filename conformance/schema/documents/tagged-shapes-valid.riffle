@@ -1,4 +1,4 @@
-shape {
-    kind : circle
-    radius : 2.5
+shape ={
+    kind = circle
+    radius = 2.5
 }

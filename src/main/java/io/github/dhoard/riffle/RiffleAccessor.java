@@ -53,7 +53,7 @@ public final class RiffleAccessor {
      * Returns the value an absolute path names.
      *
      * @param path the absolute path text
-     * @return the value, which may be a map, an array, or a string
+     * @return the value, which may be a map, an array, a string, or explicit null
      * @throws NullPointerException if {@code path} is null
      * @throws RiffleAccessException with {@link RiffleAccessError#MISSING} for an absent member,
      *     {@link RiffleAccessError#INVALID_PATH} for a malformed path,
@@ -69,7 +69,7 @@ public final class RiffleAccessor {
      * Returns the value an absolute path names.
      *
      * @param path the absolute path
-     * @return the value, which may be a map, an array, or a string
+     * @return the value, which may be a map, an array, a string, or explicit null
      * @throws NullPointerException if {@code path} is null
      * @throws RiffleAccessException with {@link RiffleAccessError#MISSING} for an absent member,
      *     {@link RiffleAccessError#INVALID_PATH} for a path that is not addressable,
@@ -308,6 +308,30 @@ public final class RiffleAccessor {
      */
     public RiffleArray getArray(RifflePath path) {
         return resolve(path, RiffleValue::asArray);
+    }
+
+    /**
+     * Returns the explicit null an absolute path names.
+     *
+     * @param path the absolute path text
+     * @return the null value
+     * @throws RiffleAccessException as {@link #get(String)}, or with
+     *     {@link RiffleAccessError#WRONG_KIND} when the value is not explicit null
+     */
+    public RiffleNull getNull(String path) {
+        return getNull(RifflePath.parse(path));
+    }
+
+    /**
+     * Returns the explicit null an absolute path names.
+     *
+     * @param path the absolute path
+     * @return the null value
+     * @throws RiffleAccessException as {@link #get(RifflePath)}, or with
+     *     {@link RiffleAccessError#WRONG_KIND} when the value is not explicit null
+     */
+    public RiffleNull getNull(RifflePath path) {
+        return resolve(path, RiffleValue::asNull);
     }
 
     /**

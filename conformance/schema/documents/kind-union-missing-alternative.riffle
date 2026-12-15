@@ -1,4 +1,4 @@
-mode : 1
-label {
-    key : value
+mode = 1
+label ={
+    key = value
 }

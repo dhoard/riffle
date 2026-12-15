@@ -12,16 +12,15 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
-/** Multiline raw blocks: every rule of LANGUAGE_SPEC.md §5.3 and their canonical form. */
+/** Literal heredocs: every content rule of LANGUAGE_SPEC.md §4 and their canonical form. */
 class RawBlockTest {
-    private static final String Q = "\"\"\"";
 
     private static String text(String document) {
         return Riffle.parse(document).get("k").asString();
     }
 
     private static String block(String... lines) {
-        return "k : " + Q + "\n" + String.join("\n", lines) + "\n";
+        return "k =<< EOF\n" + String.join("\n", lines) + "\n";
     }
 
     private static void rejects(String document, RiffleError category, int line) {
@@ -35,48 +34,63 @@ class RawBlockTest {
         return RiffleObject.of(Map.of("k", RiffleString.of(value)));
     }
 
-    @Test
-    void theOpenerMayBeFollowedOnlyByWhitespace() {
-        assertThat(text("k : " + Q + " \t\n    a\n    " + Q + "\n")).isEqualTo("a");
-        assertThat(text("k:" + Q + "\n    a\n    " + Q)).isEqualTo("a");
-        rejects("k : " + Q + " text\n", RiffleError.TRAILING_TOKENS, 1);
+    private static String written(String value) {
+        return Riffle.write(document(value));
     }
 
     @Test
-    void anyOtherFragmentStartingWithAQuoteIsASingleLineValue() {
-        assertThat(text("k : " + Q + "abc" + Q + "\n")).isEqualTo("\"\"abc\"\"");
-        assertThat(text("k : \"\"\"\"\n")).isEqualTo("\"\"");
-        assertThat(text("k : \"\\\"\"\n")).isEqualTo("\"");
+    void theOpenerTakesSpacedAdjacentAndTabbedDelimitersAndOnlyTrailingWhitespace() {
+        assertThat(text("k =<< EOF \t\n    a\n    EOF\n")).isEqualTo("a");
+        assertThat(text("k =<<EOF\n    a\n    EOF")).isEqualTo("a");
+        assertThat(text("k =<<\tEOF\n    a\n    EOF")).isEqualTo("a");
+        assertThat(text("k =<<   _D2\n    a\n    _D2")).isEqualTo("a");
+        rejects("k =<< EOF text\n", RiffleError.TRAILING_TOKENS, 1);
+        rejects("k =<<\n", RiffleError.INVALID_VALUE, 1);
+        rejects("k =<< 1EOF\n", RiffleError.INVALID_VALUE, 1);
+        rejects("k =<< \"EOF\"\n", RiffleError.INVALID_VALUE, 1);
+        rejects("k =<< A-B\n", RiffleError.INVALID_VALUE, 1);
+        rejects("k =<< A#\n", RiffleError.INVALID_VALUE, 1);
+        rejects("k =<< A.1\n", RiffleError.INVALID_VALUE, 1);
+        rejects("k =<< \u00c9OF\n", RiffleError.INVALID_VALUE, 1);
+        rejects("k =<<-EOF\n", RiffleError.INVALID_VALUE, 1);
+        rejects("k =<< EOF # note\n", RiffleError.TRAILING_TOKENS, 1);
     }
 
     @Test
-    void aRawBlockIsNeverAKey() {
-        rejects(Q + " : value\n", RiffleError.MISSING_ENTRY_DELIMITER, 1);
-        rejects(Q + "\n    a\n" + Q + "\n", RiffleError.MISSING_ENTRY_DELIMITER, 1);
+    void tripleQuotesAreOrdinaryQuotedValuesNow() {
+        assertThat(text("k = \"\"\"\n")).isEqualTo("\"");
+        assertThat(text("k = \"\"\"\"\n")).isEqualTo("\"\"");
+        assertThat(text("k = \"\\\"\"\n")).isEqualTo("\"");
+        assertThat(written("\"")).isEqualTo("k = \"\"\"\n");
     }
 
     @Test
-    void arrayElementsMayBeRawBlocks() {
-        RiffleArray array = Riffle.parse("k [\n    " + Q + "\n    a\n    b\n    " + Q + "\n    c\n]\n")
+    void aTripleQuoteOpenerIsNeverAKey() {
+        rejects("\"\"\"\n", RiffleError.MISSING_ENTRY_DELIMITER, 1);
+        rejects("\"\"\"\n    a\n\"\"\"\n", RiffleError.MISSING_ENTRY_DELIMITER, 1);
+    }
+
+    @Test
+    void arrayElementsMayBeHeredocs() {
+        RiffleArray array = Riffle.parse("k =[\n    =<< EOF\n    a\n    b\n    EOF\n    = c\n]\n")
                 .getArray("k");
         assertThat(array.values()).extracting(RiffleValue::asString).containsExactly("a\nb", "c");
     }
 
     @Test
     void theFirstLineThatTrimsToTheDelimiterCloses() {
-        RiffleObject root = Riffle.parse(block("  \ta", "  \t" + Q + " \t", "after : 1"));
+        RiffleObject root = Riffle.parse(block("  \ta", "  \tEOF \t", "after = 1"));
         assertThat(root.getString("k")).isEqualTo("a");
         assertThat(root.getInt("after")).isEqualTo(1);
     }
 
     @Test
     void linesThatOnlyContainTheDelimiterWithOtherTextAreContent() {
-        assertThat(text(block("    " + Q + "x", "    x" + Q, "    " + Q + " y", "    " + Q)))
-                .isEqualTo(Q + "x\nx" + Q + "\n" + Q + " y");
+        assertThat(text(block("    EOFx", "    xEOF", "    EOF y", "    EOF"))).isEqualTo("EOFx\nxEOF\nEOF y");
     }
 
     @Test
-    void contentIsRaw() {
+    void contentIsRawIncludingNestedLookingSyntaxAndCommentMarkers() {
         String content = String.join(
                 "\n",
                 "# c",
@@ -90,109 +104,112 @@ class RawBlockTest {
                 "@int 1",
                 "a : b",
                 "\\n \\q \\u0000",
-                "\"quoted\"");
-        StringBuilder document = new StringBuilder("k : " + Q + "\n");
+                "\"quoted\"",
+                "\"\"\"",
+                "inner =<< EOF",
+                "    payload",
+                "    EOF");
+        StringBuilder document = new StringBuilder("k =<< RIFFLE\n");
         for (String line : content.split("\n")) {
             document.append("  ").append(line).append('\n');
         }
-        assertThat(text(document.append("  ").append(Q).append('\n').toString()))
-                .isEqualTo(content);
+        assertThat(text(document.append("  RIFFLE\n").toString())).isEqualTo(content);
     }
 
     @Test
     void theClosersIndentationIsRemovedFromEveryLine() {
-        assertThat(text(block("    a", "      b", "    c", "    " + Q))).isEqualTo("a\n  b\nc");
-        assertThat(text(block("a", "  b", Q))).isEqualTo("a\n  b");
-        assertThat(text(block("\t\ta", "\t\t\tb", "\t\t" + Q))).isEqualTo("a\n\tb");
+        assertThat(text(block("    a", "      b", "    c", "    EOF"))).isEqualTo("a\n  b\nc");
+        assertThat(text(block("a", "  b", "EOF"))).isEqualTo("a\n  b");
+        assertThat(text(block("\t\ta", "\t\t\tb", "\t\tEOF"))).isEqualTo("a\n\tb");
     }
 
     @Test
     void shortWhitespaceOnlyLinesBecomeEmpty() {
-        assertThat(text(block("    a", "", "  ", "\t", "    b", "    " + Q))).isEqualTo("a\n\n\n\nb");
+        assertThat(text(block("    a", "", "  ", "\t", "    b", "    EOF"))).isEqualTo("a\n\n\n\nb");
     }
 
     @Test
     void whitespaceOnlyLinesKeepWhatFollowsTheIndentation() {
-        assertThat(text(block("    a", "    ", "      ", "    \t", "    " + Q))).isEqualTo("a\n\n  \n\t");
+        assertThat(text(block("    a", "    ", "      ", "    \t", "    EOF"))).isEqualTo("a\n\n  \n\t");
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"  a", "\ta", "   \ta", "a", "\t\t\t\t\t"})
     void aLineWithoutTheIndentationIsRejectedAtThatLine(String line) {
-        rejects(block("    ok", line, "    " + Q), RiffleError.INVALID_INDENTATION, 3);
+        rejects(block("    ok", line, "    EOF"), RiffleError.INVALID_INDENTATION, 3);
     }
 
     @Test
     void tabsAndSpacesAreNotInterchangeable() {
-        rejects(block("\ta", "    " + Q), RiffleError.INVALID_INDENTATION, 2);
-        rejects(block("    a", "\t" + Q), RiffleError.INVALID_INDENTATION, 2);
-        rejects(block(" \ta", "\t " + Q), RiffleError.INVALID_INDENTATION, 2);
+        rejects(block("\ta", "    EOF"), RiffleError.INVALID_INDENTATION, 2);
+        rejects(block("    a", "\tEOF"), RiffleError.INVALID_INDENTATION, 2);
+        rejects(block(" \ta", "\t EOF"), RiffleError.INVALID_INDENTATION, 2);
     }
 
     @Test
     void trailingWhitespaceIsPreserved() {
-        assertThat(text(block("    a  ", "    b\t", "    " + Q))).isEqualTo("a  \nb\t");
+        assertThat(text(block("    a  ", "    b\t", "    EOF"))).isEqualTo("a  \nb\t");
     }
 
     @Test
     void linesJoinWithLfAndTheLastLineHasNoNewline() {
-        assertThat(text("k : " + Q + "\r\n    a\r\n\r\n    b\r\n    " + Q + "\r\n"))
-                .isEqualTo("a\n\nb");
-        assertThat(text(block("    a", "", "    " + Q))).isEqualTo("a\n");
-        assertThat(text(block("", "    a", "    " + Q))).isEqualTo("\na");
+        assertThat(text("k =<< EOF\r\n    a\r\n\r\n    b\r\n    EOF\r\n")).isEqualTo("a\n\nb");
+        assertThat(text(block("    a", "", "    EOF"))).isEqualTo("a\n");
+        assertThat(text(block("", "    a", "    EOF"))).isEqualTo("\na");
     }
 
     @Test
-    void anOpenerFollowedByTheCloserIsTheEmptyString() {
-        assertThat(text("k : " + Q + "\n" + Q + "\n")).isEmpty();
-        assertThat(text("k : " + Q + "\n    " + Q)).isEmpty();
+    void anEmptyBodyAndOneBlankLineAreEmptyStrings() {
+        assertThat(text("k =<< EOF\nEOF\n")).isEmpty();
+        assertThat(text("k =<< EOF\n    EOF")).isEmpty();
+        assertThat(text(block("", "EOF"))).isEmpty();
+        assertThat(text("k =<< EOF\n\n    EOF\n")).isEmpty();
     }
 
     @Test
     void onlySpaceAndTabMaySurroundADelimiterLine() {
-        // A delimiter flanked by any other character is content, not a closer (§5.3 rule 2).
-        String content = "\u00a0\"\"\"\n\"\"\"\u00a0\n\"\"\"\"x\n\"\"\"\u3000";
-        String source =
-                block("    \u00a0" + Q, "    " + Q + "\u00a0", "    " + Q + "\"x", "    " + Q + "\u3000", "    " + Q);
+        String content = "\u00a0EOF\nEOF\u00a0\nEOF\"x\nEOF\u3000";
+        String source = block("    \u00a0EOF", "    EOF\u00a0", "    EOF\"x", "    EOF\u3000", "    EOF");
 
         assertThat(text(source)).isEqualTo(content);
-        assertThat(Riffle.parse(Riffle.write(document(content))).getString("k")).isEqualTo(content);
+        assertThat(Riffle.parse(written(content)).getString("k")).isEqualTo(content);
     }
 
     @Test
     void aDelimiterFlankedByOtherCharactersDoesNotClose() {
-        rejects("k : " + Q + "\n    a\n    " + Q + "\u00a0\n", RiffleError.UNTERMINATED_STRING, 1);
+        rejects("k =<< EOF\n    a\n    EOF\u00a0\n", RiffleError.UNTERMINATED_STRING, 1);
     }
 
     @Test
     void aDelimiterLineWithAControlCharacterIsContentAndIsRejected() {
-        rejects(block("    a", "    " + Q + "\u000b", "    b", "    " + Q), RiffleError.INVALID_CHARACTER, 3);
+        rejects(block("    a", "    EOF\u000b", "    b", "    EOF"), RiffleError.INVALID_CHARACTER, 3);
     }
 
     @Test
     void tabsAreAllowedAndOtherControlCharactersAreNot() {
-        assertThat(text(block("    a\tb", "    " + Q))).isEqualTo("a\tb");
-        rejects(block("    a\u0001b", "    " + Q), RiffleError.INVALID_CHARACTER, 2);
-        rejects(block("    a\u0000b", "    " + Q), RiffleError.INVALID_CHARACTER, 2);
-        rejects(block("    a\u007Fb", "    " + Q), RiffleError.INVALID_CHARACTER, 2);
-        rejects(block("    a\uFEFFb", "    " + Q), RiffleError.INVALID_CHARACTER, 2);
-        rejects(block("    a\rb", "    " + Q), RiffleError.INVALID_LINE_ENDING, 2);
+        assertThat(text(block("    a\tb", "    EOF"))).isEqualTo("a\tb");
+        rejects(block("    a\u0001b", "    EOF"), RiffleError.INVALID_CHARACTER, 2);
+        rejects(block("    a\u0000b", "    EOF"), RiffleError.INVALID_CHARACTER, 2);
+        rejects(block("    a\u007Fb", "    EOF"), RiffleError.INVALID_CHARACTER, 2);
+        rejects(block("    a\uFEFFb", "    EOF"), RiffleError.INVALID_CHARACTER, 2);
+        rejects(block("    a\rb", "    EOF"), RiffleError.INVALID_LINE_ENDING, 2);
     }
 
     @Test
-    void anUnterminatedBlockIsReportedAtTheOpener() {
-        rejects("a : 1\nk : " + Q + "\n    text\n", RiffleError.UNTERMINATED_STRING, 2);
-        rejects("k : " + Q, RiffleError.UNTERMINATED_STRING, 1);
-        rejects("k : " + Q + "\nbad indentation\n    \u0001\n", RiffleError.UNTERMINATED_STRING, 1);
+    void anUnterminatedHeredocIsReportedAtTheOpener() {
+        rejects("a = 1\nk =<< EOF\n    text\n", RiffleError.UNTERMINATED_STRING, 2);
+        rejects("k =<< EOF", RiffleError.UNTERMINATED_STRING, 1);
+        rejects("k =<< EOF\nbad indentation\n    \u0001\n", RiffleError.UNTERMINATED_STRING, 1);
+        rejects("k =<< EOF\n\u0001a\n    EOF\n", RiffleError.INVALID_CHARACTER, 2);
     }
 
     @Test
-    void aRawBlockDoesNotCountTowardTheNestingLimit() {
+    void aHeredocDoesNotCountTowardTheNestingLimit() {
         StringBuilder document = new StringBuilder();
         for (int i = 0; i < 128; i++) {
-            document.append("k").append(i).append(" {\n");
+            document.append("k").append(i).append("  ={\n");
         }
-        document.append("k : ").append(Q).append("\na\n").append(Q).append('\n');
+        document.append("k =<< EOF\na\nEOF\n");
         document.append("}\n".repeat(128));
         assertThat(Riffle.parse(document.toString(), RiffleOptions.maxDepth(128))
                         .entries())
@@ -201,24 +218,22 @@ class RawBlockTest {
 
     @Test
     void anOpenerInsideABlockCommentIsCommentedOutText() {
-        RiffleObject root = Riffle.parse("/#\nk : " + Q + "\n#/\nafter : value\n");
+        RiffleObject root = Riffle.parse("/#\nk =<< EOF\n#/\nafter = value\n");
         assertThat(root.entries()).containsOnlyKeys("after");
-        assertThat(Riffle.parse("/#\n" + Q + "\n/#\n" + Q + "\n#/\n#/\nafter : 1\n")
-                        .entries())
+        assertThat(Riffle.parse("/#\nEOF\n/#\nEOF\n#/\n#/\nafter = 1\n").entries())
                 .containsOnlyKeys("after");
     }
 
     @Test
-    void blockCommentDelimitersInsideARawBlockAreContent() {
-        assertThat(text(block("    /#", "    #/", "    /# open", "    " + Q))).isEqualTo("/#\n#/\n/# open");
-        assertThat(Riffle.parse(block("/#", Q) + "after : 1\n").entries()).containsOnlyKeys("k", "after");
+    void blockCommentDelimitersInsideAHeredocAreContent() {
+        assertThat(text(block("    /#", "    #/", "    /# open", "    EOF"))).isEqualTo("/#\n#/\n/# open");
+        assertThat(Riffle.parse(block("/#", "EOF") + "after = 1\n").entries()).containsOnlyKeys("k", "after");
     }
 
     @Test
-    void theWriterUsesARawBlockForRepresentableMultilineStrings() {
-        assertThat(Riffle.write(document("a\n\n  b\n")))
-                .isEqualTo("k : " + Q + "\n    a\n\n      b\n\n    " + Q + "\n");
-        assertThat(Riffle.write(document("   \nx"))).isEqualTo("k : " + Q + "\n       \n    x\n    " + Q + "\n");
+    void theWriterUsesAHeredocForRepresentableMultilineStrings() {
+        assertThat(written("a\n\n  b\n")).isEqualTo("k =<< EOF\n    a\n\n      b\n\n    EOF\n");
+        assertThat(written("   \nx")).isEqualTo("k =<< EOF\n       \n    x\n    EOF\n");
     }
 
     @Test
@@ -229,24 +244,34 @@ class RawBlockTest {
                 "l",
                 RiffleArray.of(List.of(RiffleString.of("c\nd")))));
         String written = Riffle.write(value);
-        assertThat(written).contains("    k : " + Q + "\n        a\n        b\n        " + Q + "\n");
-        assertThat(written).contains("    " + Q + "\n        c\n        d\n        " + Q + "\n");
+        assertThat(written).contains("    k =<< EOF\n        a\n        b\n        EOF\n");
+        assertThat(written).contains("    =<< EOF\n        c\n        d\n        EOF\n");
         assertThat(Riffle.parse(written)).isEqualTo(value);
     }
 
+    @Test
+    void theWriterChoosesTheFirstNoncollidingDelimiter() {
+        assertThat(written("EOF\n")).startsWith("k =<< EOF1\n");
+        assertThat(written("EOF\nEOF1\nEOF2\n")).startsWith("k =<< EOF3\n");
+        assertThat(written("  EOF  \n\tEOF1\t\n")).startsWith("k =<< EOF2\n");
+        assertThat(written("EOF\nEOF2\n")).startsWith("k =<< EOF1\n");
+        assertThat(written("eof\nEOFx\n")).startsWith("k =<< EOF\n");
+        assertThat(written("\"\"\"\nx\n\"\"\"\n")).startsWith("k =<< EOF\n");
+        assertThat(written("EOF\n")).isEqualTo("k =<< EOF1\n    EOF\n\n    EOF1\n");
+
+        StringBuilder lines = new StringBuilder("EOF\n");
+        for (int i = 1; i < 200; i++) {
+            lines.append("EOF").append(i).append('\n');
+        }
+        String text = lines.toString();
+        assertThat(written(text)).startsWith("k =<< EOF200\n");
+        assertThat(Riffle.parse(written(text))).isEqualTo(document(text));
+    }
+
     @ParameterizedTest
-    @ValueSource(
-            strings = {
-                "a\r\nb",
-                "a\nb\u0001",
-                "a\n\u007F",
-                "a\n\uFEFF",
-                "a\n\"\"\"",
-                "\"\"\"\nb",
-                "a\n  \"\"\"\t\nb",
-            })
+    @ValueSource(strings = {"a\r\nb", "a\nb\u0001", "a\n\u007F", "a\n\uFEFF"})
     void unrepresentableMultilineStringsAreQuotedOnOneLine(String value) {
-        String written = Riffle.write(document(value));
+        String written = written(value);
         assertThat(written.lines()).hasSize(1);
         assertThat(Riffle.parse(written)).isEqualTo(document(value));
     }
@@ -261,14 +286,15 @@ class RawBlockTest {
                 "\n\na\n\n",
                 "   \n\t\n  x  \n",
                 "\ta\n\tb",
-                "# c\n// d\n/#\n#/\n{\n[\n@int 1",
+                "# c\n// d\n/#\n#/\n ={\n =[\n= @int 1",
                 "\"\"\"x\nx\"\"\"\n\"\"\" y",
+                "a\n\"\"\"\nb",
                 "\"\nb",
                 "a\\n\nb\\",
             })
     void multilineStringsRoundTrip(String value) {
-        String written = Riffle.write(document(value));
-        assertThat(written).startsWith("k : " + Q + "\n");
+        String written = written(value);
+        assertThat(written).startsWith("k =<< ");
         assertThat(Riffle.parse(written)).as(written).isEqualTo(document(value));
         assertThat(Riffle.write(Riffle.parse(written))).isEqualTo(written);
     }

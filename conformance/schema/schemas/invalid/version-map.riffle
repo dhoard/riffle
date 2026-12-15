@@ -1,4 +1,4 @@
-riffleSchema {}
-root {
-    type : map
+riffleSchema ={}
+root ={
+    type = map
 }

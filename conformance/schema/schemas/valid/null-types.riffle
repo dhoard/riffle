@@ -1,0 +1,64 @@
+riffleSchema = 1
+definitions ={
+    nullType ={
+        type = null
+    }
+}
+root ={
+    type = map
+    keys ={
+        requiredNull ={
+            type = ref
+            definition = nullType
+        }
+        requiredNullable ={
+            type = kindUnion
+            string ={
+                type = string
+            }
+            null ={
+                type = ref
+                definition = nullType
+            }
+        }
+        optionalNullable ={
+            type = kindUnion
+            optional = true
+            default =~
+            string ={
+                type = string
+            }
+            null ={
+                type = null
+            }
+        }
+        anyValue ={
+            type = any
+            optional = true
+        }
+        other ={
+            type = kindUnion
+            optional = true
+            string ={
+                type = string
+            }
+            map ={
+                type = map
+                keys ={
+                    inner ={
+                        type = null
+                    }
+                }
+            }
+            array ={
+                type = array
+                items ={
+                    type = null
+                }
+            }
+            null ={
+                type = null
+            }
+        }
+    }
+}

@@ -1,11 +1,11 @@
-text : """
+text =<< EOF
     a
   
 	
         
     b   
-    """
-tabbed : """
+    EOF
+tabbed =<< EOF
 	a
 		b
-	"""
+	EOF

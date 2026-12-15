@@ -1,9 +1,9 @@
-name : service
-port : 3000
-options {
-    level : 5
+name = service
+port = 3000
+options ={
+    level = 5
 }
-tags [
-    a
-    b
+tags =[
+    = a
+    = b
 ]

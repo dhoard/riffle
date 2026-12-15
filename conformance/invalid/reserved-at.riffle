@@ -1,1 +1,1 @@
-pkg : @scope/name
+pkg =@scope/name

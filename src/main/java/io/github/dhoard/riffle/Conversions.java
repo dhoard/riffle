@@ -166,7 +166,10 @@ final class Conversions {
         if (value instanceof RiffleObject) {
             return "map";
         }
-        return value instanceof RiffleArray ? "array" : "string";
+        if (value instanceof RiffleArray) {
+            return "array";
+        }
+        return value instanceof RiffleNull ? "null" : "string";
     }
 
     /** Returns the value of text matching {@link #INTEGER}, or {@code null} beyond 64 bits. */

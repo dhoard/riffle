@@ -1,2 +1,2 @@
-name : gateway
-port : 8080
+name = gateway
+port = 8080

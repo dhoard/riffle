@@ -11,11 +11,11 @@ import org.junit.jupiter.params.provider.ValueSource;
 /** Public operations share the nesting-counting rule of RiffleOptions. */
 class DepthContractTest {
     private static final RiffleSchema OPEN = RiffleSchema.parse("""
-            riffleSchema : 1
-            root {
-                type : map
-                otherKeys {
-                    type : any
+            riffleSchema = 1
+            root ={
+                type = map
+                otherKeys ={
+                    type = any
                 }
             }
             """);
@@ -42,14 +42,14 @@ class DepthContractTest {
     @ParameterizedTest
     @ValueSource(strings = {"any", "array", "map"})
     void insertedDefaultsCannotBypassTheResultCap(String type) {
-        String value = type.equals("map") ? "{\nk {\nk : leaf\n}\n}\n" : "[\n[\nleaf\n]\n]\n";
+        String value = type.equals("map") ? " ={\nk ={\nk = leaf\n}\n}\n" : " =[\n=[\n= leaf\n]\n]\n";
         String children = switch (type) {
-            case "array" -> "items {\ntype : any\n}\n";
-            case "map" -> "otherKeys {\ntype : any\n}\n";
+            case "array" -> "items ={\ntype = any\n}\n";
+            case "map" -> "otherKeys ={\ntype = any\n}\n";
             default -> "";
         };
-        RiffleSchema schema = RiffleSchema.parse("riffleSchema : 1\nroot {\ntype : map\nkeys {\n" + "value {\ntype : "
-                + type + "\n" + children + "optional : true\ndefault " + value + "}\n}\n}\n");
+        RiffleSchema schema = RiffleSchema.parse("riffleSchema = 1\nroot ={\ntype = map\nkeys ={\n"
+                + "value ={\ntype = " + type + "\n" + children + "optional = true\ndefault " + value + "}\n}\n}\n");
         RiffleObject document = Riffle.parse("");
 
         assertThatThrownBy(() -> schema.applyDefaults(document, RiffleOptions.maxDepth(1)))

@@ -1,7 +1,7 @@
-riffleSchema : 1
-root {
-    type : map
-    otherKeys {
-        type : any
+riffleSchema = 1
+root ={
+    type = map
+    otherKeys ={
+        type = any
     }
 }

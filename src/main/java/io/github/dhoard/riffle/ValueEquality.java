@@ -39,6 +39,10 @@ final class ValueEquality {
                     pending.push(firstArray.get(index));
                     pending.push(secondArray.get(index));
                 }
+            } else if (first instanceof RiffleNull) {
+                if (!(second instanceof RiffleNull)) {
+                    return false;
+                }
             } else if (!(first instanceof RiffleString string)
                     || !(second instanceof RiffleString other)
                     || !string.text().equals(other.text())) {

@@ -1,45 +1,45 @@
-riffleSchema : 1
-root {
-    type : map
-    keys {
-        k {
-            type : ref
-            definition : missing
+riffleSchema = 1
+root ={
+    type = map
+    keys ={
+        k ={
+            type = ref
+            definition = missing
         }
-        list {
-            type : array
-            items {
-                type : string
+        list ={
+            type = array
+            items ={
+                type = string
             }
         }
-        inner {
-            type : map
-            keys {
-                s {
-                    type : string
+        inner ={
+            type = map
+            keys ={
+                s ={
+                    type = string
                 }
-                arr {
-                    type : array
-                    items {
-                        type : ref
-                        definition : alsoMissing
+                arr ={
+                    type = array
+                    items ={
+                        type = ref
+                        definition = alsoMissing
                     }
                 }
             }
-            rules [
-                {
-                    rule : memberOf
-                    key : s
-                    array : arr
+            rules =[
+                ={
+                    rule = memberOf
+                    key = s
+                    array = arr
                 }
             ]
         }
     }
-    rules [
-        {
-            rule : memberOf
-            key : k
-            array : list
+    rules =[
+        ={
+            rule = memberOf
+            key = k
+            array = list
         }
     ]
 }

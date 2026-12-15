@@ -14,7 +14,7 @@ class KeyLocationTest {
 
     @Test
     void reportsWhereAParsedKeyWasWritten() {
-        RiffleObject document = Riffle.parse("port : 80\nname : gateway\n");
+        RiffleObject document = Riffle.parse("port = 80\nname = gateway\n");
 
         assertThat(document.keyLocation("port")).isEqualTo(new RiffleLocation(null, 1, 1));
         assertThat(document.keyLocation("name")).isEqualTo(new RiffleLocation(null, 2, 1));
@@ -22,7 +22,7 @@ class KeyLocationTest {
 
     @Test
     void distinguishesTheKeyFromTheValueItHolds() {
-        RiffleObject document = Riffle.parse("port : 80\n");
+        RiffleObject document = Riffle.parse("port = 80\n");
 
         assertThat(document.keyLocation("port")).isEqualTo(new RiffleLocation(null, 1, 1));
         assertThat(document.get("port").location()).contains(new RiffleLocation(null, 1, 8));
@@ -30,21 +30,21 @@ class KeyLocationTest {
 
     @Test
     void reportsAKeyOfANestedMapAtItsOwnPlace() {
-        RiffleObject document = Riffle.parse("env {\n    region : EU\n}\n");
+        RiffleObject document = Riffle.parse("env ={\n    region = EU\n}\n");
 
         assertThat(document.getObject("env").keyLocation("region")).isEqualTo(new RiffleLocation(null, 2, 5));
     }
 
     @Test
     void countsTheOpeningQuoteOfAQuotedKey() {
-        RiffleObject document = Riffle.parse("\"display.name\" : Jane\n");
+        RiffleObject document = Riffle.parse("\"display.name\" = Jane\n");
 
         assertThat(document.keyLocation("display.name")).isEqualTo(new RiffleLocation(null, 1, 1));
     }
 
     @Test
     void reportsNothingForAKeyThatIsAbsent() {
-        RiffleObject document = Riffle.parse("port : 80\n");
+        RiffleObject document = Riffle.parse("port = 80\n");
 
         assertThat(document.keyLocation("name")).isNull();
     }
@@ -59,8 +59,8 @@ class KeyLocationTest {
 
     @Test
     void keepsTheKeyOfAMemberWhoseValueHasNoLocation() {
-        RiffleSchema schema = RiffleSchema.parse("riffleSchema : 1\nroot {\n    type : map\n    keys {\n"
-                + "        port {\n            type : integer\n            min : 1024\n        }\n    }\n}\n");
+        RiffleSchema schema = RiffleSchema.parse("riffleSchema = 1\nroot ={\n    type = map\n    keys ={\n"
+                + "        port ={\n            type = integer\n            min = 1024\n        }\n    }\n}\n");
         RiffleObject document = RiffleObject.of(Map.of("port", RiffleString.of("80")));
 
         assertThat(schema.validate(document))
@@ -74,11 +74,11 @@ class KeyLocationTest {
 
     @Test
     void recordsTheOpeningDelimiterOfANamedCollection() {
-        RiffleObject document = Riffle.parse("server {\n    host : localhost\n}\nitems []\n");
+        RiffleObject document = Riffle.parse("server ={\n    host = localhost\n}\nitems =[]\n");
 
         assertThat(document.keyLocation("server")).isEqualTo(new RiffleLocation(null, 1, 1));
-        assertThat(document.get("server").location()).contains(new RiffleLocation(null, 1, 8));
+        assertThat(document.get("server").location()).contains(new RiffleLocation(null, 1, 9));
         assertThat(document.keyLocation("items")).isEqualTo(new RiffleLocation(null, 4, 1));
-        assertThat(document.get("items").location()).contains(new RiffleLocation(null, 4, 7));
+        assertThat(document.get("items").location()).contains(new RiffleLocation(null, 4, 8));
     }
 }
