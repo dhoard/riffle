@@ -4,7 +4,7 @@
 **Status:** Normative schema specification
 **Applies to:** Riffle implementations that offer schema validation, independent of host language
 **Requires:** Riffle Language Specification 0.1.0
-**Reference implementation:** Java 17 (see the non-normative [Appendix A](#appendix-a-reference-java-mapping-non-normative))
+**Implementations:** Java, Python, Go, and Rust (independent implementations; see the repository [README](README.md))
 
 ## 1. Scope and terminology
 
@@ -151,7 +151,7 @@ have held `name`, which is the first line of the document, and problem 6 at the 
 the order §12 requires.
 
 The schema in the first block of this section is also `examples/service.schema.riffle` in the
-reference implementation, and the last document is `examples/service.riffle`.
+repository, and the last document is `examples/service.riffle`.
 
 ## 3. Schema documents
 
@@ -370,19 +370,19 @@ Clarifications, where RFC 9485 leaves a choice open:
 A pattern that does not conform to the profile is a problem when the schema is loaded (§11), not
 when data is validated.
 
-A pattern is written as an ordinary Riffle string. A pattern that begins with `[`, `{`, `"`, `@`,
-`}`, `]`, or `~` MUST be quoted because those prefixes are reserved (§5.1 of `LANGUAGE_SPEC.md`);
-more generally, any string value that could be read as collection or null syntax is quoted.
-Quote a pattern beginning with `#` or `/#` when it is an array element, where those prefixes open
-comments. The quotes are delimiters and are not part of the pattern: `pattern = "[a-z]+"`
-matches lowercase letters, while the unquoted `pattern = [a-z]+` is valid bare text because `[` is ordinary data after `= `; a collection opener must be contiguous with `=` as `pattern =[`.
+A pattern is written as an ordinary Riffle string value, and the ordinary value rules of
+`LANGUAGE_SPEC.md` §§5, 9 and 11 decide its spelling. After `= `, a nonempty bare value may begin
+with `[`, `{`, `@`, `}`, `]`, `#`, `/#`, `~`, `<`, `=`, or any otherwise valid character: no former
+structural prefix is reserved there (`LANGUAGE_SPEC.md` §5.1). The quotes are delimiters and are not
+part of the pattern, so `pattern = [a-z]+` and `pattern = "[a-z]+"` denote the same pattern, and an
+array element whose pattern text is `#x` is written `= #x` (`LANGUAGE_SPEC.md` §8.1). Quoting is
+required only for the usual reasons: a pattern that begins with `"`, begins or ends with a literal
+space or tab (a bare value is trimmed, `LANGUAGE_SPEC.md` §4.3), or holds a line feed, a control
+character, or `U+FEFF`. A pattern that must contain a line feed may also be written as a heredoc.
 
-A pattern is also trimmed like every bare value (§4.3 of `LANGUAGE_SPEC.md`), so a pattern that must
-begin or end with a literal space or tab MUST be quoted; the bare form would lose those characters.
-`pattern = "a "` matches the data value `"a "` and not `a`, and interior spaces need no quoting
-because they are preserved either way. A validator matches the string a value holds, never the
-whitespace that surrounded it on its line: a bare data value `a ` is the string `a` before any
-pattern is applied.
+A validator matches the string a value holds, never the whitespace that surrounded it on its line:
+a bare data value `a ` is the string `a` before any pattern is applied, and `pattern = "a "` matches
+the data value `"a "` and not `a`.
 
 A pattern engine MUST NOT backtrack: matching MUST take time linear in the length of the matched
 string for a fixed pattern (§14). An engine that can exhibit exponential backtracking is not
@@ -785,7 +785,7 @@ produces an equal tree.
   `INVALID_PATTERN`; an implementation MAY document a lower limit, and MUST NOT reject any fixture
   of the conformance suite because of it. A pattern whose compiled matcher needs more states than a
   documented limit MAY also be rejected as `INVALID_PATTERN`; nested range quantifiers multiply
-  the number of states. The reference implementation documents a limit of 10,000 states, which no
+  the number of states. The Java implementation documents a limit of 10,000 states, which no
   conformance fixture approaches. It also rejects a pattern whose groups nest more than 100 levels,
   because parser recursion is not bounded by the state count; no conformance fixture approaches
   that limit either.
@@ -801,9 +801,11 @@ conformance suite and MUST NOT change the meaning of a conforming document withi
 
 The meta-schema below is normative. It is the structure against which phase 2 of loading a schema
 runs (§11). The same text MUST be published with an implementation as its schema-validation
-contract: the reference implementation keeps byte-identical copies in
-`src/main/resources/io/github/dhoard/riffle/meta-schema.riffle` and
-`conformance/schema/meta-schema.riffle`.
+contract: this repository keeps byte-identical copies in
+`conformance/schema/meta-schema.riffle` and in each implementation's package
+(`implementations/java/src/main/resources/io/github/dhoard/riffle/meta-schema.riffle`,
+`implementations/python/riffle/meta-schema.riffle`, `implementations/go/meta-schema.riffle`, and
+`implementations/rust/src/meta-schema.riffle`).
 
 The meta-schema validates itself: loading it succeeds, and validating it as data against itself
 produces no problems.
@@ -1689,10 +1691,10 @@ An implementation of schema version 1 is conformant when it:
 10. Does not introduce undocumented extensions that change the meaning of a conforming version 1
     schema or document.
 
-## Appendix A: Reference Java mapping (non-normative)
+## Appendix A: Java mapping (non-normative)
 
-This appendix describes the Java reference implementation only. It is informative and does not
-define Riffle schemas.
+This appendix describes one Java mapping of the schema specification. It is informative and does
+not define Riffle schemas.
 
 | Spec concept | Java 17 |
 | --- | --- |
@@ -1763,7 +1765,7 @@ because §11 and §12 walk them in document order.
 
 **Explicit null.** Riffle explicit null is a present value of its own kind, distinct from an
 absent key and from an empty string. In a host language where the same null or `None` value means
-both absence and explicit null, keep a presence flag alongside it (as the Python port does), or
+both absence and explicit null, keep a presence flag alongside it (as the Python implementation does), or
 use a distinct null wrapper. Never let explicit null satisfy a check for absence, and never let it
 be converted to text.
 

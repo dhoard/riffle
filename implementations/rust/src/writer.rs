@@ -1,0 +1,300 @@
+use crate::access::is_valid_key;
+use crate::errors::WriteError;
+use crate::value::{Doc, NodeKind, Value};
+
+fn write_error(category: &str, reason: &str) -> WriteError {
+    WriteError {
+        category: category.to_string(),
+        reason: reason.to_string(),
+    }
+}
+
+fn check_text(text: &str, what: &str) -> Result<(), WriteError> {
+    if text.contains('\0') {
+        return Err(write_error(
+            "INVALID_TREE",
+            &format!("a {} cannot hold U+0000", what),
+        ));
+    }
+    Ok(())
+}
+
+fn has_control(text: &str, allow_tab: bool, allow_lf: bool) -> bool {
+    for ch in text.chars() {
+        let cp = ch as u32;
+        if cp >= 0x20 && cp != 0x7F {
+            continue;
+        }
+        if (ch == '\t' && allow_tab) || (ch == '\n' && allow_lf) {
+            continue;
+        }
+        return true;
+    }
+    false
+}
+
+/// Whether text has the canonical bare string representation.
+pub fn is_bare(text: &str) -> bool {
+    if text.is_empty() {
+        return false;
+    }
+    let bytes = text.as_bytes();
+    if bytes[0] == b'"' || bytes[0] == b' ' || bytes[0] == b'\t' {
+        return false;
+    }
+    let last = text.chars().last().unwrap();
+    if last == ' ' || last == '\t' {
+        return false;
+    }
+    if text.contains('\u{FEFF}') || has_control(text, false, false) {
+        return false;
+    }
+    true
+}
+
+fn heredoc_ok(text: &str) -> bool {
+    if !text.contains('\n') || text.contains('\r') || text.contains('\u{FEFF}') {
+        return false;
+    }
+    !has_control(text, true, true)
+}
+
+fn quote_text(text: &str) -> String {
+    let mut out = String::from("\"");
+    for ch in text.chars() {
+        let cp = ch as u32;
+        match ch {
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            '\u{0008}' => out.push_str("\\b"),
+            '\u{000C}' => out.push_str("\\f"),
+            _ => {
+                if cp < 0x20 || cp == 0x7F || cp == 0xFEFF {
+                    out.push_str(&format!("\\u{:04X}", cp));
+                } else {
+                    out.push(ch);
+                }
+            }
+        }
+    }
+    out.push('"');
+    out
+}
+
+fn render_heredoc(text: &str, level: usize) -> String {
+    let lines: Vec<&str> = text.split('\n').collect();
+    let present: std::collections::HashSet<&str> = lines
+        .iter()
+        .map(|l| l.trim_matches(|c| c == ' ' || c == '\t'))
+        .collect();
+    let mut number = 0usize;
+    let delimiter = loop {
+        let candidate = if number == 0 {
+            "EOF".to_string()
+        } else {
+            format!("EOF{}", number)
+        };
+        if !present.contains(candidate.as_str()) {
+            break candidate;
+        }
+        number += 1;
+    };
+    let indent = "    ".repeat(level + 1);
+    let mut out = String::new();
+    out.push_str("=<< ");
+    out.push_str(&delimiter);
+    out.push('\n');
+    for line in lines {
+        if !line.is_empty() {
+            out.push_str(&indent);
+        }
+        out.push_str(line);
+        out.push('\n');
+    }
+    out.push_str(&indent);
+    out.push_str(&delimiter);
+    out
+}
+
+/// Renders a string value written at nesting level, including its '=' introducer.
+pub fn render_string(text: &str, level: usize) -> String {
+    if text.is_empty() {
+        return "=".to_string();
+    }
+    if is_bare(text) {
+        return format!("= {}", text);
+    }
+    if heredoc_ok(text) {
+        return render_heredoc(text, level);
+    }
+    format!("= {}", quote_text(text))
+}
+
+enum WriteFrame {
+    Map {
+        entries: Vec<(String, Value)>,
+        idx: usize,
+        level: usize,
+    },
+    Array {
+        items: Vec<Value>,
+        idx: usize,
+        level: usize,
+    },
+}
+
+/// Serializes a root map to canonical text (§11).
+pub fn write_text(tree: &Value) -> Result<String, WriteError> {
+    write_text_with_options(tree, None)
+}
+
+/// Serializes a root map with an optional nesting limit.
+pub fn write_text_with_options(
+    tree: &Value,
+    max_depth: Option<usize>,
+) -> Result<String, WriteError> {
+    if tree.kind() != crate::value::Kind::Map {
+        return Err(write_error(
+            "INVALID_TREE",
+            "the root of a document must be a map",
+        ));
+    }
+    let mut out = String::new();
+    let mut stack: Vec<WriteFrame> = vec![WriteFrame::Map {
+        entries: tree.entries(),
+        idx: 0,
+        level: 0,
+    }];
+    while let Some(frame) = stack.last_mut() {
+        match frame {
+            WriteFrame::Map {
+                entries,
+                idx,
+                level,
+            } => {
+                if *idx >= entries.len() {
+                    let level = *level;
+                    stack.pop();
+                    if level > 0 {
+                        out.push_str(&"    ".repeat(level - 1));
+                        out.push_str("}\n");
+                    }
+                    continue;
+                }
+                let (key, value) = entries[*idx].clone();
+                *idx += 1;
+                let level = *level;
+                check_text(&key, "key")?;
+                if !is_valid_key(&key) {
+                    return Err(write_error(
+                        "INVALID_TREE",
+                        "a key is outside the key alphabet",
+                    ));
+                }
+                let prefix = format!("{}{} ", "    ".repeat(level), key);
+                write_value(&mut out, &prefix, &value, level, max_depth, &mut stack)?;
+            }
+            WriteFrame::Array { items, idx, level } => {
+                if *idx >= items.len() {
+                    let level = *level;
+                    stack.pop();
+                    if level > 0 {
+                        out.push_str(&"    ".repeat(level - 1));
+                        out.push_str("]\n");
+                    }
+                    continue;
+                }
+                let value = items[*idx].clone();
+                *idx += 1;
+                let level = *level;
+                let prefix = "    ".repeat(level);
+                write_value(&mut out, &prefix, &value, level, max_depth, &mut stack)?;
+            }
+        }
+    }
+    Ok(out)
+}
+
+fn write_value(
+    out: &mut String,
+    prefix: &str,
+    value: &Value,
+    level: usize,
+    max_depth: Option<usize>,
+    stack: &mut Vec<WriteFrame>,
+) -> Result<(), WriteError> {
+    match value.kind_ref() {
+        NodeKind::Null => {
+            out.push_str(prefix);
+            out.push_str("=~\n");
+        }
+        NodeKind::Str(text) => {
+            check_text(text, "string")?;
+            out.push_str(prefix);
+            out.push_str(&render_string(text, level));
+            out.push('\n');
+        }
+        NodeKind::Map(entries) => {
+            if entries.is_empty() {
+                out.push_str(prefix);
+                out.push_str("={}\n");
+                return Ok(());
+            }
+            let depth = level + 1;
+            if let Some(limit) = max_depth {
+                if depth > limit {
+                    return Err(write_error(
+                        "RESOURCE_LIMIT_EXCEEDED",
+                        &format!("nesting exceeds the limit of {}", limit),
+                    ));
+                }
+            }
+            out.push_str(prefix);
+            out.push_str("={\n");
+            stack.push(WriteFrame::Map {
+                entries: value.entries(),
+                idx: 0,
+                level: depth,
+            });
+        }
+        NodeKind::Array(items) => {
+            if items.is_empty() {
+                out.push_str(prefix);
+                out.push_str("=[]\n");
+                return Ok(());
+            }
+            let depth = level + 1;
+            if let Some(limit) = max_depth {
+                if depth > limit {
+                    return Err(write_error(
+                        "RESOURCE_LIMIT_EXCEEDED",
+                        &format!("nesting exceeds the limit of {}", limit),
+                    ));
+                }
+            }
+            out.push_str(prefix);
+            out.push_str("=[\n");
+            stack.push(WriteFrame::Array {
+                items: value.items(),
+                idx: 0,
+                level: depth,
+            });
+        }
+    }
+    Ok(())
+}
+
+/// Serializes a root map to canonical UTF-8 bytes (§11.1).
+pub fn write(tree: &Value) -> Result<Vec<u8>, WriteError> {
+    Ok(write_text(tree)?.into_bytes())
+}
+
+/// Serializes a root map to canonical bytes with an optional nesting limit.
+pub fn write_with_options(tree: &Value, max_depth: Option<usize>) -> Result<Vec<u8>, WriteError> {
+    Ok(write_text_with_options(tree, max_depth)?.into_bytes())
+}
+
+#[allow(dead_code)]
+fn _unused(_: &Doc) {}

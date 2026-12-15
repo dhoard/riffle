@@ -3,7 +3,7 @@
 **Version:** 0.1.0
 **Status:** Normative language specification
 **Applies to:** All Riffle 0.1.0 implementations, independent of host language
-**Reference implementation:** Java 17 (see the non-normative [Appendix A](#appendix-a-reference-java-mapping-non-normative))
+**Implementations:** Java, Python, Go, and Rust (independent implementations; see the repository [README](README.md))
 
 ## 1. Scope and terminology
 
@@ -105,7 +105,7 @@ Source locations, key paths, comments, and original quoting are diagnostic or au
 
 ## 4. Character encoding, lines, and whitespace
 
-1. Files MUST be valid UTF-8. A UTF-8 BOM at the start MAY be accepted and ignored; the reference implementation accepts and ignores it. A BOM elsewhere is invalid and MUST be reported as `INVALID_CHARACTER`.
+1. Files MUST be valid UTF-8. A UTF-8 BOM at the start MAY be accepted and ignored; implementations in this repository accept and ignore it. A BOM elsewhere is invalid and MUST be reported as `INVALID_CHARACTER`.
 2. Line endings MAY be LF (`\n`) or CRLF (`\r\n`). A lone CR (`\r`) is invalid. The final line MAY omit its line terminator.
 3. Spaces (`U+0020`) and horizontal tabs (`U+0009`) are indentation and horizontal separators. Outside heredoc content, **leading and trailing horizontal whitespace on a line is never significant**: a parser reads a line as if that whitespace had been removed. Indentation may therefore be any number of spaces and tabs in any order, and any amount of trailing whitespace may follow a complete entry, element, opener, closer, or null. An interior space stays data; a horizontal tab is a control character, so a bare value cannot hold one and MUST be quoted or written as a heredoc (§5.1). Whitespace inside a quoted string is always data (§5.2). A heredoc has exactly two exceptions: the closer's leading whitespace is not ignored, because it defines the indentation removed from every content line, and trailing whitespace on a content line is preserved (§5.3).
 4. Blank lines and comment-only lines are ignored, including inside collections. Inside a heredoc they are content.
@@ -863,9 +863,9 @@ A 0.1.0 implementation is conformant when it:
 9. Honors host-configured resource limits as described in §12.
 10. Does not introduce undocumented extensions that change the meaning of conforming 0.1.0 input.
 
-## Appendix A: Reference Java mapping (non-normative)
+## Appendix A: Java mapping (non-normative)
 
-This appendix describes the Java reference implementation only. It is informative and does not define Riffle.
+This appendix describes one Java mapping of the language. It is informative and does not define Riffle.
 
 | Riffle kind or interpretation | Java 17 type |
 | --- | --- |

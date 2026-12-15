@@ -1,9 +1,14 @@
-# Build configuration for riffle: Maven verification on Java 17, 21 and 25.
+# Build configuration for riffle: verification of each implementation.
 #
-# Java is preinstalled in the build VMs under /opt/java/<N>. Each job runs in
-# its runner's VM as the SSH user, "paths" puts its bin directory in front of PATH.
-# Centralia does not install or discover tools. Each JDK is its own job, so
-# each reports its own commit status.
+# The Java jobs use the preinstalled JDKs under /opt/java/<N>, as before: each job
+# runs in its runner's VM as the SSH user, and "paths" puts its bin directory in
+# front of PATH. The Python, Go and Rust jobs call the same root orchestrator and
+# require the corresponding toolchains to be provisioned on the build VMs:
+#   python3 with pytest and build, Go 1.23+ with gofmt/vet, Rust 1.74+ with
+#   rustfmt and clippy.
+# Centralia does not install or discover tools. Each implementation is its own
+# job, so each reports its own commit status. The Python/Go/Rust job execution is
+# unverified from the local checkout; verify provisioning before relying on them.
 #
 # Validate with:
 #   centralia validate .centralia/build.riffle
@@ -25,7 +30,7 @@ jobs : {
             JAVA_HOME : /opt/java/17
         }
         commands : [
-            ./mvnw -B -ntp clean verify
+            ./build.sh --java-only
         ]
     }
     build-java-21 : {
@@ -44,7 +49,7 @@ jobs : {
             JAVA_HOME : /opt/java/21
         }
         commands : [
-            ./mvnw -B -ntp clean verify
+            ./build.sh --java-only
         ]
     }
     build-java-25 : {
@@ -63,7 +68,46 @@ jobs : {
             JAVA_HOME : /opt/java/25
         }
         commands : [
-            ./mvnw -B -ntp clean verify
+            ./build.sh --java-only
+        ]
+    }
+    build-python : {
+        triggers : [
+            push
+            pull-request
+        ]
+        labels : [
+            linux
+        ]
+        timeout : 20m
+        commands : [
+            ./build.sh --python-only
+        ]
+    }
+    build-go : {
+        triggers : [
+            push
+            pull-request
+        ]
+        labels : [
+            linux
+        ]
+        timeout : 20m
+        commands : [
+            ./build.sh --go-only
+        ]
+    }
+    build-rust : {
+        triggers : [
+            push
+            pull-request
+        ]
+        labels : [
+            linux
+        ]
+        timeout : 20m
+        commands : [
+            ./build.sh --rust-only
         ]
     }
 }
