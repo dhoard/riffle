@@ -1,10 +1,10 @@
 # Riffle
 
-> Riffle is a small, deterministic, general-purpose structured document language designed for
-> human and AI authoring. Its explicit assignment operators, literal strings, ordered collections
-> and user-defined heredocs make structured text predictable to write, edit and validate. The
-> language and schema specifications define a single contract shared by independent Java, Python,
-> Go and Rust implementations.
+Riffle is a small, deterministic, general-purpose structured document language designed for
+human and AI authoring. Its explicit assignment operators, literal strings, ordered collections
+and user-defined heredocs make structured text predictable to write, edit and validate. The
+language and schema specifications define a single contract shared by independent Java, Python,
+Go and Rust implementations.
 
 **Language version:** 0.1.0 · **Schema version:** 1 · **Manifest format:** 1 · **License:** MIT
 
