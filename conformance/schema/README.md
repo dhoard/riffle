@@ -1,8 +1,9 @@
 # Riffle schema conformance suite
 
 This directory is a language-independent test contract for **Riffle schema version 1**. It is
-derived from [`SCHEMA_SPEC.md`](../../SCHEMA_SPEC.md), not from the Java implementation. A future Go,
-Rust, Python, or other implementation can use these fixtures without reading Java source.
+derived from [`SCHEMA_SPEC.md`](../../SCHEMA_SPEC.md), not from any implementation. The Java, Python,
+Go, and Rust implementations all execute these fixtures directly, and any other implementation can
+use them without reading implementation source.
 
 Schema documents, data documents, defaults and the meta-schema use Riffle's unified assignment
 syntax (`key = value`, `key =~`, `key ={`, `key =[`, `key ={}`, `key =[]`, and heredocs `key =<< EOF`);
@@ -139,8 +140,12 @@ Implementations should also demonstrate, with their own tests rather than with t
 2. Add one manifest entry with a stable `id` and the ordered `problems` list the specification
    requires. Derive the list from `SCHEMA_SPEC.md` §10 to §12; do not generate it from one
    implementation and accept whatever that implementation happens to report.
-3. Run the Java runner with `./mvnw test -Dtest=SchemaConformanceTest`, then the full
-   `./mvnw clean verify`.
+3. Run the suite in every implementation: from the repository root use `./build.sh` (or a
+   language selector such as `./build.sh --rust-only`). The Java runner is
+   `cd implementations/java && ./mvnw test -Dtest=SchemaConformanceTest`; the Python runner is
+   `cd implementations/python && python3 run_schema_conformance.py`; Go runs
+   `cd implementations/go && go test -run '^TestSchemaConformance$' ./...`; Rust runs
+   `cd implementations/rust && cargo test --test schema_conformance`.
 
 The runner reads the manifest at runtime. Adding a manifest entry and its files is sufficient; no
 Java fixture list needs to be edited.

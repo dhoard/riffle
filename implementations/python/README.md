@@ -1,0 +1,104 @@
+# Riffle for Python
+
+Python 3 implementation of **Riffle 0.1.0** (`LANGUAGE_SPEC.md`) and **Riffle schema version 1**
+(`SCHEMA_SPEC.md`), using only the Python standard library. It is one of four independent
+implementations in this repository (Java, Python, Go, Rust) and implements the same contract and
+[shared conformance corpus](../../conformance/README.md).
+
+## Requirements
+
+- Python 3.9 or newer (tested with Python 3.14).
+- No runtime dependencies.
+- `pytest` (optional) for the unit tests, and `build` for wheel/sdist packaging.
+
+## Quick example
+
+```python
+import riffle
+
+doc = riffle.parse(b"port = 8080\nnullable =~\n")
+riffle.as_int64(riffle.get(doc, "/port"))      # 8080
+riffle.is_null(riffle.get(doc, "/nullable"))   # True
+riffle.write(doc)                              # b"port = 8080\nnullable =~\n"
+
+schema = riffle.load_schema(b"""
+riffleSchema = 1
+root ={
+    type = map
+    keys ={
+        port ={
+            type = integer
+            min = 1
+            max = 65535
+        }
+        label ={
+            type = string
+            optional = true
+            default = service
+        }
+    }
+}
+""")
+schema.validate(doc)                           # [] when valid
+schema.apply_defaults(riffle.parse(b"port = 8080\n"))
+```
+
+## Value model and API
+
+Riffle has four value kinds: `Str`, `Null`, `Map`, and `Arr`. `Map` preserves insertion order and
+refuses duplicate keys (`Map.from_pairs`); `Null` is an explicit value distinct from an absent key
+and from the empty string. Every value carries optional source metadata (`line`, `column`, `path`),
+which is ignored by `semantic_equal`.
+
+Public exports include:
+
+- Parsing and writing: `parse(data, max_depth=None)` (bytes or text), `write(tree)`, `write_text(tree)`.
+- Paths: `parse_path`, `render_path`, `resolve`, `get`, `find`, `exists`.
+- Typed interpretations: `interpret_int32`, `interpret_int64`, `interpret_decimal`,
+  `interpret_boolean`, `as_string`, `as_int32`, `as_int64`, `as_decimal`, `as_boolean`, `as_map`,
+  `as_array`, `is_null`, `as_null`, and the normalized exact `RDecimal`.
+- Schemas: `load_schema`, `load_schema_document`, `parse_with_schema`, `Schema`, `Problem`, and the
+  embedded `META_SCHEMA_TEXT`.
+- Errors: `RiffleError`, `RiffleParseError`, `RiffleAccessError`, `RiffleWriteError`,
+  `RiffleSchemaError`, `RiffleValidationError`, `PatternError`.
+
+Validation never inserts defaults and never mutates the input; `Schema.apply_defaults` validates
+first, then returns a new tree with absent optional members filled in declaration order. A loaded
+`Schema` is immutable and safe to share between threads.
+
+## Documented limits
+
+- A range-quantifier count above 1000 is rejected as `INVALID_PATTERN`.
+- Pattern groups nest at most 100 levels; a compiled matcher holds at most 100,000 states.
+- There is no nesting limit unless the caller passes `max_depth` to `parse`, `write`, or
+  `apply_defaults`.
+
+## Build, test and conformance
+
+From this directory (`implementations/python`):
+
+```shell
+python3 -m pytest -q -p no:cacheprovider tests
+python3 run_conformance.py --suite ../../conformance
+python3 run_schema_conformance.py --suite ../../conformance/schema
+```
+
+The runners default to those shared suite paths; `--json OUT` writes a summary and `-v` prints
+failure details. Exit status is 0 on success, 1 when a case fails, and 2 when the manifest is
+rejected. From the repository root, `./build.sh --python-only` runs the unit tests, both suites,
+and the package smoke test.
+
+## Packaging
+
+`pyproject.toml` builds a standard wheel and sdist with the `setuptools` backend, including the
+embedded `meta-schema.riffle`, README, and MIT license. The package is intended to be published as
+`riffle`, but it is not published from this repository; local builds are verified with an isolated
+installation smoke test. `LICENSE` is a byte-identical copy of the repository license.
+
+## Links
+
+- [Repository README](../../README.md)
+- [Language specification](../../LANGUAGE_SPEC.md)
+- [Schema specification](../../SCHEMA_SPEC.md)
+- [Conformance contract](../../conformance/README.md)
+- [License](../../LICENSE)

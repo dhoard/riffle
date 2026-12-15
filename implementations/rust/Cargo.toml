@@ -1,0 +1,14 @@
+[package]
+name = "riffle"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.74"
+license = "MIT"
+description = "Riffle language and schema library for Rust"
+repository = "https://github.com/dhoard/riffle"
+readme = "README.md"
+exclude = ["tests/language_conformance.rs", "tests/schema_conformance.rs", "tests/runner_self_tests.rs", "tests/support/**"]
+
+[lib]
+name = "riffle"
+path = "src/lib.rs"

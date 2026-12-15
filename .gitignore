@@ -1,4 +1,4 @@
-/target/
+# Root-level editor and build artifacts
 .idea/
 *.iml
 .classpath
@@ -7,3 +7,23 @@
 .DS_Store
 plans/
 .flattened-pom.xml
+
+# Maven/Java
+**/target/
+**/.flattened-pom.xml
+
+# Python
+**/__pycache__/
+**/*.pyc
+**/.pytest_cache/
+implementations/python/build/
+implementations/python/dist/
+implementations/python/*.egg-info/
+.python-version
+
+# Go
+implementations/go/coverage.out
+implementations/go/*.test
+
+# Rust
+implementations/rust/target/

@@ -1,8 +1,9 @@
 # Riffle 0.1.0 conformance suite
 
 This directory is a language-independent test contract for Riffle 0.1.0. It is derived from
-[`LANGUAGE_SPEC.md`](../LANGUAGE_SPEC.md), not from the Java implementation. A future Go, Rust,
-Python, or other implementation can use these fixtures without reading Java source.
+[`LANGUAGE_SPEC.md`](../LANGUAGE_SPEC.md), not from any implementation. The Java, Python, Go, and
+Rust implementations all execute these fixtures directly, and any other implementation can use
+them without reading implementation source.
 
 The live fixtures use the unified assignment grammar: every entry uses `=`, with `key = value` for
 a string, `key =~` for explicit null, `key =<< EOF` for a heredoc, `key ={` / `key =[` for block
@@ -188,8 +189,12 @@ Every implementation should also demonstrate:
    `canonical/`. Review the bytes; do not blindly accept generated output for a behavior change.
 3. Add one manifest entry with a stable `id` and the fields its `expectation` requires. Derive
    `errorCategory` and `errorLine` from spec §9.2 and §10, not from one implementation's output.
-4. Run the Java runner with `./mvnw test -Dtest=ConformanceTest`, then the full
-   `./mvnw clean verify`.
+4. Run the suite in every implementation: from the repository root use `./build.sh` (or a
+   language selector such as `./build.sh --go-only`). The Java runner is
+   `cd implementations/java && ./mvnw test -Dtest=ConformanceTest`; the Python runner is
+   `cd implementations/python && python3 run_conformance.py`; Go runs
+   `cd implementations/go && go test -run '^TestLanguageConformance$' ./...`; Rust runs
+   `cd implementations/rust && cargo test --test language_conformance`.
 
-The runner reads the manifest at runtime. Adding a manifest entry and its files is sufficient;
-no Java fixture list needs to be edited.
+Every runner reads the manifest at runtime. Adding a manifest entry and its files is sufficient;
+no per-language fixture list needs to be edited.

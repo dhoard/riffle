@@ -1,0 +1,115 @@
+# Riffle for Rust
+
+Rust implementation of **Riffle 0.1.0** (`LANGUAGE_SPEC.md`) and **Riffle schema version 1**
+(`SCHEMA_SPEC.md`). The library crate is named `riffle` and has no runtime dependencies.
+
+## Requirements
+
+- Rust 1.74 or newer, edition 2021 (tested with Rust 1.98).
+- `cargo fmt` and `cargo clippy` for the development gates.
+
+## Quick example
+
+```rust
+use riffle::{parse, write, Schema, parse_with_schema, Kind};
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let doc = parse(b"port = 8080\nnullable =~\n")?;
+    let port = doc.get("/port")?.as_i64()?;
+    let nullable = doc.get("/nullable")?;
+    assert_eq!(nullable.kind(), Kind::Null);
+    let out = write(&doc)?;
+    assert_eq!(out, b"port = 8080\nnullable =~\n");
+
+    let schema = Schema::load(br#"
+riffleSchema = 1
+root ={
+    type = map
+    keys ={
+        port ={
+            type = integer
+            min = 1
+            max = 65535
+        }
+        label ={
+            type = string
+            optional = true
+            default = service
+        }
+    }
+}
+"#)?;
+    let _validated = parse_with_schema(b"port = 8080\n", &schema)?;
+    let filled = schema.apply_defaults(&parse(b"port = 8080\n")?)?;
+    assert_eq!(filled.get_member("label").unwrap().as_str()?, "service");
+    let _ = port;
+    Ok(())
+}
+```
+
+## Value model, ownership and safety
+
+`Value` is a lightweight, cheaply cloned handle into an immutable arena (`Arc<Doc>`). The four
+kinds are `Kind::String`, `Kind::Null`, `Kind::Map` (ordered entries), and `Kind::Array`. Explicit
+null is a real value distinct from `Option::None`; `Value::get_member` returns `Some` for a present
+null. Constructors `Value::string`, `Value::null`, `Value::array`, and `Value::map` build independent
+documents and copy child values into the new document; `Value::map` refuses duplicate keys.
+
+The flat arena design means parsing, semantic equality, writing, validation, defaults, copying, and
+dropping deeply nested trees are iterative and do not recurse on the host stack.
+
+Key API:
+
+- `parse`, `parse_str`, `parse_with_options`, `write`, `write_text`, `write_with_options`.
+- `Path::parse`, `Path::render`, `Value::get`, `get_path`, `find`, `exists`.
+- `Value::kind`, `as_str`, `as_i32`, `as_i64`, `as_decimal`, `as_bool`, `as_null`, `as_map`,
+  `as_array`; exact `Decimal` type and `interpret_*` functions.
+- `compile_pattern` / `Pattern::full_match` for the strict I-Regexp profile (non-backtracking NFA).
+- `Schema::load`, `load_str`, `load_document`, `parse_with_schema`, `Schema::validate`,
+  `Schema::apply_defaults`, `Schema::apply_defaults_with_limit`.
+- Typed errors: `ParseError`, `AccessError`, `WriteError`, `SchemaError`, `ValidationError`,
+  `Problem`, and the umbrella `RiffleError`. Reasons never include data values.
+
+`Schema` is immutable and `Send + Sync`; concurrent validation and defaults across threads are safe.
+The §15 meta-schema is embedded with `include_str!` (`META_SCHEMA_TEXT` / `meta_schema_text()`).
+
+## Documented limits
+
+- Range-quantifier counts above 1000, group nesting above 100 levels, or more than 100,000 matcher
+  states are rejected with `PatternError`.
+- No nesting limit is imposed unless `parse_with_options` / `write_with_options` /
+  `apply_defaults_with_limit` receive one.
+
+## Build, test and conformance
+
+From this directory (`implementations/rust`):
+
+```shell
+cargo fmt --all -- --check
+cargo clippy --locked --all-targets -- -D warnings
+cargo test --locked
+cargo test --locked --test language_conformance -- --nocapture
+cargo test --locked --test schema_conformance -- --nocapture
+cargo test --locked --test implementation
+cargo build --locked
+RUSTDOCFLAGS='-D warnings' cargo doc --locked --no-deps
+```
+
+Repository conformance tests read the shared manifests under `../../conformance/`; a missing manifest
+is a test failure. From the repository root, `./build.sh --rust-only` runs these gates plus a
+`cargo package` inspection and a temporary standalone consumer crate smoke test.
+
+## Packaging
+
+`Cargo.toml` names the crate `riffle` version `0.1.0` with MIT license metadata and a package-local
+byte-identical `LICENSE`. Repository-only conformance tests are excluded from the packaged crate so
+`cargo package --verify` succeeds without the shared corpus, while package unit tests still run.
+Nothing is published from this repository; registry availability is unverified.
+
+## Links
+
+- [Repository README](../../README.md)
+- [Language specification](../../LANGUAGE_SPEC.md)
+- [Schema specification](../../SCHEMA_SPEC.md)
+- [Conformance contract](../../conformance/README.md)
+- [License](../../LICENSE)
