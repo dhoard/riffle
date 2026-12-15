@@ -1,17 +1,17 @@
-collision =< EOF3
+collision < EOF3
     EOF
     EOF1
     EOF2
     EOF3
-padded =< EOF2
+padded < EOF2
       EOF  
     EOF1	
 
     EOF2
-gaps =< EOF1
+gaps < EOF1
     EOF
     EOF2
 
     EOF1
 empty =
-quote = """
+quote = "

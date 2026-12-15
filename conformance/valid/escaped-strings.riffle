@@ -1,0 +1,24 @@
+# Explicit escaped strings: a double quote as the value introducer.
+empty ""
+plain "hello"
+padded "  keep these spaces  "
+quote "\""
+quotes "He said \"hello\""
+backslash "\\"
+endsBackslash "hello\\"
+evenRun "a\\\\"
+oddRun "a\\\"b"
+controls "\t\n\r\b\f"
+unicode "\u00e9\u20AC\uD83D\uDE00 é😀"
+feff "\uFEFF"
+trailingSpace "a" 	 
+literalSame = hello
+escapedSame "hello"
+escapedPort "8080"
+quotedPort = "8080"
+list [
+    ""
+    "  padded  "
+    "\""
+    "a\\b"
+]

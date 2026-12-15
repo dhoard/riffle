@@ -19,9 +19,9 @@ class SchemaRuleTest {
     private static String rulesSchema(String keys, String rules) {
         return """
                 riffleSchema = 0.1.0
-                root ={
+                root {
                     type = map
-                    keys ={
+                    keys {
                 """ + keys.indent(8) + """
                     }
                 """ + rules.indent(4) + """
@@ -30,11 +30,11 @@ class SchemaRuleTest {
     }
 
     private static final String TWO_OPTIONALS = """
-            a ={
+            a {
                 type = string
                 optional = true
             }
-            b ={
+            b {
                 type = string
                 optional = true
             }""";
@@ -42,10 +42,10 @@ class SchemaRuleTest {
     @Test
     void allOrNoneAcceptsBothKeysOrNeither() {
         String schema = rulesSchema(TWO_OPTIONALS, """
-                rules =[
-                    ={
+                rules [
+                    {
                         rule = allOrNone
-                        keys =[
+                        keys [
                             = a
                             = b
                         ]
@@ -59,10 +59,10 @@ class SchemaRuleTest {
     @Test
     void allOrNoneRejectsHalfOfThePair() {
         String schema = rulesSchema(TWO_OPTIONALS, """
-                rules =[
-                    ={
+                rules [
+                    {
                         rule = allOrNone
-                        keys =[
+                        keys [
                             = a
                             = b
                         ]
@@ -78,10 +78,10 @@ class SchemaRuleTest {
     @Test
     void allOrNoneDescribesItsActualConstraint() {
         String schema = rulesSchema(TWO_OPTIONALS, """
-                rules =[
-                    ={
+                rules [
+                    {
                         rule = allOrNone
-                        keys =[
+                        keys [
                             = a
                             = b
                         ]
@@ -97,26 +97,26 @@ class SchemaRuleTest {
     @Test
     void memberOfAcceptsAKeyDrawnFromTheArray() {
         String schema = rulesSchema("""
-                colour ={
+                colour {
                     type = string
                 }
-                allowed ={
+                allowed {
                     type = array
-                    items ={
+                    items {
                         type = string
                     }
                 }""", """
-                rules =[
-                    ={
+                rules [
+                    {
                         rule = memberOf
                         key = colour
                         array = allowed
                     }
                 ]""");
 
-        assertThat(problems(schema, "colour = red\nallowed =[\n    = red\n    = blue\n]\n"))
+        assertThat(problems(schema, "colour = red\nallowed [\n    = red\n    = blue\n]\n"))
                 .isEmpty();
-        assertThat(problems(schema, "colour = green\nallowed =[\n    = red\n    = blue\n]\n"))
+        assertThat(problems(schema, "colour = green\nallowed [\n    = red\n    = blue\n]\n"))
                 .singleElement()
                 .satisfies(problem -> {
                     assertThat(problem.category()).isEqualTo(RiffleValidationError.RULE_VIOLATION);
@@ -127,50 +127,49 @@ class SchemaRuleTest {
     @Test
     void memberOfComparesUnderTheTypeTheKeyDeclares() {
         String schema = rulesSchema("""
-                amount ={
+                amount {
                     type = decimal
                 }
-                allowed ={
+                allowed {
                     type = array
-                    items ={
+                    items {
                         type = decimal
                     }
                 }""", """
-                rules =[
-                    ={
+                rules [
+                    {
                         rule = memberOf
                         key = amount
                         array = allowed
                     }
                 ]""");
 
-        assertThat(problems(schema, "amount = 1.5\nallowed =[\n    = 1.50\n]\n"))
-                .isEmpty();
+        assertThat(problems(schema, "amount = 1.5\nallowed [\n    = 1.50\n]\n")).isEmpty();
     }
 
     @Test
     void memberOfTakesNoPartWhenEitherSideIsAbsentOrWronglyShaped() {
         String schema = rulesSchema("""
-                colour ={
+                colour {
                     type = string
                     optional = true
                 }
-                allowed ={
+                allowed {
                     type = array
-                    items ={
+                    items {
                         type = string
                     }
                     optional = true
                 }""", """
-                rules =[
-                    ={
+                rules [
+                    {
                         rule = memberOf
                         key = colour
                         array = allowed
                     }
                 ]""");
 
-        // The key is absent, and the array side is a bare value rather than an array; neither is a
+        // The key is absent, and the array side is a string rather than an array; neither is a
         // rule violation, whatever else the document gets wrong.
         assertThat(problems(schema, "allowed = red\n"))
                 .extracting(RiffleProblem::category)
@@ -183,19 +182,19 @@ class SchemaRuleTest {
     @Test
     void requiresAddsTheKeysItsKeyBringsWithIt() {
         String schema = rulesSchema("""
-                host ={
+                host {
                     type = string
                     optional = true
                 }
-                port ={
+                port {
                     type = string
                     optional = true
                 }""", """
-                rules =[
-                    ={
+                rules [
+                    {
                         rule = requires
                         key = host
-                        keys =[
+                        keys [
                             = port
                         ]
                     }
@@ -213,17 +212,17 @@ class SchemaRuleTest {
     void aUnionOfKindsNamesTheAlternativesItDeclares() {
         RiffleSchema schema = RiffleSchema.parse("""
                 riffleSchema = 0.1.0
-                root ={
+                root {
                     type = map
-                    keys ={
-                        value ={
+                    keys {
+                        value {
                             type = kindUnion
-                            map ={
+                            map {
                                 type = map
                             }
-                            array ={
+                            array {
                                 type = array
-                                items ={
+                                items {
                                     type = string
                                 }
                             }
@@ -242,25 +241,25 @@ class SchemaRuleTest {
     void aUnionAcceptsTheInterpretationsItsAlternativeDescribes() {
         RiffleSchema schema = RiffleSchema.parse("""
                 riffleSchema = 0.1.0
-                root ={
+                root {
                     type = map
-                    keys ={
-                        value ={
+                    keys {
+                        value {
                             type = kindUnion
-                            string ={
+                            string {
                                 type = integer
                                 min = 1
                             }
-                            map ={
+                            map {
                                 type = taggedUnion
                                 discriminator = kind
-                                cases ={
-                                    one ={
+                                cases {
+                                    one {
                                         type = map
-                                        keys ={
-                                            kind ={
+                                        keys {
+                                            kind {
                                                 type = string
-                                                values =[
+                                                values [
                                                     = one
                                                 ]
                                             }
@@ -268,9 +267,9 @@ class SchemaRuleTest {
                                     }
                                 }
                             }
-                            array ={
+                            array {
                                 type = array
-                                items ={
+                                items {
                                     type = string
                                 }
                             }
@@ -280,25 +279,25 @@ class SchemaRuleTest {
                 """);
 
         assertThat(schema.validate(Riffle.parse("value = 7\n"))).isEmpty();
-        assertThat(schema.validate(Riffle.parse("value ={\n    kind = one\n}\n")))
+        assertThat(schema.validate(Riffle.parse("value {\n    kind = one\n}\n")))
                 .isEmpty();
-        assertThat(schema.validate(Riffle.parse("value =[\n    = a\n]\n"))).isEmpty();
+        assertThat(schema.validate(Riffle.parse("value [\n    = a\n]\n"))).isEmpty();
     }
 
     @Test
     void aTaggedUnionMayBeTheRootOfASchema() {
         RiffleSchema schema = RiffleSchema.parse("""
                 riffleSchema = 0.1.0
-                root ={
+                root {
                     type = taggedUnion
                     discriminator = kind
-                    cases ={
-                        one ={
+                    cases {
+                        one {
                             type = map
-                            keys ={
-                                kind ={
+                            keys {
+                                kind {
                                     type = string
-                                    values =[
+                                    values [
                                         = one
                                     ]
                                 }

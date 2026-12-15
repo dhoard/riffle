@@ -1,0 +1,18 @@
+named < EOF
+    raw "quotes" \n {braces} [brackets] # hash
+    key ~
+    = literal
+    =< OLD
+    < EOF2
+    /#
+    #/
+    EOF
+lowercase = EOF
+under = x
+list [
+    = first
+    < EOF
+        second
+
+        EOF
+]

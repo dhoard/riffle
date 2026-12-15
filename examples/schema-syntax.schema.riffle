@@ -5,17 +5,17 @@
 riffleSchema = 0.1.0
 description = Complete syntax example for Riffle schema version 0.1.0.
 
-definitions ={
+definitions {
     # A reusable map reached through ref.
-    address ={
+    address {
         type = map
         description = A network address.
-        keys ={
-            host ={
+        keys {
+            host {
                 type = string
                 notBlank = true
             }
-            port ={
+            port {
                 type = integer
                 min = 1
                 max = 65535
@@ -23,17 +23,17 @@ definitions ={
         }
     }
     # A recursive definition whose cycle consumes one array level.
-    tree ={
+    tree {
         type = map
-        keys ={
-            name ={
+        keys {
+            name {
                 type = string
                 minLength = 1
             }
-            children ={
+            children {
                 type = array
                 optional = true
-                items ={
+                items {
                     type = ref
                     definition = tree
                 }
@@ -41,38 +41,38 @@ definitions ={
         }
     }
     # A reusable scalar definition used by the memberOf rule.
-    text ={
+    text {
         type = string
     }
     # A kindUnion with exactly one alternative for each value kind.
-    valueKind ={
+    valueKind {
         type = kindUnion
-        string ={
+        string {
             type = integer
         }
-        map ={
+        map {
             type = map
-            otherKeys ={
+            otherKeys {
                 type = string
             }
         }
-        array ={
+        array {
             type = array
-            items ={
+            items {
                 type = string
             }
         }
-        null ={
+        null {
             type = null
         }
     }
 }
 
-root ={
+root {
     type = map
     description = Root map using every schema node type and member keyword.
-    keys ={
-        name ={
+    keys {
+        name {
             type = string
             description = String constraints; values cannot accompany them.
             minLength = 1
@@ -80,17 +80,17 @@ root ={
             notBlank = true
             pattern = [A-Za-z][A-Za-z0-9_-]*
         }
-        mode ={
+        mode {
             type = string
             description = String allowed-values list.
-            values =[
+            values [
                 = development
                 = production
             ]
             optional = true
             default = development
         }
-        retries ={
+        retries {
             type = integer
             description = Integer bounds with a default.
             min = 0
@@ -98,17 +98,17 @@ root ={
             optional = true
             default = 3
         }
-        allowedCode ={
+        allowedCode {
             type = integer
             description = Integer allowed-values list.
-            values =[
+            values [
                 = 200
                 = 201
                 = 404
             ]
             optional = true
         }
-        ratio ={
+        ratio {
             type = decimal
             description = Decimal bounds, exclusive flags, and a default.
             min = 0
@@ -118,66 +118,66 @@ root ={
             optional = true
             default = 0.5
         }
-        rate ={
+        rate {
             type = decimal
             description = Decimal allowed-values list.
-            values =[
+            values [
                 = 0.5
                 = 1
                 = 1.5
             ]
             optional = true
         }
-        enabled ={
+        enabled {
             type = boolean
             optional = true
             default = true
         }
-        note ={
+        note {
             type = null
             optional = true
-            default =~
+            default ~
         }
-        metadata ={
+        metadata {
             type = any
             optional = true
         }
-        banner ={
+        banner {
             type = string
             optional = true
-            default =< EOF
+            default < EOF
                 line one
                 line two
                 EOF
         }
-        address ={
+        address {
             type = ref
             definition = address
         }
-        backup ={
+        backup {
             type = ref
             definition = address
             optional = true
         }
-        env ={
+        env {
             type = map
             description = otherKeys with keyPattern and size bounds.
             keyPattern = [A-Z_][A-Z0-9_]*
-            otherKeys ={
+            otherKeys {
                 type = string
             }
             minKeys = 1
             maxKeys = 5
             optional = true
         }
-        fixedMap ={
+        fixedMap {
             type = map
             description = Declared keys, size bounds, and a map default.
-            keys ={
-                first ={
+            keys {
+                first {
                     type = string
                 }
-                second ={
+                second {
                     type = string
                     optional = true
                 }
@@ -185,36 +185,36 @@ root ={
             minKeys = 1
             maxKeys = 3
             optional = true
-            default ={
+            default {
                 first = initial
             }
         }
-        uniqueValues ={
+        uniqueValues {
             type = array
             description = Item bounds, unique, and an array default.
-            items ={
+            items {
                 type = decimal
             }
             minItems = 1
             maxItems = 5
             unique = true
             optional = true
-            default =[
+            default [
                 = 0.5
             ]
         }
-        records ={
+        records {
             type = array
             description = Array with uniqueKey.
             uniqueKey = id
             optional = true
-            items ={
+            items {
                 type = map
-                keys ={
-                    id ={
+                keys {
+                    id {
                         type = integer
                     }
-                    label ={
+                    label {
                         type = string
                         optional = true
                         default = unnamed
@@ -222,30 +222,30 @@ root ={
                 }
             }
         }
-        shape ={
+        shape {
             type = taggedUnion
             description = Tagged union selected by a string discriminator.
             discriminator = kind
-            cases ={
-                circle ={
+            cases {
+                circle {
                     type = map
-                    keys ={
-                        kind ={
+                    keys {
+                        kind {
                             type = string
                         }
-                        radius ={
+                        radius {
                             type = decimal
                             min = 0
                         }
                     }
                 }
-                square ={
+                square {
                     type = map
-                    keys ={
-                        kind ={
+                    keys {
+                        kind {
                             type = string
                         }
-                        side ={
+                        side {
                             type = decimal
                             min = 0
                             optional = true
@@ -255,96 +255,96 @@ root ={
                 }
             }
         }
-        variant ={
+        variant {
             type = ref
             definition = valueKind
             optional = true
         }
-        variants ={
+        variants {
             type = array
             description = Array items whose kindUnion exercises every alternative.
-            items ={
+            items {
                 type = ref
                 definition = valueKind
             }
             optional = true
         }
-        tree ={
+        tree {
             type = ref
             definition = tree
         }
-        choice ={
+        choice {
             type = ref
             definition = text
             optional = true
             default = alpha
         }
-        choices ={
+        choices {
             type = array
             optional = true
-            items ={
+            items {
                 type = ref
                 definition = text
             }
         }
-        command ={
+        command {
             type = string
             optional = true
         }
-        url ={
+        url {
             type = string
             optional = true
         }
-        timeout ={
+        timeout {
             type = integer
             optional = true
         }
-        retriesFallback ={
+        retriesFallback {
             type = integer
             optional = true
         }
-        stage ={
+        stage {
             type = string
             optional = true
         }
-        stages ={
+        stages {
             type = array
             optional = true
-            items ={
+            items {
                 type = string
             }
         }
     }
-    rules =[
-        ={
+    rules [
+        {
             rule = exactlyOne
-            keys =[
+            keys [
                 = command
                 = url
             ]
         }
-        ={
+        {
             rule = atMostOne
-            keys =[
+            keys [
                 = timeout
                 = retriesFallback
             ]
         }
-        ={
+        {
             rule = allOrNone
-            keys =[
+            keys [
                 = stage
                 = stages
             ]
         }
-        ={
+        {
             rule = requires
             key = stage
-            keys =[
+            keys [
                 = stages
             ]
         }
-        ={
+        {
             rule = memberOf
             key = choice
             array = choices

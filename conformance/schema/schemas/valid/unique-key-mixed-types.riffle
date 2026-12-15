@@ -1,43 +1,43 @@
 riffleSchema = 0.1.0
-root ={
+root {
     type = map
-    keys ={
-        list ={
+    keys {
+        list {
             type = array
             uniqueKey = id
-            items ={
+            items {
                 type = taggedUnion
                 discriminator = t
-                cases ={
-                    i ={
+                cases {
+                    i {
                         type = map
-                        keys ={
-                            t ={
+                        keys {
+                            t {
                                 type = string
                             }
-                            id ={
+                            id {
                                 type = integer
                             }
                         }
                     }
-                    d ={
+                    d {
                         type = map
-                        keys ={
-                            t ={
+                        keys {
+                            t {
                                 type = string
                             }
-                            id ={
+                            id {
                                 type = decimal
                             }
                         }
                     }
-                    s ={
+                    s {
                         type = map
-                        keys ={
-                            t ={
+                        keys {
+                            t {
                                 type = string
                             }
-                            id ={
+                            id {
                                 type = string
                             }
                         }

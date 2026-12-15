@@ -1,20 +1,20 @@
 riffleSchema = 0.1.0
-root ={
+root {
     type = map
-    keys ={
-        a ={
+    keys {
+        a {
             type = ref
             definition = d
         }
-        b ={
+        b {
             type = integer
             min = 2
             max = 1
         }
     }
 }
-definitions ={
-    d ={
+definitions {
+    d {
         type = integer
         min = 2
         max = 1

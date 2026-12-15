@@ -1,13 +1,13 @@
-listeners =[
-    ={
+listeners [
+    {
         address = a
     }
-    ={
+    {
         address = b
         tls = true
     }
 ]
-server ={
+server {
     port = 9090
 }
 note = hi

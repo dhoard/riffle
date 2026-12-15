@@ -1,14 +1,14 @@
-values =[
+values [
     = 1
 ]
-servers =[
-    ={
+servers [
+    {
         id = a
     }
-    ={
+    {
         id = b
     }
-    ={
+    {
         id = a
         weight = 3
     }

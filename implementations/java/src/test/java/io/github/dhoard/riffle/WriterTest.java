@@ -65,27 +65,27 @@ class WriterTest {
                 name = Amanda
                 url = https://example.com:8080/a?b=1#c
                 empty =
-                padded = "  x  "
+                padded "  x  "
                 nullText = null
                 marker = @int 1
                 brace = }
                 hash = # x
                 commentish = a # b
-                newline =< EOF
+                newline < EOF
                     a
                     b
                     EOF
-                tab = "a\\tb"
+                tab "a\\tb"
                 number = 42
                 flag = true
-                emptyMap ={
+                emptyMap {
                 }
-                emptyArray =[
+                emptyArray [
                 ]
-                map ={
+                map {
                     a = b
                 }
-                list =[
+                list [
                     = a
                     = 1
                 ]
@@ -119,9 +119,9 @@ class WriterTest {
                 Arguments.of("https://x/y#frag", "= https://x/y#frag"),
                 Arguments.of("a//b", "= a//b"),
                 Arguments.of("", "="),
-                Arguments.of(" x", "= \" x\""),
-                Arguments.of("x ", "= \"x \""),
-                Arguments.of("  x  ", "= \"  x  \""),
+                Arguments.of(" x", "\" x\""),
+                Arguments.of("x ", "\"x \""),
+                Arguments.of("  x  ", "\"  x  \""),
                 Arguments.of("@int 1", "= @int 1"),
                 Arguments.of("@scope/name", "= @scope/name"),
                 Arguments.of("#x", "= #x"),
@@ -133,16 +133,20 @@ class WriterTest {
                 Arguments.of("}", "= }"),
                 Arguments.of("[", "= ["),
                 Arguments.of("]", "= ]"),
-                Arguments.of("\"quoted\"", "= \"\"quoted\"\""),
+                Arguments.of("\"quoted\"", "= \"quoted\""),
+                Arguments.of(" \"quoted\"", "\" \\\"quoted\\\"\""),
+                Arguments.of("\"unterminated", "= \"unterminated"),
+                Arguments.of("=~", "= =~"),
+                Arguments.of("< EOF", "= < EOF"),
                 Arguments.of("back\\slash", "= back\\slash"),
-                Arguments.of("line1\nline2", "=< EOF\n    line1\n    line2\n    EOF"),
-                Arguments.of("line1\r\nline2", "= \"line1\\r\\nline2\""),
-                Arguments.of("\"", "= \"\"\""),
-                Arguments.of("tab\there", "= \"tab\\there\""),
+                Arguments.of("line1\nline2", "< EOF\n    line1\n    line2\n    EOF"),
+                Arguments.of("line1\r\nline2", "\"line1\\r\\nline2\""),
+                Arguments.of("\"", "= \""),
+                Arguments.of("tab\there", "\"tab\\there\""),
                 Arguments.of("é", "= é"),
-                Arguments.of("\uFEFF", "= \"\\uFEFF\""),
-                Arguments.of("\u0001", "= \"\\u0001\""),
-                Arguments.of("line\nEOF\nline", "=< EOF1\n    line\n    EOF\n    line\n    EOF1"));
+                Arguments.of("\uFEFF", "\"\\uFEFF\""),
+                Arguments.of("\u0001", "\"\\u0001\""),
+                Arguments.of("line\nEOF\nline", "< EOF1\n    line\n    EOF\n    line\n    EOF1"));
     }
 
     @Test
@@ -278,7 +282,7 @@ class WriterTest {
 
     @Test
     void readerIsFullyConsumedAndLeftOpen() throws IOException {
-        TrackingReader reader = new TrackingReader("a = text\nb = \"x\\ny\"\n");
+        TrackingReader reader = new TrackingReader("a = text\nb \"x\\ny\"\n");
         RiffleObject parsed = Riffle.parse(reader);
         assertThat(parsed.get("b").asString()).isEqualTo("x\ny");
         assertThat(parsed.get("a").location().flatMap(RiffleLocation::source)).isEmpty();
@@ -326,7 +330,7 @@ class WriterTest {
                 "em", object(),
                 "ea", array());
         String written = Riffle.write(document);
-        assertThat(written).isEqualTo("m ={\n    k = v\n}\na =[\n    = x\n]\nem ={\n}\nea =[\n]\n");
+        assertThat(written).isEqualTo("m {\n    k = v\n}\na [\n    = x\n]\nem {\n}\nea [\n]\n");
         assertThat(Riffle.parse(written)).isEqualTo(document);
         assertThat(Riffle.write(Riffle.parse(written))).isEqualTo(written);
     }

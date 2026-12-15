@@ -1,62 +1,62 @@
 riffleSchema = 0.1.0
-definitions ={
-    nullType ={
+definitions {
+    nullType {
         type = null
     }
 }
-root ={
+root {
     type = map
-    keys ={
-        requiredNull ={
+    keys {
+        requiredNull {
             type = ref
             definition = nullType
         }
-        requiredNullable ={
+        requiredNullable {
             type = kindUnion
-            string ={
+            string {
                 type = string
             }
-            null ={
+            null {
                 type = ref
                 definition = nullType
             }
         }
-        optionalNullable ={
+        optionalNullable {
             type = kindUnion
             optional = true
-            default =~
-            string ={
+            default ~
+            string {
                 type = string
             }
-            null ={
+            null {
                 type = null
             }
         }
-        anyValue ={
+        anyValue {
             type = any
             optional = true
         }
-        other ={
+        other {
             type = kindUnion
             optional = true
-            string ={
+            string {
                 type = string
             }
-            map ={
+            map {
                 type = map
-                keys ={
-                    inner ={
+                keys {
+                    inner {
                         type = null
                     }
                 }
             }
-            array ={
+            array {
                 type = array
-                items ={
+                items {
                     type = null
                 }
             }
-            null ={
+            null {
                 type = null
             }
         }

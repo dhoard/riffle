@@ -13,7 +13,7 @@ plus = +5
 leadingZero = 05
 underscore = 1_000
 hex = 0x10
-leadingSpace = " 5"
+leadingSpace " 5"
 decimalLooking = 12.0
 exponent = 1e3
 upperExponent = -2.50E+2
@@ -33,7 +33,7 @@ no = false
 capitalized = True
 word = yes
 digit = 1
-map ={
+map {
 }
-array =[
+array [
 ]

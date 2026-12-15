@@ -1,6 +1,14 @@
 # Riffle 0.1.0 language syntax reference.
 # This document shows every valid construct defined by LANGUAGE_SPEC.md.
 # It is a normal Riffle document: it parses and round-trips through the writer.
+#
+# Every value starts with one of six introducers:
+#   =   literal text          key = text      array: = text
+#   "   explicit escaped text  key "text"      array: "text"
+#   ~   explicit null         key ~           array: ~
+#   {   map block             key {           array: {
+#   [   array block           key [           array: [
+#   <   literal heredoc       key < EOF       array: < EOF
 
 # ---- Line comments, blank lines, and block comments ----
 
@@ -15,12 +23,12 @@ A block comment occupies whole lines and ignores Riffle syntax.
 Lines inside a block comment are never parsed, even if they look like entries:
 key : value
 } ]
+key =~
 #/
 
-# ---- Empty strings, bare strings, and literal lookalikes ----
+# ---- Literal text: everything after "= " is data ----
 
 empty =
-emptyQuoted = ""
 literalNull = null
 literalTilde = ~
 literalTrue = true
@@ -33,8 +41,9 @@ literalDoubleSlash = //
 literalHash = # not a comment
 literalUrl = https://example.org/a#fragment
 literalInlineHash = prod # primary
-literalBackslash = C:\temp
-literalRegex = [a-z]+\.
+literalBackslash = C:\Users\developer\Documents
+literalBackslashN = \n stays a backslash and an n
+literalRegex = ^"([^"]+)"$
 literalAt = @scope/name
 literalBraces = {}
 literalBrace = {
@@ -42,35 +51,44 @@ literalBrackets = []
 literalBracket = [
 literalCloseBrace = }
 literalCloseBracket = ]
-literalHeredocOperator = =< EOF
-literalOldHeredocOperator = << EOF
+literalHeredocOpener = < EOF
+literalRetiredOperators = =~ ={ =[ =< EOF
+literalShellHeredoc = << EOF
 literalCommentOpen = /#
 literalCommentClose = #/
 literalBlockCommentText = /* text */
 literalApostrophe = 'single quotes stay part of the text'
-literalInteriorQuotes = He said "hello"
+literalInteriorQuotes = He said "hello" to me
+literalQuoted = "quotation marks are part of this value"
+literalOneQuote = "
+literalTwoQuotes = ""
+literalLeadingQuote = "unterminated is fine here
+literalJson = {"name": "gateway", "port": 8080}
+literalShell = echo "$HOME" | grep -v '#'
+literalNonAsciiSpace =  a no-break space is data, not a separator 
+literalUnicode = café ☺ 😀
 
-# ---- Quoted strings and every escape ----
+# ---- Explicit escaped strings and every escape ----
 
-quoted = "a quoted string"
-quotedWithSpaces = "  leading and trailing spaces  "
-quotedHashComment = "# not a comment"
-quotedBraces = "{}"
-quotedLiteralQuotes = "He said "hello""
-quotedEscapedQuotes = "He said \"hello\""
-quotedEndsWithQuote = "x\""
-quotedOneQuote = """
-escapedQuote = "\""
-escapedBackslash = "\\"
-escapedNewline = "\n"
-escapedCarriageReturn = "\r"
-escapedTab = "\t"
-escapedBackspace = "\b"
-escapedFormFeed = "\f"
-escapedUnicodeBmp = "\u00e9"
-escapedUnicodeAstral = "\uD83D\uDE00"
-escapedBom = "\uFEFF"
-escapedAll = "quote:\" backslash:\\ lf:\n cr:\r tab:\t bs:\b ff:\f"
+escapedPlain "an escaped string with no escapes"
+escapedEmpty ""
+escapedPadded "  leading and trailing spaces  "
+escapedQuote "\""
+escapedQuotes "He said \"hello\""
+escapedBackslash "\\"
+escapedEndsWithBackslash "C:\\temp\\"
+escapedNewline "first\nsecond"
+escapedCarriageReturn "a\rb"
+escapedTab "a\tb"
+escapedBackspace "a\bb"
+escapedFormFeed "a\fb"
+escapedUnicodeBmp "caf\u00e9"
+escapedUnicodeAstral "\uD83D\uDE00"
+escapedBom "\uFEFF"
+escapedControl "\u0001"
+escapedAll "quote:\" backslash:\\ lf:\n cr:\r tab:\t bs:\b ff:\f u:\u0041"
+escapedHash "# not a comment"
+escapedLooksStructural "{ [ ~ < ="
 
 # ---- Keys and separators ----
 
@@ -81,90 +99,99 @@ underscored_key = value
 _leading = value
 v2 = value
 1 = a numeric-looking key is still a string
-# A key cannot be quoted: "quoted.key" = value, "quoted_key" = value, and
-# "\u0041" = value are all INVALID_KEY because the quote is outside the key
-# alphabet. Use the key itself, without quotes.
+# A key cannot be quoted: "quoted.key" = value is INVALID_KEY, because the
+# quotation mark is a value introducer and leaves the key empty.
 tabbed	=	tab before and after the introducer
+spacedNull    ~
+spacedEscaped    "several spaces before the introducer"
+spacedLiteral =     several spaces after the equals sign
+
+# ---- Explicit null ----
+
+nothing ~
 
 # ---- Maps ----
 
-emptyMap ={
+emptyMap {
 }
-literalMapText = {}
-literalBraceText = {
-commentedMap ={
+commentedMap {
     # A comment inside a map body.
     /#
      A block comment inside a map body.
     #/
     key = value
 }
-nestedMap ={
-    outer ={
-        inner ={
+nestedMap {
+    outer {
+        inner {
             leaf = value
         }
-        empty ={
+        empty {
         }
     }
 }
-mapKeys ={
+mapKeys {
     1 = numeric-looking key
     dashed-key = dashed key
     dotted.key = a dot is a literal key character
 }
+indentationIsCosmetic {
+key = indentation outside heredocs does not matter
+        other = so does this
+}
 
 # ---- Arrays ----
 
-emptyArray =[
+emptyArray [
 ]
-commentedArray =[
+commentedArray [
     # A comment inside an array body.
     /#
      A block comment inside an array body.
     #/
 ]
-mixedArray =[
-    = bare text
+mixedArray [
+    = literal text
     =
-    = ""
-    = "quoted text"
-    =~
+    "  escaped text  "
+    ""
+    ~
     = null
     = ~
     = {}
     = []
+    = }
+    = ]
+    = "quoted literal"
     = =< EOF
     = <html>
     = #hash text
     = [a-z]+
     = key = value
     = key : value
-    = "{}"
-    ={
+    {
         nested = map element
     }
-    =[
+    [
         = nested array element
+        [
+        ]
     ]
-    =< EOF
+    < EOF
         heredoc element
         EOF
 ]
 
 # ---- Heredocs ----
 
-heredoc =< EOF
+heredoc < EOF
     First line.
     Second line.
     EOF
-adjacentOpener =<EOF
-    The delimiter may immediately follow =<.
-    EOF
-spacedDelimiter =<   END
-    Horizontal whitespace may separate =< from the delimiter.
+spacedDelimiter <   END
+    Several spaces or tabs may separate < from the delimiter.
     END
-delimited =< MARKDOWN
+delimited < MARKDOWN
     # Heading text is literal.
     /#
     #/
@@ -172,36 +199,38 @@ delimited =< MARKDOWN
     Quotes " ' \ and brackets { } [ ] are literal.
     EOF is not the closer here.
     MARKDOWN
-emptyHeredoc =< EOF
+emptyHeredoc < EOF
 EOF
-blankLineHeredoc =< EOF
+blankLineHeredoc < EOF
 
 EOF
-finalNewlineHeredoc =< EOF
+finalNewlineHeredoc < EOF
     a
 
     EOF
-indentedContent =< EOF
+indentedContent < EOF
     first
         deeper indentation is kept
     last
     EOF
-rawLines =< TEXT
+rawLines < TEXT
     = literal line
     =~ literal line
+    key ~
     } ] { [
+    < EOF
     TEXT
-caseSensitive =< Case
+caseSensitive < Case
     case
     Case
-descriptorWithDigits =< SECTION_2
+descriptorWithDigits < SECTION_2
     delimiter tokens allow letters, digits, and underscores after the first character
     SECTION_2
-tabsInHeredoc =< EOF
+tabsInHeredoc < EOF
 	tab-indented content
 	EOF
-arrayHeredocs =[
-    =< EOF
+arrayHeredocs [
+    < EOF
         heredoc element
         EOF
 ]

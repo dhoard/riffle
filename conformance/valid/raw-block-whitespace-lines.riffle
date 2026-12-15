@@ -1,11 +1,11 @@
-text =< EOF
+text < EOF
     a
   
 	
         
     b   
     EOF
-tabbed =< EOF
+tabbed < EOF
 	a
 		b
 	EOF

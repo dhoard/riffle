@@ -28,10 +28,10 @@ class SchemaSemanticTest {
     private static String memberSchema(String member) {
         return """
                 riffleSchema = 0.1.0
-                root ={
+                root {
                     type = map
-                    keys ={
-                        value ={
+                    keys {
+                        value {
                 """ + member.indent(12) + """
                         }
                     }
@@ -44,9 +44,9 @@ class SchemaSemanticTest {
         String tail = extra.isBlank() ? "" : extra.indent(4);
         return """
                 riffleSchema = 0.1.0
-                root ={
+                root {
                     type = map
-                    keys ={
+                    keys {
                 """ + keys.indent(8) + """
                     }
                 """ + tail + """
@@ -86,10 +86,10 @@ class SchemaSemanticTest {
     void aKeyPatternNeedsOtherKeys() {
         assertThat(reasonOfSingleProblem("""
                 riffleSchema = 0.1.0
-                root ={
+                root {
                     type = map
-                    keys ={
-                        a ={
+                    keys {
+                        a {
                             type = string
                         }
                     }
@@ -102,18 +102,18 @@ class SchemaSemanticTest {
     @Test
     void oneArrayNodeCannotDeclareBothUniqueAndUniqueKey() {
         assertThat(reasonOfSingleProblem(
-                        memberSchema("type = array\nunique = true\nuniqueKey = id\nitems ={\n    type = string\n}")))
+                        memberSchema("type = array\nunique = true\nuniqueKey = id\nitems {\n    type = string\n}")))
                 .isEqualTo("`unique` and `uniqueKey` cannot both be declared by one array node");
     }
 
     @Test
     void valuesCannotShareANodeWithAnotherConstraint() {
-        assertThat(reasonOfSingleProblem(memberSchema("type = integer\nvalues =[\n    = 1\n]\nmin = 0")))
+        assertThat(reasonOfSingleProblem(memberSchema("type = integer\nvalues [\n    = 1\n]\nmin = 0")))
                 .isEqualTo("`values` cannot be combined with another constraint of the same node");
-        assertThat(reasonOfSingleProblem(memberSchema("type = string\nvalues =[\n    = a\n]\nnotBlank = true")))
+        assertThat(reasonOfSingleProblem(memberSchema("type = string\nvalues [\n    = a\n]\nnotBlank = true")))
                 .isEqualTo("`values` cannot be combined with another constraint of the same node");
         assertThat(reasonOfSingleProblem(
-                        memberSchema("type = decimal\nvalues =[\n    = 1.5\n]\nminExclusive = true\nmin = 1")))
+                        memberSchema("type = decimal\nvalues [\n    = 1.5\n]\nminExclusive = true\nmin = 1")))
                 .isEqualTo("`values` cannot be combined with another constraint of the same node");
     }
 
@@ -121,11 +121,11 @@ class SchemaSemanticTest {
     void optionalAndDefaultBelongToAMemberNode() {
         assertThat(reasonOfSingleProblem("""
                 riffleSchema = 0.1.0
-                root ={
+                root {
                     type = map
                     optional = true
-                    keys ={
-                        a ={
+                    keys {
+                        a {
                             type = string
                         }
                     }
@@ -144,14 +144,14 @@ class SchemaSemanticTest {
     void aCaseOfATaggedUnionMustDescribeAMap() {
         List<RiffleProblem> found = problems("""
                 riffleSchema = 0.1.0
-                root ={
+                root {
                     type = map
-                    keys ={
-                        value ={
+                    keys {
+                        value {
                             type = taggedUnion
                             discriminator = kind
-                            cases ={
-                                a ={
+                            cases {
+                                a {
                                     type = string
                                 }
                             }
@@ -170,17 +170,17 @@ class SchemaSemanticTest {
     void aCaseWhoseDiscriminatorIsNotAStringIsRejected() {
         assertThat(reasonOfSingleProblem("""
                 riffleSchema = 0.1.0
-                root ={
+                root {
                     type = map
-                    keys ={
-                        value ={
+                    keys {
+                        value {
                             type = taggedUnion
                             discriminator = kind
-                            cases ={
-                                a ={
+                            cases {
+                                a {
                                     type = map
-                                    keys ={
-                                        kind ={
+                                    keys {
+                                        kind {
                                             type = integer
                                         }
                                     }
@@ -198,14 +198,14 @@ class SchemaSemanticTest {
         // The missing name is reported once; the walk does not guess what it would have constrained.
         assertThat(problems("""
                 riffleSchema = 0.1.0
-                root ={
+                root {
                     type = map
-                    keys ={
-                        value ={
+                    keys {
+                        value {
                             type = taggedUnion
                             discriminator = kind
-                            cases ={
-                                a ={
+                            cases {
+                                a {
                                     type = ref
                                     definition = missing
                                 }
@@ -219,16 +219,16 @@ class SchemaSemanticTest {
                 .isEqualTo(RiffleValidationError.UNKNOWN_DEFINITION);
         assertThat(problems("""
                 riffleSchema = 0.1.0
-                root ={
+                root {
                     type = map
-                    keys ={
-                        value ={
+                    keys {
+                        value {
                             type = kindUnion
-                            string ={
+                            string {
                                 type = ref
                                 definition = missing
                             }
-                            map ={
+                            map {
                                 type = map
                             }
                         }
@@ -244,20 +244,20 @@ class SchemaSemanticTest {
     void aReferenceChainThatNeverEndsIsLeftAloneByTheCaseCheck() {
         assertThat(problems("""
                 riffleSchema = 0.1.0
-                definitions ={
-                    middle ={
+                definitions {
+                    middle {
                         type = ref
                         definition = missing
                     }
                 }
-                root ={
+                root {
                     type = map
-                    keys ={
-                        value ={
+                    keys {
+                        value {
                             type = taggedUnion
                             discriminator = kind
-                            cases ={
-                                a ={
+                            cases {
+                                a {
                                     type = ref
                                     definition = middle
                                 }
@@ -275,7 +275,7 @@ class SchemaSemanticTest {
     void aRootThatRefersToAMissingDefinitionIsNotJudgedForItsKind() {
         assertThat(problems("""
                 riffleSchema = 0.1.0
-                root ={
+                root {
                     type = ref
                     definition = missing
                 }
@@ -289,10 +289,10 @@ class SchemaSemanticTest {
     void aDefaultOnAnUnresolvedMemberIsNotJudgedAgainstItsNode() {
         assertThat(problems("""
                 riffleSchema = 0.1.0
-                root ={
+                root {
                     type = map
-                    keys ={
-                        value ={
+                    keys {
+                        value {
                             type = ref
                             definition = missing
                             optional = true
@@ -306,16 +306,16 @@ class SchemaSemanticTest {
                 .isEqualTo(RiffleValidationError.UNKNOWN_DEFINITION);
         assertThat(problems("""
                 riffleSchema = 0.1.0
-                definitions ={
-                    middle ={
+                definitions {
+                    middle {
                         type = ref
                         definition = missing
                     }
                 }
-                root ={
+                root {
                     type = map
-                    keys ={
-                        value ={
+                    keys {
+                        value {
                             type = ref
                             definition = middle
                             optional = true
@@ -332,18 +332,18 @@ class SchemaSemanticTest {
     @Test
     void aRuleCannotNameTheSameKeyTwice() {
         assertThat(reasonOfSingleProblem(mapSchema("""
-                        a ={
+                        a {
                             type = string
                             optional = true
                         }
-                        b ={
+                        b {
                             type = string
                             optional = true
                         }""", """
-                        rules =[
-                            ={
+                        rules [
+                            {
                                 rule = exactlyOne
-                                keys =[
+                                keys [
                                     = a
                                     = a
                                 ]
@@ -354,14 +354,14 @@ class SchemaSemanticTest {
     @Test
     void aRuleCannotNameAKeyTheMapDoesNotDeclare() {
         assertThat(reasonOfSingleProblem(mapSchema("""
-                        a ={
+                        a {
                             type = string
                             optional = true
                         }""", """
-                        rules =[
-                            ={
+                        rules [
+                            {
                                 rule = exactlyOne
-                                keys =[
+                                keys [
                                     = a
                                     = missing
                                 ]
@@ -372,14 +372,14 @@ class SchemaSemanticTest {
     @Test
     void memberOfCannotNameAKeyTheMapDoesNotDeclare() {
         List<RiffleProblem> found = problems(mapSchema("""
-                arr ={
+                arr {
                     type = array
-                    items ={
+                    items {
                         type = string
                     }
                 }""", """
-                rules =[
-                    ={
+                rules [
+                    {
                         rule = memberOf
                         key = missing
                         array = arr
@@ -394,17 +394,17 @@ class SchemaSemanticTest {
     @Test
     void memberOfNeedsAScalarKeyAndAnArrayOfThatSameType() {
         assertThat(reasonOfSingleProblem(mapSchema("""
-                        key ={
+                        key {
                             type = map
                         }
-                        arr ={
+                        arr {
                             type = array
-                            items ={
+                            items {
                                 type = string
                             }
                         }""", """
-                        rules =[
-                            ={
+                        rules [
+                            {
                                 rule = memberOf
                                 key = key
                                 array = arr
@@ -412,17 +412,17 @@ class SchemaSemanticTest {
                         ]""")))
                 .isEqualTo("`memberOf` needs a scalar `key` and an `array` whose elements have that same type");
         assertThat(reasonOfSingleProblem(mapSchema("""
-                        key ={
+                        key {
                             type = string
                         }
-                        arr ={
+                        arr {
                             type = array
-                            items ={
+                            items {
                                 type = integer
                             }
                         }""", """
-                        rules =[
-                            ={
+                        rules [
+                            {
                                 rule = memberOf
                                 key = key
                                 array = arr
@@ -435,18 +435,18 @@ class SchemaSemanticTest {
     @Test
     void memberOfAgainstAnUnresolvedKeyLeavesTheFaultToTheReference() {
         List<RiffleProblem> found = problems(mapSchema("""
-                key ={
+                key {
                     type = ref
                     definition = missing
                 }
-                arr ={
+                arr {
                     type = array
-                    items ={
+                    items {
                         type = string
                     }
                 }""", """
-                rules =[
-                    ={
+                rules [
+                    {
                         rule = memberOf
                         key = key
                         array = arr
@@ -460,20 +460,20 @@ class SchemaSemanticTest {
     void aCycleOfDefinitionsThatConsumesNoDataIsRejected() {
         assertThat(problems("""
                 riffleSchema = 0.1.0
-                definitions ={
-                    a ={
+                definitions {
+                    a {
                         type = ref
                         definition = b
                     }
-                    b ={
+                    b {
                         type = ref
                         definition = a
                     }
                 }
-                root ={
+                root {
                     type = map
-                    keys ={
-                        value ={
+                    keys {
+                        value {
                             type = ref
                             definition = a
                         }
@@ -489,15 +489,15 @@ class SchemaSemanticTest {
         for (String type : new String[] {"string", "integer", "decimal", "boolean"}) {
             String schema = """
                     riffleSchema = 0.1.0
-                    root ={
+                    root {
                         type = map
-                        keys ={
-                            value ={
+                        keys {
+                            value {
                                 type = kindUnion
-                                string ={
+                                string {
                                     type = @TYPE@
                                 }
-                                map ={
+                                map {
                                     type = map
                                 }
                             }
@@ -513,15 +513,15 @@ class SchemaSemanticTest {
     void anArrayAlternativeOfAKindUnionMustDescribeAnArray() {
         assertThat(reasonOfSingleProblem("""
                 riffleSchema = 0.1.0
-                root ={
+                root {
                     type = map
-                    keys ={
-                        value ={
+                    keys {
+                        value {
                             type = kindUnion
-                            array ={
+                            array {
                                 type = string
                             }
-                            map ={
+                            map {
                                 type = map
                             }
                         }

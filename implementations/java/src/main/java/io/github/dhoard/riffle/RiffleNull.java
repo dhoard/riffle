@@ -3,7 +3,7 @@ package io.github.dhoard.riffle;
 import java.util.Optional;
 
 /**
- * An immutable explicit null value, written {@code =~}. Null is a value of its own kind and is
+ * An immutable explicit null value, written {@code ~}. Null is a value of its own kind and is
  * distinct from an absent member and from every string, map, and array.
  */
 public final class RiffleNull implements RiffleValue {

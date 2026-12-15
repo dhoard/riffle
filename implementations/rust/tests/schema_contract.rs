@@ -4,42 +4,42 @@ use contract::*;
 use riffle::{write, Kind, RiffleError, Schema, Value};
 
 const SERVICE_SCHEMA: &str = r#"riffleSchema = 0.1.0
-root ={
+root {
     type = map
-    keys ={
-        name ={
+    keys {
+        name {
             type = string
             notBlank = true
         }
-        port ={
+        port {
             type = integer
             min = 1
             max = 65535
             optional = true
             default = 8080
         }
-        command ={
+        command {
             type = string
             optional = true
         }
-        url ={
+        url {
             type = string
             pattern = https?://.+
             optional = true
         }
-        env ={
+        env {
             type = map
             optional = true
-            keyPattern = "[A-Z_][A-Z0-9_]*"
-            otherKeys ={
+            keyPattern = [A-Z_][A-Z0-9_]*
+            otherKeys {
                 type = string
             }
         }
     }
-    rules =[
-        ={
+    rules [
+        {
             rule = atMostOne
-            keys =[
+            keys [
                 = command
                 = url
             ]
@@ -51,7 +51,7 @@ root ={
 const BAD_SERVICE: &str = r#"port = 0
 url = https://example.org
 command = run
-env ={
+env {
     region = eu
     lower_key = x
 }
@@ -61,7 +61,7 @@ extra = 1
 #[test]
 fn schema_service_examples_and_defaults() {
     let schema = must_schema(SERVICE_SCHEMA);
-    let valid = must_parse("name = gateway\nport = 8443\nurl = https://example.org/gateway\nenv ={\n    STAGE = prod\n}\n");
+    let valid = must_parse("name = gateway\nport = 8443\nurl = https://example.org/gateway\nenv {\n    STAGE = prod\n}\n");
     assert!(schema.validate(&valid).is_empty());
     assert_eq!(
         problem_triples(&schema, BAD_SERVICE),
@@ -119,24 +119,24 @@ fn schema_service_examples_and_defaults() {
 fn schema_kind_union_tagged_union_and_null() {
     let kind_union = must_schema(
         r#"riffleSchema = 0.1.0
-root ={
+root {
     type = map
-    keys ={
-        mode ={
+    keys {
+        mode {
             type = kindUnion
-            string ={
+            string {
                 type = integer
             }
-            map ={
+            map {
                 type = map
             }
-            array ={
+            array {
                 type = array
-                items ={
+                items {
                     type = any
                 }
             }
-            null ={
+            null {
                 type = null
             }
         }
@@ -144,7 +144,7 @@ root ={
 }
 "#,
     );
-    for ok in ["mode = 3", "mode ={\n}", "mode =~"] {
+    for ok in ["mode = 3", "mode {\n}", "mode ~"] {
         assert!(kind_union.validate(&must_parse(ok)).is_empty(), "{}", ok);
     }
     assert_eq!(
@@ -153,15 +153,15 @@ root ={
     );
     let without_null = must_schema(
         r#"riffleSchema = 0.1.0
-root ={
+root {
     type = map
-    keys ={
-        mode ={
+    keys {
+        mode {
             type = kindUnion
-            string ={
+            string {
                 type = string
             }
-            map ={
+            map {
                 type = map
             }
         }
@@ -170,22 +170,22 @@ root ={
 "#,
     );
     assert_eq!(
-        problem_triples(&without_null, "mode =~"),
+        problem_triples(&without_null, "mode ~"),
         vec!["WRONG_KIND /mode 1"]
     );
     let tagged = must_schema(
         r#"riffleSchema = 0.1.0
-root ={
+root {
     type = map
-    keys ={
-        shape ={
+    keys {
+        shape {
             type = taggedUnion
             discriminator = kind
-            cases ={
-                circle ={
+            cases {
+                circle {
                     type = map
-                    keys ={
-                        kind ={
+                    keys {
+                        kind {
                             type = string
                         }
                     }
@@ -197,7 +197,7 @@ root ={
 "#,
     );
     assert_eq!(
-        problem_triples(&tagged, "shape =~"),
+        problem_triples(&tagged, "shape ~"),
         vec!["WRONG_KIND /shape 1"]
     );
 }
@@ -206,48 +206,48 @@ root ={
 fn schema_null_defaults_unique_and_unique_key() {
     let schema = must_schema(
         r#"riffleSchema = 0.1.0
-root ={
+root {
     type = map
-    keys ={
-        n ={
+    keys {
+        n {
             type = null
             optional = true
-            default =~
+            default ~
         }
-        a ={
+        a {
             type = any
             optional = true
-            default =~
+            default ~
         }
-        s ={
+        s {
             type = string
             optional = true
         }
-        one ={
+        one {
             type = kindUnion
-            string ={
+            string {
                 type = string
             }
-            null ={
+            null {
                 type = null
             }
             optional = true
         }
-        list ={
+        list {
             type = array
             optional = true
-            items ={
+            items {
                 type = null
             }
             unique = true
         }
-        members ={
+        members {
             type = array
             optional = true
-            items ={
+            items {
                 type = map
-                keys ={
-                    id ={
+                keys {
+                    id {
                         type = null
                         optional = true
                     }
@@ -259,27 +259,27 @@ root ={
 }
 "#,
     );
-    assert!(problem_triples(&schema, "n =~\na =~\none = x\ns = hi\n").is_empty());
-    assert!(problem_triples(&schema, "one =~\n").is_empty());
-    assert_eq!(problem_triples(&schema, "s =~\n"), vec!["WRONG_KIND /s 1"]);
+    assert!(problem_triples(&schema, "n ~\na ~\none = x\ns = hi\n").is_empty());
+    assert!(problem_triples(&schema, "one ~\n").is_empty());
+    assert_eq!(problem_triples(&schema, "s ~\n"), vec!["WRONG_KIND /s 1"]);
     assert_eq!(
-        problem_triples(&schema, "list =[\n    =~\n    =~\n]"),
+        problem_triples(&schema, "list [\n    ~\n    ~\n]"),
         vec!["DUPLICATE /list[1] 3"]
     );
     assert!(problem_triples(
         &schema,
-        "members =[\n    ={\n        id =~\n    }\n    ={\n    }\n]"
+        "members [\n    {\n        id ~\n    }\n    {\n    }\n]"
     )
     .is_empty());
     assert_eq!(
         problem_triples(
             &schema,
-            "members =[\n    ={\n        id =~\n    }\n    ={\n        id =~\n    }\n    ={\n    }\n]"
+            "members [\n    {\n        id ~\n    }\n    {\n        id ~\n    }\n    {\n    }\n]"
         ),
         vec!["DUPLICATE /members[1] 5"]
     );
 
-    let present = must_parse("n =~\n");
+    let present = must_parse("n ~\n");
     let filled = schema.apply_defaults(&present).unwrap();
     let n = filled.get_member("n").unwrap();
     assert_eq!(n.kind(), Kind::Null);
@@ -289,7 +289,7 @@ root ={
     assert_eq!(a.line(), 0);
     assert_eq!(
         String::from_utf8(write(&filled).unwrap()).unwrap(),
-        "n =~\na =~\n"
+        "n ~\na ~\n"
     );
     assert!(present.get_member("a").is_none());
 }
@@ -297,21 +297,21 @@ root ={
 #[test]
 fn schema_invalid_documents_table() {
     let cases: &[(&str, &str, &str)] = &[
-        ("root ={\n    type = any\n}", "MISSING", "/riffleSchema"),
-        ("riffleSchema = 2\nroot ={\n    type = any\n}", "UNSUPPORTED_VERSION", "/riffleSchema"),
-        ("riffleSchema = 0.1.0\nroot ={\n    type = any\n}\nversion = 1", "UNKNOWN_KEY", "/version"),
-        ("riffleSchema = 0.1.0\nroot ={\n    type = string\n    minLength = -1\n}", "OUT_OF_RANGE", "/root/minLength"),
-        ("riffleSchema = 0.1.0\nroot ={\n    type = null\n}", "INVALID_ROOT", "/root"),
-        ("riffleSchema = 0.1.0\nroot ={\n    type = integer\n    minLength = 3\n}", "UNKNOWN_KEY", "/root/minLength"),
-        ("riffleSchema = 0.1.0\nroot ={\n    type = maps\n}", "NOT_ALLOWED", "/root/type"),
-        ("riffleSchema = 0.1.0\nroot ={\n    type = map\n    keyPattern = x\n}", "INVALID_CONSTRAINT", "/root"),
-        ("riffleSchema = 0.1.0\nroot ={\n    type = string\n    pattern = \"([a-z]\"\n}", "INVALID_PATTERN", "/root/pattern"),
-        ("riffleSchema = 0.1.0\ndefinitions ={\n    unused ={\n        type = any\n    }\n}\nroot ={\n    type = map\n}", "UNUSED_DEFINITION", "/definitions/unused"),
-        ("riffleSchema = 0.1.0\nroot ={\n    type = integer\n    min = 1\n    max = 0\n}", "INVALID_CONSTRAINT", "/root"),
-        ("riffleSchema = 0.1.0\nroot ={\n    type = map\n    keys ={\n        a ={\n            type = any\n            default = 1\n        }\n    }\n}", "INVALID_CONSTRAINT", "/root/keys/a"),
-        ("riffleSchema = 0.1.0\nroot ={\n    type = map\n    keys ={\n        a ={\n            type = kindUnion\n            string ={\n                type = string\n            }\n            null ={\n                type = string\n            }\n        }\n    }\n}", "INVALID_CONSTRAINT", "/root/keys/a/null"),
-        ("riffleSchema = 0.1.0\nroot ={\n    type = string\n}", "INVALID_ROOT", "/root"),
-        ("riffleSchema = 0.1.0\nroot ={\n    type = map\n    keys ={\n        s ={\n            type = string\n            optional = true\n            default =~\n        }\n    }\n}", "INVALID_DEFAULT", "/root/keys/s/default"),
+        ("root {\n    type = any\n}", "MISSING", "/riffleSchema"),
+        ("riffleSchema = 2\nroot {\n    type = any\n}", "UNSUPPORTED_VERSION", "/riffleSchema"),
+        ("riffleSchema = 0.1.0\nroot {\n    type = any\n}\nversion = 1", "UNKNOWN_KEY", "/version"),
+        ("riffleSchema = 0.1.0\nroot {\n    type = string\n    minLength = -1\n}", "OUT_OF_RANGE", "/root/minLength"),
+        ("riffleSchema = 0.1.0\nroot {\n    type = null\n}", "INVALID_ROOT", "/root"),
+        ("riffleSchema = 0.1.0\nroot {\n    type = integer\n    minLength = 3\n}", "UNKNOWN_KEY", "/root/minLength"),
+        ("riffleSchema = 0.1.0\nroot {\n    type = maps\n}", "NOT_ALLOWED", "/root/type"),
+        ("riffleSchema = 0.1.0\nroot {\n    type = map\n    keyPattern = x\n}", "INVALID_CONSTRAINT", "/root"),
+        ("riffleSchema = 0.1.0\nroot {\n    type = string\n    pattern = ([a-z]\n}", "INVALID_PATTERN", "/root/pattern"),
+        ("riffleSchema = 0.1.0\ndefinitions {\n    unused {\n        type = any\n    }\n}\nroot {\n    type = map\n}", "UNUSED_DEFINITION", "/definitions/unused"),
+        ("riffleSchema = 0.1.0\nroot {\n    type = integer\n    min = 1\n    max = 0\n}", "INVALID_CONSTRAINT", "/root"),
+        ("riffleSchema = 0.1.0\nroot {\n    type = map\n    keys {\n        a {\n            type = any\n            default = 1\n        }\n    }\n}", "INVALID_CONSTRAINT", "/root/keys/a"),
+        ("riffleSchema = 0.1.0\nroot {\n    type = map\n    keys {\n        a {\n            type = kindUnion\n            string {\n                type = string\n            }\n            null {\n                type = string\n            }\n        }\n    }\n}", "INVALID_CONSTRAINT", "/root/keys/a/null"),
+        ("riffleSchema = 0.1.0\nroot {\n    type = string\n}", "INVALID_ROOT", "/root"),
+        ("riffleSchema = 0.1.0\nroot {\n    type = map\n    keys {\n        s {\n            type = string\n            optional = true\n            default ~\n        }\n    }\n}", "INVALID_DEFAULT", "/root/keys/s/default"),
     ];
     for (text, category, path) in cases {
         match Schema::load(text.as_bytes()) {
@@ -329,21 +329,21 @@ fn schema_invalid_documents_table() {
 #[test]
 fn schema_member_of_null_rule_and_validation() {
     let bad_rule = r#"riffleSchema = 0.1.0
-root ={
+root {
     type = map
-    keys ={
-        k ={
+    keys {
+        k {
             type = null
         }
-        arr ={
+        arr {
             type = array
-            items ={
+            items {
                 type = null
             }
         }
     }
-    rules =[
-        ={
+    rules [
+        {
             rule = memberOf
             key = k
             array = arr
@@ -361,23 +361,23 @@ root ={
     }
     let member_of = must_schema(
         r#"riffleSchema = 0.1.0
-root ={
+root {
     type = map
-    keys ={
-        k ={
+    keys {
+        k {
             type = string
             optional = true
         }
-        arr ={
+        arr {
             type = array
             optional = true
-            items ={
+            items {
                 type = string
             }
         }
     }
-    rules =[
-        ={
+    rules [
+        {
             rule = memberOf
             key = k
             array = arr
@@ -387,11 +387,11 @@ root ={
 "#,
     );
     assert_eq!(
-        problem_triples(&member_of, "k =~\narr =[\n    = x\n]\n"),
+        problem_triples(&member_of, "k ~\narr [\n    = x\n]\n"),
         vec!["WRONG_KIND /k 1", "RULE_VIOLATION /k 1"]
     );
     assert_eq!(
-        problem_triples(&member_of, "k =~\narr =[\n    =~\n]\n"),
+        problem_triples(&member_of, "k ~\narr [\n    ~\n]\n"),
         vec!["WRONG_KIND /k 1", "WRONG_KIND /arr[0] 3"]
     );
 }
@@ -400,12 +400,12 @@ root ={
 fn schema_unique_decimal_and_empty_null_arrays() {
     let schema = must_schema(
         r#"riffleSchema = 0.1.0
-root ={
+root {
     type = map
-    keys ={
-        values ={
+    keys {
+        values {
             type = array
-            items ={
+            items {
                 type = decimal
             }
             unique = true
@@ -415,10 +415,10 @@ root ={
 "#,
     );
     assert_eq!(
-        problem_triples(&schema, "values =[\n    = 1\n    = 1.0\n]"),
+        problem_triples(&schema, "values [\n    = 1\n    = 1.0\n]"),
         vec!["DUPLICATE /values[1] 3"]
     );
-    assert!(problem_triples(&schema, "values =[\n    = 1\n    = -0\n]").is_empty());
+    assert!(problem_triples(&schema, "values [\n    = 1\n    = -0\n]").is_empty());
     let tree = map(vec![(
         "list",
         arr(vec![Value::string(""), Value::null(), Value::string("x")]),
@@ -426,7 +426,7 @@ root ={
     let out = write(&tree).unwrap();
     assert_eq!(
         String::from_utf8(out.clone()).unwrap(),
-        "list =[\n    =\n    =~\n    = x\n]\n"
+        "list [\n    =\n    ~\n    = x\n]\n"
     );
     assert!(riffle::semantic_equal(&riffle::parse(&out).unwrap(), &tree));
 }
@@ -435,22 +435,22 @@ root ={
 fn schema_deep_recursive_validation_and_defaults() {
     let schema = must_schema(
         r#"riffleSchema = 0.1.0
-definitions ={
-    tree ={
+definitions {
+    tree {
         type = map
-        keys ={
-            name ={
+        keys {
+            name {
                 type = string
             }
-            tag ={
+            tag {
                 type = string
                 optional = true
                 default = leaf
             }
-            children ={
+            children {
                 type = array
                 optional = true
-                items ={
+                items {
                     type = ref
                     definition = tree
                 }
@@ -458,16 +458,16 @@ definitions ={
         }
     }
 }
-root ={
+root {
     type = ref
     definition = tree
 }
 "#,
     );
     let depth = 5000;
-    let mut text = String::from("name = n\nchildren =[\n");
+    let mut text = String::from("name = n\nchildren [\n");
     for _ in 0..depth {
-        text.push_str("={\nname = n\nchildren =[\n");
+        text.push_str("{\nname = n\nchildren [\n");
     }
     for _ in 0..depth {
         text.push_str("]\n}\n");
@@ -506,7 +506,7 @@ fn schema_defaults_only_explicit_and_diagnostics_secrecy() {
     let secret = "s3cr3t-value";
     let lowered = secret.replace('-', "_");
     let text = format!(
-        "name = {}\nport = {}\nurl = {}\nenv ={{\n    lower{} = {}\n}}\n",
+        "name = {}\nport = {}\nurl = {}\nenv {{\n    lower{} = {}\n}}\n",
         secret, secret, secret, lowered, secret
     );
     let problems = schema.validate(&must_parse(&text));

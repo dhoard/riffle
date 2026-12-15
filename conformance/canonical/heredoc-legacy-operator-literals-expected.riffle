@@ -1,10 +1,10 @@
 literal = =<< EOF
 quoted = =<< EOF
-array =[
+array [
     = =<< EOF
     = =<< EOF
 ]
-heredoc =< EOF
+heredoc < EOF
     =<< EOF
     =< EOF is not special here
     EOF

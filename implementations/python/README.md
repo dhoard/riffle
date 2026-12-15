@@ -16,22 +16,22 @@ implementations in this repository (Java, Python, Go, Rust) and implements the s
 ```python
 import riffle
 
-doc = riffle.parse(b"port = 8080\nnullable =~\n")
+doc = riffle.parse(b"port = 8080\nnullable ~\n")
 riffle.as_int64(riffle.get(doc, "/port"))      # 8080
 riffle.is_null(riffle.get(doc, "/nullable"))   # True
-riffle.write(doc)                              # b"port = 8080\nnullable =~\n"
+riffle.write(doc)                              # b"port = 8080\nnullable ~\n"
 
 schema = riffle.load_schema(b"""
 riffleSchema = 0.1.0
-root ={
+root {
     type = map
-    keys ={
-        port ={
+    keys {
+        port {
             type = integer
             min = 1
             max = 65535
         }
-        label ={
+        label {
             type = string
             optional = true
             default = service

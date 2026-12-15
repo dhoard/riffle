@@ -1,9 +1,9 @@
-nothing =~
+nothing ~
 empty =
-quoted = """
-nested ={
-    items =[
-        =~
+quoted = "
+nested {
+    items [
+        ~
         = x
     ]
 }

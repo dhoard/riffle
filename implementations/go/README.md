@@ -22,7 +22,7 @@ import (
 )
 
 func main() {
-	doc, err := riffle.Parse([]byte("port = 8080\nnullable =~\n"))
+	doc, err := riffle.Parse([]byte("port = 8080\nnullable ~\n"))
 	if err != nil {
 		panic(err)
 	}

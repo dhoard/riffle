@@ -1,14 +1,14 @@
 riffleSchema = 0.1.0
-definitions ={
-    name ={
+definitions {
+    name {
         type = string
         optional = true
     }
 }
-root ={
+root {
     type = map
-    keys ={
-        a ={
+    keys {
+        a {
             type = ref
             definition = name
         }

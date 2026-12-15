@@ -1,12 +1,12 @@
-shape ={
+shape {
     kind = square
     side = 2
 }
-mode ={
+mode {
     level = 3
 }
-items =[
-    ={
+items [
+    {
         id = x
         weight = 0
     }

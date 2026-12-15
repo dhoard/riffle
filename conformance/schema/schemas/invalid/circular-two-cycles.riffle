@@ -1,26 +1,26 @@
 riffleSchema = 0.1.0
-definitions ={
-    p ={
+definitions {
+    p {
         type = ref
         definition = q
     }
-    q ={
+    q {
         type = ref
         definition = p
     }
-    r ={
+    r {
         type = ref
         definition = r
     }
 }
-root ={
+root {
     type = map
-    keys ={
-        v ={
+    keys {
+        v {
             type = ref
             definition = q
         }
-        w ={
+        w {
             type = ref
             definition = r
         }

@@ -1,0 +1,26 @@
+# Every value introducer, as a named entry and as an anonymous array element.
+literal = text
+empty =
+escaped "text"
+nothing ~
+map {
+    inner = value
+}
+array [
+    = text
+    =
+    "text"
+    ~
+    {
+        inner = value
+    }
+    [
+        = nested
+    ]
+    < EOF
+        heredoc element
+        EOF
+]
+heredoc < EOF
+    heredoc value
+    EOF

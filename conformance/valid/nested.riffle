@@ -1,17 +1,17 @@
-server ={
-    endpoints =[
-        ={
+server {
+    endpoints [
+        {
             host = a.example
             port = 8080
         }
-        ={
+        {
             host = b.example
             port = 9000
         }
     ]
-    options ={
+    options {
         retries = 3
-        labels =[
+        labels [
             = primary
             = secondary
         ]

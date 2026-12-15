@@ -20,10 +20,10 @@ class ValueAccessTest {
                 l = 9000000000
                 d = 0.5
                 b = true
-                q = "12"
-                m ={
+                q "12"
+                m {
                 }
-                a =[
+                a [
                     = x
                 ]
                 """);
@@ -38,10 +38,10 @@ class ValueAccessTest {
 
     @Test
     void getRejectsMissingKeysWithPathAndContainerLocation() {
-        RiffleObject root = Riffle.parse("a ={\n    b = text\n}\n");
+        RiffleObject root = Riffle.parse("a {\n    b = text\n}\n");
         assertThatThrownBy(() -> root.get("a").asObject().get("c"))
                 .isInstanceOfSatisfying(RiffleAccessException.class, e -> {
-                    assertThat(e.getMessage()).isEqualTo("line 1, column 4: /a/c: missing");
+                    assertThat(e.getMessage()).isEqualTo("line 1, column 3: /a/c: missing");
                     assertThat(e.path()).contains(RifflePath.root().key("a").key("c"));
                     assertThat(e.category()).isEqualTo(RiffleAccessError.MISSING);
                 });
@@ -57,7 +57,7 @@ class ValueAccessTest {
 
     @Test
     void arraysAreUnmodifiableAndIndexed() {
-        RiffleArray array = Riffle.parse("a =[\n= x\n= y\n]").get("a").asArray();
+        RiffleArray array = Riffle.parse("a [\n= x\n= y\n]").get("a").asArray();
         assertThat(array.size()).isEqualTo(2);
         assertThat(array.get(1).asString()).isEqualTo("y");
         assertThat(array.values()).hasSize(2);
@@ -158,7 +158,7 @@ class ValueAccessTest {
     @Test
     void objectEqualityIgnoresOrderAndArrayEqualityRespectsIt() {
         assertThat(Riffle.parse("a = 1\nb = 2\n")).isEqualTo(Riffle.parse("b = 2\na = 1\n"));
-        assertThat(Riffle.parse("a =[\n= x\n= y\n]")).isNotEqualTo(Riffle.parse("a =[\n= y\n= x\n]"));
+        assertThat(Riffle.parse("a [\n= x\n= y\n]")).isNotEqualTo(Riffle.parse("a [\n= y\n= x\n]"));
     }
 
     @Test
@@ -178,7 +178,7 @@ class ValueAccessTest {
     @Test
     void toStringNamesTheKind() {
         assertThat(RiffleString.of("x").toString()).isEqualTo("RiffleString[x]");
-        assertThat(Riffle.parse("a ={\n}\n").toString()).isEqualTo("RiffleObject{a=RiffleObject{}}");
+        assertThat(Riffle.parse("a {\n}\n").toString()).isEqualTo("RiffleObject{a=RiffleObject{}}");
     }
 
     @Test

@@ -1,6 +1,6 @@
-trailingSpace = "a "
-leadingTab = "\ta"
-leadingSpace = " a"
+trailingSpace "a "
+leadingTab "\ta"
+leadingSpace " a"
 atInside = a@b
 braceInside = a{b}
 hashInside = a#b
@@ -13,7 +13,7 @@ hashSlash = #/
 slash = /
 slashSlash = //
 at = @
-elements =[
+elements [
     = #a
     = /#b
     = }

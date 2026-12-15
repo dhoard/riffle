@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * The escapes of LANGUAGE_SPEC.md §5.2 in both directions: what a writer must escape so the
- * document parses again, and what a parser accepts or rejects in a quoted string.
+ * document parses again, and what a parser accepts or rejects in an escaped string.
  */
 class EscapeWritingTest {
 
@@ -36,7 +36,7 @@ class EscapeWritingTest {
 
             assertThat(written)
                     .as("written form of %s", text.replace('\n', 'N').replace('\r', 'R'))
-                    .startsWith(text.contains("\n") ? "k =< " : "k = \"");
+                    .startsWith(text.contains("\n") ? "k < " : "k \"");
             assertThat(readValue(written)).isEqualTo(text);
         }
     }
@@ -45,7 +45,7 @@ class EscapeWritingTest {
     void anUnnamedControlCharacterIsWrittenAsAUnicodeEscape() {
         String written = writeValue("a\u0001b");
 
-        assertThat(written).isEqualTo("k = \"a\\u0001b\"\n");
+        assertThat(written).isEqualTo("k \"a\\u0001b\"\n");
         assertThat(readValue(written)).isEqualTo("a\u0001b");
     }
 
@@ -73,42 +73,42 @@ class EscapeWritingTest {
     }
 
     @Test
-    void aQuotedKeyWithoutAnIntroducerIsMissingEntryDelimiter() {
-        assertThat(rejection("\"key\\\n")).isEqualTo(RiffleError.MISSING_ENTRY_DELIMITER);
+    void aLineThatStartsWithAQuoteHasAnEmptyKey() {
+        assertThat(rejection("\"key\\\n")).isEqualTo(RiffleError.INVALID_KEY);
     }
 
     @Test
     void hexadecimalEscapesAcceptDigitsUpperAndLowerCase() {
-        assertThat(readValue("k = \"\\u00FF\\u00ff\\u0041\"\n")).isEqualTo("\u00FF\u00ffA");
+        assertThat(readValue("k \"\\u00FF\\u00ff\\u0041\"\n")).isEqualTo("\u00FF\u00ffA");
     }
 
     @Test
     void aSurrogatePairWrittenAsTwoEscapesBecomesOneCharacter() {
-        assertThat(readValue("k = \"\\uD83D\\uDE00\"\n")).isEqualTo("\uD83D\uDE00");
+        assertThat(readValue("k \"\\uD83D\\uDE00\"\n")).isEqualTo("\uD83D\uDE00");
     }
 
     @Test
     void anIsolatedSurrogateEscapeIsRejected() {
-        assertThat(rejection("k = \"\\uD83Dx\"\n")).isEqualTo(RiffleError.INVALID_ESCAPE);
-        assertThat(rejection("k = \"\\uDE00\"\n")).isEqualTo(RiffleError.INVALID_ESCAPE);
+        assertThat(rejection("k \"\\uD83Dx\"\n")).isEqualTo(RiffleError.INVALID_ESCAPE);
+        assertThat(rejection("k \"\\uDE00\"\n")).isEqualTo(RiffleError.INVALID_ESCAPE);
     }
 
     @Test
     void anEscapeNeedsFourHexadecimalDigits() {
-        assertThat(rejection("k = \"\\u00\"\n")).isEqualTo(RiffleError.INVALID_ESCAPE);
-        assertThat(rejection("k = \"\\uZZZZ\"\n")).isEqualTo(RiffleError.INVALID_ESCAPE);
+        assertThat(rejection("k \"\\u00\"\n")).isEqualTo(RiffleError.INVALID_ESCAPE);
+        assertThat(rejection("k \"\\uZZZZ\"\n")).isEqualTo(RiffleError.INVALID_ESCAPE);
     }
 
     @Test
     void anUnpairedSurrogateIsRejectedWhereverItAppears() {
-        assertThat(rejection("k = \"x\uD83D\"\n")).isEqualTo(RiffleError.INVALID_UTF8);
-        assertThat(rejection("k = \"x\uD83Dy\"\n")).isEqualTo(RiffleError.INVALID_UTF8);
+        assertThat(rejection("k \"x\uD83D\"\n")).isEqualTo(RiffleError.INVALID_UTF8);
+        assertThat(rejection("k \"x\uD83Dy\"\n")).isEqualTo(RiffleError.INVALID_UTF8);
         assertThat(rejection("k = x\uD83D\n")).isEqualTo(RiffleError.INVALID_UTF8);
     }
 
     @Test
     void anOpenerIsOnlyAnEmptyCollectionWhenItsCloserEndsTheLine() {
-        assertThatThrownBy(() -> Riffle.parse("k =[ ] x\n")).isInstanceOf(RiffleParseException.class);
-        assertThatThrownBy(() -> Riffle.parse("k ={ } y\n")).isInstanceOf(RiffleParseException.class);
+        assertThatThrownBy(() -> Riffle.parse("k [ ] x\n")).isInstanceOf(RiffleParseException.class);
+        assertThatThrownBy(() -> Riffle.parse("k { } y\n")).isInstanceOf(RiffleParseException.class);
     }
 }

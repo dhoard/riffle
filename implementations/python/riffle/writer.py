@@ -33,10 +33,8 @@ def _has_control(text: str, allowed: str = "") -> bool:
 
 
 def is_bare(text: str) -> bool:
-    """Whether ``text`` is the canonical bare string representation."""
+    """Whether ``text`` is written in the canonical literal form ``= text`` (§11.2)."""
     if text == "":
-        return False
-    if text[0] == '"':
         return False
     if text[0] in _HWS or text[-1] in _HWS:
         return False
@@ -57,6 +55,8 @@ def _quote(text: str) -> str:
         cp = ord(ch)
         if ch == "\\":
             out.append("\\\\")
+        elif ch == '"':
+            out.append('\\"')
         elif ch == "\n":
             out.append("\\n")
         elif ch == "\r":
@@ -85,7 +85,7 @@ def _heredoc(text: str, level: int) -> str:
             break
         number += 1
     indent = "    " * (level + 1)
-    parts = ["=< ", delimiter, "\n"]
+    parts = ["< ", delimiter, "\n"]
     for line in lines:
         if line != "":
             parts.append(indent)
@@ -97,14 +97,14 @@ def _heredoc(text: str, level: int) -> str:
 
 
 def render_string(text: str, level: int) -> str:
-    """Render a string value written at nesting ``level``; includes its ``=`` introducer."""
+    """Render a string value written at nesting ``level``, including its value introducer."""
     if text == "":
         return "="
     if is_bare(text):
         return "= " + text
     if _heredoc_ok(text):
         return _heredoc(text, level)
-    return "= " + _quote(text)
+    return _quote(text)
 
 
 _END = object()
@@ -136,7 +136,7 @@ def write_text(tree, max_depth=None) -> str:
             value = item
             prefix = indent
         if isinstance(value, Null):
-            out.append(prefix + "=~\n")
+            out.append(prefix + "~\n")
         elif isinstance(value, Str):
             _check_text(value.text, "string")
             out.append(prefix + render_string(value.text, level) + "\n")
@@ -144,13 +144,13 @@ def write_text(tree, max_depth=None) -> str:
             depth = level + 1
             if max_depth is not None and depth > max_depth:
                 raise RiffleWriteError(f"nesting exceeds the limit of {max_depth}", "RESOURCE_LIMIT_EXCEEDED")
-            out.append(prefix + "={\n")
+            out.append(prefix + "{\n")
             stack.append((iter(value.entries.items()), depth, "}", True))
         elif isinstance(value, Arr):
             depth = level + 1
             if max_depth is not None and depth > max_depth:
                 raise RiffleWriteError(f"nesting exceeds the limit of {max_depth}", "RESOURCE_LIMIT_EXCEEDED")
-            out.append(prefix + "=[\n")
+            out.append(prefix + "[\n")
             stack.append((iter(value.items), depth, "]", False))
         else:
             raise RiffleWriteError("a value must be a string, null, map, or array")

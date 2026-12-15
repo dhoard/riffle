@@ -1,15 +1,15 @@
 riffleSchema = 0.1.0
-definitions ={
-    tree ={
+definitions {
+    tree {
         type = map
-        keys ={
-            name ={
+        keys {
+            name {
                 type = string
             }
-            children ={
+            children {
                 type = array
                 optional = true
-                items ={
+                items {
                     type = ref
                     definition = tree
                 }
@@ -17,7 +17,7 @@ definitions ={
         }
     }
 }
-root ={
+root {
     type = ref
     definition = tree
 }

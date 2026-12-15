@@ -1,0 +1,25 @@
+# Heredoc content is raw: introducers, quotes, and comment markers are data.
+named < EOF
+    raw "quotes" \n {braces} [brackets] # hash
+    key ~
+    = literal
+    =< OLD
+    < EOF2
+    /#
+    #/
+    EOF
+lowercase < eof
+    EOF
+    eof
+under < _X1
+    x
+    _X1
+list [
+    < A
+        first
+        A
+    < B
+        second
+
+        B
+]

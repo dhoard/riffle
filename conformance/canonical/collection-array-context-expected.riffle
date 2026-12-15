@@ -1,31 +1,31 @@
-values =[
+values [
     = name : value
     = server {
     = items []
     = https://example.org/x
-    ={
+    {
         key = nested
     }
-    =[
+    [
         = nested
     ]
     = {}
-    ={
+    {
     }
-    =[
+    [
     ]
 ]
-server ={
+server {
     host = localhost
     port = 8080
 }
-items =[
+items [
 ]
-dotted.key ={
+dotted.key {
     numeric1 = 1
     dash-key = value
 }
-quoted.array =[
+quoted.array [
 ]
 scalar = prefix { x : y }
 quotedBraces = {}

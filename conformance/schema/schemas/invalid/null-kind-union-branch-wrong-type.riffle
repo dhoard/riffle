@@ -1,13 +1,13 @@
 riffleSchema = 0.1.0
-root ={
+root {
     type = map
-    keys ={
-        value ={
+    keys {
+        value {
             type = kindUnion
-            string ={
+            string {
                 type = string
             }
-            null ={
+            null {
                 type = string
             }
         }

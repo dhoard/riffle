@@ -1,10 +1,10 @@
-shape ={
+shape {
     kind = square
 }
-mode ={
+mode {
 }
-items =[
-    ={
+items [
+    {
         id = x
     }
 ]

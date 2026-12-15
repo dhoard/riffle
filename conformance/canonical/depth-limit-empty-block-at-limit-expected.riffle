@@ -1,14 +1,14 @@
-emptyMap ={
+emptyMap {
 }
-emptyArray =[
+emptyArray [
 ]
-commentedMap ={
+commentedMap {
 }
-commentedArray =[
+commentedArray [
 ]
-container ={
+container {
     text = x
-    nullable =~
+    nullable ~
     quote = q
     note = y
 }

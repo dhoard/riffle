@@ -1117,7 +1117,7 @@
       "id": "invalid.dangling-escape-before-boundary",
       "expectation": "invalid",
       "input": "invalid/dangling-escape-before-boundary.riffle",
-      "errorCategory": "INVALID_ESCAPE",
+      "errorCategory": "UNTERMINATED_STRING",
       "errorLine": 1
     },
     {
@@ -1180,7 +1180,7 @@
       "id": "invalid.raw-block-key",
       "expectation": "invalid",
       "input": "invalid/raw-block-key.riffle",
-      "errorCategory": "MISSING_ENTRY_DELIMITER",
+      "errorCategory": "INVALID_KEY",
       "errorLine": 1
     },
     {
@@ -2292,21 +2292,21 @@
       "id": "invalid.quoted-key-unterminated",
       "expectation": "invalid",
       "input": "invalid/quoted-key-unterminated.riffle",
-      "errorCategory": "MISSING_ENTRY_DELIMITER",
+      "errorCategory": "INVALID_KEY",
       "errorLine": 1
     },
     {
       "id": "invalid.quoted-key-dangling-escape",
       "expectation": "invalid",
       "input": "invalid/quoted-key-dangling-escape.riffle",
-      "errorCategory": "MISSING_ENTRY_DELIMITER",
+      "errorCategory": "INVALID_KEY",
       "errorLine": 1
     },
     {
       "id": "invalid.quoted-key-dangling-escape-trailing-whitespace",
       "expectation": "invalid",
       "input": "invalid/quoted-key-dangling-escape-trailing-whitespace.riffle",
-      "errorCategory": "MISSING_ENTRY_DELIMITER",
+      "errorCategory": "INVALID_KEY",
       "errorLine": 1
     },
     {
@@ -2320,7 +2320,7 @@
       "id": "invalid.quoted-key-escaped-backslash-unterminated",
       "expectation": "invalid",
       "input": "invalid/quoted-key-escaped-backslash-unterminated.riffle",
-      "errorCategory": "MISSING_ENTRY_DELIMITER",
+      "errorCategory": "INVALID_KEY",
       "errorLine": 1
     },
     {
@@ -3537,49 +3537,49 @@
       "id": "invalid.legacy-colon-map",
       "expectation": "invalid",
       "input": "invalid/legacy-colon-map.riffle",
-      "errorCategory": "MISSING_ENTRY_DELIMITER",
+      "errorCategory": "INVALID_KEY",
       "errorLine": 1
     },
     {
       "id": "invalid.legacy-colon-array",
       "expectation": "invalid",
       "input": "invalid/legacy-colon-array.riffle",
-      "errorCategory": "MISSING_ENTRY_DELIMITER",
+      "errorCategory": "INVALID_KEY",
       "errorLine": 1
     },
     {
       "id": "invalid.legacy-colon-empty-map",
       "expectation": "invalid",
       "input": "invalid/legacy-colon-empty-map.riffle",
-      "errorCategory": "MISSING_ENTRY_DELIMITER",
+      "errorCategory": "INVALID_KEY",
       "errorLine": 1
     },
     {
       "id": "invalid.legacy-colon-empty-array",
       "expectation": "invalid",
       "input": "invalid/legacy-colon-empty-array.riffle",
-      "errorCategory": "MISSING_ENTRY_DELIMITER",
+      "errorCategory": "INVALID_KEY",
       "errorLine": 1
     },
     {
       "id": "invalid.legacy-colon-quoted-key",
       "expectation": "invalid",
       "input": "invalid/legacy-colon-quoted-key.riffle",
-      "errorCategory": "MISSING_ENTRY_DELIMITER",
+      "errorCategory": "INVALID_KEY",
       "errorLine": 1
     },
     {
       "id": "invalid.legacy-colon-no-spaces",
       "expectation": "invalid",
       "input": "invalid/legacy-colon-no-spaces.riffle",
-      "errorCategory": "MISSING_ENTRY_DELIMITER",
+      "errorCategory": "INVALID_KEY",
       "errorLine": 1
     },
     {
       "id": "invalid.legacy-colon-malformed",
       "expectation": "invalid",
       "input": "invalid/legacy-colon-malformed.riffle",
-      "errorCategory": "MISSING_ENTRY_DELIMITER",
+      "errorCategory": "INVALID_KEY",
       "errorLine": 1
     },
     {
@@ -3593,14 +3593,14 @@
       "id": "invalid.missing-entry-delimiter-quoted",
       "expectation": "invalid",
       "input": "invalid/missing-entry-delimiter-quoted.riffle",
-      "errorCategory": "MISSING_ENTRY_DELIMITER",
+      "errorCategory": "INVALID_KEY",
       "errorLine": 1
     },
     {
       "id": "invalid.missing-entry-delimiter-raw",
       "expectation": "invalid",
       "input": "invalid/missing-entry-delimiter-raw.riffle",
-      "errorCategory": "MISSING_ENTRY_DELIMITER",
+      "errorCategory": "TRAILING_TOKENS",
       "errorLine": 1
     },
     {
@@ -4289,16 +4289,16 @@
       "errorLine": 1
     },
     {
-      "id": "invalid.assignment-old-brace-declaration",
+      "id": "invalid.missing-separator-map",
       "expectation": "invalid",
-      "input": "invalid/assignment-old-brace-declaration.riffle",
+      "input": "invalid/missing-separator-map.riffle",
       "errorCategory": "MISSING_ENTRY_DELIMITER",
       "errorLine": 1
     },
     {
-      "id": "invalid.assignment-old-bracket-declaration",
+      "id": "invalid.missing-separator-array",
       "expectation": "invalid",
-      "input": "invalid/assignment-old-bracket-declaration.riffle",
+      "input": "invalid/missing-separator-array.riffle",
       "errorCategory": "MISSING_ENTRY_DELIMITER",
       "errorLine": 1
     },
@@ -4805,6 +4805,1073 @@
       "expectation": "invalid",
       "input": "invalid/collection-opener-array-mismatched-closer.riffle",
       "errorCategory": "TRAILING_TOKENS",
+      "errorLine": 1
+    },
+    {
+      "id": "valid.introducers",
+      "expectation": "valid",
+      "input": "valid/introducers.riffle",
+      "expectedCanonical": "canonical/introducers-expected.riffle",
+      "semantics": [
+        {
+          "path": "/literal",
+          "kind": "string",
+          "value": "text"
+        },
+        {
+          "path": "/empty",
+          "kind": "string",
+          "value": ""
+        },
+        {
+          "path": "/escaped",
+          "kind": "string",
+          "value": "text"
+        },
+        {
+          "path": "/nothing",
+          "kind": "null"
+        },
+        {
+          "path": "/map",
+          "kind": "map"
+        },
+        {
+          "path": "/map/inner",
+          "kind": "string",
+          "value": "value"
+        },
+        {
+          "path": "/array",
+          "kind": "array"
+        },
+        {
+          "path": "/array[0]",
+          "kind": "string",
+          "value": "text"
+        },
+        {
+          "path": "/array[1]",
+          "kind": "string",
+          "value": ""
+        },
+        {
+          "path": "/array[2]",
+          "kind": "string",
+          "value": "text"
+        },
+        {
+          "path": "/array[3]",
+          "kind": "null"
+        },
+        {
+          "path": "/array[4]",
+          "kind": "map"
+        },
+        {
+          "path": "/array[4]/inner",
+          "kind": "string",
+          "value": "value"
+        },
+        {
+          "path": "/array[5]",
+          "kind": "array"
+        },
+        {
+          "path": "/array[5][0]",
+          "kind": "string",
+          "value": "nested"
+        },
+        {
+          "path": "/array[6]",
+          "kind": "string",
+          "value": "heredoc element"
+        },
+        {
+          "path": "/array[7]",
+          "kind": "missing"
+        },
+        {
+          "path": "/heredoc",
+          "kind": "string",
+          "value": "heredoc value"
+        },
+        {
+          "path": "/absent",
+          "kind": "missing"
+        }
+      ]
+    },
+    {
+      "id": "valid.literal-punctuation",
+      "expectation": "valid",
+      "input": "valid/literal-punctuation.riffle",
+      "expectedCanonical": "canonical/literal-punctuation-expected.riffle",
+      "semantics": [
+        {
+          "path": "/startsEquals",
+          "kind": "string",
+          "value": "= x"
+        },
+        {
+          "path": "/startsQuote",
+          "kind": "string",
+          "value": "\"hello\""
+        },
+        {
+          "path": "/startsTilde",
+          "kind": "string",
+          "value": "~"
+        },
+        {
+          "path": "/startsBrace",
+          "kind": "string",
+          "value": "{"
+        },
+        {
+          "path": "/startsBracket",
+          "kind": "string",
+          "value": "["
+        },
+        {
+          "path": "/startsAngle",
+          "kind": "string",
+          "value": "< EOF"
+        },
+        {
+          "path": "/closeBrace",
+          "kind": "string",
+          "value": "}"
+        },
+        {
+          "path": "/closeBracket",
+          "kind": "string",
+          "value": "]"
+        },
+        {
+          "path": "/emptyBraces",
+          "kind": "string",
+          "value": "{}"
+        },
+        {
+          "path": "/emptyBrackets",
+          "kind": "string",
+          "value": "[]"
+        },
+        {
+          "path": "/hash",
+          "kind": "string",
+          "value": "# not a comment"
+        },
+        {
+          "path": "/blockOpen",
+          "kind": "string",
+          "value": "/# not a block comment"
+        },
+        {
+          "path": "/blockClose",
+          "kind": "string",
+          "value": "#/"
+        },
+        {
+          "path": "/oldNull",
+          "kind": "string",
+          "value": "=~"
+        },
+        {
+          "path": "/oldMap",
+          "kind": "string",
+          "value": "={"
+        },
+        {
+          "path": "/oldArray",
+          "kind": "string",
+          "value": "=["
+        },
+        {
+          "path": "/oldHeredoc",
+          "kind": "string",
+          "value": "=< EOF"
+        },
+        {
+          "path": "/oldShellHeredoc",
+          "kind": "string",
+          "value": "=<< EOF"
+        },
+        {
+          "path": "/shellHeredoc",
+          "kind": "string",
+          "value": "<< EOF"
+        },
+        {
+          "path": "/assignment",
+          "kind": "string",
+          "value": "name = value"
+        },
+        {
+          "path": "/oneQuote",
+          "kind": "string",
+          "value": "\""
+        },
+        {
+          "path": "/twoQuotes",
+          "kind": "string",
+          "value": "\"\""
+        },
+        {
+          "path": "/leadingQuote",
+          "kind": "string",
+          "value": "\"unterminated"
+        },
+        {
+          "path": "/interiorQuotes",
+          "kind": "string",
+          "value": "He said \"hello\" to me"
+        },
+        {
+          "path": "/endsQuote",
+          "kind": "string",
+          "value": "x\""
+        },
+        {
+          "path": "/singleQuotes",
+          "kind": "string",
+          "value": "'hello'"
+        },
+        {
+          "path": "/comma",
+          "kind": "string",
+          "value": "a,"
+        },
+        {
+          "path": "/json",
+          "kind": "string",
+          "value": "{\"name\": \"gateway\", \"port\": 8080}"
+        },
+        {
+          "path": "/markdown",
+          "kind": "string",
+          "value": "**bold** and `code` # not a heading"
+        },
+        {
+          "path": "/regex",
+          "kind": "string",
+          "value": "^\"([^\"]+)\"$"
+        },
+        {
+          "path": "/shell",
+          "kind": "string",
+          "value": "echo \"$HOME\" | grep -v '#'"
+        },
+        {
+          "path": "/path",
+          "kind": "string",
+          "value": "C:\\Users\\developer\\Documents"
+        },
+        {
+          "path": "/url",
+          "kind": "string",
+          "value": "https://example.org/a#fragment"
+        },
+        {
+          "path": "/backslashN",
+          "kind": "string",
+          "value": "\\n"
+        },
+        {
+          "path": "/backslashT",
+          "kind": "string",
+          "value": "\\t"
+        },
+        {
+          "path": "/backslashU",
+          "kind": "string",
+          "value": "\\u1234"
+        },
+        {
+          "path": "/unknownEscape",
+          "kind": "string",
+          "value": "\\q"
+        },
+        {
+          "path": "/trailingBackslash",
+          "kind": "string",
+          "value": "abc\\"
+        },
+        {
+          "path": "/null",
+          "kind": "string",
+          "value": "null"
+        },
+        {
+          "path": "/list",
+          "kind": "array"
+        },
+        {
+          "path": "/list[0]",
+          "kind": "string",
+          "value": "\"hello\""
+        },
+        {
+          "path": "/list[1]",
+          "kind": "string",
+          "value": "# comment"
+        },
+        {
+          "path": "/list[2]",
+          "kind": "string",
+          "value": "}"
+        },
+        {
+          "path": "/list[3]",
+          "kind": "string",
+          "value": "]"
+        },
+        {
+          "path": "/list[4]",
+          "kind": "string",
+          "value": "~"
+        },
+        {
+          "path": "/list[5]",
+          "kind": "string",
+          "value": "{"
+        },
+        {
+          "path": "/list[6]",
+          "kind": "string",
+          "value": "["
+        },
+        {
+          "path": "/list[7]",
+          "kind": "string",
+          "value": "< EOF"
+        },
+        {
+          "path": "/list[8]",
+          "kind": "string",
+          "value": "=~"
+        },
+        {
+          "path": "/list[9]",
+          "kind": "string",
+          "value": "\""
+        },
+        {
+          "path": "/list[10]",
+          "kind": "string",
+          "value": "\\n"
+        }
+      ],
+      "accessors": [
+        {
+          "path": "/null",
+          "as": "string",
+          "value": "null"
+        },
+        {
+          "path": "/startsTilde",
+          "as": "null",
+          "error": "WRONG_KIND"
+        }
+      ]
+    },
+    {
+      "id": "valid.escaped-strings",
+      "expectation": "valid",
+      "input": "valid/escaped-strings.riffle",
+      "expectedCanonical": "canonical/escaped-strings-expected.riffle",
+      "semantics": [
+        {
+          "path": "/empty",
+          "kind": "string",
+          "value": ""
+        },
+        {
+          "path": "/plain",
+          "kind": "string",
+          "value": "hello"
+        },
+        {
+          "path": "/padded",
+          "kind": "string",
+          "value": "  keep these spaces  "
+        },
+        {
+          "path": "/quote",
+          "kind": "string",
+          "value": "\""
+        },
+        {
+          "path": "/quotes",
+          "kind": "string",
+          "value": "He said \"hello\""
+        },
+        {
+          "path": "/backslash",
+          "kind": "string",
+          "value": "\\"
+        },
+        {
+          "path": "/endsBackslash",
+          "kind": "string",
+          "value": "hello\\"
+        },
+        {
+          "path": "/evenRun",
+          "kind": "string",
+          "value": "a\\\\"
+        },
+        {
+          "path": "/oddRun",
+          "kind": "string",
+          "value": "a\\\"b"
+        },
+        {
+          "path": "/controls",
+          "kind": "string",
+          "value": "\t\n\r\b\f"
+        },
+        {
+          "path": "/unicode",
+          "kind": "string",
+          "value": "é€😀 é😀"
+        },
+        {
+          "path": "/feff",
+          "kind": "string",
+          "value": "﻿"
+        },
+        {
+          "path": "/trailingSpace",
+          "kind": "string",
+          "value": "a"
+        },
+        {
+          "path": "/literalSame",
+          "kind": "string",
+          "value": "hello"
+        },
+        {
+          "path": "/escapedSame",
+          "kind": "string",
+          "value": "hello"
+        },
+        {
+          "path": "/escapedPort",
+          "kind": "string",
+          "value": "8080"
+        },
+        {
+          "path": "/quotedPort",
+          "kind": "string",
+          "value": "\"8080\""
+        },
+        {
+          "path": "/list[0]",
+          "kind": "string",
+          "value": ""
+        },
+        {
+          "path": "/list[1]",
+          "kind": "string",
+          "value": "  padded  "
+        },
+        {
+          "path": "/list[2]",
+          "kind": "string",
+          "value": "\""
+        },
+        {
+          "path": "/list[3]",
+          "kind": "string",
+          "value": "a\\b"
+        }
+      ],
+      "accessors": [
+        {
+          "path": "/escapedPort",
+          "as": "integer64",
+          "value": "8080"
+        },
+        {
+          "path": "/quotedPort",
+          "as": "integer64",
+          "error": "INVALID_FORMAT"
+        }
+      ]
+    },
+    {
+      "id": "valid.separator-whitespace",
+      "expectation": "valid",
+      "input": "valid/separator-whitespace.riffle",
+      "expectedCanonical": "canonical/separator-whitespace-expected.riffle",
+      "semantics": [
+        {
+          "path": "/tabKey",
+          "kind": "string",
+          "value": "value"
+        },
+        {
+          "path": "/spaces",
+          "kind": "string",
+          "value": "value"
+        },
+        {
+          "path": "/trailing",
+          "kind": "string",
+          "value": "value"
+        },
+        {
+          "path": "/nullTab",
+          "kind": "null"
+        },
+        {
+          "path": "/nullTrailing",
+          "kind": "null"
+        },
+        {
+          "path": "/map/a",
+          "kind": "string",
+          "value": "b"
+        },
+        {
+          "path": "/arr[0]",
+          "kind": "string",
+          "value": "x"
+        },
+        {
+          "path": "/heredocTab",
+          "kind": "string",
+          "value": "text"
+        },
+        {
+          "path": "/heredocSpaces",
+          "kind": "string",
+          "value": "text"
+        },
+        {
+          "path": "/quotedTab",
+          "kind": "string",
+          "value": "x"
+        },
+        {
+          "path": "/indented",
+          "kind": "string",
+          "value": "value"
+        },
+        {
+          "path": "/nbspValue",
+          "kind": "string",
+          "value": " x "
+        },
+        {
+          "path": "/interior",
+          "kind": "string",
+          "value": "a  b   c"
+        }
+      ]
+    },
+    {
+      "id": "valid.heredoc-introducer",
+      "expectation": "valid",
+      "input": "valid/heredoc-introducer.riffle",
+      "expectedCanonical": "canonical/heredoc-introducer-expected.riffle",
+      "semantics": [
+        {
+          "path": "/named",
+          "kind": "string",
+          "value": "raw \"quotes\" \\n {braces} [brackets] # hash\nkey ~\n= literal\n=< OLD\n< EOF2\n/#\n#/"
+        },
+        {
+          "path": "/lowercase",
+          "kind": "string",
+          "value": "EOF"
+        },
+        {
+          "path": "/under",
+          "kind": "string",
+          "value": "x"
+        },
+        {
+          "path": "/list[0]",
+          "kind": "string",
+          "value": "first"
+        },
+        {
+          "path": "/list[1]",
+          "kind": "string",
+          "value": "second\n"
+        },
+        {
+          "path": "/list[2]",
+          "kind": "missing"
+        }
+      ]
+    },
+    {
+      "id": "valid.migrated-quoted-assignments",
+      "expectation": "valid",
+      "input": "valid/migrated-quoted-assignments.riffle",
+      "expectedCanonical": "canonical/migrated-quoted-assignments-expected.riffle",
+      "semantics": [
+        {
+          "path": "/name",
+          "kind": "string",
+          "value": "gateway"
+        },
+        {
+          "path": "/empty",
+          "kind": "string",
+          "value": ""
+        },
+        {
+          "path": "/padded",
+          "kind": "string",
+          "value": "  keep  "
+        },
+        {
+          "path": "/quote",
+          "kind": "string",
+          "value": "\""
+        },
+        {
+          "path": "/message",
+          "kind": "string",
+          "value": "He said \"hello\""
+        },
+        {
+          "path": "/ends",
+          "kind": "string",
+          "value": "x\""
+        },
+        {
+          "path": "/path",
+          "kind": "string",
+          "value": "C:\\temp"
+        },
+        {
+          "path": "/regex",
+          "kind": "string",
+          "value": "\\w+"
+        },
+        {
+          "path": "/tabbed",
+          "kind": "string",
+          "value": "a\tb"
+        },
+        {
+          "path": "/carriage",
+          "kind": "string",
+          "value": "a\rb"
+        },
+        {
+          "path": "/bom",
+          "kind": "string",
+          "value": "﻿"
+        },
+        {
+          "path": "/paddedQuote",
+          "kind": "string",
+          "value": " hello \""
+        },
+        {
+          "path": "/literalQuotes",
+          "kind": "string",
+          "value": "\"gateway\""
+        }
+      ]
+    },
+    {
+      "id": "invalid.missing-separator-heredoc",
+      "expectation": "invalid",
+      "input": "invalid/missing-separator-heredoc.riffle",
+      "errorCategory": "MISSING_ENTRY_DELIMITER",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.missing-separator-escaped",
+      "expectation": "invalid",
+      "input": "invalid/missing-separator-escaped.riffle",
+      "errorCategory": "MISSING_ENTRY_DELIMITER",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.first-introducer-no-retry",
+      "expectation": "invalid",
+      "input": "invalid/first-introducer-no-retry.riffle",
+      "errorCategory": "MISSING_ENTRY_DELIMITER",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.key-nbsp-separator",
+      "expectation": "invalid",
+      "input": "invalid/key-nbsp-separator.riffle",
+      "errorCategory": "INVALID_KEY",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.invalid-key-before-later-introducer",
+      "expectation": "invalid",
+      "input": "invalid/invalid-key-before-later-introducer.riffle",
+      "errorCategory": "INVALID_KEY",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.root-escaped-string",
+      "expectation": "invalid",
+      "input": "invalid/root-escaped-string.riffle",
+      "errorCategory": "INVALID_KEY",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.root-heredoc",
+      "expectation": "invalid",
+      "input": "invalid/root-heredoc.riffle",
+      "errorCategory": "INVALID_KEY",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.legacy-null",
+      "expectation": "invalid",
+      "input": "invalid/legacy-null.riffle",
+      "errorCategory": "INVALID_VALUE",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.legacy-map",
+      "expectation": "invalid",
+      "input": "invalid/legacy-map.riffle",
+      "errorCategory": "INVALID_VALUE",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.legacy-array",
+      "expectation": "invalid",
+      "input": "invalid/legacy-array.riffle",
+      "errorCategory": "INVALID_VALUE",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.legacy-empty-map",
+      "expectation": "invalid",
+      "input": "invalid/legacy-empty-map.riffle",
+      "errorCategory": "INVALID_VALUE",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.legacy-empty-array",
+      "expectation": "invalid",
+      "input": "invalid/legacy-empty-array.riffle",
+      "errorCategory": "INVALID_VALUE",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.legacy-heredoc",
+      "expectation": "invalid",
+      "input": "invalid/legacy-heredoc.riffle",
+      "errorCategory": "INVALID_VALUE",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.legacy-heredoc-adjacent",
+      "expectation": "invalid",
+      "input": "invalid/legacy-heredoc-adjacent.riffle",
+      "errorCategory": "INVALID_VALUE",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.legacy-null-element",
+      "expectation": "invalid",
+      "input": "invalid/legacy-null-element.riffle",
+      "errorCategory": "INVALID_VALUE",
+      "errorLine": 2
+    },
+    {
+      "id": "invalid.legacy-map-element",
+      "expectation": "invalid",
+      "input": "invalid/legacy-map-element.riffle",
+      "errorCategory": "INVALID_VALUE",
+      "errorLine": 2
+    },
+    {
+      "id": "invalid.legacy-array-element",
+      "expectation": "invalid",
+      "input": "invalid/legacy-array-element.riffle",
+      "errorCategory": "INVALID_VALUE",
+      "errorLine": 2
+    },
+    {
+      "id": "invalid.legacy-heredoc-element",
+      "expectation": "invalid",
+      "input": "invalid/legacy-heredoc-element.riffle",
+      "errorCategory": "INVALID_VALUE",
+      "errorLine": 2
+    },
+    {
+      "id": "invalid.heredoc-adjacent-delimiter",
+      "expectation": "invalid",
+      "input": "invalid/heredoc-adjacent-delimiter.riffle",
+      "errorCategory": "INVALID_VALUE",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.heredoc-adjacent-delimiter-element",
+      "expectation": "invalid",
+      "input": "invalid/heredoc-adjacent-delimiter-element.riffle",
+      "errorCategory": "INVALID_VALUE",
+      "errorLine": 2
+    },
+    {
+      "id": "invalid.heredoc-shell-operator",
+      "expectation": "invalid",
+      "input": "invalid/heredoc-shell-operator.riffle",
+      "errorCategory": "INVALID_VALUE",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.heredoc-collision-closes-early",
+      "expectation": "invalid",
+      "input": "invalid/heredoc-collision-closes-early.riffle",
+      "errorCategory": "MISSING_ENTRY_DELIMITER",
+      "errorLine": 3
+    },
+    {
+      "id": "invalid.array-dash-element",
+      "expectation": "invalid",
+      "input": "invalid/array-dash-element.riffle",
+      "errorCategory": "INVALID_VALUE",
+      "errorLine": 2
+    },
+    {
+      "id": "invalid.escaped-unescaped-interior-quote",
+      "expectation": "invalid",
+      "input": "invalid/escaped-unescaped-interior-quote.riffle",
+      "errorCategory": "TRAILING_TOKENS",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.escaped-triple-quote",
+      "expectation": "invalid",
+      "input": "invalid/escaped-triple-quote.riffle",
+      "errorCategory": "TRAILING_TOKENS",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.escaped-adjacent-strings",
+      "expectation": "invalid",
+      "input": "invalid/escaped-adjacent-strings.riffle",
+      "errorCategory": "TRAILING_TOKENS",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.escaped-trailing-comma",
+      "expectation": "invalid",
+      "input": "invalid/escaped-trailing-comma.riffle",
+      "errorCategory": "TRAILING_TOKENS",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.escaped-odd-backslash-run",
+      "expectation": "invalid",
+      "input": "invalid/escaped-odd-backslash-run.riffle",
+      "errorCategory": "UNTERMINATED_STRING",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.escaped-regex-escape",
+      "expectation": "invalid",
+      "input": "invalid/escaped-regex-escape.riffle",
+      "errorCategory": "INVALID_ESCAPE",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.escaped-unterminated-element",
+      "expectation": "invalid",
+      "input": "invalid/escaped-unterminated-element.riffle",
+      "errorCategory": "UNTERMINATED_STRING",
+      "errorLine": 2
+    },
+    {
+      "id": "invalid.null-double",
+      "expectation": "invalid",
+      "input": "invalid/null-double.riffle",
+      "errorCategory": "TRAILING_TOKENS",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.null-element-trailing-text",
+      "expectation": "invalid",
+      "input": "invalid/null-element-trailing-text.riffle",
+      "errorCategory": "TRAILING_TOKENS",
+      "errorLine": 2
+    },
+    {
+      "id": "invalid.duplicate-before-missing-separator",
+      "expectation": "invalid",
+      "input": "invalid/duplicate-before-missing-separator.riffle",
+      "errorCategory": "DUPLICATE_KEY",
+      "errorLine": 2
+    },
+    {
+      "id": "invalid.duplicate-before-unterminated-escaped",
+      "expectation": "invalid",
+      "input": "invalid/duplicate-before-unterminated-escaped.riffle",
+      "errorCategory": "DUPLICATE_KEY",
+      "errorLine": 2
+    },
+    {
+      "id": "invalid.duplicate-before-legacy-operator",
+      "expectation": "invalid",
+      "input": "invalid/duplicate-before-legacy-operator.riffle",
+      "errorCategory": "DUPLICATE_KEY",
+      "errorLine": 2
+    },
+    {
+      "id": "write.string-forms",
+      "expectation": "write",
+      "tree": {
+        "map": [
+          [
+            "quoted",
+            "\"hello\""
+          ],
+          [
+            "oneQuote",
+            "\""
+          ],
+          [
+            "twoQuotes",
+            "\"\""
+          ],
+          [
+            "nullWord",
+            "null"
+          ],
+          [
+            "tilde",
+            "~"
+          ],
+          [
+            "bracket",
+            "["
+          ],
+          [
+            "brace",
+            "{"
+          ],
+          [
+            "angle",
+            "< EOF"
+          ],
+          [
+            "oldNull",
+            "=~"
+          ],
+          [
+            "backslashN",
+            "\\n"
+          ],
+          [
+            "hash",
+            "#x"
+          ],
+          [
+            "supplementary",
+            "😀"
+          ],
+          [
+            "padded",
+            "  hello  "
+          ],
+          [
+            "paddedQuotes",
+            "  He said \"hi\"  "
+          ],
+          [
+            "tab",
+            "a\tb"
+          ],
+          [
+            "spaceQuote",
+            " \""
+          ],
+          [
+            "cr",
+            "a\rb"
+          ],
+          [
+            "spaceBackslash",
+            " a\\"
+          ],
+          [
+            "controls",
+            "\u001f﻿"
+          ],
+          [
+            "list",
+            {
+              "array": [
+                "",
+                "x",
+                "  p  ",
+                {
+                  "null": true
+                },
+                {
+                  "map": []
+                },
+                {
+                  "array": []
+                },
+                "a\nb"
+              ]
+            }
+          ],
+          [
+            "collision",
+            "first\nEOF\nlast"
+          ],
+          [
+            "finalLf",
+            "first\n"
+          ],
+          [
+            "finalLfs",
+            "a\n\n"
+          ],
+          [
+            "blankish",
+            "a\n  \nb"
+          ],
+          [
+            "tabbed",
+            "a\n\tb"
+          ],
+          [
+            "multiCr",
+            "a\nb\rc"
+          ],
+          [
+            "multiControl",
+            "a\u001f\nb"
+          ]
+        ]
+      },
+      "expectedCanonical": "canonical/write-string-forms-expected.riffle"
+    },
+    {
+      "id": "invalid.escape-hex-split-multibyte",
+      "expectation": "invalid",
+      "input": "invalid/escape-hex-split-multibyte.riffle",
+      "errorCategory": "INVALID_ESCAPE",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.escape-low-surrogate-split-multibyte",
+      "expectation": "invalid",
+      "input": "invalid/escape-low-surrogate-split-multibyte.riffle",
+      "errorCategory": "INVALID_ESCAPE",
       "errorLine": 1
     }
   ]

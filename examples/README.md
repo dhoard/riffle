@@ -15,14 +15,15 @@ These files are shared, human-readable examples for Riffle 0.1.0. The normative 
 
 `language-syntax.riffle` includes:
 
+- all six value introducers (`=`, `"`, `~`, `{`, `[`, `<`) as named entries and as array elements
 - line comments, nested block comments, and blank lines
-- empty, bare, quoted, and escaped strings, including every supported escape and `\uXXXX`
-- all key alphabet forms and tab separators
-- empty, nested, and commented maps and arrays
-- every array element form: string, empty string, null, collection, and heredoc
-- literal lookalikes such as `= {}`, `= []`, `= ~`, `= null`, `= =< EOF`, and `= #text`
-- heredocs with adjacent, spaced, custom, case-sensitive, and digit-containing delimiters,
-  indentation stripping, tabs, blank lines, and final newlines
+- literal text that begins with or holds quotation marks, backslashes, braces, brackets, `#`,
+  `~`, `<`, retired operator spellings, JSON, regular expressions, and shell commands
+- explicit escaped strings, including every supported escape and `\uXXXX` surrogate pairs
+- all key alphabet forms and space or tab separators of any width
+- empty, nested, commented, and freely indented maps and arrays
+- heredocs with spaced, custom, case-sensitive, and digit-containing delimiters, indentation
+  stripping, tabs, blank lines, final newlines, and raw content that looks like syntax
 
 `schema-syntax.schema.riffle` includes:
 

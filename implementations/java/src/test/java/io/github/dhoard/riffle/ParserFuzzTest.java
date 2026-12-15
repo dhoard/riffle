@@ -28,9 +28,9 @@ class ParserFuzzTest {
         "\\u0041",
         "\\uD83D",
         "\\uDCA1",
-        " ={",
+        " {",
         "}",
-        " =[",
+        " [",
         "]",
         "{}",
         "[]",
@@ -63,25 +63,40 @@ class ParserFuzzTest {
         "k = [",
         "k = {}",
         "k = []",
-        "k ={",
+        "k {",
         "k [",
+        "k {}",
+        "k []",
+        "\"k\" = v",
+        "\"k\" {",
+        "\"k\" []",
+        "k \"v\"",
+        " ~",
+        "~",
+        "x ~",
+        "k ~",
+        "\n~",
+        " < EOF",
+        "k < EOF",
+        "k < EOF\n",
+        "k < EOF\n    body\n    EOF",
+        "k < EOF\n    EOF1\n    EOF",
+        "k < EOF\n    EOF\n    EOF",
+        " ={",
+        " =[",
+        "k ={",
         "k ={}",
         "k =[]",
-        "\"k\" = v",
         "\"k\" ={",
-        "\"k\" =[]",
         "k = \"v\"",
         " =~",
         "=~",
-        "x =~",
         "k =~",
         "\n=~",
         " =< EOF",
-        "k =< EOF",
-        "k =< EOF\n",
         "k =< EOF\n    body\n    EOF",
-        "k =< EOF\n    EOF1\n    EOF",
-        "k =< EOF\n    EOF\n    EOF",
+        "k <EOF",
+        "k << EOF",
         "\n    EOF",
         "\n    EOF1",
         "k =\"\"\"",
@@ -98,7 +113,7 @@ class ParserFuzzTest {
         "x = prefix { a = b }",
         "x = {}",
         "x = []",
-        "x = \"\""
+        "x \"\""
     };
 
     @Test
@@ -124,7 +139,7 @@ class ParserFuzzTest {
     @Test
     void deepNestedDocumentsRoundTripWithUnboundedOptions() {
         int depth = 1000;
-        String document = "root =[\n" + "=[\n".repeat(depth) + "= x\n" + "]\n".repeat(depth) + "]\n";
+        String document = "root [\n" + "[\n".repeat(depth) + "= x\n" + "]\n".repeat(depth) + "]\n";
         RiffleObject parsed = Riffle.parse(document, RiffleOptions.UNBOUNDED);
         String written = Riffle.write(parsed, RiffleOptions.UNBOUNDED);
         assertThat(Riffle.parse(written, RiffleOptions.UNBOUNDED)).isEqualTo(parsed);

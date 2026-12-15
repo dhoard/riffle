@@ -1,0 +1,53 @@
+# A literal string after '= ' may start with any character.
+startsEquals = = x
+startsQuote = "hello"
+startsTilde = ~
+startsBrace = {
+startsBracket = [
+startsAngle = < EOF
+closeBrace = }
+closeBracket = ]
+emptyBraces = {}
+emptyBrackets = []
+hash = # not a comment
+blockOpen = /# not a block comment
+blockClose = #/
+oldNull = =~
+oldMap = ={
+oldArray = =[
+oldHeredoc = =< EOF
+oldShellHeredoc = =<< EOF
+shellHeredoc = << EOF
+assignment = name = value
+oneQuote = "
+twoQuotes = ""
+leadingQuote = "unterminated
+interiorQuotes = He said "hello" to me
+endsQuote = x"
+singleQuotes = 'hello'
+comma = a,
+json = {"name": "gateway", "port": 8080}
+markdown = **bold** and `code` # not a heading
+regex = ^"([^"]+)"$
+shell = echo "$HOME" | grep -v '#'
+path = C:\Users\developer\Documents
+url = https://example.org/a#fragment
+backslashN = \n
+backslashT = \t
+backslashU = \u1234
+unknownEscape = \q
+trailingBackslash = abc\
+null = null
+list [
+    = "hello"
+    = # comment
+    = }
+    = ]
+    = ~
+    = {
+    = [
+    = < EOF
+    = =~
+    = "
+    = \n
+]

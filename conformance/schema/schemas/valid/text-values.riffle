@@ -1,9 +1,9 @@
 riffleSchema = 0.1.0
-root ={
+root {
     type = map
-    otherKeys ={
+    otherKeys {
         type = string
         notBlank = true
-        pattern = "[a-z ]+"
+        pattern = [a-z ]+
     }
 }

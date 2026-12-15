@@ -1,24 +1,24 @@
-listeners =[
-    ={
+listeners [
+    {
         address = a
         tls = false
     }
-    ={
+    {
         address = b
         tls = true
     }
 ]
-server ={
+server {
     port = 9090
     host = localhost
 }
 note = hi
 name = service
-tags =[
+tags [
     = a
     = b
 ]
-banner =< EOF
+banner < EOF
     line one
     line two
     EOF

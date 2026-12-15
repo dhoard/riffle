@@ -13,9 +13,9 @@ import org.junit.jupiter.params.provider.ValueSource;
 class DepthContractTest {
     private static final RiffleSchema OPEN = RiffleSchema.parse("""
             riffleSchema = 0.1.0
-            root ={
+            root {
                 type = map
-                otherKeys ={
+                otherKeys {
                     type = any
                 }
             }
@@ -43,14 +43,14 @@ class DepthContractTest {
     @ParameterizedTest
     @ValueSource(strings = {"any", "array", "map"})
     void insertedDefaultsCannotBypassTheResultCap(String type) {
-        String value = type.equals("map") ? " ={\nk ={\nk = leaf\n}\n}\n" : " =[\n=[\n= leaf\n]\n]\n";
+        String value = type.equals("map") ? " {\nk {\nk = leaf\n}\n}\n" : " [\n[\n= leaf\n]\n]\n";
         String children = switch (type) {
-            case "array" -> "items ={\ntype = any\n}\n";
-            case "map" -> "otherKeys ={\ntype = any\n}\n";
+            case "array" -> "items {\ntype = any\n}\n";
+            case "map" -> "otherKeys {\ntype = any\n}\n";
             default -> "";
         };
-        RiffleSchema schema = RiffleSchema.parse("riffleSchema = 0.1.0\nroot ={\ntype = map\nkeys ={\n"
-                + "value ={\ntype = " + type + "\n" + children + "optional = true\ndefault " + value + "}\n}\n}\n");
+        RiffleSchema schema = RiffleSchema.parse("riffleSchema = 0.1.0\nroot {\ntype = map\nkeys {\n"
+                + "value {\ntype = " + type + "\n" + children + "optional = true\ndefault " + value + "}\n}\n}\n");
         RiffleObject document = Riffle.parse("");
 
         assertThatThrownBy(() -> schema.applyDefaults(document, RiffleOptions.maxDepth(1)))
@@ -61,8 +61,8 @@ class DepthContractTest {
 
     @Test
     void emptyInsertedDefaultsCountTowardTheResultCap() {
-        RiffleSchema schema = RiffleSchema.parse("riffleSchema = 0.1.0\nroot ={\ntype = map\nkeys ={\n"
-                + "value ={\ntype = map\noptional = true\ndefault ={\n}\n}\n}\n}\n");
+        RiffleSchema schema = RiffleSchema.parse("riffleSchema = 0.1.0\nroot {\ntype = map\nkeys {\n"
+                + "value {\ntype = map\noptional = true\ndefault {\n}\n}\n}\n}\n");
         RiffleObject document = Riffle.parse("");
         assertThat(schema.applyDefaults(document, RiffleOptions.maxDepth(1)).get("value"))
                 .isEqualTo(RiffleObject.of(Map.of()));

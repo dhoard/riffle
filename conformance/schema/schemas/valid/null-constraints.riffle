@@ -1,65 +1,65 @@
 riffleSchema = 0.1.0
-root ={
+root {
     type = map
-    keys ={
-        a ={
+    keys {
+        a {
             type = null
             optional = true
         }
-        b ={
+        b {
             type = string
             optional = true
         }
-        rule ={
+        rule {
             type = map
             optional = true
-            keys ={
-                one ={
+            keys {
+                one {
                     type = null
                     optional = true
                 }
-                two ={
+                two {
                     type = string
                     optional = true
                 }
             }
-            rules =[
-                ={
+            rules [
+                {
                     rule = exactlyOne
-                    keys =[
+                    keys [
                         = one
                         = two
                     ]
                 }
             ]
         }
-        items ={
+        items {
             type = array
             optional = true
-            items ={
+            items {
                 type = kindUnion
-                string ={
+                string {
                     type = string
                 }
-                null ={
+                null {
                     type = null
                 }
             }
             unique = true
         }
-        maps ={
+        maps {
             type = array
             optional = true
-            items ={
+            items {
                 type = map
-                keys ={
-                    k ={
+                keys {
+                    k {
                         type = kindUnion
                         optional = true
-                        string ={
+                        string {
                             type = string
                         }
-                        null ={
+                        null {
                             type = null
                         }
                     }

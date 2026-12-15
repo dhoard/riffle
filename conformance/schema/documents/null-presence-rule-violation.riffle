@@ -1,4 +1,4 @@
-rule ={
-    one =~
+rule {
+    one ~
     two = x
 }

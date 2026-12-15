@@ -1,0 +1,12 @@
+name = proxy
+label = "quoted"
+port = 1
+quoteLed = "a"
+path = C:\temp
+padded "  keep  "
+literalQuote = "x"
+multi < EOF
+    first
+    second
+    EOF
+nothing ~

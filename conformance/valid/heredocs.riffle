@@ -1,48 +1,48 @@
-adjacent =<EOF
+adjacent < EOF
     alpha
     EOF
-spaced =<   EOF
+spaced < EOF
     beta
     EOF
-tabSeparated =<	Tab_Delimiter_1
+tabSeparated < Tab_Delimiter_1
     gamma
     Tab_Delimiter_1
-empty =< EOF
+empty < EOF
 EOF
-oneBlank =< EOF
+oneBlank < EOF
 
 EOF
-oneLine =< EOF
+oneLine < EOF
     8080
     EOF
-leadingTrailing =< EOF
+leadingTrailing < EOF
       padded    
     EOF
-extraIndent =< EOF
+extraIndent < EOF
       deeper
     flush
     EOF
-tabs =< EOF
+tabs < EOF
 		first
 		second
 		EOF
-whitespaceLines =< EOF
+whitespaceLines < EOF
     a
   
 	
         
     b   
     EOF
-finalLf =< EOF
+finalLf < EOF
     a
 
     EOF
-multipleFinalLf =< EOF
+multipleFinalLf < EOF
     a
 
 
     EOF
-literal =< RIFFLE
+literal < RIFFLE
     inner =< EOF
         payload
         EOF
@@ -52,24 +52,24 @@ literal =< RIFFLE
     """
     EOF # not a closer
     RIFFLE
-caseSensitive =< Case
+caseSensitive < Case
     case
     Case
-collision =< CUSTOM
+collision < CUSTOM
     EOF
     EOF1
     EOF2
     CUSTOM
-collisionPadded =< CUSTOM
+collisionPadded < CUSTOM
       EOF  
     EOF1	
     CUSTOM
-gaps =< CUSTOM
+gaps < CUSTOM
     EOF
     EOF2
     CUSTOM
-list =[
-    =< EOF
+list [
+    < EOF
         inside array
         EOF
     = << EOF

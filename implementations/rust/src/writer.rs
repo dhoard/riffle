@@ -33,13 +33,13 @@ fn has_control(text: &str, allow_tab: bool, allow_lf: bool) -> bool {
     false
 }
 
-/// Whether text has the canonical bare string representation.
+/// Whether text is written in the canonical literal form `= text` (spec §11.2).
 pub fn is_bare(text: &str) -> bool {
     if text.is_empty() {
         return false;
     }
     let bytes = text.as_bytes();
-    if bytes[0] == b'"' || bytes[0] == b' ' || bytes[0] == b'\t' {
+    if bytes[0] == b' ' || bytes[0] == b'\t' {
         return false;
     }
     let last = text.chars().last().unwrap();
@@ -65,6 +65,7 @@ fn quote_text(text: &str) -> String {
         let cp = ch as u32;
         match ch {
             '\\' => out.push_str("\\\\"),
+            '"' => out.push_str("\\\""),
             '\n' => out.push_str("\\n"),
             '\r' => out.push_str("\\r"),
             '\t' => out.push_str("\\t"),
@@ -103,7 +104,7 @@ fn render_heredoc(text: &str, level: usize) -> String {
     };
     let indent = "    ".repeat(level + 1);
     let mut out = String::new();
-    out.push_str("=< ");
+    out.push_str("< ");
     out.push_str(&delimiter);
     out.push('\n');
     for line in lines {
@@ -118,7 +119,7 @@ fn render_heredoc(text: &str, level: usize) -> String {
     out
 }
 
-/// Renders a string value written at nesting level, including its '=' introducer.
+/// Renders a string value written at nesting level, including its value introducer.
 pub fn render_string(text: &str, level: usize) -> String {
     if text.is_empty() {
         return "=".to_string();
@@ -129,7 +130,7 @@ pub fn render_string(text: &str, level: usize) -> String {
     if heredoc_ok(text) {
         return render_heredoc(text, level);
     }
-    format!("= {}", quote_text(text))
+    quote_text(text)
 }
 
 enum WriteFrame {
@@ -228,7 +229,7 @@ fn write_value(
     match value.kind_ref() {
         NodeKind::Null => {
             out.push_str(prefix);
-            out.push_str("=~\n");
+            out.push_str("~\n");
         }
         NodeKind::Str(text) => {
             check_text(text, "string")?;
@@ -247,7 +248,7 @@ fn write_value(
                 }
             }
             out.push_str(prefix);
-            out.push_str("={\n");
+            out.push_str("{\n");
             stack.push(WriteFrame::Map {
                 entries: value.entries(),
                 idx: 0,
@@ -265,7 +266,7 @@ fn write_value(
                 }
             }
             out.push_str(prefix);
-            out.push_str("=[\n");
+            out.push_str("[\n");
             stack.push(WriteFrame::Array {
                 items: value.items(),
                 idx: 0,

@@ -8,42 +8,42 @@ import (
 )
 
 const serviceSchema = `riffleSchema = 0.1.0
-root ={
+root {
     type = map
-    keys ={
-        name ={
+    keys {
+        name {
             type = string
             notBlank = true
         }
-        port ={
+        port {
             type = integer
             min = 1
             max = 65535
             optional = true
             default = 8080
         }
-        command ={
+        command {
             type = string
             optional = true
         }
-        url ={
+        url {
             type = string
             pattern = https?://.+
             optional = true
         }
-        env ={
+        env {
             type = map
             optional = true
-            keyPattern = "[A-Z_][A-Z0-9_]*"
-            otherKeys ={
+            keyPattern = [A-Z_][A-Z0-9_]*
+            otherKeys {
                 type = string
             }
         }
     }
-    rules =[
-        ={
+    rules [
+        {
             rule = atMostOne
-            keys =[
+            keys [
                 = command
                 = url
             ]
@@ -55,7 +55,7 @@ root ={
 const badService = `port = 0
 url = https://example.org
 command = run
-env ={
+env {
     region = eu
     lower_key = x
 }
@@ -86,7 +86,7 @@ func validationProblemsOf(t *testing.T, s *Schema, text string) []Problem {
 
 func TestSchemaServiceExamplesAndDefaults(t *testing.T) {
 	s := mustSchema(t, serviceSchema)
-	doc := mustParse(t, "name = gateway\nport = 8443\nurl = https://example.org/gateway\nenv ={\n    STAGE = prod\n}\n")
+	doc := mustParse(t, "name = gateway\nport = 8443\nurl = https://example.org/gateway\nenv {\n    STAGE = prod\n}\n")
 	if problems := s.Validate(doc); len(problems) != 0 {
 		t.Fatalf("valid service should validate: %v", problems)
 	}
@@ -140,31 +140,31 @@ func TestSchemaServiceExamplesAndDefaults(t *testing.T) {
 
 func TestSchemaKindUnionTaggedUnionAndNull(t *testing.T) {
 	kindUnion := mustSchema(t, `riffleSchema = 0.1.0
-root ={
+root {
     type = map
-    keys ={
-        mode ={
+    keys {
+        mode {
             type = kindUnion
-            string ={
+            string {
                 type = integer
             }
-            map ={
+            map {
                 type = map
             }
-            array ={
+            array {
                 type = array
-                items ={
+                items {
                     type = any
                 }
             }
-            null ={
+            null {
                 type = null
             }
         }
     }
 }
 `)
-	for _, okText := range []string{"mode = 3", "mode ={\n}", "mode =~"} {
+	for _, okText := range []string{"mode = 3", "mode {\n}", "mode ~"} {
 		if p := validationProblemsOf(t, kindUnion, okText); len(p) != 0 {
 			t.Fatalf("%s: %v", okText, p)
 		}
@@ -173,36 +173,36 @@ root ={
 		t.Fatalf("mode float: %v", p)
 	}
 	withoutNull := mustSchema(t, `riffleSchema = 0.1.0
-root ={
+root {
     type = map
-    keys ={
-        mode ={
+    keys {
+        mode {
             type = kindUnion
-            string ={
+            string {
                 type = string
             }
-            map ={
+            map {
                 type = map
             }
         }
     }
 }
 `)
-	if p := validationProblemsOf(t, withoutNull, "mode =~"); len(p) != 1 || p[0].Category != "WRONG_KIND" || p[0].Path() != "/mode" {
+	if p := validationProblemsOf(t, withoutNull, "mode ~"); len(p) != 1 || p[0].Category != "WRONG_KIND" || p[0].Path() != "/mode" {
 		t.Fatalf("null without alternative: %v", p)
 	}
 	tagged := mustSchema(t, `riffleSchema = 0.1.0
-root ={
+root {
     type = map
-    keys ={
-        shape ={
+    keys {
+        shape {
             type = taggedUnion
             discriminator = kind
-            cases ={
-                circle ={
+            cases {
+                circle {
                     type = map
-                    keys ={
-                        kind ={
+                    keys {
+                        kind {
                             type = string
                         }
                     }
@@ -212,55 +212,55 @@ root ={
     }
 }
 `)
-	if p := validationProblemsOf(t, tagged, "shape =~"); len(p) != 1 || p[0].Category != "WRONG_KIND" || p[0].Path() != "/shape" {
+	if p := validationProblemsOf(t, tagged, "shape ~"); len(p) != 1 || p[0].Category != "WRONG_KIND" || p[0].Path() != "/shape" {
 		t.Fatalf("tagged null: %v", p)
 	}
 }
 
 func TestSchemaNullDefaultsUniqueAndUniqueKey(t *testing.T) {
 	schemaText := `riffleSchema = 0.1.0
-root ={
+root {
     type = map
-    keys ={
-        n ={
+    keys {
+        n {
             type = null
             optional = true
-            default =~
+            default ~
         }
-        a ={
+        a {
             type = any
             optional = true
-            default =~
+            default ~
         }
-        s ={
+        s {
             type = string
             optional = true
         }
-        one ={
+        one {
             type = kindUnion
-            string ={
+            string {
                 type = string
             }
-            null ={
+            null {
                 type = null
             }
             optional = true
         }
-        list ={
+        list {
             type = array
             optional = true
-            items ={
+            items {
                 type = null
             }
             unique = true
         }
-        members ={
+        members {
             type = array
             optional = true
-            items ={
+            items {
                 type = map
-                keys ={
-                    id ={
+                keys {
+                    id {
                         type = null
                         optional = true
                     }
@@ -272,25 +272,25 @@ root ={
 }
 `
 	s := mustSchema(t, schemaText)
-	if p := validationProblemsOf(t, s, "n =~\na =~\none = x\ns = hi\n"); len(p) != 0 {
+	if p := validationProblemsOf(t, s, "n ~\na ~\none = x\ns = hi\n"); len(p) != 0 {
 		t.Fatal(p)
 	}
-	if p := validationProblemsOf(t, s, "one =~\n"); len(p) != 0 {
+	if p := validationProblemsOf(t, s, "one ~\n"); len(p) != 0 {
 		t.Fatal(p)
 	}
-	if p := validationProblemsOf(t, s, "s =~\n"); len(p) != 1 || p[0].Category != "WRONG_KIND" || p[0].Path() != "/s" {
+	if p := validationProblemsOf(t, s, "s ~\n"); len(p) != 1 || p[0].Category != "WRONG_KIND" || p[0].Path() != "/s" {
 		t.Fatal(p)
 	}
-	if p := validationProblemsOf(t, s, "list =[\n    =~\n    =~\n]"); len(p) != 1 || p[0].Category != "DUPLICATE" || p[0].Path() != "/list[1]" {
+	if p := validationProblemsOf(t, s, "list [\n    ~\n    ~\n]"); len(p) != 1 || p[0].Category != "DUPLICATE" || p[0].Path() != "/list[1]" {
 		t.Fatal(p)
 	}
-	if p := validationProblemsOf(t, s, "members =[\n    ={\n        id =~\n    }\n    ={\n    }\n]"); len(p) != 0 {
+	if p := validationProblemsOf(t, s, "members [\n    {\n        id ~\n    }\n    {\n    }\n]"); len(p) != 0 {
 		t.Fatal(p)
 	}
-	if p := validationProblemsOf(t, s, "members =[\n    ={\n        id =~\n    }\n    ={\n        id =~\n    }\n    ={\n    }\n]"); len(p) != 1 || p[0].Category != "DUPLICATE" || p[0].Path() != "/members[1]" {
+	if p := validationProblemsOf(t, s, "members [\n    {\n        id ~\n    }\n    {\n        id ~\n    }\n    {\n    }\n]"); len(p) != 1 || p[0].Category != "DUPLICATE" || p[0].Path() != "/members[1]" {
 		t.Fatal(p)
 	}
-	present := mustParse(t, "n =~\n")
+	present := mustParse(t, "n ~\n")
 	filled, err := s.ApplyDefaults(present)
 	if err != nil {
 		t.Fatal(err)
@@ -308,7 +308,7 @@ root ={
 		t.Fatal("inserted default should have no location")
 	}
 	out, _ := Write(filled)
-	if string(out) != "n =~\na =~\n" {
+	if string(out) != "n ~\na ~\n" {
 		t.Fatalf("defaults output %q", out)
 	}
 	if _, ok := present.Lookup("a"); ok {
@@ -322,21 +322,21 @@ func TestSchemaInvalidDocumentsTable(t *testing.T) {
 		category string
 		path     string
 	}{
-		{"root ={\n    type = any\n}", "MISSING", "/riffleSchema"},
-		{"riffleSchema = 2\nroot ={\n    type = any\n}", "UNSUPPORTED_VERSION", "/riffleSchema"},
-		{"riffleSchema = 0.1.0\nroot ={\n    type = any\n}\nversion = 1", "UNKNOWN_KEY", "/version"},
-		{"riffleSchema = 0.1.0\nroot ={\n    type = string\n    minLength = -1\n}", "OUT_OF_RANGE", "/root/minLength"},
-		{"riffleSchema = 0.1.0\nroot ={\n    type = null\n}", "INVALID_ROOT", "/root"},
-		{"riffleSchema = 0.1.0\nroot ={\n    type = integer\n    minLength = 3\n}", "UNKNOWN_KEY", "/root/minLength"},
-		{"riffleSchema = 0.1.0\nroot ={\n    type = maps\n}", "NOT_ALLOWED", "/root/type"},
-		{"riffleSchema = 0.1.0\nroot ={\n    type = map\n    keyPattern = x\n}", "INVALID_CONSTRAINT", "/root"},
-		{"riffleSchema = 0.1.0\nroot ={\n    type = string\n    pattern = \"([a-z]\"\n}", "INVALID_PATTERN", "/root/pattern"},
-		{"riffleSchema = 0.1.0\ndefinitions ={\n    unused ={\n        type = any\n    }\n}\nroot ={\n    type = map\n}", "UNUSED_DEFINITION", "/definitions/unused"},
-		{"riffleSchema = 0.1.0\nroot ={\n    type = integer\n    min = 1\n    max = 0\n}", "INVALID_CONSTRAINT", "/root"},
-		{"riffleSchema = 0.1.0\nroot ={\n    type = map\n    keys ={\n        a ={\n            type = any\n            default = 1\n        }\n    }\n}", "INVALID_CONSTRAINT", "/root/keys/a"},
-		{"riffleSchema = 0.1.0\nroot ={\n    type = map\n    keys ={\n        a ={\n            type = kindUnion\n            string ={\n                type = string\n            }\n            null ={\n                type = string\n            }\n        }\n    }\n}", "INVALID_CONSTRAINT", "/root/keys/a/null"},
-		{"riffleSchema = 0.1.0\nroot ={\n    type = string\n}", "INVALID_ROOT", "/root"},
-		{"riffleSchema = 0.1.0\nroot ={\n    type = map\n    keys ={\n        s ={\n            type = string\n            optional = true\n            default =~\n        }\n    }\n}", "INVALID_DEFAULT", "/root/keys/s/default"},
+		{"root {\n    type = any\n}", "MISSING", "/riffleSchema"},
+		{"riffleSchema = 2\nroot {\n    type = any\n}", "UNSUPPORTED_VERSION", "/riffleSchema"},
+		{"riffleSchema = 0.1.0\nroot {\n    type = any\n}\nversion = 1", "UNKNOWN_KEY", "/version"},
+		{"riffleSchema = 0.1.0\nroot {\n    type = string\n    minLength = -1\n}", "OUT_OF_RANGE", "/root/minLength"},
+		{"riffleSchema = 0.1.0\nroot {\n    type = null\n}", "INVALID_ROOT", "/root"},
+		{"riffleSchema = 0.1.0\nroot {\n    type = integer\n    minLength = 3\n}", "UNKNOWN_KEY", "/root/minLength"},
+		{"riffleSchema = 0.1.0\nroot {\n    type = maps\n}", "NOT_ALLOWED", "/root/type"},
+		{"riffleSchema = 0.1.0\nroot {\n    type = map\n    keyPattern = x\n}", "INVALID_CONSTRAINT", "/root"},
+		{"riffleSchema = 0.1.0\nroot {\n    type = string\n    pattern = ([a-z]\n}", "INVALID_PATTERN", "/root/pattern"},
+		{"riffleSchema = 0.1.0\ndefinitions {\n    unused {\n        type = any\n    }\n}\nroot {\n    type = map\n}", "UNUSED_DEFINITION", "/definitions/unused"},
+		{"riffleSchema = 0.1.0\nroot {\n    type = integer\n    min = 1\n    max = 0\n}", "INVALID_CONSTRAINT", "/root"},
+		{"riffleSchema = 0.1.0\nroot {\n    type = map\n    keys {\n        a {\n            type = any\n            default = 1\n        }\n    }\n}", "INVALID_CONSTRAINT", "/root/keys/a"},
+		{"riffleSchema = 0.1.0\nroot {\n    type = map\n    keys {\n        a {\n            type = kindUnion\n            string {\n                type = string\n            }\n            null {\n                type = string\n            }\n        }\n    }\n}", "INVALID_CONSTRAINT", "/root/keys/a/null"},
+		{"riffleSchema = 0.1.0\nroot {\n    type = string\n}", "INVALID_ROOT", "/root"},
+		{"riffleSchema = 0.1.0\nroot {\n    type = map\n    keys {\n        s {\n            type = string\n            optional = true\n            default ~\n        }\n    }\n}", "INVALID_DEFAULT", "/root/keys/s/default"},
 	}
 	for _, tc := range cases {
 		_, err := LoadSchema([]byte(tc.text))
@@ -355,21 +355,21 @@ func TestSchemaInvalidDocumentsTable(t *testing.T) {
 
 func TestSchemaMemberOfNullRuleInvalid(t *testing.T) {
 	_, err := LoadSchema([]byte(`riffleSchema = 0.1.0
-root ={
+root {
     type = map
-    keys ={
-        k ={
+    keys {
+        k {
             type = null
         }
-        arr ={
+        arr {
             type = array
-            items ={
+            items {
                 type = null
             }
         }
     }
-    rules =[
-        ={
+    rules [
+        {
             rule = memberOf
             key = k
             array = arr
@@ -382,23 +382,23 @@ root ={
 		t.Fatalf("memberOf null rule: %v", err)
 	}
 	memberOf := mustSchema(t, `riffleSchema = 0.1.0
-root ={
+root {
     type = map
-    keys ={
-        k ={
+    keys {
+        k {
             type = string
             optional = true
         }
-        arr ={
+        arr {
             type = array
             optional = true
-            items ={
+            items {
                 type = string
             }
         }
     }
-    rules =[
-        ={
+    rules [
+        {
             rule = memberOf
             key = k
             array = arr
@@ -406,12 +406,12 @@ root ={
     ]
 }
 `)
-	got := problemTriples(validationProblemsOf(t, memberOf, "k =~\narr =[\n    = x\n]\n"))
+	got := problemTriples(validationProblemsOf(t, memberOf, "k ~\narr [\n    = x\n]\n"))
 	want := []string{"WRONG_KIND /k 1", "RULE_VIOLATION /k 1"}
 	if strings.Join(got, "|") != strings.Join(want, "|") {
 		t.Fatalf("got %v want %v", got, want)
 	}
-	got = problemTriples(validationProblemsOf(t, memberOf, "k =~\narr =[\n    =~\n]\n"))
+	got = problemTriples(validationProblemsOf(t, memberOf, "k ~\narr [\n    ~\n]\n"))
 	want = []string{"WRONG_KIND /k 1", "WRONG_KIND /arr[0] 3"}
 	if strings.Join(got, "|") != strings.Join(want, "|") {
 		t.Fatalf("got %v want %v", got, want)
@@ -420,12 +420,12 @@ root ={
 
 func TestSchemaUniqueDecimalAndEmptyNullArrays(t *testing.T) {
 	s := mustSchema(t, `riffleSchema = 0.1.0
-root ={
+root {
     type = map
-    keys ={
-        values ={
+    keys {
+        values {
             type = array
-            items ={
+            items {
                 type = decimal
             }
             unique = true
@@ -433,10 +433,10 @@ root ={
     }
 }
 `)
-	if p := validationProblemsOf(t, s, "values =[\n    = 1\n    = 1.0\n]"); len(p) != 1 || p[0].Category != "DUPLICATE" || p[0].Path() != "/values[1]" {
+	if p := validationProblemsOf(t, s, "values [\n    = 1\n    = 1.0\n]"); len(p) != 1 || p[0].Category != "DUPLICATE" || p[0].Path() != "/values[1]" {
 		t.Fatal(p)
 	}
-	if p := validationProblemsOf(t, s, "values =[\n    = 1\n    = -0\n]"); len(p) != 0 {
+	if p := validationProblemsOf(t, s, "values [\n    = 1\n    = -0\n]"); len(p) != 0 {
 		t.Fatal(p)
 	}
 	tree, err := NewMap(Entry{"list", NewArray(NewString(""), NewNull(), NewString("x"))})
@@ -447,7 +447,7 @@ root ={
 	if err != nil {
 		t.Fatal(err)
 	}
-	if string(out) != "list =[\n    =\n    =~\n    = x\n]\n" {
+	if string(out) != "list [\n    =\n    ~\n    = x\n]\n" {
 		t.Fatalf("output %q", out)
 	}
 	if !SemanticEqual(mustParse(t, string(out)), tree) {
@@ -457,22 +457,22 @@ root ={
 
 func TestSchemaDeepRecursiveValidationAndDefaults(t *testing.T) {
 	schemaText := `riffleSchema = 0.1.0
-definitions ={
-    tree ={
+definitions {
+    tree {
         type = map
-        keys ={
-            name ={
+        keys {
+            name {
                 type = string
             }
-            tag ={
+            tag {
                 type = string
                 optional = true
                 default = leaf
             }
-            children ={
+            children {
                 type = array
                 optional = true
-                items ={
+                items {
                     type = ref
                     definition = tree
                 }
@@ -480,7 +480,7 @@ definitions ={
         }
     }
 }
-root ={
+root {
     type = ref
     definition = tree
 }
@@ -488,9 +488,9 @@ root ={
 	s := mustSchema(t, schemaText)
 	depth := 5000
 	var b strings.Builder
-	b.WriteString("name = n\nchildren =[\n")
+	b.WriteString("name = n\nchildren [\n")
 	for i := 0; i < depth; i++ {
-		b.WriteString("={\nname = n\nchildren =[\n")
+		b.WriteString("{\nname = n\nchildren [\n")
 	}
 	for i := 0; i < depth; i++ {
 		b.WriteString("]\n}\n")
@@ -558,7 +558,7 @@ func TestSchemaDefaultsOnlyByExplicitOperation(t *testing.T) {
 func TestSchemaDiagnosticsSecrecyService(t *testing.T) {
 	s := mustSchema(t, serviceSchema)
 	secret := "s3cr3t-value"
-	doc := mustParse(t, "name = "+secret+"\nport = "+secret+"\nurl = "+secret+"\nenv ={\n    lower"+strings.ReplaceAll(secret, "-", "_")+" = "+secret+"\n}\n")
+	doc := mustParse(t, "name = "+secret+"\nport = "+secret+"\nurl = "+secret+"\nenv {\n    lower"+strings.ReplaceAll(secret, "-", "_")+" = "+secret+"\n}\n")
 	problems := s.Validate(doc)
 	if len(problems) == 0 {
 		t.Fatal("expected problems")

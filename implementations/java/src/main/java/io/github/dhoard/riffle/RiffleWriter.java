@@ -47,8 +47,8 @@ final class RiffleWriter {
             if (frame.map) {
                 Map.Entry<String, RiffleValue> entry = frame.entries.get(frame.index++);
                 // A key is always written bare: the key alphabet of §6.2 is exactly the bare form, so
-                // no key a value tree can hold needs quoting. Every value emitter writes its own
-                // '=' introducer.
+                // no key a value tree can hold needs quoting. Every value emitter writes its own value
+                // introducer.
                 out.append(indent(frame.level)).append(entry.getKey()).append(' ');
                 emitValue(entry.getValue(), frame.level, stack);
             } else {
@@ -61,22 +61,22 @@ final class RiffleWriter {
 
     private void emitValue(RiffleValue value, int level, Deque<Frame> stack) {
         if (value instanceof RiffleNull) {
-            out.append("=~\n");
+            out.append("~\n");
         } else if (value instanceof RiffleString string) {
             out.append(text(string.text(), level));
         } else if (value instanceof RiffleObject map) {
             checkDepth(level + 1);
-            out.append("={\n");
+            out.append("{\n");
             stack.push(Frame.map(map, level + 1));
         } else {
             RiffleArray array = (RiffleArray) value;
             checkDepth(level + 1);
-            out.append("=[\n");
+            out.append("[\n");
             stack.push(Frame.array(array, level + 1));
         }
     }
 
-    /** Writes a string empty, bare, as a heredoc, or quoted, in that order. */
+    /** Writes a string empty, as literal text, as a heredoc, or escaped, in that order. */
     private static String text(String text, int level) {
         if (text.isEmpty()) {
             return "=\n";
@@ -87,7 +87,7 @@ final class RiffleWriter {
         if (Syntax.isHeredocText(text)) {
             return heredoc(text, level);
         }
-        return "= " + Syntax.quoteValue(text) + "\n";
+        return Syntax.quoteValue(text) + "\n";
     }
 
     /**
@@ -108,7 +108,7 @@ final class RiffleWriter {
             number++;
         } while (present.contains(delimiter));
         String indent = indent(level + 1);
-        StringBuilder block = new StringBuilder("=< ").append(delimiter).append('\n');
+        StringBuilder block = new StringBuilder("< ").append(delimiter).append('\n');
         for (String line : lines) {
             if (!line.isEmpty()) {
                 block.append(indent).append(line);

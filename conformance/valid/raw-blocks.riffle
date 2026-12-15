@@ -1,38 +1,38 @@
-certificate =< EOF
+certificate < EOF
     -----BEGIN CERTIFICATE-----
     MIIBszCCAVmgAwIBAgIU
     -----END CERTIFICATE-----
     EOF
-query =< EOF
+query < EOF
     SELECT * FROM users
     WHERE name LIKE '%\_admin'
     EOF
-empty =< EOF
+empty < EOF
 EOF
-oneLine =< EOF
+oneLine < EOF
     8080
     EOF
-trailingNewline =< EOF
+trailingNewline < EOF
     line
 
     EOF
-surroundingBlanks =< EOF
+surroundingBlanks < EOF
 
     middle
 
     EOF
-relative =< EOF
+relative < EOF
       deeper
     flush
     EOF
-whitespace =< EOF
+whitespace < EOF
     keep  
     a	b
       
   
     end
     EOF
-literal =< EOF
+literal < EOF
     # not a comment
     // text
     /#
@@ -42,24 +42,24 @@ literal =< EOF
     x"""
     """ y
     EOF
-flush =< EOF
+flush < EOF
 one
 two
 EOF
-tabs =< EOF
+tabs < EOF
 		first
 		second
 		EOF
-singleLineQuotes = """abc"""
-list =[
-    =< EOF
+singleLineQuotes = ""abc""
+list [
+    < EOF
     a
     b
     EOF
     = plain
 ]
-nested ={
-    inner =< EOF
+nested {
+    inner < EOF
         c
         d
         EOF

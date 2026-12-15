@@ -14,24 +14,24 @@ Rust implementation of **Riffle 0.1.0** (`LANGUAGE_SPEC.md`) and **Riffle schema
 use riffle::{parse, write, Schema, parse_with_schema, Kind};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let doc = parse(b"port = 8080\nnullable =~\n")?;
+    let doc = parse(b"port = 8080\nnullable ~\n")?;
     let port = doc.get("/port")?.as_i64()?;
     let nullable = doc.get("/nullable")?;
     assert_eq!(nullable.kind(), Kind::Null);
     let out = write(&doc)?;
-    assert_eq!(out, b"port = 8080\nnullable =~\n");
+    assert_eq!(out, b"port = 8080\nnullable ~\n");
 
     let schema = Schema::load(br#"
 riffleSchema = 0.1.0
-root ={
+root {
     type = map
-    keys ={
-        port ={
+    keys {
+        port {
             type = integer
             min = 1
             max = 65535
         }
-        label ={
+        label {
             type = string
             optional = true
             default = service

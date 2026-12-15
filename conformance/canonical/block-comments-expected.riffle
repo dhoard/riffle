@@ -1,8 +1,8 @@
 name = keeper
-service ={
+service {
     host = real
 }
-values =[
+values [
     = first
     = fourth
 ]

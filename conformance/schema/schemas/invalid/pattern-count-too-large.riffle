@@ -1,8 +1,8 @@
 riffleSchema = 0.1.0
-root ={
+root {
     type = map
-    keys ={
-        v ={
+    keys {
+        v {
             type = string
             pattern = a{1001}
         }

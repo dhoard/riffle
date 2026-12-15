@@ -1,0 +1,21 @@
+literal = text
+empty =
+escaped = text
+nothing ~
+map {
+    inner = value
+}
+array [
+    = text
+    =
+    = text
+    ~
+    {
+        inner = value
+    }
+    [
+        = nested
+    ]
+    = heredoc element
+]
+heredoc = heredoc value

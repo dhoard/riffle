@@ -1,9 +1,9 @@
 name = service
 port = 3000
-options ={
+options {
     level = 5
 }
-tags =[
+tags [
     = a
     = b
 ]

@@ -1,13 +1,13 @@
 riffleSchema = 0.1.0
-root ={
+root {
     type = map
-    keys ={
-        list ={
+    keys {
+        list {
             type = array
             uniqueKey = a b
-            items ={
+            items {
                 type = map
-                otherKeys ={
+                otherKeys {
                     type = string
                 }
             }

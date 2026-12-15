@@ -1,5 +1,5 @@
-riffleSchema ={
+riffleSchema {
 }
-root ={
+root {
     type = map
 }

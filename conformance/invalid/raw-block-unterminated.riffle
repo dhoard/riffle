@@ -1,2 +1,2 @@
-text =< EOF
+text < EOF
     never closed

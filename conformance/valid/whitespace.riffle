@@ -2,19 +2,19 @@
  		 
 bare = value	 
 empty =	 
-quoted = "  padded  "	 
-emptyMap ={
+quoted "  padded  "	 
+emptyMap {
 }	 
-emptyArray =[
+emptyArray [
 ]	 
-map ={	 
+map {	 
     inner = value	 
 }	 
-array =[	 
+array [	 
     = one	 
     = two	 
 ]	 
-rawBlock =< EOF	 
+rawBlock < EOF	 
     one
     two
     EOF	 

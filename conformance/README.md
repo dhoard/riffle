@@ -5,13 +5,20 @@ This directory is a language-independent test contract for Riffle 0.1.0. It is d
 Rust implementations all execute these fixtures directly, and any other implementation can use
 them without reading implementation source.
 
-The live fixtures use the unified assignment grammar: every entry uses `=`, with `key = value` for
-a string, `key =~` for explicit null, `key =< EOF` for a heredoc, and `key ={` / `key =[` for block
-collections, whether empty or nonempty, closed by `}` / `]` on standalone lines. Inline collection
-spellings such as `={}`, `=[]`, and `={ a = b }` are rejected as `TRAILING_TOKENS`. Fixtures under `invalid/` whose IDs
-begin with `invalid.legacy-colon` intentionally exercise the rejected old colon forms and expect
-`MISSING_ENTRY_DELIMITER` at the entry line. Heredoc fixtures retain some historical `raw-block`
-case IDs, but their syntax is the `=<` heredoc of LANGUAGE_SPEC.md §5.3.
+The live fixtures use the six value introducers of LANGUAGE_SPEC.md §5 and §9.2: `key = text` for
+literal text, `key "text"` for an explicit escaped string, `key ~` for explicit null, `key < EOF`
+for a heredoc, and `key {` / `key [` for block collections, whether empty or nonempty, closed by
+`}` / `]` on standalone lines; an array element is the same value without a key. Inline collection
+spellings such as `{}`, `[]`, and `{ a = b }` are rejected as `TRAILING_TOKENS`.
+
+Some fixtures deliberately exercise retired syntax and expect it to be rejected:
+`invalid.legacy-null`, `invalid.legacy-map`, `invalid.legacy-heredoc` and the other
+`invalid.legacy-*` cases hold the earlier contiguous operators (`=~`, `={`, `=[`, `=<`) and expect
+`INVALID_VALUE`; the `invalid.legacy-colon-*` cases hold the older colon forms and expect
+`INVALID_KEY` when the line holds a value introducer (`k : {`) and `MISSING_ENTRY_DELIMITER` when
+it holds none. `valid.migrated-quoted-assignments` shows earlier quoted assignments rewritten so
+that each keeps its meaning (see [`MIGRATION.md`](../MIGRATION.md)). Heredoc fixtures retain some
+historical `raw-block` case IDs, but their syntax is the `< EOF` heredoc of LANGUAGE_SPEC.md §5.3.
 
 ## Layout
 
@@ -175,7 +182,7 @@ text. For every `path-invalid` case, refuse the path with the exact `error` cate
 Every implementation should also demonstrate:
 
 - No type inference: every scalar is a string until a program interprets it.
-- The same interpretation for a value written bare, quoted, or in a heredoc.
+- The same interpretation for a value written as literal text, as an escaped string, or in a heredoc.
 - Exactly the forms of spec §13, without delegating to host-language number or boolean parsers.
 - Explicit null presence, equality, access, and round-trip behavior.
 - Heredoc content that is never read as comments, block comments that never read heredoc

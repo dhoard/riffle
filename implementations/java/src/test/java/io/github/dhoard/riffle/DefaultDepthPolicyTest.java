@@ -17,9 +17,9 @@ class DefaultDepthPolicyTest {
 
     private static final RiffleSchema OPEN = RiffleSchema.parse("""
             riffleSchema = 0.1.0
-            root ={
+            root {
                 type = map
-                otherKeys ={
+                otherKeys {
                     type = any
                 }
             }
@@ -132,7 +132,7 @@ class DefaultDepthPolicyTest {
 
     private static String schemaText(int defaultDepth) {
         String document = Riffle.write(tree(defaultDepth), RiffleOptions.UNBOUNDED);
-        return "riffleSchema = 0.1.0\nroot ={\ntype = map\nkeys ={\nvalue ={\ntype = any\noptional = true\n"
-                + "default " + document.substring("value ".length()) + "}\n}\n}\n";
+        return "riffleSchema = 0.1.0\nroot {\ntype = map\nkeys {\nvalue {\ntype = any\noptional = true\n" + "default "
+                + document.substring("value ".length()) + "}\n}\n}\n";
     }
 }

@@ -1,8 +1,8 @@
-list =[
+list [
     = a
     = b
 ]
-bag ={
+bag {
     x = 1
 }
 ratio = 0.5

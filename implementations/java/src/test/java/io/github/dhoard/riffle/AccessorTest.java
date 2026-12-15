@@ -176,8 +176,8 @@ class AccessorTest {
     void theSpellingOfAValueDoesNotChangeItsInterpretation() {
         RiffleObject root = Riffle.parse("""
                 bare = 8080
-                quoted = "8080"
-                escaped = "\\u0038080"
+                quoted "8080"
+                escaped "\\u0038080"
                 """);
         assertThat(root.getInt("bare")).isEqualTo(8080);
         assertThat(root.getInt("quoted")).isEqualTo(8080);
@@ -186,7 +186,7 @@ class AccessorTest {
 
     @Test
     void aQuotedLeadingSpaceIsNotTrimmedByAnAccessor() {
-        RiffleValue value = Riffle.parse("k = \" 5\"\n").get("k");
+        RiffleValue value = Riffle.parse("k \" 5\"\n").get("k");
         assertThat(value.asString()).isEqualTo(" 5");
         assertThatThrownBy(value::asInt)
                 .isInstanceOfSatisfying(
@@ -232,16 +232,16 @@ class AccessorTest {
                 d = 0.5
                 b = true
                 big = 2147483648
-                m ={
+                m {
                     child = nested
                 }
-                a =[
+                a [
                     = 7
                     = 1.25
                     = false
-                    ={
+                    {
                     }
-                    =[
+                    [
                     ]
                 ]
                 """);

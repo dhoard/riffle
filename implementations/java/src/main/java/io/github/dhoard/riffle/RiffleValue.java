@@ -8,7 +8,8 @@ import java.util.Optional;
  *
  * <p>A document never declares a number or a boolean. The program decides how to read a string
  * through the {@code asX()} accessors, each of which accepts exactly the forms defined by the
- * language specification, whether the value was written bare, quoted, or as a multiline block.</p>
+ * language specification, whether the value was written as literal text, as an escaped string, or as
+ * a heredoc.</p>
  *
  * <p>Each accessor has a matching {@code isX()} predicate that never throws and returns
  * {@code true} exactly when the accessor would succeed.</p>

@@ -1,7 +1,7 @@
 literal = He said "hello"
 escaped = He said "hello"
-padded = "  padded  "
-literalQuotes = ""quoted""
+padded "  padded  "
+literalQuotes = "quoted"
 trailingQuote = hello"
 empty =
 hashComment = a # b
@@ -9,12 +9,12 @@ slashComment = a // b
 escapedBoundary = a" # text
 bareQuotes = He said "hello"
 escapedBackslash = line \n
-escapedNewline =< EOF
+escapedNewline < EOF
     line 
 
     EOF
-canonicalLiteral = "  He said "hello"  "
-list =[
+canonicalLiteral "  He said \"hello\"  "
+list [
     = one "two"
     = a # b
 ]

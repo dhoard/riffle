@@ -1,33 +1,33 @@
 riffleSchema = 0.1.0
-root ={
+root {
     type = map
-    keys ={
-        mode ={
+    keys {
+        mode {
             type = kindUnion
-            string ={
+            string {
                 type = integer
             }
-            map ={
+            map {
                 type = map
-                otherKeys ={
+                otherKeys {
                     type = any
                 }
             }
-            array ={
+            array {
                 type = array
-                items ={
+                items {
                     type = string
                 }
             }
         }
-        label ={
+        label {
             type = kindUnion
-            string ={
+            string {
                 type = string
             }
-            array ={
+            array {
                 type = array
-                items ={
+                items {
                     type = any
                 }
             }

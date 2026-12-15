@@ -1,13 +1,13 @@
-primary ={
+primary {
     host = a
     port = 1
 }
-backup ={
+backup {
     host = b
     port = 2
 }
-all =[
-    ={
+all [
+    {
         host = c
         port = 3
     }

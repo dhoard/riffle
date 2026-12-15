@@ -1,7 +1,7 @@
 banner = custom
-tags =[
+tags [
 ]
-server ={
+server {
     port = 1
     host = h
 }

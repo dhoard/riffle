@@ -3069,6 +3069,65 @@
       "schema": "schemas/valid/null-types.riffle",
       "input": "documents/null-defaults-present.riffle",
       "expectedCanonical": "defaults/null-default-not-overwritten-expected.riffle"
+    },
+    {
+      "id": "schema.invalid.version-literal-quotes",
+      "expectation": "schema-invalid",
+      "schema": "schemas/invalid/version-literal-quotes.riffle",
+      "problems": [
+        {
+          "category": "UNSUPPORTED_VERSION",
+          "path": "/riffleSchema",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "id": "schema.valid.introducer-spellings",
+      "expectation": "schema-valid",
+      "schema": "schemas/valid/introducer-spellings.riffle"
+    },
+    {
+      "id": "document.introducer-spellings-valid",
+      "expectation": "document",
+      "schema": "schemas/valid/introducer-spellings.riffle",
+      "input": "documents/introducer-spellings-valid.riffle",
+      "problems": []
+    },
+    {
+      "id": "document.introducer-spellings-invalid",
+      "expectation": "document",
+      "schema": "schemas/valid/introducer-spellings.riffle",
+      "input": "documents/introducer-spellings-invalid.riffle",
+      "problems": [
+        {
+          "category": "NOT_ALLOWED",
+          "path": "/name",
+          "line": 1
+        },
+        {
+          "category": "NOT_ALLOWED",
+          "path": "/label",
+          "line": 2
+        },
+        {
+          "category": "INVALID_FORMAT",
+          "path": "/port",
+          "line": 3
+        },
+        {
+          "category": "PATTERN_MISMATCH",
+          "path": "/quoteLed",
+          "line": 4
+        }
+      ]
+    },
+    {
+      "id": "defaults.introducer-spellings",
+      "expectation": "defaults",
+      "schema": "schemas/valid/introducer-spellings.riffle",
+      "input": "documents/introducer-spellings-defaults.riffle",
+      "expectedCanonical": "defaults/introducer-spellings-defaults-expected.riffle"
     }
   ]
 }

@@ -1,22 +1,22 @@
 riffleSchema = 0.1.0
-root ={
+root {
     type = map
-    keys ={
-        rate ={
+    keys {
+        rate {
             type = decimal
             min = 0
             max = 1
             maxExclusive = true
         }
-        offset ={
+        offset {
             type = decimal
             min = -1.5
             minExclusive = true
             optional = true
         }
-        scale ={
+        scale {
             type = decimal
-            values =[
+            values [
                 = 1
                 = 1.5
                 = 100

@@ -64,42 +64,42 @@ The schema:
 
 ```riffle
 riffleSchema = 0.1.0
-root ={
+root {
     type = map
-    keys ={
-        name ={
+    keys {
+        name {
             type = string
             notBlank = true
         }
-        port ={
+        port {
             type = integer
             min = 1
             max = 65535
             optional = true
             default = 8080
         }
-        command ={
+        command {
             type = string
             optional = true
         }
-        url ={
+        url {
             type = string
             pattern = https?://.+
             optional = true
         }
-        env ={
+        env {
             type = map
             optional = true
-            keyPattern = "[A-Z_][A-Z0-9_]*"
-            otherKeys ={
+            keyPattern = [A-Z_][A-Z0-9_]*
+            otherKeys {
                 type = string
             }
         }
     }
-    rules =[
-        ={
+    rules [
+        {
             rule = atMostOne
-            keys =[
+            keys [
                 = command
                 = url
             ]
@@ -114,7 +114,7 @@ A data document that satisfies it:
 name = gateway
 port = 8443
 url = https://example.org/gateway
-env ={
+env {
     STAGE = prod
 }
 ```
@@ -125,7 +125,7 @@ A data document that does not:
 port = 0
 url = https://example.org
 command = run
-env ={
+env {
     region = eu
     lower_key = x
 }
@@ -162,8 +162,8 @@ A schema is read with the ordinary line rules of §4 of `LANGUAGE_SPEC.md`: lead
 horizontal whitespace on a schema line is never part of a key or a value, so indentation and
 trailing whitespace never change what a schema declares. Schema text that must itself begin or end
 with horizontal whitespace — a `pattern`, a `keyPattern`, a `values` entry, a `default`, or a
-`description` — is therefore written as a quoted string (§5.2 of `LANGUAGE_SPEC.md`); the bare form
-loses those characters before the schema sees them.
+`description` — is therefore written as an explicit escaped string (§5.2 of `LANGUAGE_SPEC.md`),
+such as `pattern "a "`; literal text after `= ` loses those characters before the schema sees them.
 
 A schema document may hold only these top-level keys:
 
@@ -253,7 +253,7 @@ explicit null and has no interpretation or constraints.
 | `integer` | Text accepted by the 64-bit integer interpretation (§13.1 of `LANGUAGE_SPEC.md`) |
 | `decimal` | Text accepted by the decimal interpretation (§13.1, §13.2) |
 | `boolean` | The text `true` or `false` |
-| `null` | Explicit null (`=~`), and no other value |
+| `null` | Explicit null (`~`), and no other value |
 
 Text that does not match the interpretation is a problem, and a number outside the portable range
 of that interpretation is a problem (§10). Explicit null never reaches an interpretation: a scalar
@@ -277,11 +277,14 @@ alternatives for their kinds (§9, §12).
 - `values`: the accepted values, written as text of the node's type.
 
 The constraints apply to the string a value holds, which is exactly the text the parser produced
-(§5.1 and §5.2 of `LANGUAGE_SPEC.md`). A bare value has already lost the horizontal whitespace at
-either end of its line, while a quoted value keeps every character between its delimiters. A
+(§5.1 and §5.2 of `LANGUAGE_SPEC.md`). Literal text has already lost the horizontal whitespace at
+either end of its line, while an escaped string keeps every character between its delimiters. A
 validator never trims anything itself: `name =   abc  ` holds `abc`, and `name = ` holds the empty
 string. `minLength`, `notBlank`, `pattern`, and `values` therefore judge `abc` in the first
-document, and a value that must keep leading or trailing whitespace is written quoted.
+document, and a value that must keep leading or trailing whitespace is written as an escaped string.
+The spelling of a value never matters to a constraint: `name = abc`, `name "abc"`, and a heredoc
+holding `abc` are the same string, while `name = "abc"` is the five-character string `"abc"`,
+quotation marks included.
 
 ### Comparison
 
@@ -370,18 +373,21 @@ A pattern that does not conform to the profile is a problem when the schema is l
 when data is validated.
 
 A pattern is written as an ordinary Riffle string value, and the ordinary value rules of
-`LANGUAGE_SPEC.md` §§5, 9 and 11 decide its spelling. After `= `, a nonempty bare value may begin
-with `[`, `{`, `@`, `}`, `]`, `#`, `/#`, `~`, `<`, `=`, or any otherwise valid character: no former
-structural prefix is reserved there (`LANGUAGE_SPEC.md` §5.1). The quotes are delimiters and are not
-part of the pattern, so `pattern = [a-z]+` and `pattern = "[a-z]+"` denote the same pattern, and an
-array element whose pattern text is `#x` is written `= #x` (`LANGUAGE_SPEC.md` §8.1). Quoting is
-required only for the usual reasons: a pattern that begins with `"`, begins or ends with a literal
-space or tab (a bare value is trimmed, `LANGUAGE_SPEC.md` §4.3), or holds a line feed, a control
-character, or `U+FEFF`. A pattern that must contain a line feed may also be written as a heredoc.
+`LANGUAGE_SPEC.md` §§5, 9 and 11 decide its spelling. After `= `, every character is literal: a
+pattern may begin or end with `"`, and may begin with `[`, `{`, `@`, `}`, `]`, `#`, `/#`, `~`,
+`<`, `=`, or any otherwise valid character, and its backslashes are pattern escapes, not Riffle
+escapes (`LANGUAGE_SPEC.md` §5.1). So `pattern = ^"[a-z]+"$` is a pattern that holds two quotation
+marks, `pattern = \d+` is the pattern `\d+`, and `pattern = [a-z]+` and `pattern "[a-z]+"` denote
+the same pattern, because the quotation marks of an escaped string are delimiters. An array element
+whose pattern text is `#x` is written `= #x` (`LANGUAGE_SPEC.md` §8.1). An escaped string is
+required only for the usual reasons: a pattern that begins or ends with a literal space or tab
+(literal text is trimmed, `LANGUAGE_SPEC.md` §4.3), or holds a tab, a line feed, another control
+character, or `U+FEFF`; inside an escaped string a pattern backslash is written `\\`. A pattern
+that must contain a line feed may also be written as a heredoc.
 
 A validator matches the string a value holds, never the whitespace that surrounded it on its line:
-a bare data value `a ` is the string `a` before any pattern is applied, and `pattern = "a "` matches
-the data value `"a "` and not `a`.
+a data value written `= a ` is the string `a` before any pattern is applied, and `pattern "a "`
+matches the data value `"a "` and not `a`.
 
 A pattern engine MUST NOT backtrack: matching MUST take time linear in the length of the matched
 string for a fixed pattern (§14). An engine that can exhibit exponential backtracking is not
@@ -440,7 +446,7 @@ describes the member **in that element**:
    semantic equality of the value model.
 
 A member that is undeclared under `otherKeys` (a node of `type = any`) therefore compares by
-value-model equality, so `id = 1` and `id = "1"` are duplicates, and two maps with the same entries
+value-model equality, so `id = 1` and `id "1"` are duplicates, and two maps with the same entries
 are duplicates. The same applies to an explicit null member: its comparison key is the null value
 itself, so every participating element whose member is explicit null after the first is a
 `DUPLICATE`; an element whose member is absent is not compared at all.
@@ -533,8 +539,8 @@ The **line** of a location is fixed as follows, for data documents and schema do
 | Problem is reported at | Line |
 | --- | --- |
 | a string value | The line of the value: its entry line or its element line |
-| explicit null | The line of the entry or element that holds `=~` |
-| a map or array value | The line of its opener: the entry line `key ={` or the element line `={`; empty and nonempty collections alike use this block opener |
+| explicit null | The line of the entry or element that holds `~` |
+| a map or array value | The line of its opener: the entry line `key {` or the element line `{`; empty and nonempty collections alike use this block opener |
 | the root map | Line 1, always, even when the document begins with blank or comment lines, and even when the document is empty |
 | a key | The line of the entry that holds the key |
 | a missing member | The line of the map that should hold it |
@@ -605,7 +611,8 @@ phases produced no problem, because the semantic checks of phase 3 need well-for
 
 1. **Version.** If the document has no `riffleSchema` key, report `MISSING` at the root (line 1).
    If its value is anything other than the string `0.1.0`, report `UNSUPPORTED_VERSION`; a map, an
-   array, and the strings `01`, `1.0`, and `2` all qualify, while `riffleSchema = "0.1.0"` is the
+   array, and the strings `01`, `1.0`, `2`, and `"0.1.0"` (written `riffleSchema = "0.1.0"`, with
+   its quotation marks as data) all qualify, while the escaped string `riffleSchema "0.1.0"` is the
    string `0.1.0` and is accepted. In either case stop: no other phase runs, and no other problem is
    reported.
 2. **Structure.** Validate the schema document as data against the meta-schema of §15, collecting
@@ -757,8 +764,8 @@ offers a defaults operation MUST behave as follows:
    then described by its `keys` member node, or else by `otherKeys`, and an array element by
    `items`. A string or explicit null has no children, and nothing is filled under `any`.
 4. An inserted value is the value written in the schema, with no location, and with its path
-   computed from the position it is inserted at. A default written as `=~` is inserted as explicit
-   null with no location and no children; a default written as `=~` satisfies only a `null` node,
+   computed from the position it is inserted at. A default written as `default ~` is inserted as
+   explicit null with no location and no children; such a default satisfies only a `null` node,
    an `any` node, or a union alternative that selects a `null` node, and is rejected as
    `INVALID_DEFAULT` otherwise (§11).
 5. Nothing else changes: no entry is reordered, removed, renamed, or coerced, and a value that was
@@ -824,13 +831,13 @@ because it cannot express the member-position rule; phase 3 rejects them elsewhe
 ```riffle
 riffleSchema = 0.1.0
 description = The meta-schema for Riffle schema version 0.1.0; it validates every schema document.
-definitions ={
-    version ={
+definitions {
+    version {
         type = string
     }
-    typeName ={
+    typeName {
         type = string
-        values =[
+        values [
             = any
             = array
             = boolean
@@ -844,600 +851,600 @@ definitions ={
             = taggedUnion
         ]
     }
-    ruleName ={
+    ruleName {
         type = string
     }
-    text ={
+    text {
         type = string
         notBlank = true
     }
-    count ={
+    count {
         type = integer
         min = 0
     }
-    integerText ={
+    integerText {
         type = integer
     }
-    decimalText ={
+    decimalText {
         type = decimal
     }
-    flag ={
+    flag {
         type = string
-        values =[
+        values [
             = true
         ]
     }
-    documentation ={
+    documentation {
         type = string
     }
-    anyValue ={
+    anyValue {
         type = any
     }
-    keyList ={
+    keyList {
         type = array
         minItems = 1
-        items ={
+        items {
             type = ref
             definition = text
         }
     }
-    node ={
+    node {
         type = taggedUnion
         discriminator = type
-        cases ={
-            any ={
+        cases {
+            any {
                 type = ref
                 definition = anyNode
             }
-            array ={
+            array {
                 type = ref
                 definition = arrayNode
             }
-            boolean ={
+            boolean {
                 type = ref
                 definition = booleanNode
             }
-            decimal ={
+            decimal {
                 type = ref
                 definition = decimalNode
             }
-            integer ={
+            integer {
                 type = ref
                 definition = integerNode
             }
-            kindUnion ={
+            kindUnion {
                 type = ref
                 definition = kindUnionNode
             }
-            map ={
+            map {
                 type = ref
                 definition = mapNode
             }
-            null ={
+            null {
                 type = ref
                 definition = nullNode
             }
-            ref ={
+            ref {
                 type = ref
                 definition = referenceNode
             }
-            string ={
+            string {
                 type = ref
                 definition = stringNode
             }
-            taggedUnion ={
+            taggedUnion {
                 type = ref
                 definition = taggedUnionNode
             }
         }
     }
-    anyNode ={
+    anyNode {
         type = map
-        keys ={
-            type ={
+        keys {
+            type {
                 type = ref
                 definition = typeName
             }
-            description ={
+            description {
                 type = ref
                 definition = documentation
                 optional = true
             }
-            optional ={
+            optional {
                 type = ref
                 definition = flag
                 optional = true
             }
-            default ={
+            default {
                 type = ref
                 definition = anyValue
                 optional = true
             }
         }
     }
-    nullNode ={
+    nullNode {
         type = map
-        keys ={
-            type ={
+        keys {
+            type {
                 type = ref
                 definition = typeName
             }
-            description ={
+            description {
                 type = ref
                 definition = documentation
                 optional = true
             }
-            optional ={
+            optional {
                 type = ref
                 definition = flag
                 optional = true
             }
-            default ={
+            default {
                 type = ref
                 definition = anyValue
                 optional = true
             }
         }
     }
-    stringNode ={
+    stringNode {
         type = map
-        keys ={
-            type ={
+        keys {
+            type {
                 type = ref
                 definition = typeName
             }
-            minLength ={
+            minLength {
                 type = ref
                 definition = count
                 optional = true
             }
-            maxLength ={
+            maxLength {
                 type = ref
                 definition = count
                 optional = true
             }
-            notBlank ={
+            notBlank {
                 type = ref
                 definition = flag
                 optional = true
             }
-            pattern ={
+            pattern {
                 type = ref
                 definition = text
                 optional = true
             }
-            values ={
+            values {
                 type = array
                 minItems = 1
-                items ={
+                items {
                     type = string
                 }
                 optional = true
             }
-            description ={
+            description {
                 type = ref
                 definition = documentation
                 optional = true
             }
-            optional ={
+            optional {
                 type = ref
                 definition = flag
                 optional = true
             }
-            default ={
+            default {
                 type = ref
                 definition = anyValue
                 optional = true
             }
         }
     }
-    integerNode ={
+    integerNode {
         type = map
-        keys ={
-            type ={
+        keys {
+            type {
                 type = ref
                 definition = typeName
             }
-            min ={
+            min {
                 type = ref
                 definition = integerText
                 optional = true
             }
-            max ={
+            max {
                 type = ref
                 definition = integerText
                 optional = true
             }
-            values ={
+            values {
                 type = array
                 minItems = 1
-                items ={
+                items {
                     type = integer
                 }
                 optional = true
             }
-            description ={
+            description {
                 type = ref
                 definition = documentation
                 optional = true
             }
-            optional ={
+            optional {
                 type = ref
                 definition = flag
                 optional = true
             }
-            default ={
+            default {
                 type = ref
                 definition = anyValue
                 optional = true
             }
         }
     }
-    decimalNode ={
+    decimalNode {
         type = map
-        keys ={
-            type ={
+        keys {
+            type {
                 type = ref
                 definition = typeName
             }
-            min ={
+            min {
                 type = ref
                 definition = decimalText
                 optional = true
             }
-            max ={
+            max {
                 type = ref
                 definition = decimalText
                 optional = true
             }
-            minExclusive ={
+            minExclusive {
                 type = ref
                 definition = flag
                 optional = true
             }
-            maxExclusive ={
+            maxExclusive {
                 type = ref
                 definition = flag
                 optional = true
             }
-            values ={
+            values {
                 type = array
                 minItems = 1
-                items ={
+                items {
                     type = decimal
                 }
                 optional = true
             }
-            description ={
+            description {
                 type = ref
                 definition = documentation
                 optional = true
             }
-            optional ={
+            optional {
                 type = ref
                 definition = flag
                 optional = true
             }
-            default ={
+            default {
                 type = ref
                 definition = anyValue
                 optional = true
             }
         }
     }
-    booleanNode ={
+    booleanNode {
         type = map
-        keys ={
-            type ={
+        keys {
+            type {
                 type = ref
                 definition = typeName
             }
-            description ={
+            description {
                 type = ref
                 definition = documentation
                 optional = true
             }
-            optional ={
+            optional {
                 type = ref
                 definition = flag
                 optional = true
             }
-            default ={
+            default {
                 type = ref
                 definition = anyValue
                 optional = true
             }
         }
     }
-    mapNode ={
+    mapNode {
         type = map
-        keys ={
-            type ={
+        keys {
+            type {
                 type = ref
                 definition = typeName
             }
-            keys ={
+            keys {
                 type = map
-                otherKeys ={
+                otherKeys {
                     type = ref
                     definition = node
                 }
                 optional = true
             }
-            otherKeys ={
+            otherKeys {
                 type = ref
                 definition = node
                 optional = true
             }
-            keyPattern ={
+            keyPattern {
                 type = ref
                 definition = text
                 optional = true
             }
-            minKeys ={
+            minKeys {
                 type = ref
                 definition = count
                 optional = true
             }
-            maxKeys ={
+            maxKeys {
                 type = ref
                 definition = count
                 optional = true
             }
-            rules ={
+            rules {
                 type = array
                 minItems = 1
-                items ={
+                items {
                     type = ref
                     definition = ruleNode
                 }
                 optional = true
             }
-            description ={
+            description {
                 type = ref
                 definition = documentation
                 optional = true
             }
-            optional ={
+            optional {
                 type = ref
                 definition = flag
                 optional = true
             }
-            default ={
+            default {
                 type = ref
                 definition = anyValue
                 optional = true
             }
         }
     }
-    arrayNode ={
+    arrayNode {
         type = map
-        keys ={
-            type ={
+        keys {
+            type {
                 type = ref
                 definition = typeName
             }
-            items ={
+            items {
                 type = ref
                 definition = node
             }
-            minItems ={
+            minItems {
                 type = ref
                 definition = count
                 optional = true
             }
-            maxItems ={
+            maxItems {
                 type = ref
                 definition = count
                 optional = true
             }
-            unique ={
+            unique {
                 type = ref
                 definition = flag
                 optional = true
             }
-            uniqueKey ={
+            uniqueKey {
                 type = ref
                 definition = text
                 optional = true
             }
-            description ={
+            description {
                 type = ref
                 definition = documentation
                 optional = true
             }
-            optional ={
+            optional {
                 type = ref
                 definition = flag
                 optional = true
             }
-            default ={
+            default {
                 type = ref
                 definition = anyValue
                 optional = true
             }
         }
     }
-    referenceNode ={
+    referenceNode {
         type = map
-        keys ={
-            type ={
+        keys {
+            type {
                 type = ref
                 definition = typeName
             }
-            definition ={
+            definition {
                 type = ref
                 definition = text
             }
-            description ={
+            description {
                 type = ref
                 definition = documentation
                 optional = true
             }
-            optional ={
+            optional {
                 type = ref
                 definition = flag
                 optional = true
             }
-            default ={
+            default {
                 type = ref
                 definition = anyValue
                 optional = true
             }
         }
     }
-    taggedUnionNode ={
+    taggedUnionNode {
         type = map
-        keys ={
-            type ={
+        keys {
+            type {
                 type = ref
                 definition = typeName
             }
-            discriminator ={
+            discriminator {
                 type = ref
                 definition = text
             }
-            cases ={
+            cases {
                 type = map
                 minKeys = 1
-                otherKeys ={
+                otherKeys {
                     type = ref
                     definition = node
                 }
             }
-            description ={
+            description {
                 type = ref
                 definition = documentation
                 optional = true
             }
-            optional ={
+            optional {
                 type = ref
                 definition = flag
                 optional = true
             }
-            default ={
+            default {
                 type = ref
                 definition = anyValue
                 optional = true
             }
         }
     }
-    kindUnionNode ={
+    kindUnionNode {
         type = map
-        keys ={
-            type ={
+        keys {
+            type {
                 type = ref
                 definition = typeName
             }
-            string ={
+            string {
                 type = ref
                 definition = node
                 optional = true
             }
-            map ={
+            map {
                 type = ref
                 definition = node
                 optional = true
             }
-            array ={
+            array {
                 type = ref
                 definition = node
                 optional = true
             }
-            null ={
+            null {
                 type = ref
                 definition = node
                 optional = true
             }
-            description ={
+            description {
                 type = ref
                 definition = documentation
                 optional = true
             }
-            optional ={
+            optional {
                 type = ref
                 definition = flag
                 optional = true
             }
-            default ={
+            default {
                 type = ref
                 definition = anyValue
                 optional = true
             }
         }
     }
-    ruleNode ={
+    ruleNode {
         type = taggedUnion
         discriminator = rule
-        cases ={
-            exactlyOne ={
+        cases {
+            exactlyOne {
                 type = map
-                keys ={
-                    rule ={
+                keys {
+                    rule {
                         type = ref
                         definition = ruleName
                     }
-                    keys ={
+                    keys {
                         type = ref
                         definition = keyList
                     }
                 }
             }
-            atMostOne ={
+            atMostOne {
                 type = map
-                keys ={
-                    rule ={
+                keys {
+                    rule {
                         type = ref
                         definition = ruleName
                     }
-                    keys ={
+                    keys {
                         type = ref
                         definition = keyList
                     }
                 }
             }
-            allOrNone ={
+            allOrNone {
                 type = map
-                keys ={
-                    rule ={
+                keys {
+                    rule {
                         type = ref
                         definition = ruleName
                     }
-                    keys ={
+                    keys {
                         type = ref
                         definition = keyList
                     }
                 }
             }
-            requires ={
+            requires {
                 type = map
-                keys ={
-                    rule ={
+                keys {
+                    rule {
                         type = ref
                         definition = ruleName
                     }
-                    key ={
+                    key {
                         type = ref
                         definition = text
                     }
-                    keys ={
+                    keys {
                         type = ref
                         definition = keyList
                     }
                 }
             }
-            memberOf ={
+            memberOf {
                 type = map
-                keys ={
-                    rule ={
+                keys {
+                    rule {
                         type = ref
                         definition = ruleName
                     }
-                    key ={
+                    key {
                         type = ref
                         definition = text
                     }
-                    array ={
+                    array {
                         type = ref
                         definition = text
                     }
@@ -1446,25 +1453,25 @@ definitions ={
         }
     }
 }
-root ={
+root {
     type = map
-    keys ={
-        riffleSchema ={
+    keys {
+        riffleSchema {
             type = ref
             definition = version
         }
-        description ={
+        description {
             type = ref
             definition = documentation
             optional = true
         }
-        root ={
+        root {
             type = ref
             definition = node
         }
-        definitions ={
+        definitions {
             type = map
-            otherKeys ={
+            otherKeys {
                 type = ref
                 definition = node
             }
@@ -1485,9 +1492,9 @@ The schema of §2, the meta-schema of §15, and each schema below MUST load with
 
 ```riffle
 riffleSchema = 0.1.0
-root ={
+root {
     type = map
-    otherKeys ={
+    otherKeys {
         type = any
     }
 }
@@ -1495,17 +1502,17 @@ root ={
 
 ```riffle
 riffleSchema = 0.1.0
-definitions ={
-    tree ={
+definitions {
+    tree {
         type = map
-        keys ={
-            name ={
+        keys {
+            name {
                 type = string
             }
-            children ={
+            children {
                 type = array
                 optional = true
-                items ={
+                items {
                     type = ref
                     definition = tree
                 }
@@ -1513,7 +1520,7 @@ definitions ={
         }
     }
 }
-root ={
+root {
     type = ref
     definition = tree
 }
@@ -1521,17 +1528,17 @@ root ={
 
 ```riffle
 riffleSchema = 0.1.0
-root ={
+root {
     type = map
-    keys ={
-        note ={
+    keys {
+        note {
             type = null
             optional = true
         }
-        fallback ={
+        fallback {
             type = any
             optional = true
-            default =~
+            default ~
         }
     }
 }
@@ -1539,32 +1546,32 @@ root ={
 
 ```riffle
 riffleSchema = 0.1.0
-root ={
+root {
     type = map
-    keys ={
-        shape ={
+    keys {
+        shape {
             type = taggedUnion
             discriminator = shape
-            cases ={
-                circle ={
+            cases {
+                circle {
                     type = map
-                    keys ={
-                        shape ={
+                    keys {
+                        shape {
                             type = string
                         }
-                        radius ={
+                        radius {
                             type = decimal
                             min = 0
                         }
                     }
                 }
-                square ={
+                square {
                     type = map
-                    keys ={
-                        shape ={
+                    keys {
+                        shape {
                             type = string
                         }
-                        side ={
+                        side {
                             type = decimal
                             min = 0
                         }
@@ -1582,20 +1589,20 @@ Each input is one schema document. It MUST load with exactly the listed problem.
 
 | Input | Category | Path |
 | --- | --- | --- |
-| `root ={\n    type = any\n}` | `MISSING` | `/riffleSchema` |
-| `riffleSchema = 2\nroot ={\n    type = any\n}` | `UNSUPPORTED_VERSION` | `/riffleSchema` |
-| `riffleSchema = 0.1.0\nroot ={\n    type = any\n}\nversion = 1` | `UNKNOWN_KEY` | `/version` |
-| `riffleSchema = 0.1.0\nroot ={\n    type = string\n    minLength = -1\n}` | `OUT_OF_RANGE` | `/root/minLength` |
-| `riffleSchema = 0.1.0\nroot ={\n    type = null\n}` | `INVALID_ROOT` | `/root` |
-| `riffleSchema = 0.1.0\nroot ={\n    type = map\n    keys ={\n        a ={\n            type = kindUnion\n            string ={\n                type = string\n            }\n            null ={\n                type = string\n            }\n        }\n    }\n}` | `INVALID_CONSTRAINT` | `/root/keys/a/null` |
-| `riffleSchema = 0.1.0\nroot ={\n    type = integer\n    minLength = 3\n}` | `UNKNOWN_KEY` | `/root/minLength` |
-| `riffleSchema = 0.1.0\nroot ={\n    type = maps\n}` | `NOT_ALLOWED` | `/root/type` |
-| `riffleSchema = 0.1.0\nroot ={\n    type = map\n    keyPattern = x\n}` | `INVALID_CONSTRAINT` | `/root` |
-| `riffleSchema = 0.1.0\nroot ={\n    type = string\n    pattern = "([a-z]"\n}` | `INVALID_PATTERN` | `/root/pattern` |
-| `riffleSchema = 0.1.0\ndefinitions ={\n    unused ={\n        type = any\n    }\n}\nroot ={\n    type = map\n}` | `UNUSED_DEFINITION` | `/definitions/unused` |
-| `riffleSchema = 0.1.0\nroot ={\n    type = integer\n    min = 1\n    max = 0\n}` | `INVALID_CONSTRAINT` | `/root` |
-| `riffleSchema = 0.1.0\nroot ={\n    type = map\n    keys ={\n        a ={\n            type = any\n            default = 1\n        }\n    }\n}` | `INVALID_CONSTRAINT` | `/root/keys/a` |
-| `riffleSchema = 0.1.0\nroot ={\n    type = string\n}` | `INVALID_ROOT` | `/root` |
+| `root {\n    type = any\n}` | `MISSING` | `/riffleSchema` |
+| `riffleSchema = 2\nroot {\n    type = any\n}` | `UNSUPPORTED_VERSION` | `/riffleSchema` |
+| `riffleSchema = 0.1.0\nroot {\n    type = any\n}\nversion = 1` | `UNKNOWN_KEY` | `/version` |
+| `riffleSchema = 0.1.0\nroot {\n    type = string\n    minLength = -1\n}` | `OUT_OF_RANGE` | `/root/minLength` |
+| `riffleSchema = 0.1.0\nroot {\n    type = null\n}` | `INVALID_ROOT` | `/root` |
+| `riffleSchema = 0.1.0\nroot {\n    type = map\n    keys {\n        a {\n            type = kindUnion\n            string {\n                type = string\n            }\n            null {\n                type = string\n            }\n        }\n    }\n}` | `INVALID_CONSTRAINT` | `/root/keys/a/null` |
+| `riffleSchema = 0.1.0\nroot {\n    type = integer\n    minLength = 3\n}` | `UNKNOWN_KEY` | `/root/minLength` |
+| `riffleSchema = 0.1.0\nroot {\n    type = maps\n}` | `NOT_ALLOWED` | `/root/type` |
+| `riffleSchema = 0.1.0\nroot {\n    type = map\n    keyPattern = x\n}` | `INVALID_CONSTRAINT` | `/root` |
+| `riffleSchema = 0.1.0\nroot {\n    type = string\n    pattern = ([a-z]\n}` | `INVALID_PATTERN` | `/root/pattern` |
+| `riffleSchema = 0.1.0\ndefinitions {\n    unused {\n        type = any\n    }\n}\nroot {\n    type = map\n}` | `UNUSED_DEFINITION` | `/definitions/unused` |
+| `riffleSchema = 0.1.0\nroot {\n    type = integer\n    min = 1\n    max = 0\n}` | `INVALID_CONSTRAINT` | `/root` |
+| `riffleSchema = 0.1.0\nroot {\n    type = map\n    keys {\n        a {\n            type = any\n            default = 1\n        }\n    }\n}` | `INVALID_CONSTRAINT` | `/root/keys/a` |
+| `riffleSchema = 0.1.0\nroot {\n    type = string\n}` | `INVALID_ROOT` | `/root` |
 
 The first two rows show phase one of §11: an unreadable version stops the load, so nothing else the
 document gets wrong is reported. `any` cannot be the root node, because the root of a document is a
@@ -1621,8 +1628,8 @@ Riffle form):
 | Document | Category | Path |
 | --- | --- | --- |
 | `mode = 3` | — | no problems |
-| `mode ={\n}` | — | no problems |
-| `mode =~` | — | no problems |
+| `mode {\n}` | — | no problems |
+| `mode ~` | — | no problems |
 | `mode = 1.5` | `INVALID_FORMAT` | `/mode` |
 
 Against a schema whose root map has `type = array` in `keys` under the name `values`, with
@@ -1630,8 +1637,8 @@ Against a schema whose root map has `type = array` in `keys` under the name `val
 
 | Document | Category | Path |
 | --- | --- | --- |
-| `values =[\n    = 1\n    = 1.0\n]` | `DUPLICATE` | `/values[1]` |
-| `values =[\n    = 1\n    = -0\n]` | — | no problems |
+| `values [\n    = 1\n    = 1.0\n]` | `DUPLICATE` | `/values[1]` |
+| `values [\n    = 1\n    = -0\n]` | — | no problems |
 
 ### 16.4 Required test categories
 

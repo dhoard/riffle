@@ -1,7 +1,7 @@
-requiredNull =~
-requiredNullable =~
-optionalNullable =~
-anyValue =~
-other =[
-    =~
+requiredNull ~
+requiredNullable ~
+optionalNullable ~
+anyValue ~
+other [
+    ~
 ]

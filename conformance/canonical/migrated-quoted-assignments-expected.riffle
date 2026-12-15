@@ -1,0 +1,13 @@
+name = gateway
+empty =
+padded "  keep  "
+quote = "
+message = He said "hello"
+ends = x"
+path = C:\temp
+regex = \w+
+tabbed "a\tb"
+carriage "a\rb"
+bom "\uFEFF"
+paddedQuote " hello \""
+literalQuotes = "gateway"

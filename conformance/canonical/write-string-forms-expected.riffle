@@ -1,0 +1,58 @@
+quoted = "hello"
+oneQuote = "
+twoQuotes = ""
+nullWord = null
+tilde = ~
+bracket = [
+brace = {
+angle = < EOF
+oldNull = =~
+backslashN = \n
+hash = #x
+supplementary = 😀
+padded "  hello  "
+paddedQuotes "  He said \"hi\"  "
+tab "a\tb"
+spaceQuote " \""
+cr "a\rb"
+spaceBackslash " a\\"
+controls "\u001F\u007F\uFEFF"
+list [
+    =
+    = x
+    "  p  "
+    ~
+    {
+    }
+    [
+    ]
+    < EOF
+        a
+        b
+        EOF
+]
+collision < EOF1
+    first
+    EOF
+    last
+    EOF1
+finalLf < EOF
+    first
+
+    EOF
+finalLfs < EOF
+    a
+
+
+    EOF
+blankish < EOF
+    a
+      
+    b
+    EOF
+tabbed < EOF
+    a
+    	b
+    EOF
+multiCr "a\nb\rc"
+multiControl "a\u001F\nb"

@@ -3,7 +3,7 @@ array-text = []
 operator-text = ={}
 other-operator-text = =[]
 quoted = ={}
-array =[
+array [
     = {}
     = []
     = ={}

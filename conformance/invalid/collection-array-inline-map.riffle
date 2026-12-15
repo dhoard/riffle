@@ -1,3 +1,3 @@
-items =[
-    ={ name = value }
+items [
+    { name = value }
 ]
