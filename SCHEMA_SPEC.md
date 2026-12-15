@@ -174,10 +174,14 @@ A schema document may hold only these top-level keys:
 | `root` | yes | The node that describes the data document (§4) |
 | `definitions` | no | A map from a name to a node, for reuse through `ref` (§9) |
 
-Every key in a schema document, and every name a schema declares — a `keys` member name, a
-`definitions` name, a `uniqueKey` name, and the keys named by a rule (§8) — is an ordinary Riffle
-key and MUST satisfy §6.2 of `LANGUAGE_SPEC.md`. A schema document that holds a key outside that
-alphabet is a parse failure, not a schema problem, exactly like any other syntax error.
+Every key in a schema document, including every `keys` member name and every `definitions` name,
+is an ordinary Riffle key and MUST satisfy §6.2 of `LANGUAGE_SPEC.md`. A schema document that holds
+a key outside that alphabet is a parse failure, not a schema problem, exactly like any other syntax
+error. A name that a schema writes as a **value** — a `uniqueKey` name, a `definition` name, and the
+members a rule names (§8) — is ordinary text and is not checked against that alphabet. Such a name
+simply never matches a declared member or definition: a rule or a `ref` that names nothing is
+reported by its own check (§11), and a `uniqueKey` that no map can hold makes no element take part
+(§7).
 
 Any other top-level key is a problem (§11). A key named `riffleSchema`, `version`, `root`, or any
 other legal name is ordinary data in a **data** document: only a schema document gives these keys
@@ -218,14 +222,18 @@ carry:
 | `default` | Any Riffle value, inserted by the defaults operation (§13) when the key is absent |
 
 A `default` requires `optional : true` on the same node and MUST itself satisfy the node it
-belongs to (§11). A member is required unless it declares `optional : true`.
+belongs to (§11). A member is required unless it declares `optional : true`. Being a member node is
+a matter of position: a definition is never a member node, even when a member refers to it through
+`ref`, so `optional` and `default` belong on the `ref` node in `keys`, never in the definition.
 
 The **flags** are exactly `optional`, `notBlank`, `unique`, `minExclusive`, and `maxExclusive`. A
 flag accepts only the string `true`. `optional : false` is a problem, because omitting the keyword
 already says false.
 
 `values` lists the only accepted values of its node. It MUST NOT appear together with any other
-constraint keyword of the same node, MUST NOT be empty, and MUST NOT hold two entries that are
+constraint keyword of the same node — `minLength`, `maxLength`, `notBlank`, `pattern`, `min`, `max`,
+`minExclusive`, or `maxExclusive` — while `description`, `optional`, and `default` are not
+constraints and may accompany it. It MUST NOT be empty, and MUST NOT hold two entries that are
 equal for the node's type (§5, §11).
 
 ## 5. Scalar types
@@ -292,7 +300,7 @@ exactly when their keys are equal:
 | `string`, `boolean` | The text |
 | any other node, or a map or array value | The value itself, compared by the semantic equality of the value model (§3.2 of `LANGUAGE_SPEC.md`) |
 
-A number is never equal to a text. So two values that both fail the interpretation compare as text:
+A number is never equal to a text, and an integer key never equals a decimal key, even when the two numbers are equal: integer `1` and decimal `1.0` differ. That can matter only where one comparison meets members described by different types (§7). Two decimal keys compare mathematically, so `1.0` equals `1.00`. So two values that both fail the interpretation compare as text:
 `x` equals `x`, and `01` differs from `1`. A value that fails the interpretation never reaches a
 `values` check, because its `INVALID_FORMAT` or `OUT_OF_RANGE` problem stops its checks (§12). It
 does take part in `unique`, `uniqueKey`, and `memberOf`, which compare with these keys after the
@@ -306,7 +314,7 @@ string: no searching, no partial match, and no implicit anchors. A `keyPattern` 
 keys a document may use; it can never widen what a key may be, because a string outside the key
 alphabet of §6.2 of `LANGUAGE_SPEC.md` never reaches validation: the document fails to parse.
 
-The profile is the RFC 9485 grammar exactly:
+The profile accepts exactly the patterns of the RFC 9485 grammar (Figure 1 of RFC 9485), plus the escape `\$`. Appendix C restates that grammar as ABNF with this one change, and is normative:
 
 - Alternation `|`, concatenation, groups `( )`, the single-character wildcard `.`, character
   classes `[ ]`, and the quantifiers `?`, `*`, `+`, `{n}`, `{n,}`, `{n,m}`.
@@ -335,6 +343,8 @@ Clarifications, where RFC 9485 leaves a choice open:
 
 - `^` and `$` are zero-width assertions: `^` matches only at the start of the string and `$` only at
   its end. Because the match covers the whole string, both are redundant and SHOULD be omitted.
+  In the grammar they are still atoms, so a quantifier may follow them, and a quantified assertion
+  is still an assertion: `^*a`, `^{2}a`, and `a$+` all match exactly the string `a`.
   Reading them as assertions is what RFC 9485 §5.3 assumes when it maps an I-Regexp to an
   ECMAScript, PCRE, RE2 or Ruby pattern unchanged.
 - A count in a range quantifier is decimal digits, and a leading zero is allowed, as the RFC 9485
@@ -418,6 +428,10 @@ the comparison keys of §5, for the type of the node that describes the member *
 A member that is undeclared under `otherKeys : { type : any }` therefore compares by value-model
 equality, so `id : 1` and `id : "1"` are duplicates, and `id : {}` and `id : {}` are duplicates.
 
+Both keywords report `DUPLICATE` once at each element that equals an earlier element, in element
+order, however many earlier elements it equals: three equal elements give two problems, at the
+second and the third. A `uniqueKey` duplicate is reported at the element, not at its member.
+
 ## 8. Rules
 
 A `map` node may declare `rules`, a nonempty array in which each element is a map holding a `rule`
@@ -435,9 +449,13 @@ rule that names anything else is a problem (§11). Rules are checked in the orde
 `exactlyOne`, `atMostOne` and `allOrNone` need at least two distinct members in `keys`, and every
 member they name MUST be optional. `requires` names a `key` and at least one key in `keys`, and
 every member named in `keys` MUST be optional; the rule constrains presence only, so `key` itself
-may be required. `memberOf` names a scalar `key` member and an `array` member whose item node has
-the same type as that `key` member; the rule is checked only when both are present, so presence is
-governed by the member declarations alone (§11).
+may be required. No rule may name one member twice in its `keys`; that is the only repetition a
+rule can have, so a `requires` that also names its `key` in `keys` is well-formed, and the
+repetition adds nothing. `memberOf` names a scalar `key` member and an `array` member whose item
+node has the same type as that `key` member, both compared after resolving `ref` nodes; the rule is
+checked only when both are present, so presence is governed by the member declarations alone
+(§11). When the value of the `array` member is not an array, the rule is not checked: that value's
+own `WRONG_KIND` already reports it.
 
 A rule element holds only `rule` and its operands; any other key in a rule element is a problem.
 
@@ -566,8 +584,8 @@ phases produced no problem, because the semantic checks of phase 3 need well-for
 2. **Structure.** Validate the schema document as data against the meta-schema of §15, collecting
    **every** problem it reports, in the order of §12. Paths and locations are those of the schema
    document.
-3. **Semantics.** Walk the schema in the document order of its nodes and collect every problem from
-   the checks below, then the definition checks.
+3. **Semantics.** Walk the schema as described below and collect every problem from the checks
+   below, then the definition checks.
 
 Checks at a node, in this order:
 
@@ -575,27 +593,48 @@ Checks at a node, in this order:
    same type; every bound pair leaves a non-empty range, including the exclusive flags; an exclusive
    flag has its bound; `keyPattern` has `otherKeys`; `unique` and `uniqueKey` are not both present;
    `optional` and `default` appear only on a member node; `default` has `optional : true`; the
-   values listed by `values` are distinct for the node's type. (`INVALID_CONSTRAINT`)
+   values listed by `values` are distinct for the node's type. (`INVALID_CONSTRAINT`) Only the bound
+   pairs `minLength`/`maxLength`, `min`/`max`, `minKeys`/`maxKeys`, and `minItems`/`maxItems` are
+   checked: a node that no value can satisfy for another reason, such as a `maxKeys` smaller than
+   its number of required members, is not a problem.
 2. Every `pattern` and `keyPattern` is a valid I-Regexp under §6. (`INVALID_PATTERN`)
 3. If the node is a `taggedUnion`, each case resolves to a `map` node that declares the
    discriminator as a required `string` member. (`INVALID_CONSTRAINT`)
 4. If the node is a `kindUnion`, it declares at least two alternatives and each alternative
-   resolves to a node of the kind §9 requires. (`INVALID_CONSTRAINT`)
+   resolves to a node of the kind §9 requires. (`INVALID_CONSTRAINT`) Fewer than two alternatives
+   is reported at the union node; otherwise the first alternative of the wrong kind, in the order
+   `string`, `map`, `array`, is reported at that alternative.
 5. If the node is a `ref`, its definition exists. (`UNKNOWN_DEFINITION`)
 6. If the node is `root`, it resolves to a `map` node or a `taggedUnion` node. (`INVALID_ROOT`)
 7. If the node is a member node with a `default`, that value satisfies the member node.
-   (`INVALID_DEFAULT`)
-8. If the node is a `map` node, each rule in `rules` is well-formed under §8. (`INVALID_RULE`)
+   (`INVALID_DEFAULT`) The default is not checked when the member node, or a node it reaches
+   through `keys`, `otherKeys`, `items`, `cases`, `kindUnion` alternatives, and `ref` targets, is a
+   `ref` that does not resolve, a `kindUnion` alternative of the wrong kind, or a `taggedUnion` case
+   that does not resolve to a `map` node; their own checks report those faults. A `pattern` that is
+   not a valid I-Regexp constrains nothing while a default is checked.
+8. If the node is a `map` node, its rules are well-formed under §8. (`INVALID_RULE`) The first rule
+   in `rules` that is not is reported; later rules of that node are not, because the node stops
+   after its first problem.
 
 A node stops after the first problem its own checks report, because that problem already explains
 why the node cannot be used; its child nodes are still walked, and other nodes are checked as if
 nothing had happened.
 
-The walk visits a node's child nodes in the document order of the entries that hold them: the
-entries of `keys` in document order, then `otherKeys`, then `items`, then the entries of `cases` in
-document order, then the `string`, `map`, and `array` alternatives of a `kindUnion`, then a `ref`
-target only once per definition. The top-level entries `root` and `definitions` are visited in the
-document order of the schema document.
+A check that must resolve a `ref` to decide — the case, alternative, and root checks, the
+discriminator member of a case, the operands of `memberOf`, and the default check — skips that
+decision when the resolution meets a definition that does not exist or never ends. The `ref` node's
+own check (`UNKNOWN_DEFINITION`) or pass 10 (`CIRCULAR_DEFINITION`) reports that fault, and nothing
+else does.
+
+The walk is depth-first and visits each node once. It starts with whichever of the top-level
+entries `root` and `definitions` comes first in the schema document, and walks `definitions` one
+definition at a time, in document order. At each node it runs the checks above, then walks the
+node's children in this fixed order, whatever the order of their entries in the document: the
+members of `keys` in document order, then `otherKeys`, then `items`, then the cases of `cases` in
+document order, then the `string`, `map`, and `array` alternatives of a `kindUnion`, in that order.
+The child of a `ref` node is its target definition, so the walk follows a `ref` into a definition
+that has not been walked yet and walks it there. A definition that has been walked is not walked
+again, whether it is met through another `ref` or in `definitions`.
 
 After the walk come two passes over `definitions`, the first completed before the second begins:
 
@@ -606,7 +645,9 @@ After the walk come two passes over `definitions`, the first completed before th
     positions that consume no data (§9), including a definition that refers to itself. Cycles are
     reported in the document order of their first definition. Each cycle is reported at the `type`
     entry of the first `ref` node, in document order, that lies inside the cycle's first definition
-    and names a definition of the cycle.
+    and names a definition of the cycle. That `ref` node may sit at a position that consumes data:
+    it is the first one that names a definition of the cycle, whether or not it is one of the
+    references that form the cycle.
 
 A definition can be both unused and circular, and then both problems are reported, each in its own
 pass.
@@ -643,8 +684,8 @@ For one value against one node:
      (`INVALID_LENGTH`), then `notBlank` (`BLANK`), then `pattern` (`PATTERN_MISMATCH`). Each of
      these checks is independent, so one value can produce more than one problem.
 6. For an `array` node: every element, in element order; then `minItems` and `maxItems`
-   (`INVALID_SIZE`); then `unique` and `uniqueKey` (`DUPLICATE`), reporting the later element of
-   each pair that is equal.
+   (`INVALID_SIZE`); then `unique` and `uniqueKey` (`DUPLICATE`), reported once at each element
+   that equals an earlier element, in element order (§7).
 7. For a `map` node:
    - each entry in document order: if `keys` names the key, check the value against the member node;
      otherwise, if `otherKeys` is present, check `keyPattern` against the key (`PATTERN_MISMATCH`
@@ -671,7 +712,11 @@ offers a defaults operation MUST behave as follows:
 2. Otherwise return a new value tree in which every absent optional member that declares a
    `default` holds that value, inserted **after** the entries the input already had and in the
    document order of `keys`.
-3. Filling recurses into the values the input already had and into the values it inserted.
+3. Filling recurses into the values the input already had and into the values it inserted. The
+   node that describes each value is selected as validation selects it (§12 steps 1 to 3): `ref`
+   nodes are resolved, and the `kindUnion` alternative for the value's kind and the `taggedUnion`
+   case its discriminator names are selected. A map entry is then described by its `keys` member
+   node, or else by `otherKeys`, and an array element by `items`. Nothing is filled under `any`.
 4. An inserted value is the value written in the schema, with no location, and with its path
    computed from the position it is inserted at.
 5. Nothing else changes: no entry is reordered, removed, renamed, or coerced, and a value that was
@@ -701,7 +746,8 @@ produces an equal tree.
   that limit either.
 - An implementation that offers defaults MUST traverse the input and inserted values without
   recursion that can exhaust the host stack. When a host supplies a depth limit, the filled result
-  MUST NOT exceed it.
+  MUST NOT exceed it: an operation that would exceed it fails and returns no tree. How that failure
+  is reported is host-specific.
 
 Implementations MAY impose further documented limits, which MUST NOT reject any fixture of the
 conformance suite and MUST NOT change the meaning of a conforming document within these limits.
@@ -1593,7 +1639,7 @@ I-Regexp, but two parts of this specification need care:
   satisfies §6 and §14 directly.
 - The RFC 9485 grammar is narrower than the dialects it maps to. Checking that a pattern conforms
   to the profile of §6, rather than accepting whatever the host dialect parses, needs a small
-  parser over the RFC 9485 ABNF.
+  parser over the grammar of Appendix C.
 
 `\p{…}` needs the Unicode general-category tables of the host platform: `Character.getType` in
 Java, `unicode::general_category` in Rust, `unicodedata` in Python, `unicode.IsLetter` and friends
@@ -1622,3 +1668,42 @@ because §11 and §12 walk them in document order.
 > that cannot backtrack, and check a pattern against the RFC 9485 profile of §6 before using it.
 > When a case is not specified here, prefer a problem with a regression test over a permissive
 > guess.
+
+## Appendix C: Pattern grammar (normative)
+
+This grammar accepts exactly the patterns that the grammar of RFC 9485 (Figure 1) accepts, plus the
+escape `\$`; it is the syntax of §6, written in ABNF (RFC 5234). Every quoted string in it is
+case-sensitive, as if written with the `%s` prefix of RFC 7405, and `DIGIT` is `%x30-39`. The
+grammar fixes only which patterns are syntactically valid. §6 adds the meaning of `^` and `$`, and
+§6 and §14 add the problems that the grammar alone accepts: a class range whose first character is
+greater than its last, a range quantifier whose maximum is smaller than its minimum, and a count
+above the documented limit.
+
+```abnf
+pattern      = branch *( "|" branch )
+branch       = *piece                 ; a branch may be empty: "a|", "()", "(|)"
+piece        = atom [ quantifier ]
+quantifier   = "*" / "+" / "?" / "{" count [ "," [ count ] ] "}"
+count        = 1*DIGIT                ; leading zeros are allowed: "a{01}"
+atom         = literal / "." / escape / property / class / "(" pattern ")"
+literal      = %x00-27 / %x2C-2D / %x2F-3E / %x40-5A / %x5E-7A / %x7E-D7FF / %xE000-10FFFF
+               ; every scalar value except ( ) * + . ? [ \ ] { | }
+               ; "$" (%x24) and "^" (%x5E) are literals here; §6 reads them as assertions
+escape       = "\" ( "(" / ")" / "*" / "+" / "-" / "." / "?" / "[" / "\" / "]" / "^"
+                    / "n" / "r" / "t" / "{" / "|" / "}" / "$" )
+               ; "\$" is the profile's addition to RFC 9485
+property     = "\p{" category "}" / "\P{" category "}"
+category     = "L" [ "l" / "m" / "o" / "t" / "u" ]
+             / "M" [ "c" / "e" / "n" ]
+             / "N" [ "d" / "l" / "o" ]
+             / "P" [ "c" / "d" / "e" / "f" / "i" / "o" / "s" ]
+             / "Z" [ "l" / "p" / "s" ]
+             / "S" [ "c" / "k" / "m" / "o" ]
+             / "C" [ "c" / "f" / "n" / "o" ]
+class        = "[" [ "^" ] ( "-" / class-item ) *class-item [ "-" ] "]"
+               ; "[^]" is not a class, although this rule alone would read it as
+               ; a class holding "^"
+class-item   = class-char [ "-" class-char ] / property
+class-char   = %x00-2C / %x2E-5A / %x5E-D7FF / %xE000-10FFFF / escape
+               ; every scalar value except - [ \ ], or an escape
+```

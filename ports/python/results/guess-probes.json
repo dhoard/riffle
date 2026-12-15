@@ -1,0 +1,176 @@
+{
+  "baseline": [],
+  "probes": [
+    {
+      "guess": "G03",
+      "alternative": "lowercase hex digits in \\uXXXX rejected",
+      "flipped": [
+        "invalid.quoted-key-escaped-non-ascii",
+        "valid.canonical-escapes",
+        "valid.canonical-raw-boundaries"
+      ]
+    },
+    {
+      "guess": "G04",
+      "alternative": "index digits range-checked before the index is complete",
+      "flipped": []
+    },
+    {
+      "guess": "G05",
+      "alternative": "DUPLICATE once per equal pair",
+      "flipped": [
+        "document.comparison-keys"
+      ]
+    },
+    {
+      "guess": "G06",
+      "alternative": "uniqueKey DUPLICATE at the member",
+      "flipped": [
+        "document.comparison-keys",
+        "document.unique-key-duplicate",
+        "document.unique-key-undeclared-duplicate"
+      ]
+    },
+    {
+      "guess": "G07",
+      "alternative": "walk does not follow refs",
+      "flipped": []
+    },
+    {
+      "guess": "G08",
+      "alternative": "shape checks report an unresolvable ref",
+      "flipped": [
+        "schema.invalid.unknown-and-circular"
+      ]
+    },
+    {
+      "guess": "G09",
+      "alternative": "every malformed rule reported",
+      "flipped": [
+        "schema.invalid.rules"
+      ]
+    },
+    {
+      "guess": "G10",
+      "alternative": "requires: no repetition check",
+      "flipped": []
+    },
+    {
+      "guess": "G11",
+      "alternative": "memberOf compares unresolved type names",
+      "flipped": []
+    },
+    {
+      "guess": "G12",
+      "alternative": "circular reported at a cycle-edge ref only",
+      "flipped": []
+    },
+    {
+      "guess": "G13",
+      "alternative": "quantifier after ^ or $ accepted",
+      "flipped": []
+    },
+    {
+      "guess": "G15",
+      "alternative": "memberOf with non-array value is a violation",
+      "flipped": []
+    },
+    {
+      "guess": "G17",
+      "alternative": "default counts as a constraint next to values",
+      "flipped": []
+    },
+    {
+      "guess": "G23",
+      "alternative": "duplicate keys in a code-built tree allowed (last wins)",
+      "flipped": []
+    },
+    {
+      "guess": "G24",
+      "alternative": "integer and decimal keys never equal",
+      "flipped": []
+    },
+    {
+      "guess": "G25a",
+      "alternative": "unescaped ] and } are literal atoms",
+      "flipped": [
+        "pattern.invalid.close-brace",
+        "pattern.invalid.close-bracket"
+      ]
+    },
+    {
+      "guess": "G25b",
+      "alternative": "empty branch rejected",
+      "flipped": [
+        "pattern.valid.empty-branch",
+        "pattern.valid.empty-branches",
+        "pattern.valid.empty-group"
+      ]
+    },
+    {
+      "guess": "G25c",
+      "alternative": "^ and $ are literal characters (RFC NormalChar)",
+      "flipped": [
+        "pattern.valid.anchors-redundant",
+        "pattern.valid.caret-alone",
+        "pattern.valid.caret-inside",
+        "pattern.valid.dollar-alone",
+        "pattern.valid.dollar-inside"
+      ]
+    },
+    {
+      "guess": "G25d",
+      "alternative": "\\$ escape not accepted",
+      "flipped": [
+        "pattern.valid.escaped-dollar",
+        "pattern.valid.every-single-character-escape"
+      ]
+    },
+    {
+      "guess": "G25e",
+      "alternative": "unescaped [ is a literal class character",
+      "flipped": [
+        "pattern.invalid.unescaped-open-bracket-in-class"
+      ]
+    },
+    {
+      "guess": "G25f",
+      "alternative": "^ after the first class position is not literal",
+      "flipped": [
+        "pattern.valid.caret-not-first",
+        "pattern.valid.negated-caret"
+      ]
+    },
+    {
+      "guess": "G26",
+      "alternative": "walk visits children in true source order",
+      "flipped": []
+    },
+    {
+      "guess": "G27",
+      "alternative": "maxKeys below required members is INVALID_CONSTRAINT",
+      "flipped": []
+    },
+    {
+      "guess": "G29",
+      "alternative": "definition nodes count as member nodes",
+      "flipped": [
+        "schema.invalid.optional-on-a-definition"
+      ]
+    },
+    {
+      "guess": "G30",
+      "alternative": "defaults do not recurse through unions",
+      "flipped": [
+        "defaults.defaults-unions-selected"
+      ]
+    },
+    {
+      "guess": "G34",
+      "alternative": "kindUnion wrong-kind alternative checked before the count",
+      "flipped": [
+        "schema.invalid.unions"
+      ]
+    }
+  ]
+}

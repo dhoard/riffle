@@ -1,0 +1,6 @@
+port : 8080
+name : x
+list : [
+    a
+    {}
+]

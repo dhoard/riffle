@@ -480,6 +480,16 @@ contract for every implementation, in any language, together with the two specif
 ./mvnw test -Dtest=SchemaConformanceTest
 ```
 
+[`ports/python/`](ports/python/README.md) is a second implementation of both specifications in Python, written
+from the specifications and the suites alone, without the Java source. It passes both suites and is kept to test
+the specifications: a behavior where it and Java disagree is a gap to close. It is not part of the Maven build.
+
+```shell
+cd ports/python
+python3 run_conformance.py
+python3 run_schema_conformance.py
+```
+
 ## Editor support
 
 [`editors/sublime/`](editors/sublime/README.md) is a Sublime Text package: a
@@ -497,6 +507,16 @@ Requires JDK 17+ and Maven 3.9+.
 
 ```shell
 ./mvnw clean verify
+```
+
+`./build.sh` builds and tests every implementation in the repository: the Java reference and the
+[Python port](ports/python/README.md). For each one it runs the unit tests and both conformance suites,
+then prints one result line per group and exits non-zero if any group failed. The Python port needs
+Python 3 with pytest. `./build.sh --help` lists the options: `--offline` for Maven, and
+`--java-only` / `--python-only`. `JAVA_HOME` selects the JDK and `PYTHON` the interpreter.
+
+```shell
+./build.sh
 ```
 
 Formatting is enforced during `verify` by Spotless using Palantir Java Format; run

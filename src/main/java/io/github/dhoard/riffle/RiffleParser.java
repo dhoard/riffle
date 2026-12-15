@@ -465,17 +465,19 @@ final class RiffleParser {
      * values use {@link #quotedValue}, whose delimiter is EOL-relative. Escape sequences never
      * contain a literal quote outside of {@code \"}, so skipping one character after a backslash
      * is sufficient to find the key's delimiter. Any malformed escape is then reported by
-     * {@link #decodeBody} at its original position.
+     * {@link #decodeBody} at its original position. The scan covers the line's content, so trailing
+     * whitespace never decides the outcome (LANGUAGE_SPEC.md §4 item 3, §9.2.1).
      */
     private Quoted quotedKey(String line, int start, int lineIndex) {
+        int end = Syntax.trimEnd(line, start);
         int i = start + 1;
-        while (i < line.length()) {
+        while (i < end) {
             char c = line.charAt(i);
             if (c == '"') {
                 return new Quoted(decodeBody(line, start + 1, i, lineIndex), i + 1);
             }
             if (c == '\\') {
-                if (i + 1 >= line.length()) {
+                if (i + 1 >= end) {
                     throw error(RiffleError.INVALID_ESCAPE, "unterminated escape", lineIndex, i);
                 }
                 i++;

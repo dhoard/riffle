@@ -1,0 +1,16 @@
+riffleSchema : 1
+root : {
+    type : taggedUnion
+    discriminator : kind
+    cases : {
+        a : {
+            type : map
+            keys : {
+                kind : {
+                    type : ref
+                    definition : missing
+                }
+            }
+        }
+    }
+}

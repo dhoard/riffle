@@ -1,0 +1,34 @@
+riffleSchema : 1
+definitions : {
+    a : {
+        type : taggedUnion
+        discriminator : t
+        cases : {
+            x : {
+                type : map
+                keys : {
+                    t : {
+                        type : string
+                    }
+                    child : {
+                        type : ref
+                        definition : a
+                    }
+                }
+            }
+            y : {
+                type : ref
+                definition : a
+            }
+        }
+    }
+}
+root : {
+    type : map
+    keys : {
+        v : {
+            type : ref
+            definition : a
+        }
+    }
+}

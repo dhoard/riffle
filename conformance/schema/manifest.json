@@ -1579,6 +1579,200 @@
       "expectedCanonical": "defaults/defaults-unions-other-alternatives-expected.riffle"
     },
     {
+      "id": "schema.invalid.member-of-unresolved-operands",
+      "expectation": "schema-invalid",
+      "schema": "schemas/invalid/member-of-unresolved-operands.riffle",
+      "problems": [
+        {
+          "category": "UNKNOWN_DEFINITION",
+          "path": "/root/keys/k/type",
+          "line": 6
+        },
+        {
+          "category": "UNKNOWN_DEFINITION",
+          "path": "/root/keys/inner/keys/arr/items/type",
+          "line": 24
+        }
+      ]
+    },
+    {
+      "id": "schema.invalid.discriminator-unresolved",
+      "expectation": "schema-invalid",
+      "schema": "schemas/invalid/discriminator-unresolved.riffle",
+      "problems": [
+        {
+          "category": "UNKNOWN_DEFINITION",
+          "path": "/root/cases/a/keys/kind/type",
+          "line": 10
+        }
+      ]
+    },
+    {
+      "id": "schema.invalid.walk-follows-refs",
+      "expectation": "schema-invalid",
+      "schema": "schemas/invalid/walk-follows-refs.riffle",
+      "problems": [
+        {
+          "category": "INVALID_CONSTRAINT",
+          "path": "/definitions/d",
+          "line": 17
+        },
+        {
+          "category": "INVALID_CONSTRAINT",
+          "path": "/root/keys/b",
+          "line": 9
+        }
+      ]
+    },
+    {
+      "id": "schema.invalid.walk-child-order",
+      "expectation": "schema-invalid",
+      "schema": "schemas/invalid/walk-child-order.riffle",
+      "problems": [
+        {
+          "category": "INVALID_CONSTRAINT",
+          "path": "/root/keys/a",
+          "line": 10
+        },
+        {
+          "category": "INVALID_CONSTRAINT",
+          "path": "/root/keys/u/string",
+          "line": 25
+        },
+        {
+          "category": "INVALID_CONSTRAINT",
+          "path": "/root/keys/u/array",
+          "line": 17
+        },
+        {
+          "category": "INVALID_CONSTRAINT",
+          "path": "/root/otherKeys",
+          "line": 4
+        }
+      ]
+    },
+    {
+      "id": "schema.invalid.circular-first-reference-consumes-data",
+      "expectation": "schema-invalid",
+      "schema": "schemas/invalid/circular-first-reference-consumes-data.riffle",
+      "problems": [
+        {
+          "category": "INVALID_CONSTRAINT",
+          "path": "/definitions/a/cases/y",
+          "line": 19
+        },
+        {
+          "category": "CIRCULAR_DEFINITION",
+          "path": "/definitions/a/cases/x/keys/child/type",
+          "line": 14
+        }
+      ]
+    },
+    {
+      "id": "schema.invalid.default-unusable-subtree",
+      "expectation": "schema-invalid",
+      "schema": "schemas/invalid/default-unusable-subtree.riffle",
+      "problems": [
+        {
+          "category": "UNKNOWN_DEFINITION",
+          "path": "/root/keys/k/keys/b/type",
+          "line": 16
+        }
+      ]
+    },
+    {
+      "id": "schema.valid.member-of-through-ref",
+      "expectation": "schema-valid",
+      "schema": "schemas/valid/member-of-through-ref.riffle"
+    },
+    {
+      "id": "schema.valid.values-with-member-keywords",
+      "expectation": "schema-valid",
+      "schema": "schemas/valid/values-with-member-keywords.riffle"
+    },
+    {
+      "id": "schema.valid.unsatisfiable-key-count",
+      "expectation": "schema-valid",
+      "schema": "schemas/valid/unsatisfiable-key-count.riffle"
+    },
+    {
+      "id": "schema.valid.requires-key-also-in-keys",
+      "expectation": "schema-valid",
+      "schema": "schemas/valid/requires-key-also-in-keys.riffle"
+    },
+    {
+      "id": "schema.valid.member-of-plain",
+      "expectation": "schema-valid",
+      "schema": "schemas/valid/member-of-plain.riffle"
+    },
+    {
+      "id": "document.member-of-array-not-an-array",
+      "expectation": "document",
+      "schema": "schemas/valid/member-of-plain.riffle",
+      "input": "documents/member-of-array-not-an-array.riffle",
+      "problems": [
+        {
+          "category": "WRONG_KIND",
+          "path": "/arr",
+          "line": 2
+        }
+      ]
+    },
+    {
+      "id": "schema.valid.unique-key-mixed-types",
+      "expectation": "schema-valid",
+      "schema": "schemas/valid/unique-key-mixed-types.riffle"
+    },
+    {
+      "id": "document.unique-key-mixed-types",
+      "expectation": "document",
+      "schema": "schemas/valid/unique-key-mixed-types.riffle",
+      "input": "documents/unique-key-mixed-types.riffle",
+      "problems": [
+        {
+          "category": "DUPLICATE",
+          "path": "/list[3]",
+          "line": 14
+        }
+      ]
+    },
+    {
+      "id": "schema.valid.value-names-outside-key-alphabet",
+      "expectation": "schema-valid",
+      "schema": "schemas/valid/value-names-outside-key-alphabet.riffle"
+    },
+    {
+      "id": "document.value-names-outside-key-alphabet",
+      "expectation": "document",
+      "schema": "schemas/valid/value-names-outside-key-alphabet.riffle",
+      "input": "documents/value-names-outside-key-alphabet.riffle",
+      "problems": []
+    },
+    {
+      "id": "schema.invalid.default-with-invalid-pattern",
+      "expectation": "schema-invalid",
+      "schema": "schemas/invalid/default-with-invalid-pattern.riffle",
+      "problems": [
+        {
+          "category": "INVALID_PATTERN",
+          "path": "/root/keys/k/keys/a/pattern",
+          "line": 14
+        }
+      ]
+    },
+    {
+      "id": "schema.invalid.member-of-circular-operand",
+      "expectation": "schema-invalid",
+      "schema": "schemas/invalid/member-of-circular-operand.riffle",
+      "problems": [
+        {
+          "category": "CIRCULAR_DEFINITION",
+          "path": "/definitions/a/type",
+          "line": 4
+        }
+      ]
+    },
+    {
       "id": "pattern.valid.literal",
       "expectation": "pattern-valid",
       "pattern": "a",
@@ -2234,6 +2428,45 @@
       ],
       "nonMatches": [
         "aaaa"
+      ]
+    },
+    {
+      "id": "pattern.valid.quantified-caret",
+      "expectation": "pattern-valid",
+      "pattern": "^*a",
+      "matches": [
+        "a"
+      ],
+      "nonMatches": [
+        "",
+        "aa",
+        "^a"
+      ]
+    },
+    {
+      "id": "pattern.valid.quantified-dollar",
+      "expectation": "pattern-valid",
+      "pattern": "a$+",
+      "matches": [
+        "a"
+      ],
+      "nonMatches": [
+        "",
+        "aa",
+        "a$"
+      ]
+    },
+    {
+      "id": "pattern.valid.counted-anchors",
+      "expectation": "pattern-valid",
+      "pattern": "^{2}a${0,3}",
+      "matches": [
+        "a"
+      ],
+      "nonMatches": [
+        "",
+        "^^a",
+        "a$"
       ]
     },
     {

@@ -52,6 +52,65 @@ class SchemaLoadTest {
         }
     }
 
+    /** A check that must resolve a ref skips it when the ref names nothing (SCHEMA_SPEC.md §11). */
+    @Test
+    void anUnresolvedReferenceIsReportedOnlyByTheReferenceItself() {
+        RiffleSchemaException memberOf =
+                catchThrowableOfType(RiffleSchemaException.class, () -> RiffleSchema.parse("""
+                riffleSchema : 1
+                root : {
+                    type : map
+                    keys : {
+                        k : {
+                            type : ref
+                            definition : missing
+                        }
+                        list : {
+                            type : array
+                            items : {
+                                type : string
+                            }
+                        }
+                    }
+                    rules : [
+                        {
+                            rule : memberOf
+                            key : k
+                            array : list
+                        }
+                    ]
+                }
+                """));
+        assertThat(memberOf.problems())
+                .extracting(
+                        problem -> problem.category(), problem -> problem.path().toString())
+                .containsExactly(tuple(RiffleValidationError.UNKNOWN_DEFINITION, "/root/keys/k/type"));
+
+        RiffleSchemaException discriminator =
+                catchThrowableOfType(RiffleSchemaException.class, () -> RiffleSchema.parse("""
+                riffleSchema : 1
+                root : {
+                    type : taggedUnion
+                    discriminator : kind
+                    cases : {
+                        a : {
+                            type : map
+                            keys : {
+                                kind : {
+                                    type : ref
+                                    definition : missing
+                                }
+                            }
+                        }
+                    }
+                }
+                """));
+        assertThat(discriminator.problems())
+                .extracting(
+                        problem -> problem.category(), problem -> problem.path().toString())
+                .containsExactly(tuple(RiffleValidationError.UNKNOWN_DEFINITION, "/root/cases/a/keys/kind/type"));
+    }
+
     @Test
     void reportsOnlyTheFirstProblemAtEachNode() {
         RiffleSchemaException failure =

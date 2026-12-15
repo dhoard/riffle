@@ -1,0 +1,23 @@
+riffleSchema : 1
+root : {
+    type : map
+    keys : {
+        k : {
+            type : map
+            optional : true
+            default : {
+                a : x
+            }
+            keys : {
+                a : {
+                    type : integer
+                }
+                b : {
+                    type : ref
+                    definition : nope
+                    optional : true
+                }
+            }
+        }
+    }
+}

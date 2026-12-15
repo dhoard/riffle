@@ -2330,6 +2330,13 @@
       "errorLine": 1
     },
     {
+      "id": "invalid.quoted-key-dangling-escape-trailing-whitespace",
+      "expectation": "invalid",
+      "input": "invalid/quoted-key-dangling-escape-trailing-whitespace.riffle",
+      "errorCategory": "INVALID_ESCAPE",
+      "errorLine": 1
+    },
+    {
       "id": "invalid.quoted-key-dangling-escape-after-bom",
       "expectation": "invalid",
       "input": "invalid/quoted-key-dangling-escape-after-bom.riffle",
@@ -3181,6 +3188,18 @@
       "id": "path.invalid.leading-zero-index",
       "expectation": "path-invalid",
       "path": "/a[01]",
+      "error": "INVALID_PATH"
+    },
+    {
+      "id": "path.invalid.leading-zero-over-range",
+      "expectation": "path-invalid",
+      "path": "/a[0999999999999]",
+      "error": "INVALID_PATH"
+    },
+    {
+      "id": "path.invalid.unclosed-over-range",
+      "expectation": "path-invalid",
+      "path": "/a[99999999999",
       "error": "INVALID_PATH"
     },
     {

@@ -34,6 +34,16 @@ class ParserFaultTest {
         });
     }
 
+    /** The quoted-key scan covers the content, so trailing whitespace never decides (§9.2.1). */
+    @ParameterizedTest
+    @ValueSource(strings = {"\"a\\", "\"a\\  ", "\"a\\\t", "\"a\\ \t "})
+    void aDanglingQuotedKeyEscapeIgnoresTrailingWhitespace(String line) {
+        assertThatThrownBy(() -> Riffle.parse(line + "\n")).isInstanceOfSatisfying(RiffleParseException.class, e -> {
+            assertThat(e.category()).isEqualTo(RiffleError.INVALID_ESCAPE);
+            assertThat(e.location().line()).isOne();
+        });
+    }
+
     static Stream<Arguments> documentLevelFaults() {
         return Stream.of(
                 Arguments.of("# \uFEFF", RiffleError.INVALID_CHARACTER),

@@ -1,0 +1,128 @@
+{
+ "schemaVersion": 1,
+ "cases": [
+  {
+   "id": "schema.valid.service",
+   "expectation": "schema-valid",
+   "schema": "schemas/invalid/keypattern.schema.riffle"
+  },
+  {
+   "id": "schema.invalid.keypattern",
+   "expectation": "schema-invalid",
+   "schema": "schemas/invalid/keypattern.schema.riffle",
+   "problems": [
+    {
+     "category": "INVALID_CONSTRAINT",
+     "path": "/root",
+     "line": 1
+    }
+   ]
+  },
+  {
+   "id": "document.service.bad",
+   "expectation": "document",
+   "schema": "schemas/valid/service.schema.riffle",
+   "input": "documents/service-bad.riffle",
+   "problems": [
+    {
+     "category": "OUT_OF_RANGE",
+     "path": "/port",
+     "line": 1
+    },
+    {
+     "category": "PATTERN_MISMATCH",
+     "path": "/env/region",
+     "line": 5
+    },
+    {
+     "category": "PATTERN_MISMATCH",
+     "path": "/env/lower_key",
+     "line": 6
+    },
+    {
+     "category": "UNKNOWN_KEY",
+     "path": "/extra",
+     "line": 8
+    },
+    {
+     "category": "MISSING",
+     "path": "/name",
+     "line": 1
+    }
+   ]
+  },
+  {
+   "id": "defaults.service.min",
+   "expectation": "defaults",
+   "schema": "schemas/valid/service.schema.riffle",
+   "input": "documents/service-bad.riffle",
+   "expectedCanonical": "defaults/service-min.riffle"
+  },
+  {
+   "id": "defaults.service.bad",
+   "expectation": "defaults",
+   "schema": "schemas/valid/service.schema.riffle",
+   "input": "documents/service-bad.riffle",
+   "problems": [
+    {
+     "category": "OUT_OF_RANGE",
+     "path": "/ports",
+     "line": 1
+    },
+    {
+     "category": "PATTERN_MISMATCH",
+     "path": "/env/region",
+     "line": 5
+    },
+    {
+     "category": "PATTERN_MISMATCH",
+     "path": "/env/lower_key",
+     "line": 6
+    },
+    {
+     "category": "UNKNOWN_KEY",
+     "path": "/extra",
+     "line": 8
+    },
+    {
+     "category": "MISSING",
+     "path": "/name",
+     "line": 1
+    },
+    {
+     "category": "RULE_VIOLATION",
+     "path": "/",
+     "line": 1
+    }
+   ]
+  },
+  {
+   "id": "pattern.valid.quote",
+   "expectation": "pattern-valid",
+   "pattern": "a\"b\\\\c\\n",
+   "matches": [
+    "a\"b\\c\n"
+   ],
+   "nonMatches": [
+    "a\"b\\c\n"
+   ]
+  },
+  {
+   "id": "pattern.valid.lead-space",
+   "expectation": "pattern-valid",
+   "pattern": " [a-z]+\t",
+   "matches": [
+    "abc"
+   ],
+   "nonMatches": [
+    "abc",
+    " abc"
+   ]
+  },
+  {
+   "id": "pattern.invalid.group",
+   "expectation": "pattern-invalid",
+   "pattern": "[a-z]"
+  }
+ ]
+}

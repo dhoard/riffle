@@ -20,7 +20,9 @@ conformance/schema/
 ## Manifest schema
 
 `manifest.json` has `schemaVersion: 1` and a `cases` array. A runner MUST reject a field or an
-`expectation` that this file does not define. Every case has an `id`, which is unique and stable
+`expectation` that this file does not define: an undefined top-level field rejects the whole
+manifest, and anything undefined inside a case fails that case. Every schema and data document in
+the suite parses; a parse failure is a failure of the case, never an expected outcome. Every case has an `id`, which is unique and stable
 (such as `document.service.port-zero`), and an `expectation`, which selects the remaining fields:
 
 | `expectation` | Required fields | What it checks |
@@ -74,7 +76,8 @@ root : {
 ```
 
 - For `pattern-invalid`, loading MUST report exactly one problem: `INVALID_PATTERN` at
-  `/root/keys/value/pattern`.
+  `/root/keys/value/pattern`. Its category, path, and count are compared; its line is not, because
+  the spelling of the pattern, and so its line, is up to the runner.
 - For `pattern-valid`, loading MUST succeed. Validating the document `value : <text>` MUST then
   report no problem for each text of `matches`. For each text of `nonMatches`, it MUST report
   exactly one problem, `PATTERN_MISMATCH` at `/value`.

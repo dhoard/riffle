@@ -145,7 +145,7 @@ A value fragment that is exactly `"""` after trimming horizontal whitespace is a
 
 **Quoted keys are different in their delimiter.** A key terminates at `:` rather than EOL, so its closing delimiter is the first unescaped `"`; interior literal quotes in a key MUST be written `\"`. Quoting is spelling, not permission: the decoded text MUST still satisfy the key alphabet of §6.2, so a key written with `\"` inside it always names an invalid key.
 
-Supported escapes are exactly `\"`, `\\`, `\n`, `\r`, `\t`, `\b`, `\f`, and `\uXXXX` (four ASCII hexadecimal digits). A `\uXXXX` escape denotes the code point with that value. An escape for a high surrogate MUST be immediately followed by an escape for a low surrogate; the pair denotes the corresponding supplementary code point. An isolated surrogate escape MUST be rejected with `INVALID_ESCAPE`, and so MUST `\u0000`. Invalid escape sequences and unclosed quotes MUST fail. Literal newlines, literal carriage returns, other unescaped control characters, and literal `U+FEFF` inside quoted strings are invalid; use `\uFEFF` for the last.
+Supported escapes are exactly `\"`, `\\`, `\n`, `\r`, `\t`, `\b`, `\f`, and `\uXXXX` (four ASCII hexadecimal digits, in either case: `0`–`9`, `a`–`f`, `A`–`F`). A `\uXXXX` escape denotes the code point with that value. An escape for a high surrogate MUST be immediately followed by an escape for a low surrogate; the pair denotes the corresponding supplementary code point. An isolated surrogate escape MUST be rejected with `INVALID_ESCAPE`, and so MUST `\u0000`. Invalid escape sequences and unclosed quotes MUST fail. Literal newlines, literal carriage returns, other unescaped control characters, and literal `U+FEFF` inside quoted strings are invalid; use `\uFEFF` for the last.
 
 Examples:
 
@@ -401,9 +401,9 @@ When the document ends in normal mode with a collection still open, report `UNCL
 
 A **quoted key** is a content that starts with `"`:
 
-1. Find the closing delimiter by scanning from the character after the opening quote. A `\` consumes itself and the character after it, and the first `"` that is not consumed this way is the closing delimiter.
-2. If the scan reaches a `\` with no character after it on the line, report `INVALID_ESCAPE`. A `\` that an earlier `\` consumed does not count: `"a\\` (escaped backslash, no closing quote) is `UNTERMINATED_STRING`.
-3. If the line ends with no closing delimiter, report `UNTERMINATED_STRING`.
+1. Find the closing delimiter by scanning the content from the character after the opening quote. The scan ends at the end of the content, so trailing whitespace never takes part in it. A `\` consumes itself and the character after it, and the first `"` that is not consumed this way is the closing delimiter.
+2. If the scan reaches a `\` that is the last character of the content, report `INVALID_ESCAPE`. A quoted key `"a\` is therefore `INVALID_ESCAPE` whether or not spaces or tabs follow it. A `\` that an earlier `\` consumed does not count: `"a\\` (escaped backslash, no closing quote) is `UNTERMINATED_STRING`.
+3. If the content ends with no closing delimiter, report `UNTERMINATED_STRING`.
 4. Decode the interior span between the delimiters from left to right and report the first fault found: `INVALID_ESCAPE` for an escape that §5.2 does not allow, or `INVALID_CHARACTER` for a literal control character.
 5. Skip horizontal whitespace after the closing delimiter. If the next character is not `:`, report `MISSING_COLON`.
 
@@ -525,7 +525,7 @@ nonzero  = "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" ;
 - A key MUST match the key alphabet of §6.2 exactly: `[A-Za-z0-9_][A-Za-z0-9_.-]*`. A path therefore cannot express an empty key, a leading `.` or `-`, a slash, a bracket, a quote, whitespace, a percent sign, or a non-ASCII character. Standalone `.` and `..` are not keys.
 - There is no trimming, case-folding, normalization, percent-decoding, URI or URL interpretation, query string, fragment, JSON Pointer escape, wildcard, or filter. `/server%20host`, `/server/host?x=1`, `/server/host#top`, and `/servers/*` are not paths.
 - Address indexes are supported from `0` through `2147483647` inclusive. An index whose decimal value is larger MUST be reported as `OUT_OF_RANGE` (§13.3), without overflow or truncation, and not as `MISSING`. A representable index outside the actual array is `MISSING`.
-- An implementation MUST validate the whole textual path, including every index range, before it reads any value. A malformed suffix is therefore reported even when an earlier segment is absent. When a path holds more than one fault, the leftmost fault decides the category: `/a[2147483648]/b[01]` is `OUT_OF_RANGE`, and `/a[01]/b[2147483648]` is `INVALID_PATH`.
+- An implementation MUST validate the whole textual path, including every index range, before it reads any value. A malformed suffix is therefore reported even when an earlier segment is absent. When a path holds more than one fault, the leftmost fault decides the category: `/a[2147483648]/b[01]` is `OUT_OF_RANGE`, and `/a[01]/b[2147483648]` is `INVALID_PATH`. Within one index, the syntax is checked before the range: only an index that matches the index syntax can be `OUT_OF_RANGE`, so `/a[0999999999999]` (a leading zero) and `/a[99999999999` (no closing bracket) are `INVALID_PATH`.
 - A path is relative to the value it is resolved against: `/` names that value, which need not be the root of the document it was parsed from.
 - For an addressable path, parsing and rendering round-trip: the text of a path of §10.1 parses to the same segments, and rendering those segments produces the same text. Rendering is canonical: exactly one `/` before the first member and between members, and an index immediately after the member it indexes with no padding.
 
@@ -574,7 +574,7 @@ Canonical output bytes MUST be:
      | `\` | `\\` |
      | LF, CR, tab, `U+0008`, `U+000C` | `\n`, `\r`, `\t`, `\b`, `\f` |
      | Any other character in `U+0000`–`U+001F`, `U+007F`, or `U+FEFF` | `\u` followed by four **uppercase** hexadecimal digits, such as `\u0001`, `\u007F`, `\uFEFF` |
-     | `"` and every other character | Itself, unescaped |
+     | `"` and every other character | Itself, unescaped, except in the one-character string `"` (below) |
 
      Interior `"` is emitted literally, because the closing delimiter is the last quote on the line. The one-character string `"` is emitted as `"\""`, never as `"""`. Non-ASCII characters, including `U+0085`, `U+2028`, and characters outside the Basic Multilingual Plane, are emitted literally.
 - Every literal `U+FEFF` in a string is emitted as `\uFEFF`; a key cannot hold one (§6.2).

@@ -431,8 +431,9 @@ class SchemaSemanticTest {
                 .isEqualTo("`memberOf` needs a scalar `key` and an `array` whose elements have that same type");
     }
 
+    /** An unresolved operand is the reference's fault, not the rule's (SCHEMA_SPEC.md §11). */
     @Test
-    void memberOfAgainstAnUnresolvedKeyStillSaysWhatItNeeds() {
+    void memberOfAgainstAnUnresolvedKeyLeavesTheFaultToTheReference() {
         List<RiffleProblem> found = problems(mapSchema("""
                 key : {
                     type : ref
@@ -452,11 +453,7 @@ class SchemaSemanticTest {
                     }
                 ]"""));
 
-        assertThat(found).extracting(RiffleProblem::category).contains(RiffleValidationError.UNKNOWN_DEFINITION);
-        assertThat(found)
-                .anySatisfy(problem -> assertThat(problem.reason())
-                        .isEqualTo(
-                                "`memberOf` needs a scalar `key` and an `array` whose elements have that same type"));
+        assertThat(found).extracting(RiffleProblem::category).containsExactly(RiffleValidationError.UNKNOWN_DEFINITION);
     }
 
     @Test

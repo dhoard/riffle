@@ -1,0 +1,32 @@
+{
+  "suite": "schema conformance",
+  "total": 244,
+  "passed": 244,
+  "byExpectation": {
+    "schema-valid": {
+      "pass": 19,
+      "fail": 0
+    },
+    "schema-invalid": {
+      "pass": 35,
+      "fail": 0
+    },
+    "document": {
+      "pass": 58,
+      "fail": 0
+    },
+    "defaults": {
+      "pass": 6,
+      "fail": 0
+    },
+    "pattern-valid": {
+      "pass": 56,
+      "fail": 0
+    },
+    "pattern-invalid": {
+      "pass": 70,
+      "fail": 0
+    }
+  },
+  "failures": []
+}

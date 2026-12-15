@@ -1,0 +1,138 @@
+{
+ "schemaVersion": 1,
+ "cases": [
+  {
+   "id": "valid.basic",
+   "expectation": "valid",
+   "input": "valid/basic.riffle",
+   "expectedCanonical": "canonical/basic.riffle",
+   "encoding": "UTF-8 with BOM",
+   "semantics": [
+    {
+     "path": "/port",
+     "kind": "string",
+     "value": "8081"
+    },
+    {
+     "path": "/list",
+     "kind": "array"
+    },
+    {
+     "path": "/nope",
+     "kind": "missing"
+    }
+   ],
+   "accessors": [
+    {
+     "path": "/port",
+     "as": "integer64",
+     "value": "8080"
+    },
+    {
+     "path": "/port",
+     "as": "decimal",
+     "value": "808E1"
+    },
+    {
+     "path": "/list/0",
+     "as": "string",
+     "error": "WRONG_KIND"
+    },
+    {
+     "path": "/list[1]",
+     "as": "map"
+    },
+    {
+     "path": "/list[5]",
+     "as": "string",
+     "error": "MISSING"
+    }
+   ]
+  },
+  {
+   "id": "invalid.dup",
+   "expectation": "invalid",
+   "input": "invalid/dup.riffle",
+   "errorCategory": "DUPLICATE_KEY",
+   "errorLine": 1
+  },
+  {
+   "id": "invalid.utf8",
+   "expectation": "invalid",
+   "input": "invalid/utf8.bin",
+   "errorCategory": "INVALID_CHARACTER",
+   "errorLine": 2,
+   "encoding": "invalid UTF-8"
+  },
+  {
+   "id": "write.basic",
+   "expectation": "write",
+   "tree": {
+    "map": [
+     [
+      "k",
+      "w\u0001"
+     ]
+    ]
+   },
+   "expectedCanonical": "canonical/written.riffle"
+  },
+  {
+   "id": "write-invalid.array-root",
+   "expectation": "write-invalid",
+   "tree": {
+    "map": [
+     [
+      "x",
+      "y"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "write-invalid.depth",
+   "expectation": "write-invalid",
+   "tree": {
+    "map": [
+     [
+      "a",
+      {
+       "map": [
+        [
+         "b",
+         {
+          "map": [
+           [
+            "c",
+            "x"
+           ]
+          ]
+         }
+        ]
+       ]
+      }
+     ]
+    ]
+   },
+   "options": {
+    "maxDepth": 3
+   }
+  },
+  {
+   "id": "path-valid.nested",
+   "expectation": "path-valid",
+   "path": "/a[0][1]/b",
+   "segments": [
+    {
+     "key": "a"
+    }
+   ]
+  },
+  {
+   "id": "path-invalid.zero",
+   "expectation": "path-invalid",
+   "path": "/a[01]",
+   "error": "OUT_OF_RANGE"
+  }
+ ]
+}

@@ -17,9 +17,13 @@ conformance/
 
 ## Manifest schema
 
-`manifest.json` has `schemaVersion: 1` and a `cases` array. A runner MUST reject a manifest field,
-case field, `expectation`, semantic `kind`, accessor `as`, or `options` key that this file does not
-define, so the manifest stays one contract rather than a dialect. Every case has an `id`, which is
+`manifest.json` has `schemaVersion: 1` and a `cases` array, and three informative top-level fields:
+`description` (free text), `defaultEncoding` (always `UTF-8`), and `defaultLineEndings` (always
+`LF`). A runner ignores `description` and MAY check the other two. A runner MUST reject a manifest
+field, case field, `expectation`, semantic `kind`, accessor `as`, or `options` key that this file
+does not define, so the manifest stays one contract rather than a dialect: an undefined top-level
+field rejects the whole manifest, and anything undefined inside a case fails that case. Every case
+has an `id`, which is
 unique and stable (such as `valid.raw-blocks`), and an `expectation`, which selects the remaining
 fields:
 
@@ -55,7 +59,8 @@ line for each category, so the pair is the same for every conforming parser.
 A semantic assertion has `path`, `kind`, and (for `string` only) a string-valued `value`:
 
 - `kind` is one of `string`, `map`, `array`, or `missing`.
-- `missing` asserts that no key or element exists at the path.
+- `missing` asserts that no key or element exists at the path: reading the path reports the access
+  category `MISSING` (spec §13.3). Any other outcome, including `WRONG_KIND`, fails the assertion.
 - Paths use the normative absolute path syntax of spec §10.1: a leading `/`, slash-separated key
   segments, and `[n]` array indexes, for example `/server/endpoints[0]/port` and
   `/schema.version`. A dot is an ordinary key character. A slash segment is always a map key and a
@@ -79,7 +84,7 @@ either an expected `value` or an expected `error`:
 | `integer64` | signed 64-bit integer | base-10 text, with `-` for negatives and no `-0` |
 | `decimal` | exact decimal | normalized `<coefficient>E<exponent>`, described below |
 | `boolean` | boolean | `true` or `false` |
-| `map`, `array` | the collection itself | no `value`; the read must succeed |
+| `map`, `array` | the collection itself | no `value`; without an `error`, the read must succeed |
 
 - Expected values are always JSON strings, never JSON numbers, so no JSON parser can round them.
 - A decimal `value` is the normalized form of spec §13.2: an optional `-`, the coefficient digits
@@ -103,7 +108,8 @@ with values no document spells directly, and with values no document can hold:
 | `{"array": [value, ...]}` | an array with those elements in that order |
 
 Map entries are pairs rather than JSON object members, because JSON object order is not reliable in
-every JSON library. A `write` case requires a map at the root and compares the serialized bytes with
+every JSON library. The keys of one map's pairs are distinct; a manifest that repeats one is
+malformed rather than a `write-invalid` case. A `write` case requires a map at the root and compares the serialized bytes with
 `expectedCanonical`; a runner also parses those bytes back and compares the result with the tree. A
 `write-invalid` case passes when the implementation refuses the tree, either when the tree is built
 or when it is written, and produces no output.

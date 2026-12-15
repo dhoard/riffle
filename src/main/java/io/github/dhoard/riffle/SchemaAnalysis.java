@@ -402,7 +402,9 @@ final class SchemaAnalysis {
                         caseNode.location(),
                         "the case `" + entry.getKey() + "` declares the discriminator `" + union.discriminator()
                                 + "` as optional, so it cannot select the case");
-            } else if (discriminator.resolve().kind() != SchemaNode.Kind.STRING) {
+            } else if (discriminator.resolved() != null
+                    && discriminator.resolved().kind() != SchemaNode.Kind.STRING) {
+                // A discriminator that does not resolve is reported by its own reference (§11).
                 add(
                         RiffleValidationError.INVALID_CONSTRAINT,
                         caseNode.path(),
@@ -606,10 +608,14 @@ final class SchemaAnalysis {
         if (keyMember == null || arrayMember == null) {
             return;
         }
-        SchemaNode.Kind keyKind = resolvedKind(keyMember);
         SchemaNode arrayNode = arrayMember.resolved();
         SchemaNode items = arrayNode instanceof SchemaNode.ArrayNode array ? array.items() : null;
-        if (items == null || !isScalar(keyKind) || resolvedKind(items) != keyKind) {
+        // An operand that does not resolve is reported by its own reference, not by the rule (§11).
+        if (keyMember.resolved() == null || arrayNode == null || (items != null && items.resolved() == null)) {
+            return;
+        }
+        SchemaNode.Kind keyKind = keyMember.resolved().kind();
+        if (items == null || !isScalar(keyKind) || items.resolved().kind() != keyKind) {
             report(rule, "`memberOf` needs a scalar `key` and an `array` whose elements have that same type");
         }
     }
@@ -621,11 +627,6 @@ final class SchemaAnalysis {
         } else if (!member.optional()) {
             report(rule, "the rule names `" + name + "`, which is not optional and so is always present");
         }
-    }
-
-    private static SchemaNode.Kind resolvedKind(SchemaNode node) {
-        SchemaNode resolved = node.resolved();
-        return resolved == null ? SchemaNode.Kind.REF : resolved.kind();
     }
 
     private static boolean isScalar(SchemaNode.Kind kind) {

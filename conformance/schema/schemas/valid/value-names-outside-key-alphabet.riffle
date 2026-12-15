@@ -1,0 +1,16 @@
+riffleSchema : 1
+root : {
+    type : map
+    keys : {
+        list : {
+            type : array
+            uniqueKey : a b
+            items : {
+                type : map
+                otherKeys : {
+                    type : string
+                }
+            }
+        }
+    }
+}

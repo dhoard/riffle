@@ -1,0 +1,36 @@
+G04: probe effective
+   chosen: ('error', 'INVALID_PATH')
+   alternative: ('error', 'OUT_OF_RANGE')
+G07: probe effective
+   chosen: ('problems', [('INVALID_CONSTRAINT', '/definitions/d'), ('INVALID_CONSTRAINT', '/root/keys/b')])
+   alternative: ('problems', [('INVALID_CONSTRAINT', '/root/keys/b'), ('INVALID_CONSTRAINT', '/definitions/d')])
+G10: probe effective
+   chosen: ('problems', [('INVALID_RULE', '/root/rules[0]')])
+   alternative: ('ok', <riffle.schema.Schema object at 0x7fd6cc1b36f0>)
+G11: probe effective
+   chosen: ('ok', <riffle.schema.Schema object at 0x7fd6cc1d28b0>)
+   alternative: ('problems', [('INVALID_RULE', '/root/rules[0]')])
+G12: probe effective
+   chosen: ('problems', [('INVALID_CONSTRAINT', '/definitions/a/cases/y'), ('CIRCULAR_DEFINITION', '/definitions/a/cases/x/keys/child/type')])
+   alternative: ('problems', [('INVALID_CONSTRAINT', '/definitions/a/cases/y'), ('CIRCULAR_DEFINITION', '/definitions/a/cases/y/type')])
+G13: probe effective
+   chosen: ('error', 'PatternError')
+   alternative: ('ok', '^*a')
+G15: probe effective
+   chosen: ('ok', [('WRONG_KIND', '/arr')])
+   alternative: ('ok', [('WRONG_KIND', '/arr'), ('RULE_VIOLATION', '/k')])
+G17: probe effective
+   chosen: ('ok', <riffle.schema.Schema object at 0x7fd6cc16af90>)
+   alternative: ('problems', [('INVALID_CONSTRAINT', '/root/keys/k')])
+G23: probe effective
+   chosen: ('error', 'INVALID_TREE')
+   alternative: ('ok', 1)
+G24: probe effective
+   chosen: ('ok', [('DUPLICATE', '/list[1]')])
+   alternative: ('ok', [])
+G26: probe effective
+   chosen: ('problems', [('INVALID_CONSTRAINT', '/root/keys/a'), ('INVALID_CONSTRAINT', '/root/otherKeys')])
+   alternative: ('problems', [('INVALID_CONSTRAINT', '/root/otherKeys'), ('INVALID_CONSTRAINT', '/root/keys/a')])
+G27: probe effective
+   chosen: ('ok', <riffle.schema.Schema object at 0x7fd6cc006120>)
+   alternative: ('problems', [('INVALID_CONSTRAINT', '/root')])

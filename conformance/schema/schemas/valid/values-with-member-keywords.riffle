@@ -1,0 +1,16 @@
+riffleSchema : 1
+root : {
+    type : map
+    keys : {
+        k : {
+            type : string
+            description : one of a fixed set
+            optional : true
+            default : a
+            values : [
+                a
+                b
+            ]
+        }
+    }
+}
