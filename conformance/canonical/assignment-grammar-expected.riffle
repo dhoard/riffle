@@ -7,7 +7,7 @@ literalTilde = ~
 literalMap = {}
 literalArray = []
 literalHeredoc = << EOF
-literalOperator = =<< EOF
+literalOperator = =< EOF
 color = #FF0000
 pattern = [a-z]+
 package = @example/core
@@ -34,22 +34,26 @@ items =[
     =
     =~
     = << EOF
-    ={}
-    =[]
+    ={
+    }
+    =[
+    ]
     ={
         name = nested
     }
     =[
         = inner
     ]
-    =<< EOF
+    =< EOF
         Multiline
         value
         EOF
 ]
-empty-map ={}
-empty-array =[]
-content =<< EOF
+empty-map ={
+}
+empty-array =[
+]
+content =< EOF
     # Introduction
 
     Arbitrary multiline text, including quotes, comments and code.

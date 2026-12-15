@@ -7,4 +7,5 @@ list =[
     = first
     = second
 ]
-empty ={}
+empty ={
+}

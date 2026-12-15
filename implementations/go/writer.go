@@ -103,7 +103,7 @@ func renderHeredoc(text string, level int) string {
 	}
 	indent := strings.Repeat("    ", level+1)
 	var b strings.Builder
-	b.WriteString("=<< ")
+	b.WriteString("=< ")
 	b.WriteString(delimiter)
 	b.WriteByte('\n')
 	for _, line := range lines {
@@ -202,10 +202,6 @@ func WriteText(tree Value, opts ...Options) (string, error) {
 			out.WriteString(RenderString(value.str, level))
 			out.WriteByte('\n')
 		case KindMap:
-			if len(value.entries) == 0 {
-				out.WriteString(prefix + "={}\n")
-				continue
-			}
 			depth := level + 1
 			if maxDepth > 0 && depth > maxDepth {
 				return "", &WriteError{Category: "RESOURCE_LIMIT_EXCEEDED", Reason: fmt.Sprintf("nesting exceeds the limit of %d", maxDepth)}
@@ -213,10 +209,6 @@ func WriteText(tree Value, opts ...Options) (string, error) {
 			out.WriteString(prefix + "={\n")
 			stack = append(stack, writeFrame{entries: value.entries, level: depth, closer: "}", isMap: true})
 		case KindArray:
-			if len(value.items) == 0 {
-				out.WriteString(prefix + "=[]\n")
-				continue
-			}
 			depth := level + 1
 			if maxDepth > 0 && depth > maxDepth {
 				return "", &WriteError{Category: "RESOURCE_LIMIT_EXCEEDED", Reason: fmt.Sprintf("nesting exceeds the limit of %d", maxDepth)}

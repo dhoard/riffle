@@ -409,18 +409,18 @@ pub fn semantic_equal(a: &Value, b: &Value) -> bool {
     interner.ident(a) == interner.ident(b)
 }
 
-/// Nesting depth counted as §12 does: nonempty collections below the root; root counts 0.
+/// Nesting depth counted as §12 does: every explicit collection below the root counts; root is 0.
 pub fn tree_depth(value: &Value) -> usize {
     let mut best = 0;
     let mut stack = vec![(value.id, 0usize, true)];
     while let Some((id, depth, is_root)) = stack.pop() {
-        let (children, count): (Vec<NodeId>, usize) = match &value.doc.nodes[id].kind {
-            NodeKind::Map(e) => (e.iter().map(|(_, c)| *c).collect(), e.len()),
-            NodeKind::Array(ids) => (ids.clone(), ids.len()),
+        let children: Vec<NodeId> = match &value.doc.nodes[id].kind {
+            NodeKind::Map(e) => e.iter().map(|(_, c)| *c).collect(),
+            NodeKind::Array(ids) => ids.clone(),
             _ => continue,
         };
         let mut d = depth;
-        if !is_root && count > 0 {
+        if !is_root {
             d += 1;
             if d > best {
                 best = d;

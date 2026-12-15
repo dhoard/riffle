@@ -1,4 +1,5 @@
-empty =[]
+empty =[
+]
 mixed =[
     = text
     = 1
@@ -12,6 +13,8 @@ mixed =[
     ]
 ]
 emptyNested =[
-    =[]
-    ={}
+    =[
+    ]
+    ={
+    }
 ]

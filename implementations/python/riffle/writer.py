@@ -85,7 +85,7 @@ def _heredoc(text: str, level: int) -> str:
             break
         number += 1
     indent = "    " * (level + 1)
-    parts = ["=<< ", delimiter, "\n"]
+    parts = ["=< ", delimiter, "\n"]
     for line in lines:
         if line != "":
             parts.append(indent)
@@ -141,18 +141,12 @@ def write_text(tree, max_depth=None) -> str:
             _check_text(value.text, "string")
             out.append(prefix + render_string(value.text, level) + "\n")
         elif isinstance(value, Map):
-            if not value.entries:
-                out.append(prefix + "={}\n")
-                continue
             depth = level + 1
             if max_depth is not None and depth > max_depth:
                 raise RiffleWriteError(f"nesting exceeds the limit of {max_depth}", "RESOURCE_LIMIT_EXCEEDED")
             out.append(prefix + "={\n")
             stack.append((iter(value.entries.items()), depth, "}", True))
         elif isinstance(value, Arr):
-            if not value.items:
-                out.append(prefix + "=[]\n")
-                continue
             depth = level + 1
             if max_depth is not None and depth > max_depth:
                 raise RiffleWriteError(f"nesting exceeds the limit of {max_depth}", "RESOURCE_LIMIT_EXCEEDED")

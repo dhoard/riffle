@@ -1,11 +1,11 @@
 bare =   abc  
 quoted = "  abc  "
-raw =<< EOF
+raw =< EOF
     abc
     EOF
 tab = "\t"
 nbsp =  
-multi =<< EOF
+multi =< EOF
     ab
     cd
     EOF

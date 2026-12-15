@@ -152,7 +152,7 @@ class ValueModelTest {
     }
 
     @Test
-    void anEmptyArrayAndAnEmptyMapAddNoDepth() {
+    void anEmptyArrayAndAnEmptyMapAddDepth() {
         RiffleObject empties = Riffle.parse("""
                 emptyMap ={
                 }
@@ -164,7 +164,8 @@ class ValueModelTest {
                 b = two
                 """);
 
-        assertThat(TreeDepth.of(empties)).isEqualTo(TreeDepth.of(scalars));
-        assertThat(RiffleOptions.maxDepth(1).exceeds(TreeDepth.of(empties))).isFalse();
+        assertThat(TreeDepth.of(scalars)).isEqualTo(1);
+        assertThat(TreeDepth.of(empties)).isEqualTo(2);
+        assertThat(RiffleOptions.maxDepth(1).exceeds(TreeDepth.of(empties))).isTrue();
     }
 }

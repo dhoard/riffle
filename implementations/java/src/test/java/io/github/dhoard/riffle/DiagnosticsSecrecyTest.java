@@ -37,10 +37,10 @@ class DiagnosticsSecrecyTest {
                 "k ={\n    " + SECRET + "\n}\n",
                 SECRET + "\n",
                 "/#\n" + SECRET + "\n",
-                "k =<< EOF\n    " + SECRET + "\n",
-                "k =<< EOF\n" + SECRET + "\n    EOF\n",
-                "k =<< EOF\n    " + SECRET + "\u0001\n    EOF\n",
-                "k =<< EOF extra " + SECRET + "\n");
+                "k =< EOF\n    " + SECRET + "\n",
+                "k =< EOF\n" + SECRET + "\n    EOF\n",
+                "k =< EOF\n    " + SECRET + "\u0001\n    EOF\n",
+                "k =< EOF extra " + SECRET + "\n");
     }
 
     @ParameterizedTest
@@ -129,7 +129,7 @@ class DiagnosticsSecrecyTest {
                 "flag = " + SECRET + "\ntext = lower\n",
                 "choice = " + SECRET + "\nflag = true\n",
                 "list =[\n    = " + SECRET + "\n    = " + SECRET + "\n]\nflag = true\n",
-                "nested ={}\nflag = true\n",
+                "nested ={\n}\nflag = true\n",
                 "unknown = " + SECRET + "\nflag = true\n",
                 "text = " + SECRET + "\n",
                 "flag = not-a-boolean\n");

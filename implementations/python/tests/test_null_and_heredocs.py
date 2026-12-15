@@ -59,12 +59,12 @@ def test_writer_null_empty_and_heredoc_collision_selection():
         b"n =~\n"
         b"empty =\n"
         b'quote = """\n'
-        b"content =<< EOF2\n"
+        b"content =< EOF2\n"
         b"    EOF\n"
         b"    EOF1\n"
         b"\n"
         b"    EOF2\n"
-        b"trailing =<< EOF\n"
+        b"trailing =< EOF\n"
         b"    end\n"
         b"\n"
         b"    EOF\n"
@@ -77,17 +77,21 @@ def test_writer_null_empty_and_heredoc_collision_selection():
 
 
 def test_parser_heredoc_delimiters_and_exact_closer_matching():
-    doc = parse("a =<< EOF\n    EOF1\n    body\n    EOF\nb =<<\tTab\n    text\n    Tab\nc =~\n")
+    doc = parse("a =< EOF\n    EOF1\n    body\n    EOF\nb =<\tTab\n    text\n    Tab\nc =~\n")
     assert get(doc, "/a").text == "EOF1\nbody"
     assert get(doc, "/b").text == "text"
     assert is_null(get(doc, "/c")) is True
 
     with pytest.raises(RiffleParseError) as exc:
-        parse("a =<< EOF\n    body\n    EOF extra\n")
+        parse("a =< EOF\n    body\n    EOF extra\n")
     assert exc.value.category == "UNTERMINATED_STRING"
     with pytest.raises(RiffleParseError) as exc:
-        parse("a =<< EOF\n  less\n    EOF\n")
+        parse("a =< EOF\n  less\n    EOF\n")
     assert (exc.value.category, exc.value.line) == ("INVALID_INDENTATION", 2)
+    for legacy in ("a =<<EOF\n", "a =<< EOF\n    body\n    EOF\n"):
+        with pytest.raises(RiffleParseError) as exc:
+            parse(legacy)
+        assert (exc.value.category, exc.value.line) == ("INVALID_VALUE", 1)
 
 
 NULL_SCHEMA = '''riffleSchema = 0.1.0

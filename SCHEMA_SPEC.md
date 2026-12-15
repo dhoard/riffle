@@ -14,8 +14,7 @@ ordinary Riffle document, written in the format defined here and specified by th
 
 Riffle schemas follow one principle: **a schema checks a document and never changes it.** A schema
 never alters how a document parses, never rewrites a value, and never inserts a value unless a
-program asks for defaults explicitly (§13). The text the author writes remains exactly the text the
-program receives.
+program asks for defaults explicitly (§13). Validation preserves every value the document holds.
 
 The normative terms **MUST**, **MUST NOT**, **SHOULD**, and **MAY** have their usual requirements
 meanings. This document defines schema version 0.1.0, identified by the value `0.1.0` in the
@@ -535,7 +534,7 @@ The **line** of a location is fixed as follows, for data documents and schema do
 | --- | --- |
 | a string value | The line of the value: its entry line or its element line |
 | explicit null | The line of the entry or element that holds `=~` |
-| a map or array value | The line of its opener: the entry line `key ={`, the element line `={`, or the line of an inline `={}` or `=[]` |
+| a map or array value | The line of its opener: the entry line `key ={` or the element line `={`; empty and nonempty collections alike use this block opener |
 | the root map | Line 1, always, even when the document begins with blank or comment lines, and even when the document is empty |
 | a key | The line of the entry that holds the key |
 | a missing member | The line of the map that should hold it |
@@ -774,8 +773,11 @@ produces an equal tree.
 
 - A schema document and a data document have no portable nesting limit (§12 of
   `LANGUAGE_SPEC.md`). A host may supply a maximum depth; exceeding it while reading either
-  document is reported by the parser as `RESOURCE_LIMIT_EXCEEDED`. Explicit null is a leaf value:
-  it does not add a nesting level, and an inserted null default has no children.
+  document is reported by the parser as `RESOURCE_LIMIT_EXCEEDED`. The limit counts every explicit
+  map or array block, including empty and comment-only blocks; the implicit root map is depth zero,
+  and strings, heredocs, comments, and explicit null do not add a nesting level. Explicit null is a
+  leaf value, and an inserted null default has no children. Where a host applies the same depth
+  limit to validation, conversion, or default materialization, the same counting rule applies.
 - The number of nested `ref` resolutions is bounded by the depth of the data: §9 forbids the only
   cycles that could grow without consuming data, so validation always terminates.
 - Validation time is linear in the size of the data document for a fixed schema, and a fixed

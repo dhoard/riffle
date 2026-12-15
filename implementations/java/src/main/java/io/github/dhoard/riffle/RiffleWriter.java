@@ -65,19 +65,11 @@ final class RiffleWriter {
         } else if (value instanceof RiffleString string) {
             out.append(text(string.text(), level));
         } else if (value instanceof RiffleObject map) {
-            if (map.entries().isEmpty()) {
-                out.append("={}\n");
-                return;
-            }
             checkDepth(level + 1);
             out.append("={\n");
             stack.push(Frame.map(map, level + 1));
         } else {
             RiffleArray array = (RiffleArray) value;
-            if (array.values().isEmpty()) {
-                out.append("=[]\n");
-                return;
-            }
             checkDepth(level + 1);
             out.append("=[\n");
             stack.push(Frame.array(array, level + 1));
@@ -116,7 +108,7 @@ final class RiffleWriter {
             number++;
         } while (present.contains(delimiter));
         String indent = indent(level + 1);
-        StringBuilder block = new StringBuilder("=<< ").append(delimiter).append('\n');
+        StringBuilder block = new StringBuilder("=< ").append(delimiter).append('\n');
         for (String line : lines) {
             if (!line.isEmpty()) {
                 block.append(indent).append(line);

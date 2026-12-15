@@ -35,7 +35,8 @@ class SchemaDefaultsTest {
                     options ={
                         type = map
                         optional = true
-                        default ={}
+                        default ={
+                        }
                         keys ={
                             verbose ={
                                 type = boolean

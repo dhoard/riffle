@@ -44,31 +44,31 @@ fn comments_whitespace_quoted_values_and_heredoc_indent() {
         "padded value"
     );
 
-    let heredoc = must_parse("a =<< EOF\n    EOF1\n      deeper\n    EOF\nb =<<\tTab\n\ttabbed body\n\tTab\nc =<< EOF\n    line with trailing   \n\n    EOF\n");
+    let heredoc = must_parse("a =< EOF\n    EOF1\n      deeper\n    EOF\nb =<\tTab\n\ttabbed body\n\tTab\nc =< EOF\n    line with trailing   \n\n    EOF\n");
     assert_eq!(must_str(&heredoc, "/a"), "EOF1\n  deeper");
     assert_eq!(must_str(&heredoc, "/b"), "tabbed body");
     assert_eq!(must_str(&heredoc, "/c"), "line with trailing   \n");
-    expect_parse_error(b"a =<< EOF\n  short\n    EOF\n", "INVALID_INDENTATION", 2);
+    expect_parse_error(b"a =< EOF\n  short\n    EOF\n", "INVALID_INDENTATION", 2);
     expect_parse_error(
-        b"a =<< EOF\n    body\n    EOF extra\n",
+        b"a =< EOF\n    body\n    EOF extra\n",
         "UNTERMINATED_STRING",
         1,
     );
-    expect_parse_error(
-        b"a =<< EOF\n    body\x01\n    EOF\n",
-        "INVALID_CHARACTER",
-        2,
-    );
+    expect_parse_error(b"a =< EOF\n    body\x01\n    EOF\n", "INVALID_CHARACTER", 2);
+    expect_parse_error(b"a =<<EOF\n", "INVALID_VALUE", 1);
+    expect_parse_error(b"a =<< EOF\n    body\n    EOF\n", "INVALID_VALUE", 1);
 }
 
 #[test]
 fn tree_depth_and_map_order_semantics() {
     let cases = [
         ("", 0usize),
-        ("a ={}\n", 0),
+        ("a ={\n}\n", 1),
+        ("a =[\n]\n", 1),
         ("a ={\nb = 1\n}\n", 1),
         ("a ={\nb ={\nc = 1\n}\n}\n", 2),
-        ("a =[\n    ={}\n]\n", 1),
+        ("a ={\n    b ={\n    }\n}\n", 2),
+        ("a =[\n    ={\n    }\n]\n", 2),
         (
             "a =[\n    ={\n        b =[\n            = x\n        ]\n    }\n]\n",
             3,
@@ -322,8 +322,8 @@ root ={
 #[test]
 fn parser_deterministic_fuzz_round_trip() {
     let seeds = [
-        "a = value\nlist =[\n    = one\n    ={\n        k = v\n    }\n]\ntext =<< EOF\n    body\n    EOF\n",
-        "# comment\n/##/\nx = \"a\\nb\"\ny =~\nz ={}\n",
+        "a = value\nlist =[\n    = one\n    ={\n        k = v\n    }\n]\ntext =< EOF\n    body\n    EOF\n",
+        "# comment\n/##/\nx = \"a\\nb\"\ny =~\nz ={\n}\n",
     ];
     let alphabet: &[u8] = b"abcxyz0123 =~{}[]<>\"'#/\\\n\r\t\x00\x01\x7f\xff.:-+@";
     let mut state: u64 = 0x9E37_79B9_7F4A_7C15;

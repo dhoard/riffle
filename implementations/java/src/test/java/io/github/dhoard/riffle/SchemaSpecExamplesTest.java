@@ -173,7 +173,7 @@ class SchemaSpecExamplesTest {
         for (Row row : rows) {
             assertDocument(row, schema);
         }
-        assertThat(schema.validate(Riffle.parse("mode ={}\n"))).isEmpty();
+        assertThat(schema.validate(Riffle.parse("mode ={\n}\n"))).isEmpty();
         assertThat(schema.validate(Riffle.parse("mode ={\n    a = 1\n}\n")))
                 .singleElement()
                 .extracting(RiffleProblem::category)

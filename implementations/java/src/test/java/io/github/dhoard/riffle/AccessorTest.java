@@ -239,8 +239,10 @@ class AccessorTest {
                     = 7
                     = 1.25
                     = false
-                    ={}
-                    =[]
+                    ={
+                    }
+                    =[
+                    ]
                 ]
                 """);
         assertThat(root.getString("s")).isEqualTo("text");

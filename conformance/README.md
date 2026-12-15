@@ -6,11 +6,12 @@ Rust implementations all execute these fixtures directly, and any other implemen
 them without reading implementation source.
 
 The live fixtures use the unified assignment grammar: every entry uses `=`, with `key = value` for
-a string, `key =~` for explicit null, `key =<< EOF` for a heredoc, `key ={` / `key =[` for block
-collections, and `key ={}` / `key =[]` for empty collections. Fixtures under `invalid/` whose IDs
+a string, `key =~` for explicit null, `key =< EOF` for a heredoc, and `key ={` / `key =[` for block
+collections, whether empty or nonempty, closed by `}` / `]` on standalone lines. Inline collection
+spellings such as `={}`, `=[]`, and `={ a = b }` are rejected as `TRAILING_TOKENS`. Fixtures under `invalid/` whose IDs
 begin with `invalid.legacy-colon` intentionally exercise the rejected old colon forms and expect
 `MISSING_ENTRY_DELIMITER` at the entry line. Heredoc fixtures retain some historical `raw-block`
-case IDs, but their syntax is the `=<<` heredoc of LANGUAGE_SPEC.md §5.3.
+case IDs, but their syntax is the `=<` heredoc of LANGUAGE_SPEC.md §5.3.
 
 ## Layout
 

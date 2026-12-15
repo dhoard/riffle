@@ -340,7 +340,7 @@ public final class RiffleSchema {
         private boolean prepare(RiffleOptions options) {
             SchemaNode effective = node.select(original);
             if (original instanceof RiffleArray array) {
-                if (!(effective instanceof SchemaNode.ArrayNode list) || list.items() == null || array.size() == 0) {
+                if (!(effective instanceof SchemaNode.ArrayNode list) || list.items() == null) {
                     result = original;
                     return false;
                 }
@@ -355,9 +355,7 @@ public final class RiffleSchema {
                 result = original;
                 return false;
             }
-            if (!map.entries().isEmpty()) {
-                checkDepth(options);
-            }
+            checkDepth(options);
             entries = new LinkedHashMap<>(map.entries());
             keyLocations = new LinkedHashMap<>();
             for (String name : map.entries().keySet()) {
@@ -385,16 +383,11 @@ public final class RiffleSchema {
                 return;
             }
             RifflePath position = path;
-            boolean checked = false;
             for (Map.Entry<String, SchemaNode> declared : object.keys().entrySet()) {
                 String name = declared.getKey();
                 SchemaNode member = declared.getValue();
                 if (entries.containsKey(name) || !member.optional() || member.defaultValue() == null) {
                     continue;
-                }
-                if (!checked) {
-                    checkDepth(options);
-                    checked = true;
                 }
                 RiffleValue inserted = atPath(member.defaultValue(), position.key(name));
                 entries.put(name, inserted);

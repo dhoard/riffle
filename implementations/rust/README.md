@@ -78,7 +78,9 @@ The §15 meta-schema is embedded with `include_str!` (`META_SCHEMA_TEXT` / `meta
 - Range-quantifier counts above 1000, group nesting above 100 levels, or more than 100,000 matcher
   states are rejected with `PatternError`.
 - No nesting limit is imposed unless `parse_with_options` / `write_with_options` /
-  `apply_defaults_with_limit` receive one.
+  `apply_defaults_with_limit` receive one. A supplied limit counts every explicit map or array
+  block, including empty blocks; the implicit root map is depth zero, and strings, nulls, heredocs,
+  and comments do not count.
 
 ## Build, test and conformance
 

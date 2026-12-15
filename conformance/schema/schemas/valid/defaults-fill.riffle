@@ -10,7 +10,8 @@ root ={
         server ={
             type = map
             optional = true
-            default ={}
+            default ={
+            }
             keys ={
                 host ={
                     type = string
@@ -55,7 +56,7 @@ root ={
         banner ={
             type = string
             optional = true
-            default =<< EOF
+            default =< EOF
                 line one
                 line two
                 EOF

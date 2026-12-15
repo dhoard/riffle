@@ -71,7 +71,9 @@ first, then returns a new tree with absent optional members filled in declaratio
 - A range-quantifier count above 1000 is rejected as `INVALID_PATTERN`.
 - Pattern groups nest at most 100 levels; a compiled matcher holds at most 100,000 states.
 - There is no nesting limit unless the caller passes `max_depth` to `parse`, `write`, or
-  `apply_defaults`.
+  `apply_defaults`. A supplied limit counts every explicit map or array block, including empty
+  blocks; the implicit root map is depth zero, and strings, nulls, heredocs, and comments do not
+  count.
 
 ## Build, test and conformance
 

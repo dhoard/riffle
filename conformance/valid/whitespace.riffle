@@ -3,8 +3,10 @@
 bare = value	 
 empty =	 
 quoted = "  padded  "	 
-emptyMap ={}	 
-emptyArray =[]	 
+emptyMap ={
+}	 
+emptyArray =[
+]	 
 map ={	 
     inner = value	 
 }	 
@@ -12,7 +14,7 @@ array =[
     = one	 
     = two	 
 ]	 
-rawBlock =<< EOF	 
+rawBlock =< EOF	 
     one
     two
     EOF	 

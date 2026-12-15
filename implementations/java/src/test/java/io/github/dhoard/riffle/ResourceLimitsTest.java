@@ -72,11 +72,15 @@ class ResourceLimitsTest {
     }
 
     @Test
-    void anInlineEmptyCollectionDoesNotCountTowardACap() {
+    void anEmptyCollectionCountsTowardACap() {
         RiffleObject value = mapChain(128, RiffleObject.of(Map.of()));
-        String written = Riffle.write(value, RiffleOptions.maxDepth(128));
-        assertThat(written).contains("k0 ={}");
-        assertThat(Riffle.parse(written, RiffleOptions.maxDepth(128))).isEqualTo(value);
+        String written = Riffle.write(value, RiffleOptions.maxDepth(129));
+        assertThat(written).contains("k0 ={\n");
+        assertThat(Riffle.parse(written, RiffleOptions.maxDepth(129))).isEqualTo(value);
+        assertThatThrownBy(() -> Riffle.write(value, RiffleOptions.maxDepth(128)))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> Riffle.parse(written, RiffleOptions.maxDepth(128)))
+                .isInstanceOf(RiffleParseException.class);
     }
 
     @Test

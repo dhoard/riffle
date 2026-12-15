@@ -37,7 +37,7 @@ servers =[
 ]
 
 # A user-defined heredoc keeps every line literal
-message =<< EOF
+message =< EOF
     Hello,
     Riffle.
     EOF
@@ -76,22 +76,23 @@ with the task-focused [`AI_GUIDE.md`](AI_GUIDE.md).
 | `key =` | Empty string |
 | `key =~` | Explicit null |
 | `key = "text"` | Quoted string; escapes `\" \\ \n \r \t \b \f \uXXXX` |
-| `key =<< EOF` | Heredoc; content lines are literal until a line equal to `EOF` |
-| `key ={` / `key =[` | Nonempty block map / array, closed by a standalone `}` / `]` |
-| `key ={}` / `key =[]` | Empty map / array |
+| `key =< EOF` | Heredoc; content lines are literal until a line equal to `EOF` |
+| `key ={` / `key =[` | Block map / array, empty or nonempty, closed by a standalone `}` / `]` |
 | `= value` | Array element; every element starts with `=` |
 
 - Maps preserve insertion order and reject duplicate keys. Arrays preserve element order.
-- Keys match `[A-Za-z0-9_][A-Za-z0-9_.-]*`; quoted keys are spelling only and decode to the same
-  alphabet.
+- Keys match `[A-Za-z0-9_][A-Za-z0-9_.-]*`; a key cannot be quoted.
 - Comments are whole-line only: `#` starts a line comment, and lines holding `/#` and `#/` delimit
   a nestable block comment. `//` and `/* */` are ordinary text; `#` after a value is data.
-- Collections have no nonempty inline form: `={ a = b }` is rejected. `= {}` and `= ~` are literal
-  strings because only contiguous operators are special.
+- Collections are always block form: `={`/`=[` ends the line and a standalone `}`/`]` closes the
+  block, even when it holds zero entries or elements. Inline forms such as `={}`, `=[]`, and
+  `={ a = b }` are rejected as `TRAILING_TOKENS`. `= {}` and `= ~` are literal strings because only
+  contiguous operators are special.
 - Heredocs preserve content exactly; the closer's indentation is stripped from each content line.
 - See the [language specification](LANGUAGE_SPEC.md) for the normative grammar, error precedence,
   canonical output, paths, typed interpretations, and limits, and the shared
-  [examples](examples/service.riffle).
+  [examples](examples/), including the complete
+  [language syntax reference](examples/language-syntax.riffle).
 
 ## Schemas
 
@@ -132,7 +133,11 @@ root ={
 ```
 
 The corresponding data document is a plain `.riffle` file; `examples/service.riffle` and
-`examples/service.schema.riffle` show a complete pair. Validation never inserts `label`; calling
+`examples/service.schema.riffle` show a complete pair. The
+[`examples/`](examples/README.md) directory also contains a complete
+[language syntax reference](examples/language-syntax.riffle) and
+[schema syntax reference](examples/schema-syntax.schema.riffle) with a matching
+[data document](examples/schema-syntax.riffle). Validation never inserts `label`; calling
 the defaults operation on an absent `label` inserts it in declaration order. See
 [`SCHEMA_SPEC.md`](SCHEMA_SPEC.md) for all node types, constraints, rules, unions, references,
 pattern profile, diagnostics, defaults, and limits.
@@ -188,7 +193,7 @@ riffle/
   LICENSE                 MIT license
   build.sh                root build and test orchestrator
   conformance/            shared language and schema fixtures and manifests
-  examples/               shared example document and schema
+  examples/               shared documents, schema pair, and syntax references
   editors/sublime/        syntax highlighting for Sublime Text 4
   implementations/
     java/                 Java library, Maven build, JUnit tests

@@ -22,15 +22,18 @@ class SpecConformanceTest {
             quotedPort = "8080"
             literalAt = "@scope/name"
 
-            # quoted key spelling and punctuation
-            "dotted.key" = a=b
+            # key punctuation
+            # A quoted key is not valid: "dotted.key" = a=b is INVALID_KEY.
+            dotted.key = a=b
             url = https://example.org/a#fragment
             note = prod # primary
 
             # explicit null and literal collections
             nullable =~
-            emptyMap ={}
-            emptyArray =[]
+            emptyMap ={
+            }
+            emptyArray =[
+            ]
 
             # nested values and mixed array
             complex ={
@@ -49,7 +52,7 @@ class SpecConformanceTest {
             }
 
             # multiline heredoc
-            query =<< EOF
+            query =< EOF
                 SELECT *
                   FROM users
                 EOF
@@ -104,7 +107,8 @@ class SpecConformanceTest {
         return Stream.of(
                 Arguments.of("x =foo", RiffleError.INVALID_VALUE),
                 Arguments.of("x =+", RiffleError.INVALID_VALUE),
-                Arguments.of("x =<EOF", RiffleError.INVALID_VALUE),
+                Arguments.of("x =<<EOF", RiffleError.INVALID_VALUE),
+                Arguments.of("x =<< EOF\n    body\n    EOF", RiffleError.INVALID_VALUE),
                 Arguments.of("x ==", RiffleError.INVALID_VALUE),
                 Arguments.of("x =\"text\"", RiffleError.INVALID_VALUE),
                 Arguments.of("x =}", RiffleError.INVALID_VALUE),
@@ -114,22 +118,25 @@ class SpecConformanceTest {
                 Arguments.of("x = \"a\" # comment", RiffleError.TRAILING_TOKENS),
                 Arguments.of("x =~ # note", RiffleError.TRAILING_TOKENS),
                 Arguments.of("x =~x", RiffleError.TRAILING_TOKENS),
-                Arguments.of("x ={ a = b }", RiffleError.UNSUPPORTED_INLINE_COLLECTION),
-                Arguments.of("x =[ = a ]", RiffleError.UNSUPPORTED_INLINE_COLLECTION),
-                Arguments.of("x ={ }", RiffleError.UNSUPPORTED_INLINE_COLLECTION),
-                Arguments.of("x =[ ]", RiffleError.UNSUPPORTED_INLINE_COLLECTION),
+                Arguments.of("x ={ a = b }", RiffleError.TRAILING_TOKENS),
+                Arguments.of("x =[ = a ]", RiffleError.TRAILING_TOKENS),
+                Arguments.of("x ={ }", RiffleError.TRAILING_TOKENS),
+                Arguments.of("x =[ ]", RiffleError.TRAILING_TOKENS),
+                Arguments.of("x ={}", RiffleError.TRAILING_TOKENS),
+                Arguments.of("x =[]", RiffleError.TRAILING_TOKENS),
+                Arguments.of("x =[\n    ={}\n]", RiffleError.TRAILING_TOKENS),
                 Arguments.of("x ={} extra", RiffleError.TRAILING_TOKENS),
                 Arguments.of("x =[]x", RiffleError.TRAILING_TOKENS),
-                Arguments.of("x =<<", RiffleError.INVALID_VALUE),
-                Arguments.of("x =<< 1EOF", RiffleError.INVALID_VALUE),
-                Arguments.of("x =<< \"EOF\"", RiffleError.INVALID_VALUE),
-                Arguments.of("x =<< A-B", RiffleError.INVALID_VALUE),
-                Arguments.of("x =<<-EOF", RiffleError.INVALID_VALUE),
-                Arguments.of("x =<< EOF extra", RiffleError.TRAILING_TOKENS),
-                Arguments.of("x =<< EOF # note", RiffleError.TRAILING_TOKENS),
-                Arguments.of("x =<< EOF\n  text", RiffleError.UNTERMINATED_STRING),
-                Arguments.of("x =<< EOF\ntext\n  EOF", RiffleError.INVALID_INDENTATION),
-                Arguments.of("x =<< EOF\n  a\n  EOF ", RiffleError.UNTERMINATED_STRING),
+                Arguments.of("x =<", RiffleError.INVALID_VALUE),
+                Arguments.of("x =< 1EOF", RiffleError.INVALID_VALUE),
+                Arguments.of("x =< \"EOF\"", RiffleError.INVALID_VALUE),
+                Arguments.of("x =< A-B", RiffleError.INVALID_VALUE),
+                Arguments.of("x =<-EOF", RiffleError.INVALID_VALUE),
+                Arguments.of("x =< EOF extra", RiffleError.TRAILING_TOKENS),
+                Arguments.of("x =< EOF # note", RiffleError.TRAILING_TOKENS),
+                Arguments.of("x =< EOF\n  text", RiffleError.UNTERMINATED_STRING),
+                Arguments.of("x =< EOF\ntext\n  EOF", RiffleError.INVALID_INDENTATION),
+                Arguments.of("x =< EOF\n  a\n  EOF ", RiffleError.UNTERMINATED_STRING),
                 Arguments.of("x : {", RiffleError.MISSING_ENTRY_DELIMITER),
                 Arguments.of("x : [", RiffleError.MISSING_ENTRY_DELIMITER),
                 Arguments.of("x : {}", RiffleError.MISSING_ENTRY_DELIMITER),
@@ -152,8 +159,8 @@ class SpecConformanceTest {
                 Arguments.of("k \"\"\"", RiffleError.MISSING_ENTRY_DELIMITER),
                 Arguments.of("key= value", RiffleError.MISSING_ENTRY_DELIMITER),
                 Arguments.of("key=~", RiffleError.MISSING_ENTRY_DELIMITER),
-                Arguments.of("\"key\"= value", RiffleError.MISSING_ENTRY_DELIMITER),
-                Arguments.of("\"k\" text = c", RiffleError.MISSING_ENTRY_DELIMITER),
+                Arguments.of("\"key\"= value", RiffleError.INVALID_KEY),
+                Arguments.of("\"k\" text = c", RiffleError.INVALID_KEY),
                 Arguments.of("a b = c", RiffleError.INVALID_KEY),
                 Arguments.of("a b ={", RiffleError.INVALID_KEY),
                 Arguments.of("\"a b\" =[]", RiffleError.INVALID_KEY),
@@ -163,7 +170,7 @@ class SpecConformanceTest {
                 Arguments.of("\"display name\" = a", RiffleError.INVALID_KEY),
                 Arguments.of("\"\" = a", RiffleError.INVALID_KEY),
                 Arguments.of("\".hidden\" = a", RiffleError.INVALID_KEY),
-                Arguments.of("a.b = x\n\"a.b\" = y", RiffleError.DUPLICATE_KEY),
+                Arguments.of("a.b = x\n\"a.b\" = y", RiffleError.INVALID_KEY),
                 Arguments.of("x = \"abc", RiffleError.UNTERMINATED_STRING),
                 Arguments.of("x = \"bad\\q\"", RiffleError.INVALID_ESCAPE),
                 Arguments.of("x = \"\\u0000\"", RiffleError.INVALID_ESCAPE),

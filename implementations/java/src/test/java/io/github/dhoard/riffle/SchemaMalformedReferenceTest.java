@@ -104,7 +104,8 @@ class SchemaMalformedReferenceTest {
                             type = ref
                             definition = broken
                             optional = true
-                            default ={}
+                            default ={
+                            }
                         }
                     }
                 }

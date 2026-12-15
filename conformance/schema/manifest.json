@@ -997,22 +997,22 @@
         {
           "category": "OUT_OF_RANGE",
           "path": "/ratio",
-          "line": 5
-        },
-        {
-          "category": "NOT_ALLOWED",
-          "path": "/level",
           "line": 6
         },
         {
           "category": "NOT_ALLOWED",
-          "path": "/scale",
+          "path": "/level",
           "line": 7
+        },
+        {
+          "category": "NOT_ALLOWED",
+          "path": "/scale",
+          "line": 8
         },
         {
           "category": "INVALID_LENGTH",
           "path": "/word",
-          "line": 8
+          "line": 9
         }
       ]
     },

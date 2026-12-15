@@ -994,36 +994,11 @@
       ]
     },
     {
-      "id": "valid.quoted-keys",
-      "expectation": "valid",
-      "input": "valid/quoted-keys.riffle",
-      "expectedCanonical": "canonical/quoted-keys-expected.riffle",
-      "semantics": [
-        {
-          "path": "/schema.version",
-          "kind": "string",
-          "value": "1"
-        },
-        {
-          "path": "/chatgpt-oauth",
-          "kind": "string",
-          "value": "open"
-        },
-        {
-          "path": "/A",
-          "kind": "string",
-          "value": "upper"
-        },
-        {
-          "path": "/dotted/key",
-          "kind": "missing"
-        },
-        {
-          "path": "/dotted.key",
-          "kind": "string",
-          "value": "value"
-        }
-      ]
+      "id": "invalid.quoted-key-unsupported",
+      "expectation": "invalid",
+      "input": "invalid/quoted-key-unsupported.riffle",
+      "errorCategory": "INVALID_KEY",
+      "errorLine": 1
     },
     {
       "id": "invalid.duplicate-key",
@@ -1054,10 +1029,10 @@
       "errorLine": 1
     },
     {
-      "id": "invalid.quoted-bare-duplicate-key",
+      "id": "invalid.quoted-key-not-duplicate",
       "expectation": "invalid",
-      "input": "invalid/quoted-bare-duplicate-key.riffle",
-      "errorCategory": "DUPLICATE_KEY",
+      "input": "invalid/quoted-key-not-duplicate.riffle",
+      "errorCategory": "INVALID_KEY",
       "errorLine": 2
     },
     {
@@ -1261,7 +1236,7 @@
       "id": "invalid.nul-escape-key",
       "expectation": "invalid",
       "input": "invalid/nul-escape-key.riffle",
-      "errorCategory": "INVALID_ESCAPE",
+      "errorCategory": "INVALID_KEY",
       "errorLine": 1
     },
     {
@@ -1566,16 +1541,6 @@
           "value": "d"
         },
         {
-          "path": "/quoted",
-          "kind": "string",
-          "value": "q"
-        },
-        {
-          "path": "/A",
-          "kind": "string",
-          "value": "escaped"
-        },
-        {
           "path": "/z9",
           "kind": "string",
           "value": "z"
@@ -1804,26 +1769,48 @@
       ]
     },
     {
-      "id": "valid.depth-limit-inline-empty",
+      "id": "valid.depth-limit-empty-block-at-limit",
       "expectation": "valid",
-      "input": "valid/depth-limit-inline-empty.riffle",
+      "input": "valid/depth-limit-empty-block-at-limit.riffle",
       "options": {
         "maxDepth": 1
       },
-      "expectedCanonical": "canonical/depth-limit-inline-empty-expected.riffle",
+      "expectedCanonical": "canonical/depth-limit-empty-block-at-limit-expected.riffle",
       "semantics": [
         {
-          "path": "/a/b",
+          "path": "/emptyMap",
           "kind": "map"
         },
         {
-          "path": "/a/c",
+          "path": "/emptyArray",
           "kind": "array"
         },
         {
-          "path": "/a/d",
+          "path": "/commentedMap",
+          "kind": "map"
+        },
+        {
+          "path": "/commentedArray",
+          "kind": "array"
+        },
+        {
+          "path": "/container/text",
           "kind": "string",
           "value": "x"
+        },
+        {
+          "path": "/container/nullable",
+          "kind": "null"
+        },
+        {
+          "path": "/container/quote",
+          "kind": "string",
+          "value": "q"
+        },
+        {
+          "path": "/container/note",
+          "kind": "string",
+          "value": "y"
         }
       ]
     },
@@ -2214,28 +2201,28 @@
       "id": "invalid.empty-map-interior-space",
       "expectation": "invalid",
       "input": "invalid/empty-map-interior-space.riffle",
-      "errorCategory": "UNSUPPORTED_INLINE_COLLECTION",
+      "errorCategory": "TRAILING_TOKENS",
       "errorLine": 1
     },
     {
       "id": "invalid.opener-followed-by-text",
       "expectation": "invalid",
       "input": "invalid/opener-followed-by-text.riffle",
-      "errorCategory": "UNSUPPORTED_INLINE_COLLECTION",
+      "errorCategory": "TRAILING_TOKENS",
       "errorLine": 1
     },
     {
       "id": "invalid.inline-array",
       "expectation": "invalid",
       "input": "invalid/inline-array.riffle",
-      "errorCategory": "UNSUPPORTED_INLINE_COLLECTION",
+      "errorCategory": "TRAILING_TOKENS",
       "errorLine": 1
     },
     {
       "id": "invalid.element-opener-followed-by-text",
       "expectation": "invalid",
       "input": "invalid/element-opener-followed-by-text.riffle",
-      "errorCategory": "UNSUPPORTED_INLINE_COLLECTION",
+      "errorCategory": "TRAILING_TOKENS",
       "errorLine": 2
     },
     {
@@ -2270,7 +2257,7 @@
       "id": "invalid.quoted-key-then-text",
       "expectation": "invalid",
       "input": "invalid/quoted-key-then-text.riffle",
-      "errorCategory": "MISSING_ENTRY_DELIMITER",
+      "errorCategory": "INVALID_KEY",
       "errorLine": 1
     },
     {
@@ -2298,28 +2285,28 @@
       "id": "invalid.quoted-key-control",
       "expectation": "invalid",
       "input": "invalid/quoted-key-control.riffle",
-      "errorCategory": "INVALID_CHARACTER",
+      "errorCategory": "INVALID_KEY",
       "errorLine": 1
     },
     {
       "id": "invalid.quoted-key-unterminated",
       "expectation": "invalid",
       "input": "invalid/quoted-key-unterminated.riffle",
-      "errorCategory": "UNTERMINATED_STRING",
+      "errorCategory": "MISSING_ENTRY_DELIMITER",
       "errorLine": 1
     },
     {
       "id": "invalid.quoted-key-dangling-escape",
       "expectation": "invalid",
       "input": "invalid/quoted-key-dangling-escape.riffle",
-      "errorCategory": "INVALID_ESCAPE",
+      "errorCategory": "MISSING_ENTRY_DELIMITER",
       "errorLine": 1
     },
     {
       "id": "invalid.quoted-key-dangling-escape-trailing-whitespace",
       "expectation": "invalid",
       "input": "invalid/quoted-key-dangling-escape-trailing-whitespace.riffle",
-      "errorCategory": "INVALID_ESCAPE",
+      "errorCategory": "MISSING_ENTRY_DELIMITER",
       "errorLine": 1
     },
     {
@@ -2333,14 +2320,14 @@
       "id": "invalid.quoted-key-escaped-backslash-unterminated",
       "expectation": "invalid",
       "input": "invalid/quoted-key-escaped-backslash-unterminated.riffle",
-      "errorCategory": "UNTERMINATED_STRING",
+      "errorCategory": "MISSING_ENTRY_DELIMITER",
       "errorLine": 1
     },
     {
       "id": "invalid.quoted-key-escape-before-colon",
       "expectation": "invalid",
       "input": "invalid/quoted-key-escape-before-colon.riffle",
-      "errorCategory": "INVALID_ESCAPE",
+      "errorCategory": "INVALID_KEY",
       "errorLine": 1
     },
     {
@@ -2379,10 +2366,10 @@
       "errorLine": 1
     },
     {
-      "id": "invalid.duplicate-escaped-key",
+      "id": "invalid.quoted-escaped-key",
       "expectation": "invalid",
-      "input": "invalid/duplicate-escaped-key.riffle",
-      "errorCategory": "DUPLICATE_KEY",
+      "input": "invalid/quoted-escaped-key.riffle",
+      "errorCategory": "INVALID_KEY",
       "errorLine": 2
     },
     {
@@ -2875,21 +2862,14 @@
       "expectedCanonical": "canonical/write-empty-root-expected.riffle"
     },
     {
-      "id": "write.depth-limit-empty-inline",
+      "id": "write.depth-limit-empty-block",
       "expectation": "write",
       "tree": {
         "map": [
           [
             "a",
             {
-              "map": [
-                [
-                  "b",
-                  {
-                    "map": []
-                  }
-                ]
-              ]
+              "map": []
             }
           ]
         ]
@@ -2897,7 +2877,7 @@
       "options": {
         "maxDepth": 1
       },
-      "expectedCanonical": "canonical/write-depth-limit-empty-inline-expected.riffle"
+      "expectedCanonical": "canonical/write-depth-limit-empty-block-expected.riffle"
     },
     {
       "id": "write.invalid.array-root",
@@ -3645,10 +3625,10 @@
       "errorLine": 1
     },
     {
-      "id": "invalid.duplicate-before-legacy-collection",
+      "id": "invalid.quoted-key-before-legacy-collection",
       "expectation": "invalid",
-      "input": "invalid/duplicate-before-legacy-collection.riffle",
-      "errorCategory": "DUPLICATE_KEY",
+      "input": "invalid/quoted-key-before-legacy-collection.riffle",
+      "errorCategory": "INVALID_KEY",
       "errorLine": 2
     },
     {
@@ -3669,7 +3649,7 @@
       "id": "invalid.collection-inline-map",
       "expectation": "invalid",
       "input": "invalid/collection-inline-map.riffle",
-      "errorCategory": "UNSUPPORTED_INLINE_COLLECTION",
+      "errorCategory": "TRAILING_TOKENS",
       "errorLine": 1
     },
     {
@@ -3736,7 +3716,7 @@
         {
           "path": "/literalOperator",
           "kind": "string",
-          "value": "=<< EOF"
+          "value": "=< EOF"
         },
         {
           "path": "/color",
@@ -4050,7 +4030,7 @@
         {
           "path": "/literal",
           "kind": "string",
-          "value": "inner =<< EOF\n    payload\n    EOF\n# text\n/# literal\n#/\n\"\"\"\nEOF # not a closer"
+          "value": "inner =< EOF\n    payload\n    EOF\n# text\n/# literal\n#/\n\"\"\"\nEOF # not a closer"
         },
         {
           "path": "/caseSensitive",
@@ -4228,14 +4208,14 @@
       "id": "invalid.assignment-missing-separator-quoted",
       "expectation": "invalid",
       "input": "invalid/assignment-missing-separator-quoted.riffle",
-      "errorCategory": "MISSING_ENTRY_DELIMITER",
+      "errorCategory": "INVALID_KEY",
       "errorLine": 1
     },
     {
       "id": "invalid.assignment-missing-separator-quoted-null",
       "expectation": "invalid",
       "input": "invalid/assignment-missing-separator-quoted-null.riffle",
-      "errorCategory": "MISSING_ENTRY_DELIMITER",
+      "errorCategory": "INVALID_KEY",
       "errorLine": 1
     },
     {
@@ -4260,9 +4240,9 @@
       "errorLine": 1
     },
     {
-      "id": "invalid.assignment-missing-hws-lt",
+      "id": "invalid.heredoc-legacy-operator",
       "expectation": "invalid",
-      "input": "invalid/assignment-missing-hws-lt.riffle",
+      "input": "invalid/heredoc-legacy-operator.riffle",
       "errorCategory": "INVALID_VALUE",
       "errorLine": 1
     },
@@ -4284,7 +4264,7 @@
       "id": "invalid.assignment-missing-hws-brace",
       "expectation": "invalid",
       "input": "invalid/assignment-missing-hws-brace.riffle",
-      "errorCategory": "UNSUPPORTED_INLINE_COLLECTION",
+      "errorCategory": "TRAILING_TOKENS",
       "errorLine": 1
     },
     {
@@ -4537,6 +4517,294 @@
       "expectation": "invalid",
       "input": "invalid/heredoc-missing-closer-hides-control.riffle",
       "errorCategory": "UNTERMINATED_STRING",
+      "errorLine": 1
+    },
+    {
+      "id": "valid.heredoc-legacy-operator-literals",
+      "expectation": "valid",
+      "input": "valid/heredoc-legacy-operator-literals.riffle",
+      "expectedCanonical": "canonical/heredoc-legacy-operator-literals-expected.riffle",
+      "semantics": [
+        {
+          "path": "/literal",
+          "kind": "string",
+          "value": "=<< EOF"
+        },
+        {
+          "path": "/quoted",
+          "kind": "string",
+          "value": "=<< EOF"
+        },
+        {
+          "path": "/array[0]",
+          "kind": "string",
+          "value": "=<< EOF"
+        },
+        {
+          "path": "/array[1]",
+          "kind": "string",
+          "value": "=<< EOF"
+        },
+        {
+          "path": "/heredoc",
+          "kind": "string",
+          "value": "=<< EOF\n=< EOF is not special here"
+        }
+      ]
+    },
+    {
+      "id": "valid.collection-literal-lookalikes",
+      "expectation": "valid",
+      "input": "valid/collection-literal-lookalikes.riffle",
+      "expectedCanonical": "canonical/collection-literal-lookalikes-expected.riffle",
+      "semantics": [
+        {
+          "path": "/map-text",
+          "kind": "string",
+          "value": "{}"
+        },
+        {
+          "path": "/array-text",
+          "kind": "string",
+          "value": "[]"
+        },
+        {
+          "path": "/operator-text",
+          "kind": "string",
+          "value": "={}"
+        },
+        {
+          "path": "/other-operator-text",
+          "kind": "string",
+          "value": "=[]"
+        },
+        {
+          "path": "/quoted",
+          "kind": "string",
+          "value": "={}"
+        },
+        {
+          "path": "/array[0]",
+          "kind": "string",
+          "value": "{}"
+        },
+        {
+          "path": "/array[1]",
+          "kind": "string",
+          "value": "[]"
+        },
+        {
+          "path": "/array[2]",
+          "kind": "string",
+          "value": "={}"
+        },
+        {
+          "path": "/array[3]",
+          "kind": "string",
+          "value": "=[]"
+        }
+      ]
+    },
+    {
+      "id": "write.depth-limit-empty-block-nested",
+      "expectation": "write",
+      "tree": {
+        "map": [
+          [
+            "a",
+            {
+              "map": [
+                [
+                  "b",
+                  {
+                    "map": []
+                  }
+                ]
+              ]
+            }
+          ]
+        ]
+      },
+      "options": {
+        "maxDepth": 2
+      },
+      "expectedCanonical": "canonical/write-depth-limit-empty-block-nested-expected.riffle"
+    },
+    {
+      "id": "write.invalid.depth-limit-empty-block",
+      "expectation": "write-invalid",
+      "tree": {
+        "map": [
+          [
+            "a",
+            {
+              "map": [
+                [
+                  "b",
+                  {
+                    "map": []
+                  }
+                ]
+              ]
+            }
+          ]
+        ]
+      },
+      "options": {
+        "maxDepth": 1
+      }
+    },
+    {
+      "id": "invalid.collection-inline-empty-map",
+      "expectation": "invalid",
+      "input": "invalid/collection-inline-empty-map.riffle",
+      "errorCategory": "TRAILING_TOKENS",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.collection-inline-empty-array",
+      "expectation": "invalid",
+      "input": "invalid/collection-inline-empty-array.riffle",
+      "errorCategory": "TRAILING_TOKENS",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.collection-inline-spaced-map",
+      "expectation": "invalid",
+      "input": "invalid/collection-inline-spaced-map.riffle",
+      "errorCategory": "TRAILING_TOKENS",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.collection-inline-spaced-array",
+      "expectation": "invalid",
+      "input": "invalid/collection-inline-spaced-array.riffle",
+      "errorCategory": "TRAILING_TOKENS",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.collection-inline-array",
+      "expectation": "invalid",
+      "input": "invalid/collection-inline-array.riffle",
+      "errorCategory": "TRAILING_TOKENS",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.collection-opener-comment",
+      "expectation": "invalid",
+      "input": "invalid/collection-opener-comment.riffle",
+      "errorCategory": "TRAILING_TOKENS",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.collection-opener-mismatched-closer",
+      "expectation": "invalid",
+      "input": "invalid/collection-opener-mismatched-closer.riffle",
+      "errorCategory": "TRAILING_TOKENS",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.collection-array-inline-empty-map",
+      "expectation": "invalid",
+      "input": "invalid/collection-array-inline-empty-map.riffle",
+      "errorCategory": "TRAILING_TOKENS",
+      "errorLine": 2
+    },
+    {
+      "id": "invalid.collection-array-inline-empty-array",
+      "expectation": "invalid",
+      "input": "invalid/collection-array-inline-empty-array.riffle",
+      "errorCategory": "TRAILING_TOKENS",
+      "errorLine": 2
+    },
+    {
+      "id": "invalid.collection-array-inline-spaced-map",
+      "expectation": "invalid",
+      "input": "invalid/collection-array-inline-spaced-map.riffle",
+      "errorCategory": "TRAILING_TOKENS",
+      "errorLine": 2
+    },
+    {
+      "id": "invalid.collection-array-inline-map",
+      "expectation": "invalid",
+      "input": "invalid/collection-array-inline-map.riffle",
+      "errorCategory": "TRAILING_TOKENS",
+      "errorLine": 2
+    },
+    {
+      "id": "invalid.collection-array-inline-trailing-comment",
+      "expectation": "invalid",
+      "input": "invalid/collection-array-inline-trailing-comment.riffle",
+      "errorCategory": "TRAILING_TOKENS",
+      "errorLine": 2
+    },
+    {
+      "id": "invalid.collection-array-opener-comment",
+      "expectation": "invalid",
+      "input": "invalid/collection-array-opener-comment.riffle",
+      "errorCategory": "TRAILING_TOKENS",
+      "errorLine": 2
+    },
+    {
+      "id": "invalid.heredoc-legacy-operator-array",
+      "expectation": "invalid",
+      "input": "invalid/heredoc-legacy-operator-array.riffle",
+      "errorCategory": "INVALID_VALUE",
+      "errorLine": 2
+    },
+    {
+      "id": "invalid.depth-limit-empty-array-nested",
+      "expectation": "invalid",
+      "input": "invalid/depth-limit-empty-array-nested.riffle",
+      "options": {
+        "maxDepth": 1
+      },
+      "errorCategory": "RESOURCE_LIMIT_EXCEEDED",
+      "errorLine": 2
+    },
+    {
+      "id": "invalid.depth-limit-comment-only-nested",
+      "expectation": "invalid",
+      "input": "invalid/depth-limit-comment-only-nested.riffle",
+      "options": {
+        "maxDepth": 1
+      },
+      "errorCategory": "RESOURCE_LIMIT_EXCEEDED",
+      "errorLine": 2
+    },
+    {
+      "id": "invalid.collection-array-inline-spaced-array",
+      "expectation": "invalid",
+      "input": "invalid/collection-array-inline-spaced-array.riffle",
+      "errorCategory": "TRAILING_TOKENS",
+      "errorLine": 2
+    },
+    {
+      "id": "invalid.collection-array-inline-array",
+      "expectation": "invalid",
+      "input": "invalid/collection-array-inline-array.riffle",
+      "errorCategory": "TRAILING_TOKENS",
+      "errorLine": 2
+    },
+    {
+      "id": "invalid.collection-array-inline-empty-array-trailing-text",
+      "expectation": "invalid",
+      "input": "invalid/collection-array-inline-empty-array-trailing-text.riffle",
+      "errorCategory": "TRAILING_TOKENS",
+      "errorLine": 2
+    },
+    {
+      "id": "invalid.collection-array-inline-empty-array-trailing-comment",
+      "expectation": "invalid",
+      "input": "invalid/collection-array-inline-empty-array-trailing-comment.riffle",
+      "errorCategory": "TRAILING_TOKENS",
+      "errorLine": 2
+    },
+    {
+      "id": "invalid.collection-opener-array-mismatched-closer",
+      "expectation": "invalid",
+      "input": "invalid/collection-opener-array-mismatched-closer.riffle",
+      "errorCategory": "TRAILING_TOKENS",
       "errorLine": 1
     }
   ]

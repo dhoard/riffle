@@ -103,7 +103,7 @@ fn render_heredoc(text: &str, level: usize) -> String {
     };
     let indent = "    ".repeat(level + 1);
     let mut out = String::new();
-    out.push_str("=<< ");
+    out.push_str("=< ");
     out.push_str(&delimiter);
     out.push('\n');
     for line in lines {
@@ -236,12 +236,7 @@ fn write_value(
             out.push_str(&render_string(text, level));
             out.push('\n');
         }
-        NodeKind::Map(entries) => {
-            if entries.is_empty() {
-                out.push_str(prefix);
-                out.push_str("={}\n");
-                return Ok(());
-            }
+        NodeKind::Map(_) => {
             let depth = level + 1;
             if let Some(limit) = max_depth {
                 if depth > limit {
@@ -259,12 +254,7 @@ fn write_value(
                 level: depth,
             });
         }
-        NodeKind::Array(items) => {
-            if items.is_empty() {
-                out.push_str(prefix);
-                out.push_str("=[]\n");
-                return Ok(());
-            }
+        NodeKind::Array(_) => {
             let depth = level + 1;
             if let Some(limit) = max_depth {
                 if depth > limit {

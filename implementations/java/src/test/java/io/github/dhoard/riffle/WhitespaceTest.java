@@ -23,8 +23,10 @@ class WhitespaceTest {
             empty =
             bare = text
             padded = "  padded  "
-            emptyMap ={}
-            emptyArray =[]
+            emptyMap ={
+            }
+            emptyArray =[
+            ]
             map ={
                 inner = value
             }
@@ -86,12 +88,12 @@ class WhitespaceTest {
 
     @Test
     void rawBlockDelimitersTolerateWhitespaceAtBothEnds() {
-        RiffleObject expected = Riffle.parse("k =<< EOF\n    one\n    two\n    EOF\n");
+        RiffleObject expected = Riffle.parse("k =< EOF\n    one\n    two\n    EOF\n");
 
         for (String indent : INDENTS) {
             for (String suffix : TRAILING) {
                 // Content lines take the indentation but no trailing whitespace: theirs is data.
-                String document = indent + "k =<< EOF" + suffix + "\n"
+                String document = indent + "k =< EOF" + suffix + "\n"
                         + indent + "    one\n"
                         + indent + "    two\n"
                         + indent + "    EOF" + suffix + "\n";
@@ -106,7 +108,7 @@ class WhitespaceTest {
 
     @Test
     void rawBlockContentKeepsItsTrailingWhitespace() {
-        assertThat(Riffle.parse("k =<< EOF\n    text  \n    EOF\n").get("k").asString())
+        assertThat(Riffle.parse("k =< EOF\n    text  \n    EOF\n").get("k").asString())
                 .isEqualTo("text  ");
     }
 }

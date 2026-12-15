@@ -46,8 +46,8 @@ final class Syntax {
 
     /**
      * Returns whether {@code key} is a Riffle key at all (LANGUAGE_SPEC.md §6.2). The alphabet is
-     * the same however the key is spelled, so a quoted key that decodes to text outside it is not a
-     * key, and every key a parser or a caller accepts can be written bare.
+     * the only key syntax, so a key cannot be quoted or escaped, and every key a parser or a caller
+     * accepts can be written literally.
      */
     static boolean isValidKey(String key) {
         if (key.isEmpty() || !isKeyStart(key.charAt(0))) {
@@ -127,8 +127,8 @@ final class Syntax {
     /**
      * Returns {@code text} as a quoted path segment (LANGUAGE_SPEC.md §10.1). A path segment is not a
      * map key, so it may hold text a key cannot; the quoted form is for a diagnostic that names such
-     * a segment, because an accepted path never needs quoting. A printed segment is read back with
-     * the first-unescaped-quote rule of §5.2.
+     * a segment, because an accepted path never needs quoting. The quoted form is display syntax
+     * only and is never parsed as a document key.
      */
     static String quotePathSegment(String text) {
         return quote(text, true);
@@ -144,9 +144,8 @@ final class Syntax {
     /**
      * Returns {@code text} as a quoted string with the supported escapes. Control characters and
      * byte-order marks are escaped, because neither may appear literally in a quoted string. A
-     * value's interior quotes stay literal because the closing delimiter is the last quote on the
-     * line; a quoted key escapes them because a key ends at the first unescaped quote
-     * (LANGUAGE_SPEC.md §5.2).
+     * value's interior quotes stay literal because its closing delimiter is the last quote on the
+     * line (LANGUAGE_SPEC.md §5.2); a diagnostic path segment escapes them.
      */
     private static String quote(String text, boolean key) {
         StringBuilder out = new StringBuilder(text.length() + 2);

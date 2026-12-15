@@ -7,7 +7,7 @@ tags =[
     = a
     = b
 ]
-banner =<< EOF
+banner =< EOF
     line one
     line two
     EOF

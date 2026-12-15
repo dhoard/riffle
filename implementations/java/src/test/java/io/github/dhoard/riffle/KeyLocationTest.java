@@ -36,8 +36,8 @@ class KeyLocationTest {
     }
 
     @Test
-    void countsTheOpeningQuoteOfAQuotedKey() {
-        RiffleObject document = Riffle.parse("\"display.name\" = Jane\n");
+    void reportsAKeyAtTheStartOfItsContent() {
+        RiffleObject document = Riffle.parse("display.name = Jane\n");
 
         assertThat(document.keyLocation("display.name")).isEqualTo(new RiffleLocation(null, 1, 1));
     }
@@ -74,7 +74,7 @@ class KeyLocationTest {
 
     @Test
     void recordsTheOpeningDelimiterOfANamedCollection() {
-        RiffleObject document = Riffle.parse("server ={\n    host = localhost\n}\nitems =[]\n");
+        RiffleObject document = Riffle.parse("server ={\n    host = localhost\n}\nitems =[\n]\n");
 
         assertThat(document.keyLocation("server")).isEqualTo(new RiffleLocation(null, 1, 1));
         assertThat(document.get("server").location()).contains(new RiffleLocation(null, 1, 9));

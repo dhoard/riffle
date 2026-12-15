@@ -38,7 +38,7 @@ class SchemaDefaultsUnionTest {
                 }
                 """);
 
-        assertThat(schema.applyDefaults(Riffle.parse("value ={}\n"))).isEqualTo(Riffle.parse("""
+        assertThat(schema.applyDefaults(Riffle.parse("value ={\n}\n"))).isEqualTo(Riffle.parse("""
                         value ={
                             a = set
                         }
@@ -181,7 +181,7 @@ class SchemaDefaultsUnionTest {
                 }
                 """);
 
-        assertThat(schema.applyDefaults(Riffle.parse("value ={}\n"))).isEqualTo(Riffle.parse("""
+        assertThat(schema.applyDefaults(Riffle.parse("value ={\n}\n"))).isEqualTo(Riffle.parse("""
                         value ={
                             mode = prod
                         }

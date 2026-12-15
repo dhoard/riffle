@@ -127,7 +127,8 @@ class ParserTest {
                     = 2
                 ]
                 # empty
-                d ={}
+                d ={
+                }
                 """);
         assertThat(root.get("a").asInt()).isEqualTo(1);
         assertThat(root.get("b").asString()).isEqualTo("x");
@@ -136,14 +137,14 @@ class ParserTest {
     }
 
     @Test
-    void keysAreBareOrQuoted() {
+    void keysAreUnquotedAndMatchTheAlphabet() {
         RiffleObject root = map("""
                 1 = a
                 schema.version = b
                 chatgpt-oauth = c
                 _x = d
-                "dotted.and-dash" = e
-                "A" = f
+                dotted.and-dash = e
+                A = f
                 """);
         assertThat(root.entries())
                 .containsOnlyKeys("1", "schema.version", "chatgpt-oauth", "_x", "dotted.and-dash", "A");
@@ -214,10 +215,18 @@ class ParserTest {
     }
 
     @Test
-    void emptyCollectionsAreInline() {
-        RiffleObject root = map("a ={}\nb =[]\n");
+    void emptyCollectionsUseBlockForm() {
+        RiffleObject root = map("a ={\n}\nb =[\n]\n");
         assertThat(root.get("a").asObject().entries()).isEmpty();
         assertThat(root.get("b").asArray().values()).isEmpty();
+        assertThatThrownBy(() -> Riffle.parse("a ={}\n"))
+                .isInstanceOfSatisfying(
+                        RiffleParseException.class,
+                        e -> assertThat(e.category()).isEqualTo(RiffleError.TRAILING_TOKENS));
+        assertThatThrownBy(() -> Riffle.parse("b =[]\n"))
+                .isInstanceOfSatisfying(
+                        RiffleParseException.class,
+                        e -> assertThat(e.category()).isEqualTo(RiffleError.TRAILING_TOKENS));
     }
 
     @Test
@@ -282,13 +291,19 @@ class ParserTest {
     @Test
     void unicodeSurvives() {
         assertThat(value("k = 💡 naïve").asString()).isEqualTo("💡 naïve");
-        assertThat(map("\"dotted.key\" = valeur").get("dotted.key").asString()).isEqualTo("valeur");
-        assertThat(map("k = 💡 naïve")).isEqualTo(map("\"k\" = 💡 naïve"));
+        assertThat(map("dotted.key = valeur").get("dotted.key").asString()).isEqualTo("valeur");
+        assertThatThrownBy(() -> map("\"k\" = 💡 naïve"))
+                .isInstanceOfSatisfying(
+                        RiffleParseException.class,
+                        e -> assertThat(e.category()).isEqualTo(RiffleError.INVALID_KEY));
     }
 
     @Test
-    void aQuotedKeyDecodesItsEscapesBeforeItIsChecked() {
-        assertThat(map("\"\\u006b\" = valeur").get("k").asString()).isEqualTo("valeur");
+    void aQuotedKeyIsNotKeySyntax() {
+        assertThatThrownBy(() -> map("\"\\u006b\" = valeur"))
+                .isInstanceOfSatisfying(
+                        RiffleParseException.class,
+                        e -> assertThat(e.category()).isEqualTo(RiffleError.INVALID_KEY));
         assertThatThrownBy(() -> map("\"\\u4E2D\" = valeur"))
                 .isInstanceOfSatisfying(
                         RiffleParseException.class,
@@ -325,15 +340,19 @@ class ParserTest {
         RiffleObject root = map("""
                 server ={
                     host = localhost
-                    tls ={}
+                    tls ={
+                    }
                     protocols =[
                         = http
                         = https
                     ]
                 }
-                options ={}
-                plugins =[]
-                "quoted.items" =[]
+                options ={
+                }
+                plugins =[
+                ]
+                quoted.items =[
+                ]
                 """);
         assertThat(root.get("server").asObject().get("host").asString()).isEqualTo("localhost");
         assertThat(root.get("server").asObject().get("tls").asObject().entries())
@@ -351,15 +370,19 @@ class ParserTest {
         assertThat(Riffle.write(root)).isEqualTo("""
                 server ={
                     host = localhost
-                    tls ={}
+                    tls ={
+                    }
                     protocols =[
                         = http
                         = https
                     ]
                 }
-                options ={}
-                plugins =[]
-                quoted.items =[]
+                options ={
+                }
+                plugins =[
+                ]
+                quoted.items =[
+                ]
                 """);
         assertThat(Riffle.parse(Riffle.write(root))).isEqualTo(root);
     }
@@ -372,7 +395,8 @@ class ParserTest {
                     = server {
                     = items []
                     = "{}"
-                    ={}
+                    ={
+                    }
                 ]
                 """);
         RiffleArray values = root.get("values").asArray();
@@ -385,11 +409,11 @@ class ParserTest {
     }
 
     @Test
-    void entryDelimitersAllowOptionalHorizontalWhitespaceAndQuotedKeys() {
-        RiffleObject root = map("server ={\nitems\t=[]\t\n}\n\"quoted.key\" ={\n    k = v\n}\n");
+    void entryDelimitersAllowOptionalHorizontalWhitespace() {
+        RiffleObject root = map("server ={\nitems\t=[\n]\t\n}\nquoted.key ={\n    k = v\n}\n");
         assertThat(root.get("server").asObject().get("items").asArray().values())
                 .isEmpty();
         assertThat(root.get("quoted.key").asObject().get("k").asString()).isEqualTo("v");
-        assertThat(Riffle.write(root)).isEqualTo("server ={\n    items =[]\n}\nquoted.key ={\n    k = v\n}\n");
+        assertThat(Riffle.write(root)).isEqualTo("server ={\n    items =[\n    ]\n}\nquoted.key ={\n    k = v\n}\n");
     }
 }

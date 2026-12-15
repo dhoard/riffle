@@ -1,0 +1,10 @@
+literal = =<< EOF
+quoted = "=<< EOF"
+array =[
+    = =<< EOF
+    = "=<< EOF"
+]
+heredoc =< EOF
+    =<< EOF
+    =< EOF is not special here
+    EOF

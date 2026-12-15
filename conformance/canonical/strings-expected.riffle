@@ -4,7 +4,7 @@ stringNull = null
 bareWithHash = https://example.org/a#fragment
 bareWithSlashes = path//segment
 displayName = Jane Doe
-escaped =<< EOF
+escaped =< EOF
     line one
     line two ☺
     EOF

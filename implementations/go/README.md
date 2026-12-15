@@ -62,7 +62,9 @@ repository checkout.
 
 - Range-quantifier counts above 1000, more than 100 nested pattern groups, or more than 100,000
   matcher states are rejected as `*PatternError`.
-- No nesting limit is imposed unless `Options.MaxDepth` is selected.
+- No nesting limit is imposed unless `Options.MaxDepth` is selected. A nonzero limit counts every
+  explicit map or array block, including empty blocks; the implicit root map is depth zero, and
+  strings, nulls, heredocs, and comments do not count.
 
 ## Build, test and conformance
 

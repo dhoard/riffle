@@ -4,7 +4,8 @@ quoted = [literal text]
 server ={
     host = localhost
     port = 8080
-    tls ={}
+    tls ={
+    }
     protocols =[
         = http
         = https
@@ -13,15 +14,20 @@ server ={
 workers =[
     ={
         name = worker-1
-        labels =[]
+        labels =[
+        ]
     }
     =[
         = one
         = two
     ]
-    ={}
-    =[]
+    ={
+    }
+    =[
+    ]
 ]
-options ={}
-plugins =[]
+options ={
+}
+plugins =[
+]
 script = echo "Hello"

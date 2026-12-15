@@ -176,7 +176,7 @@ class RiffleJavaValuesTest {
 
         RiffleObject parsed = Riffle.parse("k =~\nlist =[\n    =~\n    = x\n]\n");
         assertThat(RiffleJavaValues.fromJava(RiffleJavaValues.toJava(parsed))).isEqualTo(parsed);
-        assertThat(RiffleJavaValues.toJava((RiffleObject) parsed).get("k")).isNull();
+        assertThat(RiffleJavaValues.toJava(parsed).get("k")).isNull();
     }
 
     @Test

@@ -6,9 +6,10 @@ Go, and Rust implementations all execute these fixtures directly, and any other 
 use them without reading implementation source.
 
 Schema documents, data documents, defaults and the meta-schema use Riffle's unified assignment
-syntax (`key = value`, `key =~`, `key ={`, `key =[`, `key ={}`, `key =[]`, and heredocs `key =<< EOF`);
-schema semantics include the `null` node type, explicit null checks, and the `null` alternative of
-`kindUnion`. The byte-identical meta-schema copy is the current §15 text.
+syntax (`key = value`, `key =~`, heredocs `key =< EOF`, and block collections `key ={` / `key =[`
+closed on separate `}` / `]` lines, including for empty collections); schema semantics include the
+`null` node type, explicit null checks, and the `null` alternative of `kindUnion`. The
+byte-identical meta-schema copy is the current §15 text.
 
 ## Layout
 

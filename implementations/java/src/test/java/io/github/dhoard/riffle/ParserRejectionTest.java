@@ -24,16 +24,20 @@ class ParserRejectionTest {
                         "missing space before former empty typed array", "k =@int []\n", RiffleError.INVALID_VALUE, 1),
                 Arguments.of("reserved array element without space", "k =[\n  =@x\n]\n", RiffleError.INVALID_VALUE, 2),
                 Arguments.of("escaped nul in a value", "k = \"a\\u0000b\"\n", RiffleError.INVALID_ESCAPE, 1),
-                Arguments.of("escaped nul in a key", "\"a\\u0000b\" = v\n", RiffleError.INVALID_ESCAPE, 1),
+                Arguments.of("quoted key is not key syntax", "\"a\\u0000b\" = v\n", RiffleError.INVALID_KEY, 1),
                 Arguments.of("literal nul in a value", "k = a\u0000b\n", RiffleError.INVALID_CHARACTER, 1),
-                Arguments.of("inline map", "x ={ a = b }\n", RiffleError.UNSUPPORTED_INLINE_COLLECTION, 1),
-                Arguments.of("inline array", "x =[ one ]\n", RiffleError.UNSUPPORTED_INLINE_COLLECTION, 1),
-                Arguments.of("unquoted pattern", "re =[a-z]+\n", RiffleError.UNSUPPORTED_INLINE_COLLECTION, 1),
-                Arguments.of("unquoted template", "t ={name}\n", RiffleError.UNSUPPORTED_INLINE_COLLECTION, 1),
-                Arguments.of("empty map with spaces", "x ={ }\n", RiffleError.UNSUPPORTED_INLINE_COLLECTION, 1),
-                Arguments.of("empty array with spaces", "x =[ ]\n", RiffleError.UNSUPPORTED_INLINE_COLLECTION, 1),
+                Arguments.of("inline map", "x ={ a = b }\n", RiffleError.TRAILING_TOKENS, 1),
+                Arguments.of("inline array", "x =[ one ]\n", RiffleError.TRAILING_TOKENS, 1),
+                Arguments.of("unquoted pattern", "re =[a-z]+\n", RiffleError.TRAILING_TOKENS, 1),
+                Arguments.of("unquoted template", "t ={name}\n", RiffleError.TRAILING_TOKENS, 1),
+                Arguments.of("empty map with spaces", "x ={ }\n", RiffleError.TRAILING_TOKENS, 1),
+                Arguments.of("empty array with spaces", "x =[ ]\n", RiffleError.TRAILING_TOKENS, 1),
+                Arguments.of("inline empty map", "x ={}\n", RiffleError.TRAILING_TOKENS, 1),
+                Arguments.of("inline empty array", "x =[]\n", RiffleError.TRAILING_TOKENS, 1),
                 Arguments.of("text after an empty array", "x =[]y\n", RiffleError.TRAILING_TOKENS, 1),
                 Arguments.of("trailing tokens after empty map", "x ={} y = 2\n", RiffleError.TRAILING_TOKENS, 1),
+                Arguments.of("inline map comment", "x ={ # note\n", RiffleError.TRAILING_TOKENS, 1),
+                Arguments.of("anonymous inline map element", "x =[\n    ={}\n]\n", RiffleError.TRAILING_TOKENS, 2),
                 Arguments.of("legacy colon before map", "k : {\n", RiffleError.MISSING_ENTRY_DELIMITER, 1),
                 Arguments.of("legacy colon before array", "k : [\n", RiffleError.MISSING_ENTRY_DELIMITER, 1),
                 Arguments.of("legacy colon before empty map", "k : {}\n", RiffleError.MISSING_ENTRY_DELIMITER, 1),
@@ -49,7 +53,10 @@ class ParserRejectionTest {
                 Arguments.of("quoted key then text", "\"k\" text {\n", RiffleError.MISSING_ENTRY_DELIMITER, 1),
                 Arguments.of("duplicate before collection", "k = first\nk ={\n", RiffleError.DUPLICATE_KEY, 2),
                 Arguments.of(
-                        "quoted duplicate before collection", "k = first\n\"k\" =[]\n", RiffleError.DUPLICATE_KEY, 2),
+                        "quoted key is not a duplicate before collection",
+                        "k = first\n\"k\" =[\n]\n",
+                        RiffleError.INVALID_KEY,
+                        2),
                 Arguments.of(
                         "duplicate before collection body", "k = first\nk ={ invalid\n", RiffleError.DUPLICATE_KEY, 2),
                 Arguments.of("first delimiter wins", "a b : x = y\n", RiffleError.INVALID_KEY, 1),
@@ -62,7 +69,7 @@ class ParserRejectionTest {
                 Arguments.of("duplicate key before bad value", "x = a\nx =@b\n", RiffleError.DUPLICATE_KEY, 2),
                 Arguments.of(
                         "duplicate key before an unterminated heredoc",
-                        "x = a\nx =<< EOF\n    text\n",
+                        "x = a\nx =< EOF\n    text\n",
                         RiffleError.DUPLICATE_KEY,
                         2),
                 Arguments.of("bad escape before trailing tokens", "x = \"a\\q\" junk\n", RiffleError.INVALID_ESCAPE, 1),
@@ -71,7 +78,7 @@ class ParserRejectionTest {
                         "x = \"a\u0001\" junk\n",
                         RiffleError.INVALID_CHARACTER,
                         1),
-                Arguments.of("duplicate quoted key", "a.b = 1\n\"a.b\" = 2\n", RiffleError.DUPLICATE_KEY, 2),
+                Arguments.of("quoted key is not a duplicate", "a.b = 1\n\"a.b\" = 2\n", RiffleError.INVALID_KEY, 2),
                 Arguments.of("typed key", "@int 1 = a\n", RiffleError.INVALID_KEY, 1),
                 Arguments.of("empty quoted key", "\"\" = a\n", RiffleError.INVALID_KEY, 1),
                 Arguments.of("quoted key with a space", "\"display name\" = a\n", RiffleError.INVALID_KEY, 1),
@@ -94,25 +101,26 @@ class ParserRejectionTest {
                 Arguments.of("missing equals", "x\n", RiffleError.MISSING_ENTRY_DELIMITER, 1),
                 Arguments.of("missing separator before equals", "key= value\n", RiffleError.MISSING_ENTRY_DELIMITER, 1),
                 Arguments.of("missing separator before null", "key=~\n", RiffleError.MISSING_ENTRY_DELIMITER, 1),
-                Arguments.of(
-                        "missing separator after quoted key",
-                        "\"key\"= value\n",
-                        RiffleError.MISSING_ENTRY_DELIMITER,
-                        1),
+                Arguments.of("missing separator after quoted key", "\"key\"= value\n", RiffleError.INVALID_KEY, 1),
                 Arguments.of("missing space after equals brace", "x =}\n", RiffleError.INVALID_VALUE, 1),
                 Arguments.of("missing space after equals marker", "x =@\n", RiffleError.INVALID_VALUE, 1),
                 Arguments.of("missing space after equals equals", "x ==\n", RiffleError.INVALID_VALUE, 1),
-                Arguments.of("missing space after equals angle", "x =<EOF\n", RiffleError.INVALID_VALUE, 1),
+                Arguments.of("legacy heredoc operator", "x =<<EOF\n", RiffleError.INVALID_VALUE, 1),
+                Arguments.of(
+                        "legacy heredoc operator with a body",
+                        "x =<< EOF\n    body\n    EOF\n",
+                        RiffleError.INVALID_VALUE,
+                        1),
                 Arguments.of("null trailing text", "x =~ extra\n", RiffleError.TRAILING_TOKENS, 1),
                 Arguments.of("null adjacent text", "x =~x\n", RiffleError.TRAILING_TOKENS, 1),
-                Arguments.of("heredoc missing delimiter", "x =<<\n", RiffleError.INVALID_VALUE, 1),
-                Arguments.of("heredoc numeric delimiter", "x =<< 1EOF\n", RiffleError.INVALID_VALUE, 1),
-                Arguments.of("heredoc quoted delimiter", "x =<< \"EOF\"\n", RiffleError.INVALID_VALUE, 1),
-                Arguments.of("heredoc punctuation delimiter", "x =<< A-B\n", RiffleError.INVALID_VALUE, 1),
-                Arguments.of("heredoc non-ascii delimiter", "x =<< \u00c9OF\n", RiffleError.INVALID_VALUE, 1),
-                Arguments.of("heredoc dash mode", "x =<<-EOF\n", RiffleError.INVALID_VALUE, 1),
-                Arguments.of("heredoc trailing text", "x =<< EOF extra\n", RiffleError.TRAILING_TOKENS, 1),
-                Arguments.of("heredoc trailing comment", "x =<< EOF # note\n", RiffleError.TRAILING_TOKENS, 1),
+                Arguments.of("heredoc missing delimiter", "x =<\n", RiffleError.INVALID_VALUE, 1),
+                Arguments.of("heredoc numeric delimiter", "x =< 1EOF\n", RiffleError.INVALID_VALUE, 1),
+                Arguments.of("heredoc quoted delimiter", "x =< \"EOF\"\n", RiffleError.INVALID_VALUE, 1),
+                Arguments.of("heredoc punctuation delimiter", "x =< A-B\n", RiffleError.INVALID_VALUE, 1),
+                Arguments.of("heredoc non-ascii delimiter", "x =< \u00c9OF\n", RiffleError.INVALID_VALUE, 1),
+                Arguments.of("heredoc dash mode", "x =<-EOF\n", RiffleError.INVALID_VALUE, 1),
+                Arguments.of("heredoc trailing text", "x =< EOF extra\n", RiffleError.TRAILING_TOKENS, 1),
+                Arguments.of("heredoc trailing comment", "x =< EOF # note\n", RiffleError.TRAILING_TOKENS, 1),
                 Arguments.of("control character", "x = a\u0001b\n", RiffleError.INVALID_CHARACTER, 1),
                 Arguments.of("tab in bare string", "x = a\tb\n", RiffleError.INVALID_CHARACTER, 1),
                 Arguments.of("lone carriage return", "x = a\r y = b\n", RiffleError.INVALID_LINE_ENDING, 1),
@@ -131,38 +139,36 @@ class ParserRejectionTest {
     }
 
     @Test
-    void inlineCollectionDiagnosticsSuggestBlockForm() {
+    void inlineCollectionFormsReportTrailingTokens() {
         assertThatThrownBy(() -> Riffle.parse("chatgpt-oauth ={ key = Test value }\n"))
                 .isInstanceOfSatisfying(RiffleParseException.class, e -> {
-                    assertThat(e.category()).isEqualTo(RiffleError.UNSUPPORTED_INLINE_COLLECTION);
-                    assertThat(e.reason())
-                            .startsWith("an inline collection is not supported; to write a map")
-                            .contains("put '{' at the end of the line")
-                            .contains("entries")
-                            .contains("on its own line");
+                    assertThat(e.category()).isEqualTo(RiffleError.TRAILING_TOKENS);
+                    assertThat(e.reason()).contains("unexpected text");
                     assertThat(e.location().column()).isEqualTo(18);
                 });
         assertThatThrownBy(() -> Riffle.parse("re =[a-z]+\n")).isInstanceOfSatisfying(RiffleParseException.class, e -> {
-            assertThat(e.reason())
-                    .startsWith("an inline collection is not supported; to write an array")
-                    .contains("put '[' at the end of the line")
-                    .contains("elements");
+            assertThat(e.category()).isEqualTo(RiffleError.TRAILING_TOKENS);
+            assertThat(e.reason()).contains("unexpected text");
             assertThat(e.getMessage()).doesNotContain("a-z");
         });
+        for (String inline : new String[] {"x ={}\n", "x =[]\n"}) {
+            assertThatThrownBy(() -> Riffle.parse(inline)).isInstanceOfSatisfying(RiffleParseException.class, e -> {
+                assertThat(e.category()).isEqualTo(RiffleError.TRAILING_TOKENS);
+                assertThat(e.reason()).contains("unexpected text");
+                assertThat(e.location().column()).isEqualTo(5);
+            });
+        }
+        for (String inline : new String[] {"x ={ }\n", "x =[ ]\n"}) {
+            assertThatThrownBy(() -> Riffle.parse(inline)).isInstanceOfSatisfying(RiffleParseException.class, e -> {
+                assertThat(e.category()).isEqualTo(RiffleError.TRAILING_TOKENS);
+                assertThat(e.reason()).contains("unexpected text");
+                assertThat(e.location().column()).isEqualTo(6);
+            });
+        }
         assertThatThrownBy(() -> Riffle.parse("x =[]y\n")).isInstanceOfSatisfying(RiffleParseException.class, e -> {
             assertThat(e.category()).isEqualTo(RiffleError.TRAILING_TOKENS);
             assertThat(e.reason()).contains("unexpected text");
         });
-        assertThatThrownBy(() -> Riffle.parse("x ={ }\n")).isInstanceOfSatisfying(RiffleParseException.class, e -> {
-            assertThat(e.getMessage()).contains("empty collection").contains("{}");
-            assertThat(e.getMessage()).doesNotContain("nonempty");
-        });
-        assertThatThrownBy(() -> Riffle.parse("x =[ ]\n"))
-                .isInstanceOfSatisfying(
-                        RiffleParseException.class,
-                        e -> assertThat(e.getMessage())
-                                .contains("empty collection")
-                                .contains("[]"));
     }
 
     @Test

@@ -3,9 +3,9 @@
 # Sublime Text syntax definition for Riffle 0.1.0.
 #
 # The normative grammar is LANGUAGE_SPEC.md at the repository root. Riffle is
-# line oriented: a map entry or array element occupies one line, a nonempty
-# collection opens at the end of a line and closes on a line of its own, and
-# only a heredoc spans lines. Every entry uses the unified `=` introducer.
+# line oriented: a map entry or array element occupies one line, a collection
+# opens at the end of a line and closes on a line of its own, and only a
+# heredoc spans lines. Every entry uses the unified `=` introducer.
 name: Riffle
 file_extensions:
   - riffle
@@ -15,7 +15,6 @@ version: 2
 variables:
   eol: '[ \t]*$'
   key: '[A-Za-z0-9_][A-Za-z0-9_.-]*'
-  quoted_key: '"(?:[^"\\]|\\.)*"'
   hws: '[ \t]+'
   delim: '[A-Za-z_][A-Za-z0-9_]*'
   bare_string: '\S(?:.*\S)?'
@@ -45,7 +44,6 @@ contexts:
   map-entries:
     - include: comments
     - include: legacy-colon-forms
-    - include: empty-collection-entries
     - include: null-entries
     - include: heredoc-openers
     - include: block-collection-openers
@@ -59,38 +57,6 @@ contexts:
         2: entity.name.tag.riffle
         4: invalid.illegal.legacy-colon.riffle
         5: invalid.illegal.legacy-colon.riffle
-    - match: '^([ \t]*)({{quoted_key}})([ \t]*)(:)(.*)$'
-      captures:
-        2: string.quoted.double.riffle
-        4: invalid.illegal.legacy-colon.riffle
-        5: invalid.illegal.legacy-colon.riffle
-
-  # Inline empty collections: key ={} and key =[].
-  empty-collection-entries:
-    - match: '^([ \t]*)({{key}})([ \t]+)(=)(\{\})([ \t]*)$'
-      captures:
-        2: entity.name.tag.riffle
-        4: keyword.operator.assignment.riffle
-        5: punctuation.section.mapping.begin.riffle
-        6: punctuation.section.mapping.end.riffle
-    - match: '^([ \t]*)({{key}})([ \t]+)(=)(\[\])([ \t]*)$'
-      captures:
-        2: entity.name.tag.riffle
-        4: keyword.operator.assignment.riffle
-        5: punctuation.section.array.begin.riffle
-        6: punctuation.section.array.end.riffle
-    - match: '^([ \t]*)({{quoted_key}})([ \t]+)(=)(\{\})([ \t]*)$'
-      captures:
-        2: string.quoted.double.riffle
-        4: keyword.operator.assignment.riffle
-        5: punctuation.section.mapping.begin.riffle
-        6: punctuation.section.mapping.end.riffle
-    - match: '^([ \t]*)({{quoted_key}})([ \t]+)(=)(\[\])([ \t]*)$'
-      captures:
-        2: string.quoted.double.riffle
-        4: keyword.operator.assignment.riffle
-        5: punctuation.section.array.begin.riffle
-        6: punctuation.section.array.end.riffle
 
   # Explicit null: key =~.
   null-entries:
@@ -98,33 +64,22 @@ contexts:
       captures:
         2: entity.name.tag.riffle
         4: constant.language.null.riffle
-    - match: '^([ \t]*)({{quoted_key}})([ \t]+)(=~)([ \t]*)$'
-      captures:
-        2: string.quoted.double.riffle
-        4: constant.language.null.riffle
 
-  # Heredoc opener: key =<< DELIMITER. The body ends at the next line holding only
+  # Heredoc opener: key =< DELIMITER. The body ends at the next line holding only
   # a delimiter-shaped token; the lexical pass cannot remember the exact token.
   heredoc-openers:
     # A single multiline match keeps the opener delimiter in capture group 6 and
     # uses a backreference to find exactly that closer, so delimiter-shaped
     # content lines never terminate the string early.
-    - match: '^([ \t]*)({{key}})([ \t]+)(=<<)([ \t]*)({{delim}})[ \t]*\n([\s\S]*?)^([ \t]*)(\6)[ \t]*$'
+    - match: '^([ \t]*)({{key}})([ \t]+)(=<)([ \t]*)({{delim}})[ \t]*\n([\s\S]*?)^([ \t]*)(\6)[ \t]*$'
       captures:
         2: entity.name.tag.riffle
         4: keyword.operator.assignment.riffle
         6: punctuation.definition.string.begin.riffle
         7: string.quoted.heredoc.riffle
         9: punctuation.definition.string.end.riffle
-    - match: '^([ \t]*)({{quoted_key}})([ \t]+)(=<<)([ \t]*)({{delim}})[ \t]*\n([\s\S]*?)^([ \t]*)(\6)[ \t]*$'
-      captures:
-        2: string.quoted.double.riffle
-        4: keyword.operator.assignment.riffle
-        6: punctuation.definition.string.begin.riffle
-        7: string.quoted.heredoc.riffle
-        9: punctuation.definition.string.end.riffle
 
-  # Nonempty block openers: key ={ and key =[.
+  # Block collection openers: key ={ and key =[, empty or not.
   block-collection-openers:
     - match: '^([ \t]*)({{key}})([ \t]+)(=)(\{)([ \t]*)$'
       captures:
@@ -138,30 +93,12 @@ contexts:
         4: keyword.operator.assignment.riffle
         5: punctuation.section.array.begin.riffle
       push: array-body
-    - match: '^([ \t]*)({{quoted_key}})([ \t]+)(=)(\{)([ \t]*)$'
-      captures:
-        2: string.quoted.double.riffle
-        4: keyword.operator.assignment.riffle
-        5: punctuation.section.mapping.begin.riffle
-      push: map-body
-    - match: '^([ \t]*)({{quoted_key}})([ \t]+)(=)(\[)([ \t]*)$'
-      captures:
-        2: string.quoted.double.riffle
-        4: keyword.operator.assignment.riffle
-        5: punctuation.section.array.begin.riffle
-      push: array-body
 
-  # String assignments: key = value, key = "value", key =, and key =<<...
+  # String assignments: key = value, key = "value", key =, and key =<...
   string-entries:
     - match: '^([ \t]*)({{key}})([ \t]+)(=)([ \t]+)(")'
       captures:
         2: entity.name.tag.riffle
-        4: keyword.operator.assignment.riffle
-        6: punctuation.definition.string.begin.riffle
-      push: quoted-value-body
-    - match: '^([ \t]*)({{quoted_key}})([ \t]+)(=)([ \t]+)(")'
-      captures:
-        2: string.quoted.double.riffle
         4: keyword.operator.assignment.riffle
         6: punctuation.definition.string.begin.riffle
       push: quoted-value-body
@@ -170,39 +107,31 @@ contexts:
         2: entity.name.tag.riffle
         4: keyword.operator.assignment.riffle
         6: string.unquoted.riffle
-    - match: '^([ \t]*)({{quoted_key}})([ \t]+)(=)([ \t]+)(?=\S)(?!")({{bare_string}})([ \t]*)$'
-      captures:
-        2: string.quoted.double.riffle
-        4: keyword.operator.assignment.riffle
-        6: string.unquoted.riffle
     - match: '^([ \t]*)({{key}})([ \t]+)(=)[ \t]*$'
       captures:
         2: entity.name.tag.riffle
         4: keyword.operator.assignment.riffle
-    - match: '^([ \t]*)({{quoted_key}})([ \t]+)(=)[ \t]*$'
-      captures:
-        2: string.quoted.double.riffle
-        4: keyword.operator.assignment.riffle
 
   map-invalid:
-    - match: '^([ \t]*)({{key}})([ \t]+)(=)([\{\[].*)$'
+    # A key cannot be quoted: quotes are not part of the key alphabet (§6.2).
+    - match: '^([ \t]*)(".*)$'
+      captures:
+        2: invalid.illegal.quoted-key.riffle
+    - match: '^([ \t]*)({{key}})([ \t]+)(=)(\{)[ \t]*(\S.*)$'
       captures:
         2: entity.name.tag.riffle
         4: keyword.operator.assignment.riffle
-        5: invalid.illegal.unsupported-inline-collection.riffle
-    - match: '^([ \t]*)({{quoted_key}})([ \t]+)(=)([\{\[].*)$'
+        5: punctuation.section.mapping.begin.riffle
+        6: invalid.illegal.trailing-tokens.riffle
+    - match: '^([ \t]*)({{key}})([ \t]+)(=)(\[)[ \t]*(\S.*)$'
       captures:
-        2: string.quoted.double.riffle
+        2: entity.name.tag.riffle
         4: keyword.operator.assignment.riffle
-        5: invalid.illegal.unsupported-inline-collection.riffle
+        5: punctuation.section.array.begin.riffle
+        6: invalid.illegal.trailing-tokens.riffle
     - match: '^([ \t]*)({{key}})([ \t]+)(=)(?=[^\s\{\[~<])(.*)$'
       captures:
         2: entity.name.tag.riffle
-        4: keyword.operator.assignment.riffle
-        5: invalid.illegal.missing-separator.riffle
-    - match: '^([ \t]*)({{quoted_key}})([ \t]+)(=)(?=[^\s\{\[~<])(.*)$'
-      captures:
-        2: string.quoted.double.riffle
         4: keyword.operator.assignment.riffle
         5: invalid.illegal.missing-separator.riffle
     - match: '^([ \t]*)({{key}})([ \t]+)(=[^ \t].*)$'
@@ -229,17 +158,7 @@ contexts:
     - match: '^([ \t]*)(=~)([ \t]*)$'
       captures:
         2: constant.language.null.riffle
-    - match: '^([ \t]*)(=)(\{\})([ \t]*)$'
-      captures:
-        2: keyword.operator.assignment.riffle
-        3: punctuation.section.mapping.begin.riffle
-        4: punctuation.section.mapping.end.riffle
-    - match: '^([ \t]*)(=)(\[\])([ \t]*)$'
-      captures:
-        2: keyword.operator.assignment.riffle
-        3: punctuation.section.array.begin.riffle
-        4: punctuation.section.array.end.riffle
-    - match: '^([ \t]*)(=<<)([ \t]*)({{delim}})[ \t]*\n([\s\S]*?)^([ \t]*)(\4)[ \t]*$'
+    - match: '^([ \t]*)(=<)([ \t]*)({{delim}})[ \t]*\n([\s\S]*?)^([ \t]*)(\4)[ \t]*$'
       captures:
         2: keyword.operator.assignment.riffle
         4: punctuation.definition.string.begin.riffle
@@ -267,11 +186,17 @@ contexts:
     - match: '^([ \t]*)(=)[ \t]*$'
       captures:
         2: keyword.operator.assignment.riffle
-    - match: '^([ \t]*)(=)([\{\[].*)$'
+    - match: '^([ \t]*)(=)(\{)[ \t]*(\S.*)$'
       captures:
         2: keyword.operator.assignment.riffle
-        3: invalid.illegal.unsupported-inline-collection.riffle
-    - match: '^([ \t]*)(=)(?=[^ \t].*)$'
+        3: punctuation.section.mapping.begin.riffle
+        4: invalid.illegal.trailing-tokens.riffle
+    - match: '^([ \t]*)(=)(\[)[ \t]*(\S.*)$'
+      captures:
+        2: keyword.operator.assignment.riffle
+        3: punctuation.section.array.begin.riffle
+        4: invalid.illegal.trailing-tokens.riffle
+    - match: '^([ \t]*)(=)([^ \t].*)$'
       captures:
         2: keyword.operator.assignment.riffle
         3: invalid.illegal.missing-separator.riffle

@@ -1,0 +1,207 @@
+# Riffle 0.1.0 language syntax reference.
+# This document shows every valid construct defined by LANGUAGE_SPEC.md.
+# It is a normal Riffle document: it parses and round-trips through the writer.
+
+# ---- Line comments, blank lines, and block comments ----
+
+# A line comment starts with # as the first non-whitespace character.
+    # Indentation before the comment marker is allowed.
+
+/#
+A block comment occupies whole lines and ignores Riffle syntax.
+    /#
+     Block comments nest; this inner region needs its own closer.
+    #/
+Lines inside a block comment are never parsed, even if they look like entries:
+key : value
+} ]
+#/
+
+# ---- Empty strings, bare strings, and literal lookalikes ----
+
+empty =
+emptyQuoted = ""
+literalNull = null
+literalTilde = ~
+literalTrue = true
+literalFalse = false
+literalNumber = 8080
+literalColon = :
+literalEquals = =
+literalSlash = /
+literalDoubleSlash = //
+literalHash = # not a comment
+literalUrl = https://example.org/a#fragment
+literalInlineHash = prod # primary
+literalBackslash = C:\temp
+literalRegex = [a-z]+\.
+literalAt = @scope/name
+literalBraces = {}
+literalBrace = {
+literalBrackets = []
+literalBracket = [
+literalCloseBrace = }
+literalCloseBracket = ]
+literalHeredocOperator = =< EOF
+literalOldHeredocOperator = << EOF
+literalCommentOpen = /#
+literalCommentClose = #/
+literalBlockCommentText = /* text */
+literalApostrophe = 'single quotes stay part of the text'
+literalInteriorQuotes = He said "hello"
+
+# ---- Quoted strings and every escape ----
+
+quoted = "a quoted string"
+quotedWithSpaces = "  leading and trailing spaces  "
+quotedHashComment = "# not a comment"
+quotedBraces = "{}"
+quotedLiteralQuotes = "He said "hello""
+quotedEscapedQuotes = "He said \"hello\""
+quotedEndsWithQuote = "x\""
+quotedOneQuote = """
+escapedQuote = "\""
+escapedBackslash = "\\"
+escapedNewline = "\n"
+escapedCarriageReturn = "\r"
+escapedTab = "\t"
+escapedBackspace = "\b"
+escapedFormFeed = "\f"
+escapedUnicodeBmp = "\u00e9"
+escapedUnicodeAstral = "\uD83D\uDE00"
+escapedBom = "\uFEFF"
+escapedAll = "quote:\" backslash:\\ lf:\n cr:\r tab:\t bs:\b ff:\f"
+
+# ---- Keys and separators ----
+
+name = value
+hyphen-key = value
+dotted.key = value
+underscored_key = value
+_leading = value
+v2 = value
+1 = a numeric-looking key is still a string
+# A key cannot be quoted: "quoted.key" = value, "quoted_key" = value, and
+# "\u0041" = value are all INVALID_KEY because the quote is outside the key
+# alphabet. Use the key itself, without quotes.
+tabbed	=	tab before and after the introducer
+
+# ---- Maps ----
+
+emptyMap ={
+}
+literalMapText = {}
+literalBraceText = {
+commentedMap ={
+    # A comment inside a map body.
+    /#
+     A block comment inside a map body.
+    #/
+    key = value
+}
+nestedMap ={
+    outer ={
+        inner ={
+            leaf = value
+        }
+        empty ={
+        }
+    }
+}
+mapKeys ={
+    1 = numeric-looking key
+    dashed-key = dashed key
+    dotted.key = a dot is a literal key character
+}
+
+# ---- Arrays ----
+
+emptyArray =[
+]
+commentedArray =[
+    # A comment inside an array body.
+    /#
+     A block comment inside an array body.
+    #/
+]
+mixedArray =[
+    = bare text
+    =
+    = ""
+    = "quoted text"
+    =~
+    = null
+    = ~
+    = {}
+    = []
+    = =< EOF
+    = <html>
+    = #hash text
+    = [a-z]+
+    = key = value
+    = key : value
+    = "{}"
+    ={
+        nested = map element
+    }
+    =[
+        = nested array element
+    ]
+    =< EOF
+        heredoc element
+        EOF
+]
+
+# ---- Heredocs ----
+
+heredoc =< EOF
+    First line.
+    Second line.
+    EOF
+adjacentOpener =<EOF
+    The delimiter may immediately follow =<.
+    EOF
+spacedDelimiter =<   END
+    Horizontal whitespace may separate =< from the delimiter.
+    END
+delimited =< MARKDOWN
+    # Heading text is literal.
+    /#
+    #/
+    key = value
+    Quotes " ' \ and brackets { } [ ] are literal.
+    EOF is not the closer here.
+    MARKDOWN
+emptyHeredoc =< EOF
+EOF
+blankLineHeredoc =< EOF
+
+EOF
+finalNewlineHeredoc =< EOF
+    a
+
+    EOF
+indentedContent =< EOF
+    first
+        deeper indentation is kept
+    last
+    EOF
+rawLines =< TEXT
+    = literal line
+    =~ literal line
+    } ] { [
+    TEXT
+caseSensitive =< Case
+    case
+    Case
+descriptorWithDigits =< SECTION_2
+    delimiter tokens allow letters, digits, and underscores after the first character
+    SECTION_2
+tabsInHeredoc =< EOF
+	tab-indented content
+	EOF
+arrayHeredocs =[
+    =< EOF
+        heredoc element
+        EOF
+]

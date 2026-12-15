@@ -2,7 +2,7 @@
 commented : """
 #/
 after = value
-raw =<< EOF
+raw =< EOF
     /#
     not a comment
     #/

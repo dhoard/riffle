@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -58,16 +59,28 @@ class DepthContractTest {
         assertThat(schema.applyDefaults(document, RiffleOptions.maxDepth(2))).isEqualTo(schema.applyDefaults(document));
     }
 
-    @ParameterizedTest
-    @ValueSource(ints = {0, 1, 2})
-    void emptyJavaCollectionsDoNotAddDepth(int depth) {
-        Object nested = Map.of("map", Map.of(), "list", List.of());
-        for (int level = 0; level < depth; level++) {
-            nested = List.of(nested);
-        }
-        RiffleOptions options = RiffleOptions.maxDepth(depth);
-        RiffleValue converted = RiffleJavaValues.fromJava(nested, options);
+    @Test
+    void emptyInsertedDefaultsCountTowardTheResultCap() {
+        RiffleSchema schema = RiffleSchema.parse("riffleSchema = 0.1.0\nroot ={\ntype = map\nkeys ={\n"
+                + "value ={\ntype = map\noptional = true\ndefault ={\n}\n}\n}\n}\n");
+        RiffleObject document = Riffle.parse("");
+        assertThat(schema.applyDefaults(document, RiffleOptions.maxDepth(1)).get("value"))
+                .isEqualTo(RiffleObject.of(Map.of()));
+        assertThatThrownBy(() -> schema.applyDefaults(document, RiffleOptions.maxDepth(0)))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
 
-        assertThat(RiffleJavaValues.toJava(converted, options)).isEqualTo(nested);
+    @Test
+    void emptyJavaCollectionsCountTowardTheCap() {
+        Object nested = Map.of("map", Map.of(), "list", List.of());
+        RiffleOptions one = RiffleOptions.maxDepth(1);
+        RiffleValue converted = RiffleJavaValues.fromJava(nested, one);
+        assertThat(RiffleJavaValues.toJava(converted, one)).isEqualTo(nested);
+
+        assertThatThrownBy(() -> RiffleJavaValues.fromJava(nested, RiffleOptions.maxDepth(0)))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> RiffleJavaValues.fromJava(List.of(nested), one))
+                .isInstanceOf(IllegalArgumentException.class);
+        RiffleJavaValues.fromJava(Map.of(), RiffleOptions.maxDepth(0));
     }
 }

@@ -16,15 +16,18 @@ port = 8080
 quotedPort = "8080"
 literalAt = "@scope/name"
 
-# quoted key spelling and punctuation
-"dotted.key" = a=b
+# key punctuation
+# A quoted key is not valid: "dotted.key" = a=b is INVALID_KEY.
+dotted.key = a=b
 url = https://example.org/a#fragment
 note = prod # primary
 
 # explicit null and literal collections
 nullable =~
-emptyMap ={}
-emptyArray =[]
+emptyMap ={
+}
+emptyArray =[
+]
 
 # nested values and mixed array
 complex ={
@@ -43,7 +46,7 @@ complex ={
 }
 
 # multiline heredoc
-query =<< EOF
+query =< EOF
     SELECT *
       FROM users
     EOF
@@ -102,8 +105,8 @@ fn spec_section_15_1_meanings_and_round_trip() {
     for want in [
         "empty =\n",
         "nullable =~\n",
-        "emptyMap ={}\n",
-        "emptyArray =[]\n",
+        "emptyMap ={\n}\n",
+        "emptyArray =[\n]\n",
     ] {
         assert!(text.contains(want), "missing {:?}", want);
     }
@@ -135,7 +138,8 @@ capabilities ={
     ]
 }
 options ={
-    chatgpt-oauth ={}
+    chatgpt-oauth ={
+    }
 }
 "#;
     let out = write(&must_parse(text)).unwrap();
@@ -151,7 +155,36 @@ fn depth_limit_examples() {
         }
         other => panic!("expected depth error, got {:?}", other),
     }
-    assert!(parse_with_options(b"a ={\nb ={}\n}\n", Some(1)).is_ok());
+    assert!(parse_with_options(b"a ={\nb = x\n}\n", Some(1)).is_ok());
+    assert!(parse_with_options(b"a ={\n}\n", Some(1)).is_ok());
+    assert!(parse_with_options(b"a =[\n    ={\n    }\n]\n", Some(2)).is_ok());
+    assert_eq!(
+        parse_with_options(b"a ={\nb ={\n}\n}\n", Some(1))
+            .unwrap_err()
+            .line,
+        2
+    );
+    assert!(parse_with_options(b"a = x\n", Some(0)).is_ok());
+    for text in [&b"a ={\n}\n"[..], &b"a =[\n]\n"[..]] {
+        match parse_with_options(text, Some(0)) {
+            Err(ParseError { category, line, .. }) => {
+                assert_eq!(category, "RESOURCE_LIMIT_EXCEEDED");
+                assert_eq!(line, 1);
+            }
+            other => panic!("expected depth error for {:?}, got {:?}", text, other),
+        }
+    }
+}
+
+#[test]
+fn empty_schema_defaults_count_toward_depth() {
+    let schema_text = "riffleSchema = 0.1.0\nroot ={\n    type = map\n    keys ={\n        value ={\n            type = map\n            optional = true\n            default ={\n            }\n        }\n    }\n}\n";
+    let schema = riffle::Schema::load(schema_text.as_bytes()).unwrap();
+    let document = must_parse("");
+    assert!(schema.apply_defaults_with_limit(&document, Some(1)).is_ok());
+    assert!(schema
+        .apply_defaults_with_limit(&document, Some(0))
+        .is_err());
 }
 
 #[test]
@@ -335,17 +368,17 @@ fn writer_forms_refusals_and_empty_document() {
     let expected = concat!(
         "a =\n",
         "b = \"\"\"\n",
-        "c =<< EOF\n    x\n    y\n    EOF\n",
+        "c =< EOF\n    x\n    y\n    EOF\n",
         "d = #x\n",
         "e = /#x\n",
         "f = \" lead\"\n",
         "g = \"tab\\there\"\n",
         "h = \"\\uFEFF\"\n",
         "i = \"\\u0001\\u007F\"\n",
-        "j =<< EOF\n    end\n\n    EOF\n",
-        "k =<< EOF\n    a\n    \"\"\"\n    b\n    EOF\n",
+        "j =< EOF\n    end\n\n    EOF\n",
+        "k =< EOF\n    a\n    \"\"\"\n    b\n    EOF\n",
         "l = \"x\\r\\ny\"\n",
-        "m =[\n    = #c\n    ={}\n    =[]\n    = plain\n]\n",
+        "m =[\n    = #c\n    ={\n    }\n    =[\n    ]\n    = plain\n]\n",
         "n = \u{2028}\u{0085}\n",
         "o =~\n",
     );
@@ -364,8 +397,11 @@ fn writer_forms_refusals_and_empty_document() {
     )]);
     assert!(write_with_options(&deep, Some(2)).is_ok());
     assert!(write_with_options(&deep, Some(1)).is_err());
-    let inline = map(vec![("a", map(vec![("b", map(vec![]))]))]);
-    assert!(write_with_options(&inline, Some(1)).is_ok());
+    assert!(write_with_options(&map(vec![("a", map(vec![]))]), Some(1)).is_ok());
+    assert!(write_with_options(&map(vec![("a", map(vec![]))]), Some(0)).is_err());
+    let nested_empty = map(vec![("a", map(vec![("b", map(vec![]))]))]);
+    assert!(write_with_options(&nested_empty, Some(2)).is_ok());
+    assert!(write_with_options(&nested_empty, Some(1)).is_err());
     for text in ["", "# only a comment\n\n"] {
         let out = write(&must_parse(text)).unwrap();
         assert!(out.is_empty());
@@ -378,7 +414,7 @@ fn parser_error_contract_table() {
         ("k", "MISSING_ENTRY_DELIMITER", 1),
         ("k value", "MISSING_ENTRY_DELIMITER", 1),
         ("k \"\"\"", "MISSING_ENTRY_DELIMITER", 1),
-        ("\"k\" text = c", "MISSING_ENTRY_DELIMITER", 1),
+        ("\"k\" text = c", "INVALID_KEY", 1),
         ("\"\"\" : x", "MISSING_ENTRY_DELIMITER", 1),
         ("a b = c", "INVALID_KEY", 1),
         ("a b ={", "INVALID_KEY", 1),
@@ -387,38 +423,42 @@ fn parser_error_contract_table() {
         ("={}", "INVALID_KEY", 1),
         ("=[]", "INVALID_KEY", 1),
         ("@int 1 = a", "INVALID_KEY", 1),
-        ("a.b = x\n\"a.b\" = y", "DUPLICATE_KEY", 2),
+        ("a.b = x\n\"a.b\" = y", "INVALID_KEY", 2),
         ("k= value", "MISSING_ENTRY_DELIMITER", 1),
         ("k=~", "MISSING_ENTRY_DELIMITER", 1),
-        ("\"key\"= value", "MISSING_ENTRY_DELIMITER", 1),
+        ("\"key\"= value", "INVALID_KEY", 1),
         ("x =foo", "INVALID_VALUE", 1),
         ("x =+", "INVALID_VALUE", 1),
-        ("x =<EOF", "INVALID_VALUE", 1),
+        ("x =<<EOF", "INVALID_VALUE", 1),
+        ("x =<< EOF\n    body\n    EOF", "INVALID_VALUE", 1),
         ("x ==", "INVALID_VALUE", 1),
         ("x =\"text\"", "INVALID_VALUE", 1),
         ("x =}", "INVALID_VALUE", 1),
         ("x =]", "INVALID_VALUE", 1),
-        ("x ={ a = b }", "UNSUPPORTED_INLINE_COLLECTION", 1),
-        ("x =[ = a ]", "UNSUPPORTED_INLINE_COLLECTION", 1),
-        ("x ={ }", "UNSUPPORTED_INLINE_COLLECTION", 1),
-        ("x =[ ]", "UNSUPPORTED_INLINE_COLLECTION", 1),
+        ("x ={ a = b }", "TRAILING_TOKENS", 1),
+        ("x =[ = a ]", "TRAILING_TOKENS", 1),
+        ("x ={ }", "TRAILING_TOKENS", 1),
+        ("x =[ ]", "TRAILING_TOKENS", 1),
+        ("x ={}", "TRAILING_TOKENS", 1),
+        ("x =[]", "TRAILING_TOKENS", 1),
         ("x ={} y = 2", "TRAILING_TOKENS", 1),
         ("x ={} # comment", "TRAILING_TOKENS", 1),
+        ("x =[\n    ={}\n]", "TRAILING_TOKENS", 2),
         ("x = \"a\" # comment", "TRAILING_TOKENS", 1),
         ("x =~ # note", "TRAILING_TOKENS", 1),
         ("x =~x", "TRAILING_TOKENS", 1),
         ("x ={} extra", "TRAILING_TOKENS", 1),
         ("x =[]x", "TRAILING_TOKENS", 1),
-        ("x =<<", "INVALID_VALUE", 1),
-        ("x =<< 1EOF", "INVALID_VALUE", 1),
-        ("x =<< \"EOF\"", "INVALID_VALUE", 1),
-        ("x =<< A-B", "INVALID_VALUE", 1),
-        ("x =<<-EOF", "INVALID_VALUE", 1),
-        ("x =<< EOF extra", "TRAILING_TOKENS", 1),
-        ("x =<< EOF # note", "TRAILING_TOKENS", 1),
-        ("x =<< EOF\n  text", "UNTERMINATED_STRING", 1),
-        ("x =<< EOF\ntext\n  EOF", "INVALID_INDENTATION", 2),
-        ("x =<< EOF\n  a\n  EOF\u{00A0}", "UNTERMINATED_STRING", 1),
+        ("x =<", "INVALID_VALUE", 1),
+        ("x =< 1EOF", "INVALID_VALUE", 1),
+        ("x =< \"EOF\"", "INVALID_VALUE", 1),
+        ("x =< A-B", "INVALID_VALUE", 1),
+        ("x =<-EOF", "INVALID_VALUE", 1),
+        ("x =< EOF extra", "TRAILING_TOKENS", 1),
+        ("x =< EOF # note", "TRAILING_TOKENS", 1),
+        ("x =< EOF\n  text", "UNTERMINATED_STRING", 1),
+        ("x =< EOF\ntext\n  EOF", "INVALID_INDENTATION", 2),
+        ("x =< EOF\n  a\n  EOF\u{00A0}", "UNTERMINATED_STRING", 1),
         ("x : {", "MISSING_ENTRY_DELIMITER", 1),
         ("x : [", "MISSING_ENTRY_DELIMITER", 1),
         ("x {", "MISSING_ENTRY_DELIMITER", 1),
@@ -461,7 +501,7 @@ fn parser_error_contract_table() {
 fn diagnostics_do_not_echo_legacy_fragments() {
     assert_eq!(must_str(&must_parse("k = \"{}\""), "/k"), "{}");
     for (text, category) in [
-        ("k ={secret}", "UNSUPPORTED_INLINE_COLLECTION"),
+        ("k ={secret}", "TRAILING_TOKENS"),
         ("k =xsecret", "INVALID_VALUE"),
     ] {
         let err = riffle::parse(text.as_bytes()).unwrap_err();
@@ -476,7 +516,7 @@ fn diagnostics_do_not_echo_legacy_fragments() {
 
 #[test]
 fn named_collections_and_locations() {
-    let text = "server ={\n    host = localhost\n    tls ={}\n    protocols =[\n        = http\n        = https\n    ]\n}\noptions ={}\nplugins =[]\n\"quoted.items\" =[]\nvalues =[\n    = name = value\n    = server ={\n    = items =[]\n    = \"{}\"\n    ={}\n]\n";
+    let text = "server ={\n    host = localhost\n    tls ={\n    }\n    protocols =[\n        = http\n        = https\n    ]\n}\noptions ={\n}\nplugins =[\n]\nquoted.items =[\n]\nvalues =[\n    = name = value\n    = server ={\n    = items =[]\n    = \"{}\"\n    ={\n    }\n]\n";
     let doc = must_parse(text);
     assert_eq!(must_str(&doc, "/server/host"), "localhost");
     assert_eq!(must_str(&doc, "/server/protocols[1]"), "https");
@@ -500,7 +540,7 @@ fn named_collections_and_locations() {
     assert!(!text.contains(" : {") && !text.contains(" : ["));
 
     let located =
-        must_parse("server ={\n    host = localhost\n}\nitems =[]\nscalar = prefix { x = y }\n");
+        must_parse("server ={\n    host = localhost\n}\nitems =[\n]\nscalar = prefix { x = y }\n");
     let server = located.get("/server").unwrap();
     assert_eq!((server.line(), server.column()), (1, 9));
     let host = located.get("/server/host").unwrap();
@@ -521,7 +561,7 @@ fn writer_canonical_named_collections() {
     let out = write(&tree).unwrap();
     assert_eq!(
         str::from_utf8(&out).unwrap(),
-        "m ={\n    k = v\n}\na =[\n    = x\n]\nem ={}\nea =[]\n"
+        "m ={\n    k = v\n}\na =[\n    = x\n]\nem ={\n}\nea =[\n]\n"
     );
     let reparsed = riffle::parse(&out).unwrap();
     assert!(riffle::semantic_equal(&reparsed, &tree));

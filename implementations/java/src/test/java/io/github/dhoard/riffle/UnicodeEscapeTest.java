@@ -3,6 +3,7 @@ package io.github.dhoard.riffle;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.util.Map;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -99,7 +100,7 @@ class UnicodeEscapeTest {
 
     @Test
     void escapedSupplementaryCharactersAreWrittenLiterallyAndRoundTrip() {
-        RiffleObject value = RiffleObject.of(java.util.Map.of("k", RiffleString.of("💡")));
+        RiffleObject value = RiffleObject.of(Map.of("k", RiffleString.of("💡")));
         assertThat(Riffle.write(value)).isEqualTo("k = 💡\n");
         assertThat(Riffle.parse(Riffle.write(value))).isEqualTo(value);
     }

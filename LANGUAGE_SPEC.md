@@ -9,7 +9,7 @@
 
 Riffle is a small, deterministic, general-purpose structured document language for human and AI authoring. It is an EOL-terminated language, not a programming language or a network-interchange protocol.
 
-Riffle follows one principle: **the text the author writes is exactly the text the program receives.** Riffle does not guess types and does not require type markers. The program reading a value decides how to interpret it, through accessors whose accepted syntax this specification defines exactly (§13).
+Riffle follows one principle: **values are literal text, and the language never guesses their kind.** Bare text is preserved as written; the program reading a value decides how to interpret it, through accessors whose accepted syntax this specification defines exactly (§13).
 
 The normative terms **MUST**, **MUST NOT**, **SHOULD**, and **MAY** have their usual requirements meanings. This document defines Riffle 0.1.0. An implementation MUST NOT invent additional syntax or silent coercion.
 
@@ -20,9 +20,9 @@ Schema validation is specified separately by [`SCHEMA_SPEC.md`](SCHEMA_SPEC.md),
 Core properties:
 
 - The document root is an **implicit, insertion-ordered map** of string keys to values.
-- Every value starts with the assignment/value introducer `=`. A map entry is a key, a required space or tab, and a value. An array element is just a value at the indentation of its line. Map entries and array elements share one value grammar.
-- A map member occupies **one logical line**, except that a nonempty collection or heredoc value spans its own block of subsequent lines. An array holds one value per logical line, except that a nonempty collection or heredoc element spans its own block.
-- `={` and `=[` open nonempty map and array blocks, closed on separate lines by `}` and `]`; `={}` and `=[]` are the inline empty collections. Indentation and trailing horizontal whitespace have no syntactic significance outside heredocs (§4).
+- Every value starts with the assignment/value introducer `=`. A map entry is a key, a required space or tab, and a value. An array element is just a value, introduced by `=`, at the start of its line. Map entries and array elements share one value grammar.
+- A map member occupies **one logical line**, except that a collection or heredoc value spans its own block of subsequent lines. An array holds one value per logical line, except that a collection or heredoc element spans its own block.
+- `={` and `=[` open map and array blocks, closed on separate lines by `}` and `]`. Every collection, empty or nonempty, uses these block openers; there are no inline collection forms. Indentation and trailing horizontal whitespace have no syntactic significance outside heredocs (§4).
 - No commas or semicolons delimit entries. A **newline**, not whitespace alone, terminates each entry.
 - `#` starts a line comment as the first non-whitespace character of a line; `//` is ordinary text. A line holding `/#` and a line holding `#/` delimit a nestable block comment region. Comments occupy whole lines and are never part of a value (§8).
 - The value model has four kinds: string, explicit null, map, and array. Ordinary scalar text is always a string; `=~` is the explicit null value. A heredoc is a spelling of string, not a separate kind.
@@ -55,7 +55,8 @@ capabilities ={
     ]
 }
 options ={
-    chatgpt-oauth ={}
+    chatgpt-oauth ={
+    }
 }
 ```
 
@@ -69,8 +70,8 @@ The value model contains exactly these four kinds:
 | --- | --- | --- |
 | `string` | `= text`, `= "text"`, or a heredoc | A finite sequence of Unicode scalar values other than `U+0000` (§3.1) |
 | `null` | `=~` | Explicit null: a present value of its own kind, with no payload |
-| `map` | `={` … `}`, or `={}` | An ordered map from strings to values |
-| `array` | `=[` … `]`, or `=[]` | An ordered sequence of values |
+| `map` | `={` … `}` | An ordered map from strings to values |
+| `array` | `=[` … `]` | An ordered sequence of values |
 
 There is **no type inference**. `123`, `true`, `null`, `false`, and `~` after `= ` are strings. A program that wants the number 123 or the boolean true asks for that interpretation (§13). An absent key is not a value at all; explicit null is a present value of kind `null` and is distinct from an absent key, from the empty string, and from every string or collection.
 
@@ -80,8 +81,8 @@ There is **no type inference**. `123`, `true`, `null`, `false`, and `~` after `=
 | Null | `key =~` | true | null |
 | Empty text | `key =` | true | string |
 | Literal null word | `key = null` | true | string |
-| Empty map | `key ={}` | true | map |
-| Empty array | `key =[]` | true | array |
+| Empty map | `key ={` then `}` | true | map |
+| Empty array | `key =[` then `]` | true | array |
 
 ### 3.1 Strings and Unicode
 
@@ -110,8 +111,8 @@ Source locations, key paths, comments, and original quoting are diagnostic or au
 3. Spaces (`U+0020`) and horizontal tabs (`U+0009`) are indentation and horizontal separators. Outside heredoc content, **leading and trailing horizontal whitespace on a line is never significant**: a parser reads a line as if that whitespace had been removed. Indentation may therefore be any number of spaces and tabs in any order, and any amount of trailing whitespace may follow a complete entry, element, opener, closer, or null. An interior space stays data; a horizontal tab is a control character, so a bare value cannot hold one and MUST be quoted or written as a heredoc (§5.1). Whitespace inside a quoted string is always data (§5.2). A heredoc has exactly two exceptions: the closer's leading whitespace is not ignored, because it defines the indentation removed from every content line, and trailing whitespace on a content line is preserved (§5.3).
 4. Blank lines and comment-only lines are ignored, including inside collections. Inside a heredoc they are content.
 5. An entry, element, or close delimiter MUST terminate at EOL, followed only by optional horizontal whitespace. No two map members or array elements may occur on the same line.
-6. **Separators are explicit.** A named map key MUST be followed by at least one horizontal space or tab and then `=`. The ordinary string operator `=` MUST be followed by at least one horizontal space or tab when its string fragment is nonempty. `key =`, `=`, and a trailing-whitespace-only suffix are the explicit empty-assignment exception. The special operators `=~`, `=<<`, `={`, and `=[` are contiguous and MUST NOT be separated by horizontal whitespace. A heredoc delimiter token follows `=<<` after zero or more horizontal spaces or tabs; canonical output separates them with exactly one space. No horizontal whitespace is permitted inside `={}` or `=[]`. An assignment with horizontal whitespace after `=` is always a string, even if the resulting text starts with `{`, `[`, `~`, `<`, `#`, `=`, or any other character. Trailing horizontal whitespace is permitted after any complete opener, closer, or null.
-7. The block openers `={` and `=[` MUST end their lines apart from trailing horizontal whitespace; their contents begin on following lines. Their closers `}` and `]` MUST be on their own lines, apart from indentation and trailing horizontal whitespace. `={}` and `=[]` are the only inline collection forms. An empty block (`={` then `}` on separate lines, likewise `=[` and `]`) is accepted and normalizes to the inline form. Whitespace or content inside the braces or brackets of an otherwise empty-looking inline collection (`={ }`, `=[ ]`) is `UNSUPPORTED_INLINE_COLLECTION`; nonempty inline fragments (`={ x = y }`, `=[ = x ]`) are likewise `UNSUPPORTED_INLINE_COLLECTION`. Text after a complete adjacent empty collection is `TRAILING_TOKENS`. The root map is implicit: a root line starting with `=` has an empty key and is `INVALID_KEY`.
+6. **Separators are explicit.** A named map key MUST be followed by at least one horizontal space or tab and then `=`. The ordinary string operator `=` MUST be followed by at least one horizontal space or tab when its string fragment is nonempty. `key =`, `=`, and a trailing-whitespace-only suffix are the explicit empty-assignment exception. The special operators `=~`, `=<`, `={`, and `=[` are contiguous and MUST NOT be separated by horizontal whitespace. A heredoc delimiter token follows `=<` after zero or more horizontal spaces or tabs; canonical output separates them with exactly one space. A collection opener is complete at `{` or `[`, so no non-horizontal-whitespace character may follow it on its line. An assignment with horizontal whitespace after `=` is always a string, even if the resulting text starts with `{`, `[`, `~`, `<`, `#`, `=`, or any other character. Trailing horizontal whitespace is permitted after any complete opener, closer, or null.
+7. The collection openers `={` and `=[` MUST end their lines apart from trailing horizontal whitespace; their contents begin on following lines. Their closers `}` and `]` MUST be on their own lines, apart from indentation and trailing horizontal whitespace. An empty block (`={` then `}` on separate lines, likewise `=[` and `]`) uses exactly the same syntax as a nonempty block and is canonical in that form. Any non-horizontal-whitespace character after a collection opener on its line is `TRAILING_TOKENS`, reported on the opener line at its first offending character: this includes the former adjacent empty spellings `={}` and `=[]`, spaced empties `={ }` and `=[ ]`, inline content `={ x = y }` and `=[ = x ]`, a comment, or any other text. The root map is implicit: a root line starting with `=` has an empty key and is `INVALID_KEY`.
 8. A string spans physical lines only through a heredoc (§5.3). There is no continuation character.
 9. **Line terminators and whitespace are exactly these characters.** Only LF and CRLF end a line. `U+000B` (vertical tab), `U+000C` (form feed), `U+0085` (next line), `U+2028` (line separator), and `U+2029` (paragraph separator) do not end a line: they are characters on the line, subject to the character rules of the construct that holds them. Only `U+0020` and `U+0009` are horizontal whitespace. `U+00A0`, `U+3000`, and every other Unicode space character are ordinary characters, never trimmed and never a separator. Lines are numbered from 1, and a CRLF counts as one line terminator. Many host functions for splitting lines or trimming whitespace use broader definitions (Appendix B), so an implementation MUST NOT rely on them.
 10. **Document-level character rules.** Three rules apply to every character of the document, including comment lines, block-comment regions, and heredoc content:
@@ -137,7 +138,7 @@ message = Hello: world
 name = null
 literalMap = {}
 literalBrace = {
-literalOperator = =<< EOF
+literalOperator = =< EOF
 literalHash = # not a comment
 blank =
 ```
@@ -148,15 +149,13 @@ No former structural prefix is reserved at the start of a nonempty bare string e
 
 A bare string MUST NOT contain an unescaped ASCII control character (`U+0000`–`U+001F` or `U+007F`) or a literal `U+FEFF`. A horizontal tab is `U+0009` and therefore a control character for this rule: `k = a<TAB>b` is `INVALID_CHARACTER`; a value that holds a tab MUST be quoted (`k = "a\tb"`) or written as a heredoc. Heredoc content is the exception: a tab is legal there (§5.3).
 
-An ordinary `=` without a following space or tab is not a valid string operator. `=foo`, `=+`, `=<EOF`, `==`, and `="text"` are `INVALID_VALUE`; the only contiguous operators after `=` are `=~`, `=<<`, `={`, and `=[`. `key = {`, `key = [`, `key = }`, `key = ]`, and `key = =[]` are literal strings. Closer lines are not values: a line whose first non-whitespace character is `}` or `]` closes a collection before entry parsing, and `k = }` has `=` first, so it is a string.
+An ordinary `=` without a following space or tab is not a valid string operator. `=foo`, `=+`, `==`, and `="text"` are `INVALID_VALUE`; the only contiguous operators after `=` are `=~`, `=<`, `={`, and `=[`. The former heredoc operator `=<<` is also `INVALID_VALUE`: after `=<`, a `<` is not a valid delimiter start, so `key =<< EOF` and an anonymous `=<< EOF` are rejected. A heredoc delimiter may follow `=<` immediately (`key =<EOF`) or after horizontal whitespace. `key = {`, `key = [`, `key = }`, `key = ]`, `key = =<< EOF`, `key = << EOF`, and `key = =[]` are literal strings. Closer lines are not values: a line whose first non-whitespace character is `}` or `]` closes a collection before entry parsing, and `k = }` has `=` first, so it is a string.
 
 ### 5.2 Quoted strings
 
-A double-quoted string is allowed anywhere a string value or key is allowed. Its first character in the value fragment is `"`.
+A double-quoted string is allowed anywhere a string value is allowed. Its first character in the value fragment is `"`.
 
 **Quoted values** (map values and array elements) are EOL-delimited. The opening delimiter is the first `"` of the nonempty value fragment after `= ` and the separating whitespace. The closing delimiter is the **last `"` on the physical line**, before optional trailing horizontal whitespace. Every `"` inside the two delimiters is literal data, whether written literally or as `\"`; both spellings decode to the same quote character. The closing delimiter is a delimiter even when the immediately preceding character is a backslash, so `x = "abc\"` has a closing quote but an unfinished interior escape and is `INVALID_ESCAPE`. To end a value with a literal quote, write `x = "abc\""` or `x = "abc""`. The one-character string `"` is written `x = """`; there is no triple-quote raw-block special case. A quoted value with no closing delimiter on its physical line is `UNTERMINATED_STRING`; escape validation applies only to the interior span. Anything after the closing delimiter other than horizontal whitespace is `TRAILING_TOKENS`, because a comment occupies a whole line (§8.1): `x = "a" # comment` is rejected rather than read as `a`. `x = ""` reads as the empty string and canonicalizes to `x =`.
-
-**Quoted keys are different in their delimiter.** A key terminates at its first unescaped `"`; only after that closing quote and optional horizontal whitespace may the required separating horizontal whitespace and `=` appear. Interior literal quotes in a key MUST be written `\"`. Quoting is spelling, not permission: the decoded text MUST still satisfy the key alphabet of §6.2, so a key written with `\"` inside it always names an invalid key.
 
 Supported escapes are exactly `\"`, `\\`, `\n`, `\r`, `\t`, `\b`, `\f`, and `\uXXXX` (four ASCII hexadecimal digits, in either case: `0`–`9`, `a`–`f`, `A`–`F`). A `\uXXXX` escape denotes the code point with that value. An escape for a high surrogate MUST be immediately followed by an escape for a low surrogate; the pair denotes the corresponding supplementary code point. An isolated surrogate escape MUST be rejected with `INVALID_ESCAPE`, and so MUST `\u0000`. Invalid escape sequences and unclosed quotes MUST fail. Literal newlines, literal carriage returns, other unescaped control characters, and literal `U+FEFF` inside quoted strings are invalid; use `\uFEFF` for the last.
 
@@ -167,7 +166,7 @@ scopedPackage = "@scope/name"
 literalBrace = "{"
 literalComment = "# not a comment"
 tripleQuote = """
-"schema.version" = "Jane Doe"
+schema.version = "Jane Doe"
 ```
 
 ### 5.3 Literal heredocs
@@ -175,20 +174,32 @@ tripleQuote = """
 A heredoc is a multiline string value. It has the same shape as collections and block comments: the opener ends a line and the closer is on its own line. Unlike legacy raw blocks, the delimiter is user-defined and case-sensitive; it carries no semantic meaning.
 
 ```riffle
-certificate =<< EOF
+certificate =< EOF
     -----BEGIN CERTIFICATE-----
     MIIBszCCAVmgAwIBAgIU...
     -----END CERTIFICATE-----
     EOF
-content =<< MARKDOWN
+content =< MARKDOWN
     # Introduction
 
     Arbitrary multiline text, including quotes, comments and code.
     MARKDOWN
+adjacent =<EOF
+    text
+    EOF
+spaced =<   END
+    text
+    END
+literal-one = <html>
+literal-two = << EOF
+literal-three = =<< EOF
+literal-four = =< EOF
 ```
 
-1. **Opener and delimiter.** A named assignment or array element opens a heredoc with the contiguous operator `=<<` followed by zero or more horizontal spaces or tabs and a single delimiter token matching `[A-Za-z_][A-Za-z0-9_]*`. The token is case-sensitive, uses ASCII letters, digits, and `_` only, and has no length cap beyond the implementation's resource policy. No quoting, hyphens, punctuation, shell redirection modes such as `<<-`, interpolation, escaping, or nested parser evaluation exist. A missing or invalid delimiter token, including a numeric initial character, quoted token, non-ASCII letter, or a contiguous invalid character (`A-B`, `A#`, `A.1`), is `INVALID_VALUE` on the opener line. A valid delimiter followed by horizontal whitespace and other non-horizontal-whitespace text is `TRAILING_TOKENS` on the opener line.
-2. **Closer.** Scan forward to the first subsequent physical line that equals the delimiter exactly after trimming ASCII horizontal whitespace only. The closer is the token alone; no `=`, `<<`, quotes, or comments. `EOF extra`, `EOF # note`, `eof`, and `EOF` surrounded by non-ASCII whitespace are data, not closers. A content line whose trimmed text matches the chosen delimiter cannot be included using that delimiter; choose a different one. Every finite sequence of representable content lines has a noncolliding identifier, so this is a user-controlled boundary rather than an escape limitation.
+In this example, `adjacent` and `spaced` are heredocs; the four `literal-...` lines are ordinary strings. A heredoc opener consumes exactly one `<` after `=`, so `=<<` leaves `<` as an invalid delimiter start.
+
+1. **Opener and delimiter.** A named assignment or array element opens a heredoc with the contiguous operator `=<` followed by zero or more horizontal spaces or tabs and a single delimiter token matching `[A-Za-z_][A-Za-z0-9_]*`. The token is case-sensitive, uses ASCII letters, digits, and `_` only, and has no length cap beyond the implementation's resource policy. No quoting, hyphens, punctuation, shell redirection modes such as `<<-`, interpolation, escaping, or nested parser evaluation exist. A missing or invalid delimiter token, including a numeric initial character, quoted token, non-ASCII letter, or a contiguous invalid character (`A-B`, `A#`, `A.1`), is `INVALID_VALUE` on the opener line. A valid delimiter followed by horizontal whitespace and other non-horizontal-whitespace text is `TRAILING_TOKENS` on the opener line.
+2. **Closer.** Scan forward to the first subsequent physical line that equals the delimiter exactly after trimming ASCII horizontal whitespace only. The closer is the token alone; no `=`, `<`, quotes, or comments. `EOF extra`, `EOF # note`, `eof`, and `EOF` surrounded by non-ASCII whitespace are data, not closers. A content line whose trimmed text matches the chosen delimiter cannot be included using that delimiter; choose a different one. Every finite sequence of representable content lines has a noncolliding identifier, so this is a user-controlled boundary rather than an escape limitation.
 3. **Content is raw.** No escapes are processed. Backslashes, quotes, `#`, `//`, `/#`, `#/`, `{`, `[`, `@`, nested-looking heredoc operators, comment markers, and every other character are literal data. Lines inside a heredoc are never treated as comments, block-comment delimiters, entries, or closers of a collection. No nested heredoc recognition occurs while inside a heredoc.
 4. **Indentation stripping.** Let `P` be the exact sequence of leading ASCII horizontal whitespace characters on the closer line. Each content line is processed as follows:
    - A line that is empty, or that holds only horizontal whitespace and is shorter than `P`, becomes the empty line.
@@ -209,8 +220,10 @@ A root document consists of zero or more map entries. A nested map is opened wit
 
 ```riffle
 name = value
-emptyMap ={}
-emptyList =[]
+emptyMap ={
+}
+emptyList =[
+]
 server ={
     host = localhost
 }
@@ -219,22 +232,19 @@ values =[
 ]
 ```
 
-- `key = value` is a **string assignment**. The `=` is mandatory before every string, including a heredoc (`key =<< EOF`). A string assignment has bare, quoted, empty (`key =`), and heredoc forms.
-- `key ={` opens a map block and `key =[` opens an array block; their matching closers remain on separate lines. `key ={}` and `key =[]` are inline empty collections. Empty block forms (`key ={` then `}` on separate lines, likewise `=[` and `]`) remain valid and normalize to the inline empty forms.
+- `key = value` is a **string assignment**. The `=` is mandatory before every string, including a heredoc (`key =< EOF`). A string assignment has bare, quoted, empty (`key =`), and heredoc forms.
+- `key ={` opens a map block and `key =[` opens an array block; their matching closers remain on separate lines, including for an empty or comment-only block. Every collection uses this same block syntax; `key ={}` and `key =[]` are rejected as `TRAILING_TOKENS`.
 - `key = {` and `key = [` are literal strings containing `{` or `[`, because horizontal whitespace after the ordinary `=` introduces text. They are never collections.
 - There are no colon or colon-free separator forms. `key : value`, `key {`, `key [`, and `key:value` are old syntax and fail with `MISSING_ENTRY_DELIMITER` when no `=` is present; a line containing a later `=` may instead fail `INVALID_KEY` under the first-`=` scan.
-- At least one horizontal space or tab is required between the key and its `=` introducer, including for quoted keys. `key= value`, `key=~`, and `"key"= value` are `MISSING_ENTRY_DELIMITER` after key validation and the duplicate check; `key = value` and `key<TAB>=<TAB>value` are valid. The introducer is the **first** `=` of a bare key's content (§9.2.1).
+- At least one horizontal space or tab is required between the key and its `=` introducer. `key= value` and `key=~` are `MISSING_ENTRY_DELIMITER` after key validation and the duplicate check; `key = value` and `key<TAB>=<TAB>value` are valid. The introducer is the **first** `=` of the line's content (§9.2.1).
 
 ### 6.2 Keys
 
-A key MUST match `[A-Za-z0-9_][A-Za-z0-9_.-]*`: ASCII letters, ASCII digits, `_`, `-` and `.`, where the first character is a letter, a digit, or `_`. Examples: `provider`, `chatgpt-oauth`, `1`, `schema.version`, `_private`, `v2`. This is the only key alphabet: a string that fails it is not a key in any spelling. A failing key is reported as `INVALID_KEY` at the start of the key, unless an earlier rule rejects the line first: a literal `U+FEFF` is `INVALID_CHARACTER` (§3.1), and a malformed or forbidden escape is `INVALID_ESCAPE` (§5.2).
+A key MUST match `[A-Za-z0-9_][A-Za-z0-9_.-]*`: ASCII letters, ASCII digits, `_`, `-` and `.`, where the first character is a letter, a digit, or `_`. Examples: `provider`, `chatgpt-oauth`, `1`, `schema.version`, `_private`, `v2`. This is the only key syntax: a key cannot be quoted or escaped. A line whose content begins with `"` is scanned like any other entry; when an `=` introducer is present, the quotes remain part of the key span and fail the alphabet. A failing key is reported as `INVALID_KEY` at the start of the key; a literal `U+FEFF` is `INVALID_CHARACTER` (§3.1).
 
-- **Bare key:** a key written without quotes, as above, then required horizontal whitespace and `=`.
-- **Quoted key:** a double-quoted string using the escape rules in §5.2, followed by required horizontal whitespace and then `=`. A quoted key is checked after its escapes are decoded, so quoting changes how a key is written and never what it may be. `"schema.version" = value` names the same key as `schema.version = value`, `"items" =[]` names the same key as `items =[]`, and the canonical serializer writes every key bare (§11.2). `"" = value`, `"display name" = value`, `".hidden" = value`, and `"-x" = value` are all `INVALID_KEY`.
-- An escape does not widen the alphabet: `"\u0041" = value` is the key `A`, and `"\u4E2D" = value` is `INVALID_KEY`. A key therefore holds no `U+0000`, no `U+FEFF`, no whitespace, no punctuation other than `-` and `.`, and no non-ASCII character.
+- A key is followed by required horizontal whitespace and `=`. It holds no `U+0000`, no `U+FEFF`, no whitespace, no punctuation other than `-` and `.`, and no non-ASCII character.
 - Keys are always strings. Thus `1 = value` has string key `"1"`.
 - A dot in a key is a literal dot, not a path separator. `a.b = x` and `a ={ b = x }` (written multiline) are structurally different.
-- A bare spelling and a quoted spelling that decode to the same text are one key, so `a.b = x` and `"a.b" = y`, or `k = x` and `k ={}` in one map, are duplicate keys.
 - Duplicate keys within the same map MUST be rejected, before the value or collection syntax of the later entry is examined. The same key may occur in different nested maps.
 - Key insertion order MUST be preserved in the semantic map model.
 
@@ -242,21 +252,22 @@ A key MUST match `[A-Za-z0-9_][A-Za-z0-9_.-]*`: ASCII letters, ASCII digits, `_`
 
 ### 7.1 Maps
 
-A named map value is declared as `key ={}` (inline empty) or `key ={`, with the block closed by `}`; a nested map entry uses the same entry forms as a root entry. An anonymous map as an array element is `={}` or `={` on its own line closed by `}`.
+A named map value is declared as `key ={`, with the block closed by `}` on its own line; a nested map entry uses the same entry forms as a root entry. An anonymous map as an array element is `={` on its own line closed by `}`. Empty and nonempty maps use exactly the same block syntax.
 
 ```riffle
-empty ={}
+empty ={
+}
 server ={
     host = localhost
     port = 8080
 }
 ```
 
-`key ={ }` is `UNSUPPORTED_INLINE_COLLECTION`; `key ={ a = b }` is `UNSUPPORTED_INLINE_COLLECTION`. Nonempty collections are multiline. A standalone map can appear as an array element with `={` on its own line.
+Any non-horizontal-whitespace character after `={` on its opener line is `TRAILING_TOKENS` at the first offending character: `key ={}`, `key ={ }`, and `key ={ a = b }` are all rejected that way. A standalone map can appear as an array element with `={` on its own line.
 
 ### 7.2 Arrays
 
-A named array value is declared as `key =[]` (inline empty) or `key =[`, with the block closed by `]`; an anonymous array as an array element is `=[]` or `=[` on its own line closed by `]`. It holds one value per line. Every element starts with `=` after indentation; an element may be a string, explicit null, heredoc, or nested collection.
+A named array value is declared as `key =[`, with the block closed by `]` on its own line; an anonymous array as an array element is `=[` on its own line closed by `]`. It holds one value per line, including zero values. Empty and nonempty arrays use exactly the same block syntax. Every element starts with `=` after indentation; an element may be a string, explicit null, heredoc, or nested collection.
 
 ```riffle
 values =[
@@ -282,14 +293,15 @@ values =[
     = server {
     = items []
     = "{}"
-    ={}
+    ={
+    }
     =[
         = nested
     ]
 ]
 ```
 
-The first four elements are the literal strings `name : value`, `server {`, `items []`, and `{}`; the last two are actual collections. This contextual distinction is intentional.
+The first four elements are the literal strings `name : value`, `server {`, `items []`, and `{}`; the block map and block array are actual collections. This contextual distinction is intentional.
 
 ### 7.3 Collection boundaries
 
@@ -304,7 +316,7 @@ Two comment forms are supported, and both occupy whole lines: **line comments**,
 - A line comment occupies a whole line: a line whose first non-whitespace character is `#` is a comment, and every character on it is ignored. Only the document-level rules of §4 item 10 apply to its text.
 - A `#` that is not the first non-whitespace character of a line is ordinary text. `name = prod # primary` is the string `prod # primary`, `url = https://example.org/a#fragment` keeps its fragment, `k = #x` is the string `#x`, and `path//segment` and `a // b` are bare strings. Values need no escaping because of this rule, so a comment cannot share a line with a value.
 - Because some text after `= ` is data, an array element whose value is `#x` is written `= #x`; the first non-whitespace character of the line is `=`, not `#`.
-- Text after a complete non-bare value is `TRAILING_TOKENS`: `k = "v" # note`, `k ={} # note`, and `k =~ # note` are rejected rather than read as a value with a comment. After an ordinary `k = ` string, `#` is part of the bare text: `k = v # note` is the string `v # note`.
+- Text after a complete non-bare value is `TRAILING_TOKENS`: `k = "v" # note`, `k ={ # note`, and `k =~ # note` are rejected rather than read as a value with a comment. After an ordinary `k = ` string, `#` is part of the bare text: `k = v # note` is the string `v # note`.
 - A line comment ends at the line ending: it does not open or close a block comment, and a `#` on a comment line is not a marker.
 
 ### 8.2 Block comments
@@ -343,7 +355,7 @@ servers =[
     second
     #/ text after the closer keeps the region open
     #/
-    third
+    = third
 ]
 ```
 
@@ -351,7 +363,7 @@ Important: `name = hello #world` has the string value `hello #world`, because a 
 
 ## 9. Formal line-oriented grammar
 
-This grammar describes the syntactic structure of the physical lines that remain after the scanner of §9.1 has consumed comments. It is intentionally line-oriented rather than pretending the language is whitespace-delimited. `EOL` is LF, CRLF, or end-of-file, as appropriate. `HWS1` is one or more spaces/tabs and `HWS0` is zero or more. Additional lexical and semantic constraints in §§3–8 are normative.
+This grammar describes the syntactic structure of the physical lines that remain after the scanner of §9.1 has consumed comments. It is intentionally line-oriented rather than pretending the language is whitespace-delimited. `EOL` is LF, CRLF, or end-of-file, as appropriate. `HWS1` is one or more spaces/tabs and `HWS0` is zero or more. `ASCII_LETTER` is an ASCII letter, `ASCII_DIGIT` an ASCII digit, and `TAB` the horizontal tab. Additional lexical and semantic constraints in §§3–8 are normative.
 
 ```ebnf
 Document      = MapBody ;
@@ -360,15 +372,18 @@ ArrayElement  = ValueStart, EOL, AssociatedBody ;
 ValueStart    = StringStart | NullStart | HeredocStart | MapStart | ArrayStart ;
 StringStart   = "=", [ HWS1, StringFragment ] ;
 NullStart     = "=~" ;
-HeredocStart  = "=<<", HWS0, Delimiter ;
-MapStart      = "={" | "={}" ;
-ArrayStart    = "=[" | "=[]" ;
+HeredocStart  = "=<", HWS0, Delimiter ;
+MapStart      = "={" ;
+ArrayStart    = "=[" ;
+Key           = KeyStart, { KeyChar } ;
+KeyStart      = ASCII_LETTER | ASCII_DIGIT | "_" ;
+KeyChar       = KeyStart | "." | "-" ;
 Delimiter     = ( ASCII_LETTER | "_" ), { ASCII_LETTER | ASCII_DIGIT | "_" } ;
 HWS1          = ( " " | TAB ), HWS0 ;
 HWS0          = { " " | TAB } ;
 ```
 
-`AssociatedBody` is present only for a heredoc or non-inline collection opener and consumes matching physical lines including its closer. Blank/comment lines are handled in normal mode and comments are not tokens in value grammar. Trailing horizontal whitespace is permitted independently of these productions; an empty assignment with trailing whitespace is empty, not an invalid empty fragment. `StringFragment` is bare or quoted under the exact line and Unicode rules revised above; its first character decides between a quoted value and bare text. The document root is an implicit map, not an explicit root assignment. `Key` is a lexical category only: after decoding, a key MUST match `BareKey` (§6.2). The scanner, context, and heredoc body rules below are normative.
+`AssociatedBody` is present for every collection opener and every heredoc opener and consumes matching physical lines including its closer, even when a collection has zero children. Ordinary string and null assignments have no associated body. Blank/comment lines are handled in normal mode and comments are not tokens in value grammar. Trailing horizontal whitespace is permitted independently of these productions; an empty assignment with trailing whitespace is empty, not an invalid empty fragment. `StringFragment` is bare or quoted under the exact line and Unicode rules revised above; its first character decides between a quoted value and bare text. The document root is an implicit map, not an explicit root assignment. `Key` is the key alphabet of §6.2; a quoted spelling is not a key syntax, so the `"` characters in a would-be quoted key are ordinary key characters that fail the alphabet. The scanner, context, and heredoc body rules below are normative.
 
 ### 9.1 Parser algorithm (normative behavior)
 
@@ -385,7 +400,7 @@ A heredoc opener inside a block comment is commented-out text, and a `/#` line i
 3. For each line in normal mode, skip blank and line-comment lines; a comment line is one whose first non-whitespace character is `#` (§8.1). On a line whose first non-whitespace characters are `/#`, enter block-comment mode until the nesting depth returns to zero; a document that ends first fails with `UNCLOSED_COMMENT`.
 4. In a map context, locate the first `=` after the key, validate the key and check for a duplicate, and then require the separating horizontal whitespace. In an array context, do not scan for a key: the line must begin `=` or be a collection closer. Then invoke the same value classifier on the suffix beginning at `=`.
 5. If the value is a heredoc opener, validate the delimiter, scan for the closer, read the body, and complete the entry or element. A document that ends first fails with `UNTERMINATED_STRING`.
-6. If the value starts a nonempty block, insert its collection node at that position and push its map/array context. Do not complete the parent entry a second time when closing the block.
+6. If the value starts a collection block (`={` or `=[`), validate that its opener ends the line, insert its collection node at that position, and push its map/array context, whether the block is empty or will hold entries. Do not complete the parent entry a second time when closing the block.
 7. On a standalone matching closer, pop the current context. Reject mismatched and root-level closers.
 8. At EOF, require the stack to contain only the root map context.
 9. Every character of a line must be consumed by its entry, element, closer, or comment. A key alphabet fault fails before its value is parsed, because step 4 reads the key first.
@@ -431,20 +446,13 @@ When the document ends in normal mode with a collection still open, report `UNCL
 
 In a **map context only**, an entry is scanned for its key and the first `=` introducer:
 
-1. **Quoted key.** If the content starts with `"`:
-   1. Find the closing delimiter by scanning from the character after the opening quote to the end of the line, ignoring trailing horizontal whitespace. A `\` consumes itself and the character after it, and the first `"` that is not consumed this way is the closing delimiter.
-   2. If the scan reaches a `\` that is the last non-whitespace character, report `INVALID_ESCAPE`. A quoted key `"a\` is therefore `INVALID_ESCAPE` whether or not spaces or tabs follow it. A `\` that an earlier `\` consumed does not count: `"a\\` (escaped backslash, no closing quote) is `UNTERMINATED_STRING`.
-   3. If the line ends with no closing delimiter, report `UNTERMINATED_STRING`.
-   4. Decode the interior span between the delimiters from left to right and report the first fault found: `INVALID_ESCAPE` for an escape that §5.2 does not allow, or `INVALID_CHARACTER` for a literal control character.
-   5. Skip optional horizontal whitespace after the closing delimiter. The next character MUST be `=`; otherwise report `MISSING_ENTRY_DELIMITER`. Do not search past arbitrary text for a later `=`.
-   6. Record whether at least one horizontal space or tab appeared between the closing quote and `=`.
-2. **Bare key.** Any other content is scanned to the **first** occurrence of `=`. If none exists, report `MISSING_ENTRY_DELIMITER`. The key span is everything before that `=`; the key is that span with trailing horizontal whitespace removed, and the separator is present when the span ends with horizontal whitespace. The first `=` wins; a line holding a later `=` after other text may fail `INVALID_KEY` under this scan.
+1. **Key and introducer.** The content is scanned to the **first** occurrence of `=`. If none exists, report `MISSING_ENTRY_DELIMITER`. The key span is everything before that `=`; the key is that span with trailing horizontal whitespace removed, and the separator is present when the span ends with horizontal whitespace. The first `=` wins; a line holding a later `=` after other text may fail `INVALID_KEY` under this scan. Keys are never quoted: a line beginning with `"` is scanned the same way, and the quotes remain part of the key span, which fails the alphabet.
 
-After the `=` introducer has been located, for both spellings:
+After the `=` introducer has been located:
 
-1. If the key text (decoded, for a quoted key) does not match the alphabet of §6.2, report `INVALID_KEY`. An empty key span fails this check, so `=`, `= text`, `={}`, and `=[]` at the root are `INVALID_KEY`.
+1. If the key text does not match the alphabet of §6.2, report `INVALID_KEY`. An empty key span fails this check, so `=`, `= text`, `={}`, and `=[]` at the root are `INVALID_KEY`.
 2. If the current map already holds the key, report `DUPLICATE_KEY`. This check precedes the separator check and the value or collection syntax on that line, so a duplicate key followed by malformed syntax or an unterminated heredoc reports `DUPLICATE_KEY`.
-3. If no horizontal space or tab separated the key from `=`, report `MISSING_ENTRY_DELIMITER`. This check follows key validation and the duplicate check, so `k= x`, `k=~`, and `"k"= x` report `MISSING_ENTRY_DELIMITER`, while `"display name"= x` reports `INVALID_KEY`.
+3. If no horizontal space or tab separated the key from `=`, report `MISSING_ENTRY_DELIMITER`. This check follows key validation and the duplicate check, so `k= x` and `k=~` report `MISSING_ENTRY_DELIMITER`, while `a b= x` reports `INVALID_KEY`.
 
 An absent `=` precedes key-alphabet and duplicate checks. Once found, `INVALID_KEY`, `DUPLICATE_KEY`, then the missing separator precede every fault in the value suffix.
 
@@ -459,28 +467,29 @@ These steps give the following results (each line considered individually at the
 | `k : value = x` | `INVALID_KEY` | First `=` scan gives key span `k : value` |
 | `k value` | `MISSING_ENTRY_DELIMITER` | No `=` introducer |
 | `k """` | `MISSING_ENTRY_DELIMITER` | No `=` introducer |
-| `"k" text {` | `MISSING_ENTRY_DELIMITER` | Quoted key is not followed by `=` |
-| `k= value` or `"k"= value` | `MISSING_ENTRY_DELIMITER` | Required separator before `=` is absent |
+| `"k" text {` | `MISSING_ENTRY_DELIMITER` | No `=` introducer |
+| `k= value` | `MISSING_ENTRY_DELIMITER` | Required separator before `=` is absent |
 | `k=~` | `MISSING_ENTRY_DELIMITER` | Required separator before `=` is absent |
+| `"k"= value` or `"k" = value` | `INVALID_KEY` | Quotes are not key syntax; the key span fails the alphabet |
 | `a b = c` | `INVALID_KEY` | Key span is `a b` |
 | `a b ={` | `INVALID_KEY` | Key span is `a b` |
-| `"a b" =[]` | `INVALID_KEY` | Decoded key is outside the alphabet |
-| `=` or `= text` or `={}` at root | `INVALID_KEY` | Empty bare key before `=` |
-| `"" = x` | `INVALID_KEY` | Empty key fails alphabet |
+| `"a b" =[]` | `INVALID_KEY` | Quotes are not key syntax; the key span fails the alphabet |
+| `=` or `= text` or `={}` at root | `INVALID_KEY` | Empty key before `=` |
+| `"" = x` | `INVALID_KEY` | Quotes are not key syntax; the key span fails the alphabet |
 | `k =` or array `=` | valid | Empty string |
 | `k = text` or array `= text` | valid | Bare string |
 | `k = {` or `k = [a-z]+` | valid | String starting with brace or bracket after `= ` |
 | `k =}` or `k =@x` | `INVALID_VALUE` | Nonempty suffix without separator after ordinary `=` |
 | `k =~` or array `=~` | valid | Explicit null |
 | `k =~ extra` or `k =~x` | `TRAILING_TOKENS` | Text after complete null |
-| `k ={}` / `k =[]` | valid | Empty map / array |
-| `k ={ }` or `k =[ ]` | `UNSUPPORTED_INLINE_COLLECTION` | Whitespace inside an empty collection |
-| `k ={ x = y }` or `k =[ = x ]` | `UNSUPPORTED_INLINE_COLLECTION` | Nonempty inline collection |
-| `k ={} extra` or `k =[]x` | `TRAILING_TOKENS` | Text after complete empty collection |
+| `k ={}` or `k =[]` | `TRAILING_TOKENS` | The opener is complete at `{`/`[`; the former inline closer is trailing on the opener line |
+| `k ={ }` or `k =[ ]` | `TRAILING_TOKENS` | Whitespace then the former inline closer is trailing on the opener line |
+| `k ={ x = y }` or `k =[ = x ]` | `TRAILING_TOKENS` | Inline content is trailing text on the opener line |
+| `k ={} extra` or `k =[]x` | `TRAILING_TOKENS` | Text after the collection opener |
 | `k = ` followed by EOF | valid | Empty string |
 | `k ={` followed by EOF | `UNCLOSED_COLLECTION` | A closer is expected |
 
-A bare key holding a tab or another control character is `INVALID_KEY`; a bare key holding `U+FEFF` is `INVALID_CHARACTER` under the document check; a quoted key holding a literal control character is `INVALID_CHARACTER`.
+A key holding a tab or another control character is `INVALID_KEY`; a key holding `U+FEFF` is `INVALID_CHARACTER` under the document check.
 
 #### 9.2.2 Shared value classification
 
@@ -489,13 +498,13 @@ After a map key or at the beginning of an array element, the parser invokes one 
 1. **Empty string.** `=` followed only by horizontal whitespace or end of line is the empty string. The value's location is immediately after the `=`.
 2. **Ordinary string.** `=` followed by at least one horizontal space or tab and nonempty text is a string. Leading separator whitespace and trailing horizontal whitespace are stripped. If the first non-whitespace character is `"`, apply the quoted-value rule. Otherwise the remaining text is a bare string; control characters in it are `INVALID_CHARACTER`. Its location is the first character of the value fragment, including an opening quote.
 3. **Null.** `=~` is explicit null, with no further non-whitespace characters on the line. Anything after `~` other than horizontal whitespace is `TRAILING_TOKENS`. Its location is the `=`.
-4. **Heredoc.** `=<<` is a heredoc opener, with a delimiter token per §5.3. Missing or invalid delimiter token characters are `INVALID_VALUE`; a valid token followed by horizontal whitespace and other text is `TRAILING_TOKENS`. Its location is the `=`.
-5. **Collections.** `={` or `=[` is a nonempty collection opener or the adjacent empty collection `={}` or `=[]`. Any character other than horizontal whitespace after the opener is `UNSUPPORTED_INLINE_COLLECTION`, except that text after a complete `={}` or `=[]` is `TRAILING_TOKENS`. Its location is the brace or bracket.
-6. **Anything else.** Any other suffix, including `=foo`, `=+`, `=<EOF`, `==`, `="text"`, `=}`, `=]`, or `=~`-like malformed prefixes, is `INVALID_VALUE`. Do not try another branch if the selected branch is malformed. In an array context a line that does not begin with `=` is `INVALID_VALUE` at the start of the content.
+4. **Heredoc.** `=<` is a heredoc opener, with a delimiter token per §5.3. Missing or invalid delimiter token characters are `INVALID_VALUE`; a valid token followed by horizontal whitespace and other text is `TRAILING_TOKENS`. Its location is the `=`.
+5. **Collections.** `={` or `=[` opens a collection block whose contents follow on subsequent lines and whose matching `}` or `]` closer is on its own line. The opener is complete at the brace or bracket itself. Any character other than horizontal whitespace after it on the same line is `TRAILING_TOKENS` at the first such character. This covers the former inline spellings `={}`, `=[]`, `={ }`, `=[ ]`, `={ x = y }`, `=[ = x ]`, a comment, and any other text; there is no separate inline-collection category. The value's collection node has its location at the brace or bracket.
+6. **Anything else.** Any other suffix, including `=foo`, `=+`, `==`, `="text"`, `=}`, `=]`, or `=~`-like malformed prefixes, is `INVALID_VALUE`. The former heredoc operator `=<<` is also rejected here: after `=<`, the next character `<` is not a valid delimiter start, so `=<<EOF` and an anonymous `=<< EOF` are `INVALID_VALUE`. Do not try another branch if the selected branch is malformed. In an array context a line that does not begin with `=` is `INVALID_VALUE` at the start of the content.
 
 A quoted value's closing delimiter is the last `"` on the physical line, provided it is not the opening quote. If there is no closing delimiter, report `UNTERMINATED_STRING`. Otherwise decode the interior span from left to right, reporting the first `INVALID_ESCAPE` or `INVALID_CHARACTER`, then report `TRAILING_TOKENS` if anything but horizontal whitespace follows the closing quote.
 
-A nonempty collection opener is evaluated only after all key checks of §9.2.1, and it begins at the brace or bracket itself. If a host-configured depth limit is set and a new nonempty collection exceeds it, report `RESOURCE_LIMIT_EXCEEDED` at that opener.
+A collection opener is evaluated only after all key checks of §9.2.1, and it begins at the brace or bracket itself. Opener-line syntax is validated before the depth check, so a malformed inline form never pushes a frame or consumes following lines. If a host-configured depth limit is set and the new collection block exceeds it, report `RESOURCE_LIMIT_EXCEEDED` at that opener.
 
 #### 9.2.3 Heredocs
 
@@ -524,21 +533,20 @@ The following categories, triggering conditions, and reported lines are normativ
 | `INVALID_INDENTATION` | A heredoc content line does not begin with the closer's indentation | The content line |
 | `INVALID_KEY` | A map key is empty or holds a character outside the key alphabet of §6.2 | The entry line |
 | `MISSING_ENTRY_DELIMITER` | A map entry lacks its `=` introducer, or there is no required space or tab between the key and the introducer | The entry line |
-| `TRAILING_TOKENS` | Characters remain after a complete null, quoted value, empty collection, heredoc delimiter, or closer, other than horizontal whitespace | The line holding them |
-| `INVALID_VALUE` | A value does not start with a valid introducer, a recognized operator is malformed, an array line lacks `=`, or a nonempty string suffix lacks separator whitespace | The line of the value |
+| `TRAILING_TOKENS` | Characters remain after a complete null, quoted value, collection opener, heredoc delimiter, or closer, other than horizontal whitespace | The line holding them |
+| `INVALID_VALUE` | A value does not start with a valid introducer, a recognized operator is malformed (including the obsolete `=<<` form and a `=<` opener with no valid delimiter), an array line lacks `=`, or a nonempty string suffix lacks separator whitespace | The line of the value |
 | `DUPLICATE_KEY` | The same key appears twice in one map | The line of the later key |
 | `UNEXPECTED_CLOSER` | A closing delimiter has no open collection | The closer line |
 | `MISMATCHED_CLOSER` | A closing delimiter does not match the open collection | The closer line |
 | `UNCLOSED_COLLECTION` | The document ended inside a collection | The line of the opener of the **innermost** open collection |
 | `UNCLOSED_COMMENT` | The document ended inside a block comment | The line of the **outermost** open `/#` |
-| `UNSUPPORTED_INLINE_COLLECTION` | A collection opener is followed by inline content or whitespace inside `={ }`/`=[ ]` | The line of the collection start |
 | `RESOURCE_LIMIT_EXCEEDED` | A host-configured nesting limit in §12 was exceeded | The line of the opener of the first collection that exceeds the limit |
 
 **Fault precedence.** §9.2 decides which fault is reported. These consequences of it are stated here because they are easy to get wrong:
 
 1. **Document-level faults first.** The document check of §9.2 runs before any line is read, so a document-level fault (§4 item 10) anywhere in the document is reported before every other fault, even one on an earlier line: `a b = x<U+FEFF>` is `INVALID_CHARACTER`, not `INVALID_KEY`, and an unterminated heredoc whose content holds malformed UTF-8 is `INVALID_UTF8`. Among document-level faults, malformed UTF-8 precedes a lone CR, which precedes a stray `U+FEFF`, wherever each one is.
 2. **Scan order, not reported line.** Every other fault is met in the order in which §9.2 processes lines. An unclosed collection, an unclosed block comment, and an unterminated heredoc are met only when the end of the document is reached, so any fault met earlier is reported instead, even if it is on a later line than the opener.
-3. **Delimiter and key before value.** Within one entry the key and its `=` introducer are located first, then the key is validated, then a duplicate is checked, then the required key separator is checked, all before value or collection syntax. An absent `=` is `MISSING_ENTRY_DELIMITER` before key validation; once `=` is found, `INVALID_KEY`, `DUPLICATE_KEY`, and the missing-separator check precede any fault in that entry's value or collection, including a malformed operator or a heredoc with no closer. A quoted key's escape/control validation precedes its delimiter check (§9.2.1).
+3. **Delimiter and key before value.** Within one entry the key and its `=` introducer are located first, then the key is validated, then a duplicate is checked, then the required key separator is checked, all before value or collection syntax. An absent `=` is `MISSING_ENTRY_DELIMITER` before key validation; once `=` is found, `INVALID_KEY`, `DUPLICATE_KEY`, and the missing-separator check precede any fault in that entry's value or collection, including a malformed operator or a heredoc with no closer.
 4. **Quoted interior before trailing text.** Within one quoted value the interior span is validated before what follows the closing delimiter, so `INVALID_ESCAPE` or `INVALID_CHARACTER` is reported before `TRAILING_TOKENS`.
 5. **Closer kind before trailing text.** On a closer line, `UNEXPECTED_CLOSER` and `MISMATCHED_CLOSER` precede `TRAILING_TOKENS`, so `} x` at the root is `UNEXPECTED_CLOSER`, and `} x` inside an array is `MISMATCHED_CLOSER`.
 6. **Heredoc content.** An unterminated heredoc is reported before any token-level fault on its content lines. Within one content line, `INVALID_CHARACTER` precedes `INVALID_INDENTATION` (§5.3).
@@ -608,9 +616,9 @@ Canonical output bytes MUST be:
 
 ### 11.2 Value rendering
 
-- A map entry emits the bare key plus exactly one ASCII space, then the value emitter. An array element emits only its indentation before the same value emitter. All value emitters write their own `=` introducer.
-- An array emits one element per line in element order. A collection at nesting level `n` writes its entries or elements with `4n` spaces of indentation. The root map is level 0. A nonempty collection is written as `={` or `=[` (or `={`/`=[` as an array element), followed by its contents one level deeper, and then a closer line with the indentation of the line that opened it. `={}` and `=[]` are emitted for empty collections; nonempty collections use multiline block syntax.
-- Every key is emitted bare. The key alphabet of §6.2 is exactly the bare-key form, so a key never needs quoting and a canonical document holds no quoted key.
+- A map entry emits the key plus exactly one ASCII space, then the value emitter. An array element emits only its indentation before the same value emitter. All value emitters write their own `=` introducer.
+- An array emits one element per line in element order. A collection at nesting level `n` writes its entries or elements with `4n` spaces of indentation. The root map is level 0. Every map or array, including one with zero children, is written in block form: `={` or `=[` on the entry line (or alone as an array element), followed by its children (zero or more) one level deeper, and then a closer line with the indentation of the line that opened it. `={}` and `=[]` are never emitted.
+- Every key is emitted as its exact text. The key alphabet of §6.2 is the only key syntax, so no key is quoted and a canonical document holds no quoted key.
 - Every value kind has exactly one introducer spelling:
 
   | Value kind | Named entry | Array element |
@@ -619,16 +627,14 @@ Canonical output bytes MUST be:
   | Empty string | `key =` | `=` |
   | Bare string | `key = text` | `= text` |
   | Quoted string | `key = "text"` | `= "text"` |
-  | Heredoc | `key =<< EOF` | `=<< EOF` |
-  | Empty map | `key ={}` | `={}` |
-  | Empty array | `key =[]` | `=[]` |
-  | Map block | `key ={` | `={` |
-  | Array block | `key =[` | `=[` |
+  | Heredoc | `key =< EOF` | `=< EOF` |
+  | Map (including empty) | `key ={` | `={` |
+  | Array (including empty) | `key =[` | `=[` |
 
 - A string value is emitted in the first of these forms that applies:
   1. **Empty**, as `=` with no trailing separator space.
   2. **Bare**, as `= ` plus the exact string, when the string does not start with `"`, neither begins nor ends with a space or tab, holds no control character (`U+0000`–`U+001F` or `U+007F`) and no `U+FEFF`, and satisfies the Unicode rules of §3.1. No other prefix is reserved: strings beginning with `#`, `/#`, `@`, `{`, `[`, `}`, `]`, `~`, or `<` are emitted bare after `= ` in both map and array contexts.
-  3. **Heredoc**, when the string contains at least one LF and meets the heredoc content eligibility of §5.3 (no CR, no `U+FEFF`, no control character other than tab and LF). The serializer selects the first noncolliding delimiter from `EOF`, `EOF1`, `EOF2`, ... in ascending integer order, comparing exact case-sensitive content lines trimmed only of ASCII horizontal whitespace. Delimiter collision is not a ground for falling back to quoted form. The serializer builds the conflicting-line set in one scan and selects without repeated full-text rescans or overflow. Output is `=<< ` plus the identifier and LF, then content lines split on LF preserving trailing empty segments, then the delimiter. Each genuinely empty content line is emitted with no indentation; every other content line, including whitespace-only lines, is prefixed with the closer's indentation, which is four spaces deeper than the value opener. The delimiter line uses that same indentation. The serializer does not preserve authored delimiter spellings.
+  3. **Heredoc**, when the string contains at least one LF and meets the heredoc content eligibility of §5.3 (no CR, no `U+FEFF`, no control character other than tab and LF). The serializer selects the first noncolliding delimiter from `EOF`, `EOF1`, `EOF2`, ... in ascending integer order, comparing exact case-sensitive content lines trimmed only of ASCII horizontal whitespace. Delimiter collision is not a ground for falling back to quoted form. The serializer builds the conflicting-line set in one scan and selects without repeated full-text rescans or overflow. Output is `=< ` plus the identifier and LF, then content lines split on LF preserving trailing empty segments, then the delimiter. Each genuinely empty content line is emitted with no indentation; every other content line, including whitespace-only lines, is prefixed with the closer's indentation, which is four spaces deeper than the value opener. The delimiter line uses that same indentation. The serializer does not preserve authored delimiter spellings.
   4. **Single-line quoted**, as `= ` plus `"` + the escaped text + `"`. The escape table is:
 
      | Character | Written as |
@@ -643,15 +649,15 @@ Canonical output bytes MUST be:
 - A serializer MUST reject a value tree that no conforming document can hold. This includes a key outside the alphabet of §6.2, and a string or key that holds `U+0000` or an unpaired surrogate. An implementation MAY instead make such a tree impossible to construct. Either way, it MUST NOT emit output for that tree.
 - Canonical output MUST reparse to an equal semantic value tree, MUST be byte-idempotent, and MUST be identical in every conforming implementation. Serialization MUST NOT change kind, order, or text.
 - The root is a map; a serializer MUST reject an array root rather than emit a document that cannot be reparsed.
-- A serializer MUST accept any value tree that fits available memory. When a caller supplies a nesting limit, the serializer MUST reject a tree deeper than that limit.
+- A serializer MUST accept any value tree that fits available memory. When a caller supplies a nesting limit, the serializer MUST reject a tree deeper than that limit, counting every explicit map or array block including empty blocks (§12).
 
 ## 12. Resource limits
 
 Riffle 0.1.0 has no portable nesting limit. A parser and a canonical serializer MUST accept collections nested as deeply as available memory permits, and MUST traverse them without recursion that can exhaust the host stack.
 
-A host MAY supply an optional maximum nesting depth. The limit counts nonempty collections between the root map and a value; the root map itself, an inline empty collection, a null, a heredoc, and a string do not count. A document that exceeds a configured limit MUST be rejected with `RESOURCE_LIMIT_EXCEEDED`, and a serializer given the same limit MUST reject a deeper value tree. The way a host supplies and enforces that limit is outside the portable syntax contract.
+A host MAY supply an optional maximum nesting depth. The limit counts **every explicit map or array block** between the implicit root map and a value, including empty blocks and blocks whose bodies hold only comments or blank lines. The implicit root map itself is depth zero; a string, null, heredoc, comment, or blank line does not increment collection depth. A document that exceeds a configured limit MUST be rejected with `RESOURCE_LIMIT_EXCEEDED`, and a serializer given the same limit MUST reject a deeper value tree. The same counting rule applies in depth helpers, native conversions, and schema/default-materialization paths wherever the configured depth contract applies. The way a host supplies and enforces that limit is outside the portable syntax contract.
 
-A parser checks the limit at each nonempty block opener (`={` or `=[` that ends its line), because it cannot know whether the block will hold anything. A collection written in block form therefore counts even when its closer follows on the next line. With a limit of 1, `a ={` + `b ={` + `}` + `}` is rejected at line 2, while `a ={` + `b ={}` + `}` is accepted. A serializer writes every empty collection inline, so an empty collection never counts against a serializer's limit. The error is reported at the opener of the first collection whose depth exceeds the limit (§10).
+A parser checks the limit at each collection opener (`={` or `=[` that ends its line), including an empty or comment-only block, and validates opener-line syntax before the depth check. A serializer counts and rejects the same blocks, including an in-memory empty collection, so parser and writer agree. With a limit of 1, a top-level empty map or array is allowed, while `a ={` + `b ={` + `}` + `}` and the same block with a comment-only body are rejected at line 2; a nested scalar or null at that depth is still valid. With a limit of 2, the nested empty block is valid. The error is reported at the opener of the first collection whose depth exceeds the limit (§10).
 
 Implementations MAY impose additional documented limits on total input size, line length, string length, or output size. Such limits MUST NOT reject any fixture in the conformance suite or otherwise change the meaning of a conforming document. There is no mandatory document-size limit.
 
@@ -728,15 +734,18 @@ port = 8080
 quotedPort = "8080"
 literalAt = "@scope/name"
 
-# quoted key spelling and punctuation
-"dotted.key" = a=b
+# key punctuation
+# A quoted key is not valid: "dotted.key" = a=b is INVALID_KEY.
+dotted.key = a=b
 url = https://example.org/a#fragment
 note = prod # primary
 
 # explicit null and literal collections
 nullable =~
-emptyMap ={}
-emptyArray =[]
+emptyMap ={
+}
+emptyArray =[
+]
 
 # nested values and mixed array
 complex ={
@@ -755,7 +764,7 @@ complex ={
 }
 
 # multiline heredoc
-query =<< EOF
+query =< EOF
     SELECT *
       FROM users
     EOF
@@ -777,20 +786,27 @@ In the inputs, `\n` separates lines. Each row gives the required category and th
 | `x = 1 y : 2` | — | — | Valid: one entry whose value is the string `1 y : 2` |
 | `x = prefix { x = y }` | — | — | Valid literal string; everything after `= ` is bare text unless it starts with `"` |
 | `x = "{}"` | — | — | Valid quoted string |
-| `x ={} y = 2` | `TRAILING_TOKENS` | 1 | Two entries cannot share a line |
-| `x ={} # comment` | `TRAILING_TOKENS` | 1 | A comment cannot follow a complete value (§8.1) |
+| `x ={} y = 2` | `TRAILING_TOKENS` | 1 | The inline closer is trailing on the collection opener line |
+| `x ={} # comment` | `TRAILING_TOKENS` | 1 | Inline text after the collection opener (§8.1) |
 | `x = "a" # comment` | `TRAILING_TOKENS` | 1 | A comment cannot follow a complete quoted value |
 | `x =~ # note` or `x =~x` | `TRAILING_TOKENS` | 1 | Text after complete null |
-| `x =foo`, `x =+`, `x =<EOF`, `x ==`, `x ="text"` | `INVALID_VALUE` | 1 | Missing separator space after ordinary `=` |
+| `x =foo`, `x =+`, `x ==`, `x ="text"` | `INVALID_VALUE` | 1 | Missing separator after ordinary `=` |
 | `x =}` or `x =]` | `INVALID_VALUE` | 1 | Missing separator space after ordinary `=` |
-| `x ={ a = b }`, `x =[ = a ]` | `UNSUPPORTED_INLINE_COLLECTION` | 1 | Nonempty inline collection |
-| `x ={ }` or `x =[ ]` | `UNSUPPORTED_INLINE_COLLECTION` | 1 | Empty collection has no interior whitespace; write `={}` or `=[]`, or a block |
-| `x ={} extra` or `x =[]x` | `TRAILING_TOKENS` | 1 | `={}` or `=[]` is complete, so text after it is trailing |
-| `x =<<\n`, `x =<< 1EOF`, `x =<< "EOF"`, `x =<< A-B`, `x =<<-EOF` | `INVALID_VALUE` | 1 | Missing or invalid heredoc delimiter token |
-| `x =<< EOF extra` or `x =<< EOF # note` | `TRAILING_TOKENS` | 1 | Text after a valid delimiter token |
-| `x =<< EOF\n  text` | `UNTERMINATED_STRING` | 1 | Reported at the opener |
-| `x =<< EOF\ntext\n  EOF` | `INVALID_INDENTATION` | 2 | The content line lacks the closer's indentation |
-| `x =<< EOF\n  a\n  EOF<NBSP>` | `UNTERMINATED_STRING` | 1 | Only ASCII space and tab may surround a delimiter line |
+| `x ={ a = b }`, `x =[ = a ]` | `TRAILING_TOKENS` | 1 | Inline content is trailing text after the collection opener |
+| `x ={ }` or `x =[ ]` | `TRAILING_TOKENS` | 1 | The inline closer after horizontal whitespace is trailing on the opener line |
+| `x ={} extra` or `x =[]x` | `TRAILING_TOKENS` | 1 | Text after the collection opener |
+| `x ={` then `}` | — | — | Valid empty map block |
+| `x =[` then `]` | — | — | Valid empty array block |
+| `x =[\n    ={}\n]` | `TRAILING_TOKENS` | 2 | Anonymous inline map element is rejected on its opener line |
+| `x = =<< EOF`, `x = "=<< EOF"`, `x = << EOF` | — | — | Valid literal strings; old-operator text is ordinary data after `= ` and inside quotes |
+| `x =< EOF\n    =<< EOF\n    EOF` | — | — | Valid heredoc; raw content keeps old-operator text literally |
+| `x =<\n`, `x =< 1EOF`, `x =< "EOF"`, `x =< A-B`, `x =<-EOF` | `INVALID_VALUE` | 1 | Missing or invalid heredoc delimiter token |
+| `x =<< EOF\n    body\n    EOF` | `INVALID_VALUE` | 1 | The former `=<<` operator is rejected; `<` is not a valid delimiter start after `=<`; write `=< EOF` |
+| `x =[\n    =<< EOF\n]` | `INVALID_VALUE` | 2 | The former `=<<` operator is rejected in an array element too |
+| `x =< EOF extra` or `x =< EOF # note` | `TRAILING_TOKENS` | 1 | Text after a valid delimiter token |
+| `x =< EOF\n  text` | `UNTERMINATED_STRING` | 1 | Reported at the opener |
+| `x =< EOF\ntext\n  EOF` | `INVALID_INDENTATION` | 2 | The content line lacks the closer's indentation |
+| `x =< EOF\n  a\n  EOF<NBSP>` | `UNTERMINATED_STRING` | 1 | Only ASCII space and tab may surround a delimiter line |
 | `x : {`, `x : [`, `x : {}`, `x : []`, `x {`, `x [` | `MISSING_ENTRY_DELIMITER` | 1 | Old syntax has no `=` introducer |
 | `x : value = y` | `INVALID_KEY` | 1 | First `=` scan gives key span `x : value` |
 | `x [\n  = 1\n}` | `MISMATCHED_CLOSER` | 3 | |
@@ -804,16 +820,17 @@ In the inputs, `\n` separates lines. Each row gives the required category and th
 | `@int 1 = a` | `INVALID_KEY` | 1 | |
 | `foo bar` | `MISSING_ENTRY_DELIMITER` | 1 | The line has no `=` (§9.2.1) |
 | `k`, `k value`, `k """` | `MISSING_ENTRY_DELIMITER` | 1 | No `=` introducer |
-| `key= value`, `key=~`, `"key"= value` | `MISSING_ENTRY_DELIMITER` | 1 | Required separator before `=` is absent |
-| `"k" text = c` | `MISSING_ENTRY_DELIMITER` | 1 | Quoted key is not followed by `=` |
+| `key= value`, `key=~` | `MISSING_ENTRY_DELIMITER` | 1 | Required separator before `=` is absent |
+| `"key"= value` | `INVALID_KEY` | 1 | Quotes are not key syntax |
+| `"k" text = c` | `INVALID_KEY` | 1 | The key span includes quotes and text |
 | `a b = c`, `a b ={` | `INVALID_KEY` | 1 | The key span is `a b` (§9.2.1) |
-| `"a b" =[]` | `INVALID_KEY` | 1 | Decoded key is outside the alphabet |
+| `"a b" =[]` | `INVALID_KEY` | 1 | Quotes are not key syntax; the key span fails the alphabet |
 | `= text`, `={}` at the root | `INVALID_KEY` | 1 | Empty key before `=` |
 | `=[]` at the root | `INVALID_KEY` | 1 | Empty key before `=` |
-| `"display name" = a` | `INVALID_KEY` | 1 | A key cannot hold a space (§6.2) |
-| `"" = a` | `INVALID_KEY` | 1 | A key cannot be empty |
-| `".hidden" = a` | `INVALID_KEY` | 1 | A key cannot begin with a dot |
-| `a.b = x\n"a.b" = y` | `DUPLICATE_KEY` | 2 | The two spellings name one key |
+| `"display name" = a` | `INVALID_KEY` | 1 | Quotes are not key syntax; the key span fails the alphabet (§6.2) |
+| `"" = a` | `INVALID_KEY` | 1 | Quotes are not key syntax; the key span fails the alphabet |
+| `".hidden" = a` | `INVALID_KEY` | 1 | Quotes are not key syntax; the key span fails the alphabet |
+| `a.b = x\n"a.b" = y` | `INVALID_KEY` | 2 | A quoted spelling is not a key; the key span includes quotes |
 | `x = "abc` | `UNTERMINATED_STRING` | 1 | |
 | `x = "bad\q"` | `INVALID_ESCAPE` | 1 | |
 | `x = "\u0000"` | `INVALID_ESCAPE` | 1 | `U+0000` is banned from strings |
@@ -830,7 +847,7 @@ In the inputs, `\n` separates lines. Each row gives the required category and th
 
 ### 15.3 Required test categories
 
-Implementations SHOULD include table-driven tests covering UTF-8 and Unicode escapes; LF/CRLF/EOF; line and block comments and URL fragments; every value form: bare strings with every former reserved prefix, empty strings, quoted strings, explicit null, heredocs with user-defined delimiters and delimiter-collision selection, maps, and arrays; key/operator boundary rules including required separators and missing spaces after `=`; collection openers, empty forms, and inline rejection; array elements that look like named entries remaining literal strings after `=`; key alphabet in bare and quoted spelling; duplicate and delimiter precedence; all document preflight fault precedence; value locations; canonical bytes; semantic round trips and byte idempotence; explicit null presence, equality, access, and schema behavior; and resource-limit failures.
+Implementations SHOULD include table-driven tests covering UTF-8 and Unicode escapes; LF/CRLF/EOF; line and block comments and URL fragments; every value form: bare strings with every former reserved prefix, empty strings, quoted strings, explicit null, heredocs with user-defined delimiters and delimiter-collision selection, maps, and arrays; key/operator boundary rules including required separators and missing spaces after `=`; collection openers, empty and comment-only blocks, and rejection of every inline collection spelling; array elements that look like named entries remaining literal strings after `=`; key alphabet and unquoted key syntax; duplicate and delimiter precedence; all document preflight fault precedence; value locations; canonical bytes; semantic round trips and byte idempotence; explicit null presence, equality, access, and schema behavior; and resource-limit failures.
 
 ## 16. Non-goals for 0.1.0
 
@@ -838,7 +855,7 @@ The following are deliberately excluded:
 
 - Map keys of kinds other than string.
 - Implicit scalar inference, type markers, and conversion of explicit null into text.
-- Multi-entry lines, comma-delimited arrays, semicolon terminators, and nonempty inline collections.
+- Multi-entry lines, comma-delimited arrays, semicolon terminators, and inline collections of any cardinality, including `={}` and `=[]`.
 - Multiline strings other than heredocs, line continuations, heredoc interpolation or escaping, shell redirection modes, and nested heredoc recognition.
 - Inline block comments: a block-comment region occupies whole lines and never appears inside a logical line (§8.2).
 - Alternate line-comment markers such as `//` or C-style `/* */`, which are ordinary text, not comment syntax (§8.1).

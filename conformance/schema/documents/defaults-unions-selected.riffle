@@ -1,7 +1,8 @@
 shape ={
     kind = square
 }
-mode ={}
+mode ={
+}
 items =[
     ={
         id = x

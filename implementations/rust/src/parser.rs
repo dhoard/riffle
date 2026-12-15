@@ -240,75 +240,26 @@ fn read_key(
     doc: &Doc,
     top_node: NodeId,
 ) -> Result<(String, usize), ParseError> {
-    let bytes = raw.as_bytes();
-    let n = bytes.len();
-    let key: String;
-    let equals: usize;
-    let separated: bool;
-    if bytes[start] == b'"' {
-        let end = trim_end_ws(raw, start);
-        let mut j = start + 1;
-        let mut found = false;
-        while j < end {
-            let b = bytes[j];
-            if b == b'"' {
-                found = true;
-                break;
-            }
-            if b == b'\\' {
-                if j + 1 >= end {
-                    return Err(parse_error(
-                        "INVALID_ESCAPE",
-                        lineno,
-                        j + 1,
-                        "backslash with nothing to escape",
-                    ));
-                }
-                j += 1;
-            }
-            j += 1;
-        }
-        if !found {
-            return Err(parse_error(
-                "UNTERMINATED_STRING",
-                lineno,
-                start + 1,
-                "quoted key has no closing quote",
-            ));
-        }
-        key = decode_escapes(&raw[start + 1..j], lineno, start + 2)?;
-        let pos = first_non_ws(raw, j + 1);
-        if pos >= n || bytes[pos] != b'=' {
-            let col = pos.min(n);
+    // Keys are never quoted: the line is scanned to the first '=' and the
+    // text before it, with trailing horizontal whitespace removed, is the key.
+    let equals = match raw[start..].find('=') {
+        None => {
             return Err(parse_error(
                 "MISSING_ENTRY_DELIMITER",
                 lineno,
-                col + 1,
-                "expected '=' after the key",
-            ));
+                start + 1,
+                "entry has no '=' introducer",
+            ))
         }
-        equals = pos;
-        separated = pos > j + 1;
-    } else {
-        match raw[start..].find('=') {
-            None => {
-                return Err(parse_error(
-                    "MISSING_ENTRY_DELIMITER",
-                    lineno,
-                    start + 1,
-                    "entry has no '=' introducer",
-                ))
-            }
-            Some(rel) => equals = start + rel,
-        }
-        let raw_key = &raw[start..equals];
-        key = raw_key.trim_matches(|c| c == ' ' || c == '\t').to_string();
-        separated = raw_key
-            .as_bytes()
-            .last()
-            .map(|&b| b == b' ' || b == b'\t')
-            .unwrap_or(false);
-    }
+        Some(rel) => start + rel,
+    };
+    let raw_key = &raw[start..equals];
+    let key = raw_key.trim_matches(|c| c == ' ' || c == '\t').to_string();
+    let separated = raw_key
+        .as_bytes()
+        .last()
+        .map(|&b| b == b' ' || b == b'\t')
+        .unwrap_or(false);
     if !is_valid_key(&key) {
         return Err(parse_error(
             "INVALID_KEY",
@@ -366,32 +317,19 @@ fn read_collection(
     let n = raw.len();
     let bytes = raw.as_bytes();
     let open_ch = bytes[at];
-    let (close_ch, kind, node_kind) = if open_ch == b'{' {
-        (b'}', CollectionKind::Map, NodeKind::Map(Vec::new()))
+    let (kind, node_kind) = if open_ch == b'{' {
+        (CollectionKind::Map, NodeKind::Map(Vec::new()))
     } else {
-        (b']', CollectionKind::Array, NodeKind::Array(Vec::new()))
+        (CollectionKind::Array, NodeKind::Array(Vec::new()))
     };
     let column = at + 1;
-    if at + 1 < n && bytes[at + 1] == close_ch {
-        let i = first_non_ws(raw, at + 2);
-        if i < n {
-            return Err(parse_error(
-                "TRAILING_TOKENS",
-                lineno,
-                i + 1,
-                "unexpected text after the value",
-            ));
-        }
-        let id = doc.push_node(node_kind, lineno, column, path);
-        return Ok((id, None));
-    }
     let i = first_non_ws(raw, at + 1);
     if i < n {
         return Err(parse_error(
-            "UNSUPPORTED_INLINE_COLLECTION",
+            "TRAILING_TOKENS",
             lineno,
             i + 1,
-            "an inline collection is not supported; write it in block form",
+            "unexpected text after the value",
         ));
     }
     let id = doc.push_node(node_kind, lineno, column, path);
@@ -508,15 +446,7 @@ fn read_value(
         });
     }
     if first == b'<' {
-        if from_i + 1 >= n || bytes[from_i + 1] != b'<' {
-            return Err(parse_error(
-                "INVALID_VALUE",
-                lineno,
-                from_i + 1,
-                "a string starting with '<' needs a space after '='",
-            ));
-        }
-        let start = first_non_ws(raw, from_i + 2);
+        let start = first_non_ws(raw, from_i + 1);
         if start >= n {
             return Err(parse_error(
                 "INVALID_VALUE",
@@ -622,7 +552,7 @@ fn read_value(
         "INVALID_VALUE",
         lineno,
         from_i + 1,
-        "a value operator must be '= ', '=~', '=<<', '={', or '=['; a string needs a space after '='",
+        "a value operator must be '= ', '=~', '=<', '={', or '=['; a string needs a space after '='",
     ))
 }
 
@@ -631,7 +561,8 @@ pub fn parse(data: &[u8]) -> Result<Value, ParseError> {
     parse_with_options(data, None)
 }
 
-/// Parses a Riffle document with an optional host nesting limit.
+/// Parses a Riffle document with an optional host nesting limit. The limit counts every explicit map
+/// or array block, including empty blocks; the implicit root map is depth zero.
 pub fn parse_with_options(data: &[u8], max_depth: Option<usize>) -> Result<Value, ParseError> {
     let text = decode_document(data)?;
     parse_text(&text, max_depth)

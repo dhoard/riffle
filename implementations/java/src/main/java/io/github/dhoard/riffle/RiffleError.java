@@ -35,8 +35,6 @@ public enum RiffleError {
     UNCLOSED_COLLECTION,
     /** The document ended inside a block comment. */
     UNCLOSED_COMMENT,
-    /** A collection uses unsupported inline syntax, including whitespace inside an empty collection. */
-    UNSUPPORTED_INLINE_COLLECTION,
     /** A documented resource limit, such as nesting depth, was exceeded. */
     RESOURCE_LIMIT_EXCEEDED
 }

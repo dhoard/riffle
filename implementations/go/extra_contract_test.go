@@ -43,7 +43,7 @@ func TestCommentsWhitespaceQuotedValuesAndHeredocIndent(t *testing.T) {
 		t.Fatalf("trimmed value %q", got)
 	}
 
-	heredocDoc := mustParse(t, "a =<< EOF\n    EOF1\n      deeper\n    EOF\nb =<<\tTab\n\ttabbed body\n\tTab\nc =<< EOF\n    line with trailing   \n\n    EOF\n")
+	heredocDoc := mustParse(t, "a =< EOF\n    EOF1\n      deeper\n    EOF\nb =<\tTab\n\ttabbed body\n\tTab\nc =< EOF\n    line with trailing   \n\n    EOF\n")
 	if got := mustString(t, heredocDoc, "/a"); got != "EOF1\n  deeper" {
 		t.Fatalf("heredoc a %q", got)
 	}
@@ -53,9 +53,11 @@ func TestCommentsWhitespaceQuotedValuesAndHeredocIndent(t *testing.T) {
 	if got := mustString(t, heredocDoc, "/c"); got != "line with trailing   \n" {
 		t.Fatalf("heredoc c %q", got)
 	}
-	expectParseError(t, []byte("a =<< EOF\n  short\n    EOF\n"), "INVALID_INDENTATION", 2)
-	expectParseError(t, []byte("a =<< EOF\n    body\n    EOF extra\n"), "UNTERMINATED_STRING", 1)
-	expectParseError(t, []byte("a =<< EOF\n    body\x01\n    EOF\n"), "INVALID_CHARACTER", 2)
+	expectParseError(t, []byte("a =< EOF\n  short\n    EOF\n"), "INVALID_INDENTATION", 2)
+	expectParseError(t, []byte("a =< EOF\n    body\n    EOF extra\n"), "UNTERMINATED_STRING", 1)
+	expectParseError(t, []byte("a =< EOF\n    body\x01\n    EOF\n"), "INVALID_CHARACTER", 2)
+	expectParseError(t, []byte("a =<<EOF\n"), "INVALID_VALUE", 1)
+	expectParseError(t, []byte("a =<< EOF\n    body\n    EOF\n"), "INVALID_VALUE", 1)
 }
 
 func TestTreeDepthAndMapOrderSemantics(t *testing.T) {
@@ -64,10 +66,12 @@ func TestTreeDepthAndMapOrderSemantics(t *testing.T) {
 		depth int
 	}{
 		{"", 0},
-		{"a ={}\n", 0},
+		{"a ={\n}\n", 1},
+		{"a =[\n]\n", 1},
 		{"a ={\nb = 1\n}\n", 1},
 		{"a ={\nb ={\nc = 1\n}\n}\n", 2},
-		{"a =[\n    ={}\n]\n", 1},
+		{"a ={\n    b ={\n    }\n}\n", 2},
+		{"a =[\n    ={\n    }\n]\n", 2},
 		{"a =[\n    ={\n        b =[\n            = x\n        ]\n    }\n]\n", 3},
 	}
 	for _, tc := range cases {
@@ -344,10 +348,29 @@ root ={
 	}
 }
 
+func TestEmptySchemaDefaultsCountTowardDepth(t *testing.T) {
+	schemaText := "riffleSchema = 0.1.0\nroot ={\n    type = map\n    keys ={\n        value ={\n            type = map\n            optional = true\n            otherKeys ={\n                type = map\n            }\n            default ={\n                inner ={\n                }\n            }\n        }\n    }\n}\n"
+	schema, err := LoadSchema([]byte(schemaText))
+	if err != nil {
+		t.Fatal(err)
+	}
+	input := mustParse(t, "")
+	filled, err := schema.ApplyDefaults(input, Options{MaxDepth: 2})
+	if err != nil {
+		t.Fatalf("nested empty default at depth 2 should fill: %v", err)
+	}
+	if TreeDepth(filled) != 2 {
+		t.Fatalf("filled depth: got %d want 2", TreeDepth(filled))
+	}
+	if _, err := schema.ApplyDefaults(input, Options{MaxDepth: 1}); err == nil {
+		t.Fatal("nested empty default should exceed depth 1")
+	}
+}
+
 func TestParserDeterministicFuzzRoundTrip(t *testing.T) {
 	seeds := []string{
-		"a = value\nlist =[\n    = one\n    ={\n        k = v\n    }\n]\ntext =<< EOF\n    body\n    EOF\n",
-		"# comment\n/##/\nx = \"a\\nb\"\ny =~\nz ={}\n",
+		"a = value\nlist =[\n    = one\n    ={\n        k = v\n    }\n]\ntext =< EOF\n    body\n    EOF\n",
+		"# comment\n/##/\nx = \"a\\nb\"\ny =~\nz ={\n}\n",
 	}
 	alphabet := []byte("abcxyz0123 =~{}[]<>\"'#/\\\n\r\t\x00\x01\x7f\xff.:-+@")
 	state := uint64(0x9E3779B97F4A7C15)

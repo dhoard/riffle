@@ -15,11 +15,9 @@ Ignore older Riffle that uses `key : value`, `@int` or unprefixed array items; i
 | String | `key = text` | `key=text`, `key: text` |
 | Empty string | `key =` | |
 | Null | `key =~` | `key = null`, `key = ~` |
-| Map | `key ={` | `key = {` |
-| Array | `key =[` | `key = [` |
-| Empty map | `key ={}` | `key = {}` |
-| Empty array | `key =[]` | `key = []` |
-| Multiline text | `key =<< EOF` | `key = << EOF`, `"""` |
+| Map (including empty) | `key ={` … `}` on separate lines | `key = {`, `key ={}` |
+| Array (including empty) | `key =[` … `]` on separate lines | `key = [`, `key =[]` |
+| Multiline text | `key =< EOF` | `key = << EOF`, `"""` |
 
 There is always a space **before** `=`.
 
@@ -34,7 +32,8 @@ owner =~
 url = https://example.org/a#fragment
 pattern = [a-z]+\.log
 padded = "  keep these spaces  "
-labels ={}
+labels ={
+}
 tags =[
     = primary
     = internal
@@ -48,10 +47,11 @@ servers =[
     }
     ={
         host = b.example.org
-        roles =[]
+        roles =[
+        ]
     }
 ]
-prompt =<< EOF
+prompt =< EOF
     You are a reviewer.
 
     # This line is text, not a comment
@@ -66,7 +66,7 @@ The parser accepts these, but the result is not what was meant:
 | Wrong | Actual value | Right |
 | --- | --- | --- |
 | `port = 8080 # http` | text `8080 # http` | put the comment on its own line above |
-| `env = {}` | text `{}` | `env ={}` |
+| `env = {}` | text `{}` | `env ={` then `}` on its own line |
 | `tags = ["a", "b"]` | one string | a block array |
 | `x = null` | text `null` | `x =~` |
 | `name = 'api'` | text including the quotes | `name = api` |
@@ -75,11 +75,11 @@ The parser accepts these, but the result is not what was meant:
 ## Rules
 
 1. One entry or array element per line. No commas or semicolons.
-2. Nonempty maps and arrays are always multiline. `}` and `]` go alone on their own line.
-3. Every array element starts with `=`: `= text`, `=~`, `={`, `=[` or `=<< EOF`. Never `- text`.
+2. Maps and arrays, including empty ones, are always multiline. `={`/`=[` ends the line; `}` and `]` go alone on their own line.
+3. Every array element starts with `=`: `= text`, `=~`, `={`, `=[` or `=< EOF`. Never `- text`.
 4. The document root is already a map. Do not wrap it in braces.
 5. Every scalar is a string. The reading program interprets `8080` or `true`; booleans are lowercase.
-6. Keys match `[A-Za-z0-9_][A-Za-z0-9_.-]*`. No spaces, slashes or `@`, even when quoted.
+6. Keys match `[A-Za-z0-9_][A-Za-z0-9_.-]*`. No spaces, slashes or `@`; a key cannot be quoted.
    For other names, use an array of maps with a `name` entry.
 7. A dot in a key is literal: `a.b = x` does not create a nested map.
 8. Keys are unique within a map. To change a value, edit the existing line; do not add a second one.
@@ -89,7 +89,7 @@ The parser accepts these, but the result is not what was meant:
 ## Quoting
 
 Leave values unquoted by default. Quote only to keep leading or trailing spaces, to start a value
-with `"`, or to include a tab or other control character.
+with `"`, or to write a tab or other control character with an escape.
 
 - Unquoted: backslashes are literal. `path = C:\temp` and `re = \w+` are correct.
 - Quoted: escapes are processed. Only `\" \\ \n \r \t \b \f \uXXXX` are allowed, so `"\w+"` is an error.
@@ -182,11 +182,10 @@ Parse errors include a code and a line. Common ones:
 
 | Error | Likely cause |
 | --- | --- |
-| `MISSING_ENTRY_DELIMITER` | No space before `=`, `key: value`, or `= << EOF` |
+| `MISSING_ENTRY_DELIMITER` | No space before `=`, or `key: value` |
 | `UNEXPECTED_CLOSER` | The opener was written `= {` or `= [` |
 | `INVALID_KEY` | Illegal character in a key, or an array opened with `= [` |
-| `INVALID_VALUE` | Array element without `=`, or no space after `=` in a string |
-| `UNSUPPORTED_INLINE_COLLECTION` | `={ a = b }` or `=["a"]`; use block form |
-| `TRAILING_TOKENS` | Comment or comma after a quoted value, `={}`, `=[]` or `=~` |
+| `INVALID_VALUE` | Array element without `=`, no space after `=` in a string, `=<` missing/invalid delimiter, or the obsolete `=<<` operator |
+| `TRAILING_TOKENS` | Comment or comma after a quoted value, text after a collection opener such as `={}` or `=[]`, or `=~` |
 | `INVALID_ESCAPE` | Unsupported backslash in quotes; remove the quotes |
 | `INVALID_INDENTATION` | Multiline text indented less than its closing word |

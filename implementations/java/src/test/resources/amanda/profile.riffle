@@ -22,5 +22,6 @@ capabilities ={
     ]
 }
 options ={
-    chatgpt-oauth ={}
+    chatgpt-oauth ={
+    }
 }

@@ -37,8 +37,8 @@ class TreeDepthTest {
     }
 
     @Test
-    void depthCountsNonEmptyCollectionsBetweenTheRootMapAndAValue() {
-        assertThat(TreeDepth.of(RiffleObject.of(entries()))).isZero();
+    void depthCountsExplicitCollectionsAndIncludesTheValueItself() {
+        assertThat(TreeDepth.of(RiffleObject.of(entries()))).isEqualTo(1);
         assertThat(TreeDepth.of(RiffleObject.of(entries("a", RiffleString.of("1")))))
                 .isEqualTo(1);
         assertThat(TreeDepth.of(
@@ -48,12 +48,13 @@ class TreeDepthTest {
     }
 
     @Test
-    void emptyCollectionsAddNoDepth() {
+    void emptyCollectionsAddDepth() {
         RiffleObject document = RiffleObject.of(entries(
                 "emptyMap", RiffleObject.of(entries()),
                 "emptyArray", array()));
 
-        assertThat(TreeDepth.of(document)).isEqualTo(1);
+        assertThat(TreeDepth.of(RiffleObject.of(entries()))).isEqualTo(1);
+        assertThat(TreeDepth.of(document)).isEqualTo(2);
     }
 
     @Test

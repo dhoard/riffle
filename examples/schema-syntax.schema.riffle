@@ -1,0 +1,353 @@
+# Riffle schema 0.1.0 syntax reference.
+# This schema is valid and exercises every node type, keyword, rule, union, and
+# member keyword defined by SCHEMA_SPEC.md.  The matching data document is
+# examples/schema-syntax.riffle.
+riffleSchema = 0.1.0
+description = Complete syntax example for Riffle schema version 0.1.0.
+
+definitions ={
+    # A reusable map reached through ref.
+    address ={
+        type = map
+        description = A network address.
+        keys ={
+            host ={
+                type = string
+                notBlank = true
+            }
+            port ={
+                type = integer
+                min = 1
+                max = 65535
+            }
+        }
+    }
+    # A recursive definition whose cycle consumes one array level.
+    tree ={
+        type = map
+        keys ={
+            name ={
+                type = string
+                minLength = 1
+            }
+            children ={
+                type = array
+                optional = true
+                items ={
+                    type = ref
+                    definition = tree
+                }
+            }
+        }
+    }
+    # A reusable scalar definition used by the memberOf rule.
+    text ={
+        type = string
+    }
+    # A kindUnion with exactly one alternative for each value kind.
+    valueKind ={
+        type = kindUnion
+        string ={
+            type = integer
+        }
+        map ={
+            type = map
+            otherKeys ={
+                type = string
+            }
+        }
+        array ={
+            type = array
+            items ={
+                type = string
+            }
+        }
+        null ={
+            type = null
+        }
+    }
+}
+
+root ={
+    type = map
+    description = Root map using every schema node type and member keyword.
+    keys ={
+        name ={
+            type = string
+            description = String constraints; values cannot accompany them.
+            minLength = 1
+            maxLength = 64
+            notBlank = true
+            pattern = [A-Za-z][A-Za-z0-9_-]*
+        }
+        mode ={
+            type = string
+            description = String allowed-values list.
+            values =[
+                = development
+                = production
+            ]
+            optional = true
+            default = development
+        }
+        retries ={
+            type = integer
+            description = Integer bounds with a default.
+            min = 0
+            max = 10
+            optional = true
+            default = 3
+        }
+        allowedCode ={
+            type = integer
+            description = Integer allowed-values list.
+            values =[
+                = 200
+                = 201
+                = 404
+            ]
+            optional = true
+        }
+        ratio ={
+            type = decimal
+            description = Decimal bounds, exclusive flags, and a default.
+            min = 0
+            max = 1
+            minExclusive = true
+            maxExclusive = true
+            optional = true
+            default = 0.5
+        }
+        rate ={
+            type = decimal
+            description = Decimal allowed-values list.
+            values =[
+                = 0.5
+                = 1
+                = 1.5
+            ]
+            optional = true
+        }
+        enabled ={
+            type = boolean
+            optional = true
+            default = true
+        }
+        note ={
+            type = null
+            optional = true
+            default =~
+        }
+        metadata ={
+            type = any
+            optional = true
+        }
+        banner ={
+            type = string
+            optional = true
+            default =< EOF
+                line one
+                line two
+                EOF
+        }
+        address ={
+            type = ref
+            definition = address
+        }
+        backup ={
+            type = ref
+            definition = address
+            optional = true
+        }
+        env ={
+            type = map
+            description = otherKeys with keyPattern and size bounds.
+            keyPattern = [A-Z_][A-Z0-9_]*
+            otherKeys ={
+                type = string
+            }
+            minKeys = 1
+            maxKeys = 5
+            optional = true
+        }
+        fixedMap ={
+            type = map
+            description = Declared keys, size bounds, and a map default.
+            keys ={
+                first ={
+                    type = string
+                }
+                second ={
+                    type = string
+                    optional = true
+                }
+            }
+            minKeys = 1
+            maxKeys = 3
+            optional = true
+            default ={
+                first = initial
+            }
+        }
+        uniqueValues ={
+            type = array
+            description = Item bounds, unique, and an array default.
+            items ={
+                type = decimal
+            }
+            minItems = 1
+            maxItems = 5
+            unique = true
+            optional = true
+            default =[
+                = 0.5
+            ]
+        }
+        records ={
+            type = array
+            description = Array with uniqueKey.
+            uniqueKey = id
+            optional = true
+            items ={
+                type = map
+                keys ={
+                    id ={
+                        type = integer
+                    }
+                    label ={
+                        type = string
+                        optional = true
+                        default = unnamed
+                    }
+                }
+            }
+        }
+        shape ={
+            type = taggedUnion
+            description = Tagged union selected by a string discriminator.
+            discriminator = kind
+            cases ={
+                circle ={
+                    type = map
+                    keys ={
+                        kind ={
+                            type = string
+                        }
+                        radius ={
+                            type = decimal
+                            min = 0
+                        }
+                    }
+                }
+                square ={
+                    type = map
+                    keys ={
+                        kind ={
+                            type = string
+                        }
+                        side ={
+                            type = decimal
+                            min = 0
+                            optional = true
+                            default = 1
+                        }
+                    }
+                }
+            }
+        }
+        variant ={
+            type = ref
+            definition = valueKind
+            optional = true
+        }
+        variants ={
+            type = array
+            description = Array items whose kindUnion exercises every alternative.
+            items ={
+                type = ref
+                definition = valueKind
+            }
+            optional = true
+        }
+        tree ={
+            type = ref
+            definition = tree
+        }
+        choice ={
+            type = ref
+            definition = text
+            optional = true
+            default = alpha
+        }
+        choices ={
+            type = array
+            optional = true
+            items ={
+                type = ref
+                definition = text
+            }
+        }
+        command ={
+            type = string
+            optional = true
+        }
+        url ={
+            type = string
+            optional = true
+        }
+        timeout ={
+            type = integer
+            optional = true
+        }
+        retriesFallback ={
+            type = integer
+            optional = true
+        }
+        stage ={
+            type = string
+            optional = true
+        }
+        stages ={
+            type = array
+            optional = true
+            items ={
+                type = string
+            }
+        }
+    }
+    rules =[
+        ={
+            rule = exactlyOne
+            keys =[
+                = command
+                = url
+            ]
+        }
+        ={
+            rule = atMostOne
+            keys =[
+                = timeout
+                = retriesFallback
+            ]
+        }
+        ={
+            rule = allOrNone
+            keys =[
+                = stage
+                = stages
+            ]
+        }
+        ={
+            rule = requires
+            key = stage
+            keys =[
+                = stages
+            ]
+        }
+        ={
+            rule = memberOf
+            key = choice
+            array = choices
+        }
+    ]
+}

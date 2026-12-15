@@ -56,7 +56,7 @@ class SchemaBoundaryTest {
                     }
                 }
                 """);
-        RiffleObject service = Riffle.parse("service ={}\n").getObject("service");
+        RiffleObject service = Riffle.parse("service ={\n}\n").getObject("service");
         RiffleValue retries = schema.applyDefaults(service).get("retries");
         assertThat(retries.path()).contains(RifflePath.parse("/service/retries"));
         assertThat(retries.location()).isEmpty();

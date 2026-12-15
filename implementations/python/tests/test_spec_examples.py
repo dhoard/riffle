@@ -44,15 +44,18 @@ port = 8080
 quotedPort = "8080"
 literalAt = "@scope/name"
 
-# quoted key spelling and punctuation
-"dotted.key" = a=b
+# key punctuation
+# A quoted key is not valid: "dotted.key" = a=b is INVALID_KEY.
+dotted.key = a=b
 url = https://example.org/a#fragment
 note = prod # primary
 
 # explicit null and literal collections
 nullable =~
-emptyMap ={}
-emptyArray =[]
+emptyMap ={
+}
+emptyArray =[
+]
 
 # nested values and mixed array
 complex ={
@@ -71,7 +74,7 @@ complex ={
 }
 
 # multiline heredoc
-query =<< EOF
+query =< EOF
     SELECT *
       FROM users
     EOF
@@ -118,8 +121,8 @@ def test_15_1_round_trip():
     assert b'"dotted.key"' not in out and b"dotted.key = a=b\n" in out
     assert b"empty =\n" in out
     assert b"nullable =~\n" in out
-    assert b"emptyMap ={}\n" in out
-    assert b"emptyArray =[]\n" in out
+    assert b"emptyMap ={\n}\n" in out
+    assert b"emptyArray =[\n]\n" in out
 
 
 def test_canonical_example_section_2():
@@ -147,7 +150,8 @@ capabilities ={
     ]
 }
 options ={
-    chatgpt-oauth ={}
+    chatgpt-oauth ={
+    }
 }
 '''
     assert write(parse(text)).decode() == text
@@ -159,7 +163,30 @@ def test_depth_limit_examples():
     with pytest.raises(RiffleParseError) as exc:
         parse("a ={\nb ={\n}\n}\n", max_depth=1)
     assert (exc.value.category, exc.value.line) == ("RESOURCE_LIMIT_EXCEEDED", 2)
-    parse("a ={\nb ={}\n}\n", max_depth=1)
+    with pytest.raises(RiffleParseError) as exc:
+        parse("a ={\nb ={\n}\n}\n", max_depth=1)
+    assert (exc.value.line) == 2
+    parse("a ={\nb = x\n}\n", max_depth=1)
+    parse("a ={\n}\n", max_depth=1)
+    parse("a =[\n]\n", max_depth=1)
+    parse("a = x\n", max_depth=0)
+    with pytest.raises(RiffleParseError):
+        parse("a ={\n}\n", max_depth=0)
+    with pytest.raises(RiffleParseError):
+        parse("a =[\n]\n", max_depth=0)
+
+
+def test_empty_defaults_count_toward_schema_depth():
+    schema = load_schema(
+        "riffleSchema = 0.1.0\nroot ={\n    type = map\n    keys ={\n        value ={\n"
+        "            type = map\n            optional = true\n            default ={\n            }\n"
+        "        }\n    }\n}\n"
+    )
+    document = parse("")
+    filled = schema.apply_defaults(document, max_depth=1)
+    assert semantic_equal(filled, parse("value ={\n}\n"))
+    with pytest.raises(RiffleWriteError):
+        schema.apply_defaults(document, max_depth=0)
 
 def test_deep_nesting_without_recursion():
     # Canonical output is quadratic in depth (four spaces per level), so parse a much deeper
@@ -325,17 +352,17 @@ def test_writer_forms():
     assert out == (
         'a =\n'
         'b = """\n'
-        'c =<< EOF\n    x\n    y\n    EOF\n'
+        'c =< EOF\n    x\n    y\n    EOF\n'
         'd = #x\n'
         'e = /#x\n'
         'f = " lead"\n'
         'g = "tab\\there"\n'
         'h = "\\uFEFF"\n'
         'i = "\\u0001\\u007F"\n'
-        'j =<< EOF\n    end\n\n    EOF\n'
-        'k =<< EOF\n    a\n    """\n    b\n    EOF\n'
+        'j =< EOF\n    end\n\n    EOF\n'
+        'k =< EOF\n    a\n    """\n    b\n    EOF\n'
         'l = "x\\r\\ny"\n'
-        'm =[\n    = #c\n    ={}\n    =[]\n    = plain\n]\n'
+        'm =[\n    = #c\n    ={\n    }\n    =[\n    ]\n    = plain\n]\n'
         'n = \u2028\u0085\n'
         'o =~\n'
     )
@@ -356,7 +383,10 @@ def test_writer_refusals():
     write(deep, max_depth=2)
     with pytest.raises(RiffleWriteError):
         write(deep, max_depth=1)
-    write(_tree([("a", _tree([("b", Map())]))]), max_depth=1)
+    write(_tree([("a", Map())]), max_depth=1)
+    write(_tree([("a", _tree([("b", Map())]))]), max_depth=2)
+    with pytest.raises(RiffleWriteError):
+        write(_tree([("a", _tree([("b", Map())]))]), max_depth=1)
 
 
 def test_empty_document():
@@ -652,21 +682,26 @@ def test_host_string_surrogates_rejected():
 def test_named_collection_forms_and_array_context():
     text = """server ={
     host = localhost
-    tls ={}
+    tls ={
+    }
     protocols =[
         = http
         = https
     ]
 }
-options ={}
-plugins =[]
-"quoted.items" =[]
+options ={
+}
+plugins =[
+]
+quoted.items =[
+]
 values =[
     = name = value
     = server ={
     = items =[]
     = "{}"
-    ={}
+    ={
+    }
 ]
 """
     doc = parse(text)
@@ -684,7 +719,7 @@ values =[
     out = write(doc)
     assert parse(out) and semantic_equal(parse(out), doc)
     assert write(parse(out)) == out
-    assert b"server ={\n" in out and b"quoted.items =[]\n" in out
+    assert b"server ={\n" in out and b"quoted.items =[\n]\n" in out
     assert b" : {" not in out and b" : [" not in out
 
 
@@ -695,7 +730,7 @@ def test_named_collection_canonical_writer():
         ("em", Map()),
         ("ea", Arr()),
     ])
-    assert write(tree) == b"m ={\n    k = v\n}\na =[\n    = x\n]\nem ={}\nea =[]\n"
+    assert write(tree) == b"m ={\n    k = v\n}\na =[\n    = x\n]\nem ={\n}\nea =[\n]\n"
     assert semantic_equal(parse(write(tree)), tree)
 
 
@@ -705,7 +740,7 @@ def test_named_collection_canonical_writer():
         ("k", "MISSING_ENTRY_DELIMITER", 1),
         ("k value", "MISSING_ENTRY_DELIMITER", 1),
         ('k """', "MISSING_ENTRY_DELIMITER", 1),
-        ('"k" text = c', "MISSING_ENTRY_DELIMITER", 1),
+        ('"k" text = c', "INVALID_KEY", 1),
         ('""" : x', "MISSING_ENTRY_DELIMITER", 1),
         ("a b = c", "INVALID_KEY", 1),
         ("a b ={", "INVALID_KEY", 1),
@@ -714,38 +749,42 @@ def test_named_collection_canonical_writer():
         ("={}", "INVALID_KEY", 1),
         ("=[]", "INVALID_KEY", 1),
         ("@int 1 = a", "INVALID_KEY", 1),
-        ("a.b = x\n\"a.b\" = y", "DUPLICATE_KEY", 2),
+        ("a.b = x\n\"a.b\" = y", "INVALID_KEY", 2),
         ("k= value", "MISSING_ENTRY_DELIMITER", 1),
         ("k=~", "MISSING_ENTRY_DELIMITER", 1),
-        ('"key"= value', "MISSING_ENTRY_DELIMITER", 1),
+        ('"key"= value', "INVALID_KEY", 1),
         ("x =foo", "INVALID_VALUE", 1),
         ("x =+", "INVALID_VALUE", 1),
-        ("x =<EOF", "INVALID_VALUE", 1),
+        ("x =<<EOF", "INVALID_VALUE", 1),
+        ("x =<< EOF\n    body\n    EOF", "INVALID_VALUE", 1),
         ("x ==", "INVALID_VALUE", 1),
         ('x ="text"', "INVALID_VALUE", 1),
         ("x =}", "INVALID_VALUE", 1),
         ("x =]", "INVALID_VALUE", 1),
-        ("x ={ a = b }", "UNSUPPORTED_INLINE_COLLECTION", 1),
-        ("x =[ = a ]", "UNSUPPORTED_INLINE_COLLECTION", 1),
-        ("x ={ }", "UNSUPPORTED_INLINE_COLLECTION", 1),
-        ("x =[ ]", "UNSUPPORTED_INLINE_COLLECTION", 1),
+        ("x ={ a = b }", "TRAILING_TOKENS", 1),
+        ("x =[ = a ]", "TRAILING_TOKENS", 1),
+        ("x ={ }", "TRAILING_TOKENS", 1),
+        ("x =[ ]", "TRAILING_TOKENS", 1),
+        ("x ={}", "TRAILING_TOKENS", 1),
+        ("x =[]", "TRAILING_TOKENS", 1),
         ("x ={} y = 2", "TRAILING_TOKENS", 1),
         ("x ={} # comment", "TRAILING_TOKENS", 1),
+        ("x =[\n    ={}\n]\n", "TRAILING_TOKENS", 2),
         ('x = "a" # comment', "TRAILING_TOKENS", 1),
         ("x =~ # note", "TRAILING_TOKENS", 1),
         ("x =~x", "TRAILING_TOKENS", 1),
         ("x ={} extra", "TRAILING_TOKENS", 1),
         ("x =[]x", "TRAILING_TOKENS", 1),
-        ("x =<<", "INVALID_VALUE", 1),
-        ("x =<< 1EOF", "INVALID_VALUE", 1),
-        ('x =<< "EOF"', "INVALID_VALUE", 1),
-        ("x =<< A-B", "INVALID_VALUE", 1),
-        ("x =<<-EOF", "INVALID_VALUE", 1),
-        ("x =<< EOF extra", "TRAILING_TOKENS", 1),
-        ("x =<< EOF # note", "TRAILING_TOKENS", 1),
-        ("x =<< EOF\n  text", "UNTERMINATED_STRING", 1),
-        ("x =<< EOF\ntext\n  EOF", "INVALID_INDENTATION", 2),
-        ("x =<< EOF\n  a\n  EOF\u00a0", "UNTERMINATED_STRING", 1),
+        ("x =<", "INVALID_VALUE", 1),
+        ("x =< 1EOF", "INVALID_VALUE", 1),
+        ('x =< "EOF"', "INVALID_VALUE", 1),
+        ("x =< A-B", "INVALID_VALUE", 1),
+        ("x =<-EOF", "INVALID_VALUE", 1),
+        ("x =< EOF extra", "TRAILING_TOKENS", 1),
+        ("x =< EOF # note", "TRAILING_TOKENS", 1),
+        ("x =< EOF\n  text", "UNTERMINATED_STRING", 1),
+        ("x =< EOF\ntext\n  EOF", "INVALID_INDENTATION", 2),
+        ("x =< EOF\n  a\n  EOF\u00a0", "UNTERMINATED_STRING", 1),
         ("x : {", "MISSING_ENTRY_DELIMITER", 1),
         ("x : [", "MISSING_ENTRY_DELIMITER", 1),
         ("x {", "MISSING_ENTRY_DELIMITER", 1),
@@ -785,7 +824,7 @@ def test_entry_delimiter_contract(text, category, line):
 
 def test_entry_delimiter_diagnostics_do_not_echo_legacy_fragments():
     assert get(parse('k = "{}"'), "/k").text == "{}"
-    for text, category in (("k ={secret}", "UNSUPPORTED_INLINE_COLLECTION"), ("k =xsecret", "INVALID_VALUE")):
+    for text, category in (("k ={secret}", "TRAILING_TOKENS"), ("k =xsecret", "INVALID_VALUE")):
         with pytest.raises(RiffleParseError) as exc:
             parse(text)
         assert exc.value.category == category
@@ -793,7 +832,7 @@ def test_entry_delimiter_diagnostics_do_not_echo_legacy_fragments():
 
 
 def test_named_collection_locations_and_literal_payloads():
-    doc = parse("server ={\n    host = localhost\n}\nitems =[]\nscalar = prefix { x = y }\n")
+    doc = parse("server ={\n    host = localhost\n}\nitems =[\n]\nscalar = prefix { x = y }\n")
     server = doc.entries["server"]
     assert (server.line, server.column) == (1, 9)
     assert (server.entries["host"].line, server.entries["host"].column) == (2, 12)

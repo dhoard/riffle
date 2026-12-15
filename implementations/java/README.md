@@ -1,6 +1,6 @@
 # Riffle
 
-**Riffle 0.1.0** is a small, deterministic, line-oriented configuration language built on one principle: **the text you write is exactly the text the program receives.** This module is the Java 17 implementation of the language and schema specifications; see the [repository README](../../README.md) for the language overview and the other independent implementations.
+**Riffle 0.1.0** is a small, deterministic, line-oriented configuration language built on one principle: **values are literal text, and the language never guesses their kind.** This module is the Java 17 implementation of the language and schema specifications; see the [repository README](../../README.md) for the language overview and the other independent implementations.
 
 [`LANGUAGE_SPEC.md`](../../LANGUAGE_SPEC.md) is the normative specification of the language for every implementation, and [`SCHEMA_SPEC.md`](../../SCHEMA_SPEC.md) is the normative specification of **schemas**: schema documents and schema-validated parsing. This file is the Java binding guide for both. Java type names in the specs appear only in non-normative appendices.
 
@@ -37,7 +37,7 @@ fallback ={
 }
 #/
 
-systemPrompt =<< EOF
+systemPrompt =< EOF
     You are a careful assistant.
     Paths look like C:\temp\new and that is fine.
     EOF
@@ -52,11 +52,11 @@ systemPrompt =<< EOF
 | **Type inference** | None; the program picks an accessor | None; syntax marks each type | Plain scalars resolve through a schema | None; syntax marks each type | None; strings unless a schema says otherwise |
 | **Quoting and escaping** | Values are bare and literal; quotes only for edge cases; heredocs are raw | Strings are always quoted, with backslash escapes | Plain, single-quoted and double-quoted styles | Strings are always quoted; literal strings skip escapes | A restricted subset of YAML's styles |
 | **Comments** | Whole-line `#`, nested `/#` … `#/` blocks | None | `#` to end of line | `#` to end of line | `#` to end of line |
-| **Multiline strings** | `=<< EOF` heredocs | `\n` escapes only | Literal and folded block scalars | triple-quoted strings | Literal and folded block scalars |
+| **Multiline strings** | `=< EOF` heredocs | `\n` escapes only | Literal and folded block scalars | triple-quoted strings | Literal and folded block scalars |
 | **Null** | Explicit `=~`, distinct from absence | `null` | `null`/`~` | No null | `null`/`~` |
 | **Number precision** | Text is kept exactly; decimals read as exact base-10 | Left to the implementation; often IEEE 754 doubles | Left to the implementation | 64-bit integers; floats are IEEE 754 binary64 | Text is kept until a schema converts it |
 
-Riffle is narrower than these formats. It has no inline nonempty collections, no trailing comments, no anchors, aliases or merge keys, and no tags. A Riffle schema is a separate document that says what the values in a configuration file must look like; it never retypes a value, and the text a value holds stays exactly as written.
+Riffle is narrower than these formats. It has no inline collections of any cardinality, no trailing comments, no anchors, aliases or merge keys, and no tags. A Riffle schema is a separate document that says what the values in a configuration file must look like; it never retypes a value, and the text a value holds stays exactly as written.
 
 ## Language
 
@@ -74,33 +74,34 @@ Riffle is narrower than these formats. It has no inline nonempty collections, no
 - Blank lines and comment lines are ignored, including inside collections.
 - Every entry and array element occupies its own line. A named entry is always `key = value`: a
   string uses the ordinary `=` with a required space (`key = value`), explicit null uses `=~`, a
-  heredoc opens with `=<<`, an empty collection uses `={}` or `=[]`, and a block collection uses
-  `={` or `=[` followed by lines and a matching closer. A colon or missing `=` is
-  `MISSING_ENTRY_DELIMITER`; a bare key and its `=` must be separated by horizontal whitespace.
-- A nonempty collection's opener must be the last token on its line and its closer must be on its
-  own line; an empty collection may also be written as an empty block. Only a heredoc spans lines.
+  heredoc opens with `=<`, and every collection uses `={` or `=[` followed by lines and a matching
+  closer, including when it is empty. A colon or missing `=` is `MISSING_ENTRY_DELIMITER`; a bare
+  key and its `=` must be separated by horizontal whitespace.
+- Every collection opener must be the last token on its line apart from horizontal whitespace, and
+  its closer must be on its own line. Only a heredoc spans lines for a scalar value.
 
 ### Comments
 - A comment occupies a whole line: a line whose first non-whitespace character is `#` is ignored.
 - A `#` after a value is part of the value. `k = hello #world` has the value `hello #world`, and `url = https://example.org/a#fragment` keeps its fragment.
-- Because a comment cannot follow a value, `k = "v" # note` and `k ={} # note` are rejected (`TRAILING_TOKENS`). Put the comment on its own line.
+- Because a comment cannot follow a value, `k = "v" # note` and `k ={ # note` are rejected (`TRAILING_TOKENS`). Put the comment on its own line.
 - A block comment also occupies whole lines: it opens on a line whose first non-whitespace characters are `/#`, closes one nesting level on a line containing only `#/`, and hides everything between, including invalid Riffle. `k = v /# note #/` is the string `v /# note #/`.
 - `//` is never a comment marker: `path//segment` and `a // b` are bare strings.
 
 ### Root and maps
 - The document root is an implicit, insertion-ordered map.
-- A named map is declared as `key ={}` (inline empty), `key ={` … `}`, or an empty block; a named array uses the same forms with `=[` and `]`. Every entry uses the `=` introducer.
-- An empty map may be written `={}` or as `={` and `}` on separate lines; a nonempty map is written in block form.
-- Nonempty collections are never written inline, and the canonical writer writes empty ones as `={}` or `=[]`.
+- A named map is declared as `key ={` … `}`; a named array uses `=[` and `]`. Every entry uses the `=` introducer. Empty and nonempty collections use the same block syntax.
+- Every collection opener must end its line apart from horizontal whitespace, and its closer must be on its own line. Inline forms such as `={}`, `=[]`, `={ }`, `=[ ]`, and `={ a = b }` are rejected with `TRAILING_TOKENS`.
+- The canonical writer writes every collection, including an empty one, in block form.
 
 ### Filling an empty collection
-An empty collection may be written inline or as an empty block; a populated one is written in block form. The writer normalizes an empty block to the inline form. Turning an empty collection into a populated one moves the content onto its own lines. These are two separate documents:
+An empty collection is written with its opener and closer on separate lines, exactly like a populated one; a populated collection places its entries or elements between them. These are two separate documents:
 
 Empty:
 
 ```riffle
 options ={
-    chatgpt-oauth ={}
+    chatgpt-oauth ={
+    }
 }
 ```
 
@@ -114,31 +115,29 @@ options ={
 }
 ```
 
-Arrays work the same way: `tools =[]` becomes `tools =[`, one element per line prefixed with `=`, then `]`. Writing `chatgpt-oauth ={ key = Test value }` is rejected, because a nonempty collection cannot be inline. A literal string after `= ` is always bare text when it starts with `{` or `[`, because the collection opener must be contiguous with `=` (`key = {` is the string `{`); an array element such as `= name = value` or `= server ={` is a literal string, because an array element is not a named entry.
+Arrays work the same way: `tools =[` is followed by one element per line prefixed with `=`, then `]` on its own line. Writing `chatgpt-oauth ={ key = Test value }`, `tools =[]`, or `options ={}` is rejected with `TRAILING_TOKENS`, because a collection opener must end its line. A literal string after `= ` is always bare text when it starts with `{` or `[`, because the collection opener must be contiguous with `=` (`key = {` is the string `{`); an array element such as `= name = value`, `= server ={`, or `= ={}` is a literal string, because an array element is not a named entry.
 
 ### Keys
 - A key matches `[A-Za-z0-9_][A-Za-z0-9_.-]*`: letters, digits, `_`, `-` and `.`, starting with a letter, digit or `_`. Examples: `provider`, `chatgpt-oauth`, `1`, `schema.version`.
-- A key may be written **quoted**, but quoting changes only the spelling: the decoded text must match the same pattern, so `"schema.version" = value` names the key `schema.version`, `"items" =[]` names `items`, while `"display name" = value` and `"" = value` are errors.
-- Every key is followed by at least one horizontal space or tab and then `=`. The introducer is the first `=` of a bare key's content.
-- Canonical output never quotes a key: `"schema.version" = value` is written `schema.version = value`, and `"items" =[]` is written `items =[]`.
+- Every key is followed by at least one horizontal space or tab and then `=`. The introducer is the first `=` on the line. A key cannot be quoted: quotes are not part of the key alphabet, so `"schema.version" = value` is `INVALID_KEY`.
 - A dot in a key is a literal dot, not a path separator.
-- Keys are always strings and are case-sensitive. Duplicate keys in one map are an error, and a bare spelling collides with the quoted spelling of the same text.
+- Keys are always strings and are case-sensitive. Duplicate keys in one map are an error.
 
 ### Values
 A value is one of four kinds.
 
 | Kind | Syntax | Java 17 type |
 | --- | --- | --- |
-| string | `key = text`, `key = "text"`, or a heredoc `key =<< EOF` | `RiffleString` |
+| string | `key = text`, `key = "text"`, or a heredoc `key =< EOF` | `RiffleString` |
 | explicit null | `key =~` | `RiffleNull` |
-| map | `key ={}` or `key ={` … `}` | `RiffleObject` |
-| array | `key =[]` or `key =[` … `]` | `RiffleArray` |
+| map | `key ={` … `}` | `RiffleObject` |
+| array | `key =[` … `]` | `RiffleArray` |
 
 Explicit null is a present value of its own kind: it is distinct from an absent key, from the empty string, and from the string `null`. An absent key is not a value at all.
 
 ### Bare strings
 - `key = text` trims horizontal whitespace at both ends and preserves interior whitespace. `key =` (or `key =` followed by only horizontal whitespace) is the empty string.
-- After `= `, a value whose first character is not `"` is a bare string; no other prefix is reserved in that position. Strings beginning with `@`, `{`, `[`, `}`, `]`, `~`, `<`, `#`, `/`, or `=` are emitted bare by the canonical writer and parse back identically. A collection or null operator is recognized only when contiguous with `=` immediately after the key, as in `key ={`, `key =[`, `key =~`, or `key =<<`.
+- After `= `, a value whose first character is not `"` is a bare string; no other prefix is reserved in that position. Strings beginning with `@`, `{`, `[`, `}`, `]`, `~`, `<`, `#`, `/`, or `=` are emitted bare by the canonical writer and parse back identically. A collection or null operator is recognized only when contiguous with `=` immediately after the key, as in `key ={`, `key =[`, `key =~`, or `key =<`.
 - A missing separator space after the ordinary `=` (`key =text`, `key ={` only when meant as a collection) is rejected: `key = text` needs the space for a string, while `key ={` is the map opener.
 - `#`, `//` and backslashes are ordinary data.
 - Control characters are invalid in a bare string; quote and escape them.
@@ -148,7 +147,6 @@ Explicit null is a present value of its own kind: it is distinct from an absent 
 - A one-character double-quote string is written as three consecutive `"` characters after `= `, with no triple-quote special case: the first and last are delimiters and the middle one is data.
 - Escapes are exactly `\"`, `\\`, `\n`, `\r`, `\t`, `\b`, `\f` and `\uXXXX` with surrogate pairs handled correctly.
 - Invalid escapes, isolated surrogates, `\u0000`, unclosed quotes and literal control characters are errors.
-- Quoted **keys** close at their first unescaped `"`, followed by required horizontal whitespace and `=`. An interior quote in a key must be written `\"`, and a key written that way is always an error: a quote is outside the key pattern above.
 
 ```riffle
 scopedPackage = "@scope/name"
@@ -162,15 +160,15 @@ b = "He said \"hello\""
 Both `a` and `b` above decode to `He said "hello"`. The writer removes quotes that are not needed, so `Jane Doe` is written bare, and it never quotes a key.
 
 ### Multiline heredocs
-A heredoc starts with the contiguous operator `=<<`, optional horizontal whitespace, and a delimiter token matching `[A-Za-z_][A-Za-z0-9_]*`. The delimiter closes the value on the first subsequent line that equals it after trimming ASCII horizontal whitespace only.
+A heredoc starts with the contiguous operator `=<`, optional horizontal whitespace, and a delimiter token matching `[A-Za-z_][A-Za-z0-9_]*`. The delimiter closes the value on the first subsequent line that equals it after trimming ASCII horizontal whitespace only.
 
 ```riffle
-certificate =<< EOF
+certificate =< EOF
     -----BEGIN CERTIFICATE-----
     MIIBszCCAVmgAwIBAgIU...
     -----END CERTIFICATE-----
     EOF
-query =<< EOF
+query =< EOF
     SELECT * FROM users
     WHERE name LIKE '%\_admin'
     EOF
@@ -205,22 +203,23 @@ values =[
 
 | Rejected | Write instead |
 | --- | --- |
-| `key : value` / `key : {` / `key : {}` | `key = value` / `key ={` / `key ={}` |
-| `key {}` / `key []` / `key {` / `key [` | `key ={}` / `key =[]` / `key ={` / `key =[` |
-| `key value` / `key` / a triple-quote raw opener | `key = value`, `key =`, or a heredoc `key =<< EOF` |
+| `key : value` / `key : {` / `key : {}` | `key = value` / `key ={` then `}` / `key ={` then `}` |
+| `key {}` / `key []` / `key {` / `key [` | `key ={` then `}` / `key =[` then `]` / `key ={` / `key =[` |
+| `key value` / `key` / a triple-quote raw opener | `key = value`, `key =`, or a heredoc `key =< EOF` |
 | `key= value` / `key=~` / `"key"= value` | a space or tab before `=` |
 | `x =foo`, `x =+`, `x ="text"` | `x = foo`, `x = +`, `x = "text"` |
+| `x ={}` / `x =[]` | `x ={` then `}` / `x =[` then `]` on separate lines |
 | `x ={ a = b }` | the map entries on following lines |
 | `x =[ = a ]` | the array elements on following lines |
-| `x ={ }` / `x =[ ]` | `x ={}` / `x =[]` or a block with no interior spaces |
+| `x ={ }` / `x =[ ]` | `x ={` then `}` / `x =[` then `]` on separate lines |
 | `{` / `[]` at the root | the implicit root map with named entries |
 | `x { a : b }` | the map on following lines |
-| `x =<<-EOF` / `x =<< "EOF"` / `x =<< A-B` | `x =<< EOF` with a valid delimiter token |
-| `x =<< EOF extra` | the opener alone on its line |
+| `x =<-EOF` / `x =< "EOF"` / `x =< A-B` | `x =< EOF` with a valid delimiter token |
+| `x =< EOF extra` | the opener alone on its line |
 | `port = @int 8080` | `port = 8080` |
 | `pkg = @scope/name` | `pkg = "@scope/name"` is also valid, but `@` needs no quoting after `= ` |
 | `x ={} y = 2` | one entry per line |
-| triple-quote raw blocks | a heredoc (`=<< EOF`) or quoted `\n` escapes |
+| triple-quote raw blocks | a heredoc (`=< EOF`) or quoted `\n` escapes |
 | a lone CR | LF or CRLF |
 | a trailing comment after a value | the comment on its own line |
 
@@ -235,8 +234,9 @@ values =[
 - A schema pattern compiles to at most 10,000 matcher states. A pattern that expands past that bound,
   such as nested `{100}` quantifiers, is an `INVALID_PATTERN` load problem; the 1000-repeat cap below
   applies to each individual quantifier. Groups may nest at most 100 levels.
-- A heredoc and explicit null are leaf values: neither adds a nesting level. The root map itself and
-  empty inline collections also do not add one.
+- A heredoc, explicit null, comments, and strings are leaf values: they do not add a nesting level.
+  The implicit root map is depth zero, and every explicit map or array block below it, including an
+  empty or comment-only block, adds one nesting level.
 
 ## Java API
 

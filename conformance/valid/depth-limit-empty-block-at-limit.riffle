@@ -1,0 +1,21 @@
+emptyMap ={
+}
+emptyArray =[
+]
+commentedMap ={
+    # No entries yet.
+    /#
+        Documentation for future entries.
+    #/
+}
+commentedArray =[
+    # No elements yet.
+]
+container ={
+    text = x
+    nullable =~
+    quote = "q"
+    note =< EOF
+        y
+        EOF
+}

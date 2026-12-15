@@ -33,5 +33,7 @@ no = false
 capitalized = True
 word = yes
 digit = 1
-map ={}
-array =[]
+map ={
+}
+array =[
+]

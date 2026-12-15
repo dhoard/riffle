@@ -198,9 +198,7 @@ public final class RiffleJavaValues {
                     continue;
                 }
                 if (frame.source instanceof Map<?, ?> map) {
-                    if (!map.isEmpty()) {
-                        checkDepth(frame.depth, options);
-                    }
+                    checkDepth(frame.depth, options);
                     enter(map, active);
                     frame.map = new LinkedHashMap<>();
                     frame.children = new ArrayList<Object>(map.entrySet());
@@ -211,9 +209,7 @@ public final class RiffleJavaValues {
                         pushFromJava(stack, frame);
                     }
                 } else if (frame.source instanceof List<?> list) {
-                    if (!list.isEmpty()) {
-                        checkDepth(frame.depth, options);
-                    }
+                    checkDepth(frame.depth, options);
                     enter(list, active);
                     frame.list = new ArrayList<>(list.size());
                     frame.children = new ArrayList<Object>(list);

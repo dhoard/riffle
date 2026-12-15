@@ -65,8 +65,7 @@ class NullAndHeredocTest {
         assertThat(RiffleJavaValues.fromJava((Object) null)).isEqualTo(RiffleNull.of());
         assertThat(RiffleJavaValues.toJava(RiffleNull.of())).isNull();
         RiffleObject parsed = Riffle.parse("n =~\nmap ={\n    n =~\n}\nlist =[\n    =~\n    = text\n]\n");
-        @SuppressWarnings("unchecked")
-        Map<String, Object> nativeMap = (Map<String, Object>) RiffleJavaValues.toJava(parsed);
+        Map<String, Object> nativeMap = RiffleJavaValues.toJava(parsed);
         assertThat(nativeMap).containsKey("n");
         assertThat(nativeMap.get("n")).isNull();
         @SuppressWarnings("unchecked")
@@ -98,12 +97,12 @@ class NullAndHeredocTest {
                 .isEqualTo("n =~\n"
                         + "empty =\n"
                         + "quote = \"\"\"\n"
-                        + "content =<< EOF2\n"
+                        + "content =< EOF2\n"
                         + "    EOF\n"
                         + "    EOF1\n"
                         + "\n"
                         + "    EOF2\n"
-                        + "trailing =<< EOF\n"
+                        + "trailing =< EOF\n"
                         + "    end\n"
                         + "\n"
                         + "    EOF\n");
@@ -111,7 +110,7 @@ class NullAndHeredocTest {
         assertThat(Riffle.write(Riffle.parse(written))).isEqualTo(written);
 
         RiffleObject parsed =
-                Riffle.parse("a =<< EOF\n    EOF1\n    body\n    EOF\nb =<<\tTab\n    text\n    Tab\nc =~\n");
+                Riffle.parse("a =< EOF\n    EOF1\n    body\n    EOF\nb =<\tTab\n    text\n    Tab\nc =~\n");
         assertThat(parsed.get("a").asString()).isEqualTo("EOF1\nbody");
         assertThat(parsed.get("b").asString()).isEqualTo("text");
         assertThat(parsed.get("c").isNull()).isTrue();

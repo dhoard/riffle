@@ -336,7 +336,7 @@ func SemanticEqual(a, b Value) bool {
 	return interner.ident(a) == interner.ident(b)
 }
 
-// TreeDepth counts nesting as §12 does: nonempty collections below the root; root counts 0.
+// TreeDepth counts nesting as §12 does: every explicit collection below the root counts; root is 0.
 func TreeDepth(value Value) int {
 	best := 0
 	type item struct {
@@ -361,7 +361,7 @@ func TreeDepth(value Value) int {
 		default:
 			continue
 		}
-		if !it.isRoot && len(children) > 0 {
+		if !it.isRoot {
 			depth++
 			if depth > best {
 				best = depth

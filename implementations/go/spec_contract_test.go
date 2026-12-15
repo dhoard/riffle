@@ -71,15 +71,18 @@ port = 8080
 quotedPort = "8080"
 literalAt = "@scope/name"
 
-# quoted key spelling and punctuation
-"dotted.key" = a=b
+# key punctuation
+# A quoted key is not valid: "dotted.key" = a=b is INVALID_KEY.
+dotted.key = a=b
 url = https://example.org/a#fragment
 note = prod # primary
 
 # explicit null and literal collections
 nullable =~
-emptyMap ={}
-emptyArray =[]
+emptyMap ={
+}
+emptyArray =[
+]
 
 # nested values and mixed array
 complex ={
@@ -98,7 +101,7 @@ complex ={
 }
 
 # multiline heredoc
-query =<< EOF
+query =< EOF
     SELECT *
       FROM users
     EOF
@@ -194,7 +197,7 @@ func TestSpecSection151MeaningsAndRoundTrip(t *testing.T) {
 	if strings.Contains(text, `"dotted.key"`) || !strings.Contains(text, "dotted.key = a=b\n") {
 		t.Fatal("dotted key should be bare canonically")
 	}
-	for _, want := range []string{"empty =\n", "nullable =~\n", "emptyMap ={}\n", "emptyArray =[]\n"} {
+	for _, want := range []string{"empty =\n", "nullable =~\n", "emptyMap ={\n}\n", "emptyArray =[\n]\n"} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("missing canonical fragment %q", want)
 		}
@@ -226,7 +229,8 @@ capabilities ={
     ]
 }
 options ={
-    chatgpt-oauth ={}
+    chatgpt-oauth ={
+    }
 }
 `
 	out, err := Write(mustParse(t, text))
@@ -247,8 +251,17 @@ func TestDepthLimitExamples(t *testing.T) {
 			t.Fatalf("unexpected depth error: %v", err)
 		}
 	}
-	if _, err := Parse([]byte("a ={\nb ={}\n}\n"), Options{MaxDepth: 1}); err != nil {
-		t.Fatalf("inline empty collection should not consume depth: %v", err)
+	if _, err := Parse([]byte("a ={\nb ={\n}\n}\n"), Options{MaxDepth: 1}); err == nil {
+		t.Fatal("nested empty collection should consume depth")
+	}
+	if _, err := Parse([]byte("a ={\nb = x\n}\n"), Options{MaxDepth: 1}); err != nil {
+		t.Fatalf("nested scalar at depth limit should be valid: %v", err)
+	}
+	if _, err := Parse([]byte("a ={\n}\n"), Options{MaxDepth: 1}); err != nil {
+		t.Fatalf("top-level empty collection at depth limit should be valid: %v", err)
+	}
+	if _, err := Parse([]byte("a =[\n    ={\n    }\n]\n"), Options{MaxDepth: 2}); err != nil {
+		t.Fatalf("nested empty collection at depth 2 should be valid: %v", err)
 	}
 }
 
@@ -408,17 +421,17 @@ func TestWriterFormsRefusalsAndEmptyDocument(t *testing.T) {
 	}
 	expected := "a =\n" +
 		"b = \"\"\"\n" +
-		"c =<< EOF\n    x\n    y\n    EOF\n" +
+		"c =< EOF\n    x\n    y\n    EOF\n" +
 		"d = #x\n" +
 		"e = /#x\n" +
 		"f = \" lead\"\n" +
 		"g = \"tab\\there\"\n" +
 		"h = \"\\uFEFF\"\n" +
 		"i = \"\\u0001\\u007F\"\n" +
-		"j =<< EOF\n    end\n\n    EOF\n" +
-		"k =<< EOF\n    a\n    \"\"\"\n    b\n    EOF\n" +
+		"j =< EOF\n    end\n\n    EOF\n" +
+		"k =< EOF\n    a\n    \"\"\"\n    b\n    EOF\n" +
 		"l = \"x\\r\\ny\"\n" +
-		"m =[\n    = #c\n    ={}\n    =[]\n    = plain\n]\n" +
+		"m =[\n    = #c\n    ={\n    }\n    =[\n    ]\n    = plain\n]\n" +
 		"n = \u2028\u0085\n" +
 		"o =~\n"
 	out, err := WriteText(tree)
@@ -455,9 +468,15 @@ func TestWriterFormsRefusalsAndEmptyDocument(t *testing.T) {
 	if _, err := Write(deep, Options{MaxDepth: 1}); err == nil {
 		t.Fatal("depth 1 should refuse")
 	}
-	inline, _ := NewMap(Entry{"a", mustMap(t, []Entry{{"b", mustMap(t, nil)}})})
-	if _, err := Write(inline, Options{MaxDepth: 1}); err != nil {
-		t.Fatalf("inline empty collection should not consume writer depth: %v", err)
+	if _, err := Write(mustMap(t, []Entry{{"a", mustMap(t, nil)}}), Options{MaxDepth: 1}); err != nil {
+		t.Fatalf("top-level empty collection at depth limit should be writable: %v", err)
+	}
+	nestedEmpty, _ := NewMap(Entry{"a", mustMap(t, []Entry{{"b", mustMap(t, nil)}})})
+	if _, err := Write(nestedEmpty, Options{MaxDepth: 2}); err != nil {
+		t.Fatalf("nested empty collection at depth 2 should be writable: %v", err)
+	}
+	if _, err := Write(nestedEmpty, Options{MaxDepth: 1}); err == nil {
+		t.Fatal("nested empty collection should count toward writer depth")
 	}
 	for _, text := range []string{"", "# only a comment\n\n"} {
 		out, err := Write(mustParse(t, text))
@@ -488,7 +507,7 @@ func TestParserErrorContractTable(t *testing.T) {
 		{"k", "MISSING_ENTRY_DELIMITER", 1},
 		{"k value", "MISSING_ENTRY_DELIMITER", 1},
 		{`k """`, "MISSING_ENTRY_DELIMITER", 1},
-		{`"k" text = c`, "MISSING_ENTRY_DELIMITER", 1},
+		{`"k" text = c`, "INVALID_KEY", 1},
 		{`""" : x`, "MISSING_ENTRY_DELIMITER", 1},
 		{"a b = c", "INVALID_KEY", 1},
 		{"a b ={", "INVALID_KEY", 1},
@@ -497,38 +516,42 @@ func TestParserErrorContractTable(t *testing.T) {
 		{"={}", "INVALID_KEY", 1},
 		{"=[]", "INVALID_KEY", 1},
 		{"@int 1 = a", "INVALID_KEY", 1},
-		{"a.b = x\n\"a.b\" = y", "DUPLICATE_KEY", 2},
+		{"a.b = x\n\"a.b\" = y", "INVALID_KEY", 2},
 		{"k= value", "MISSING_ENTRY_DELIMITER", 1},
 		{"k=~", "MISSING_ENTRY_DELIMITER", 1},
-		{`"key"= value`, "MISSING_ENTRY_DELIMITER", 1},
+		{`"key"= value`, "INVALID_KEY", 1},
 		{"x =foo", "INVALID_VALUE", 1},
 		{"x =+", "INVALID_VALUE", 1},
-		{"x =<EOF", "INVALID_VALUE", 1},
+		{"x =<<EOF", "INVALID_VALUE", 1},
+		{"x =<< EOF\n    body\n    EOF", "INVALID_VALUE", 1},
 		{"x ==", "INVALID_VALUE", 1},
 		{`x ="text"`, "INVALID_VALUE", 1},
 		{"x =}", "INVALID_VALUE", 1},
 		{"x =]", "INVALID_VALUE", 1},
-		{"x ={ a = b }", "UNSUPPORTED_INLINE_COLLECTION", 1},
-		{"x =[ = a ]", "UNSUPPORTED_INLINE_COLLECTION", 1},
-		{"x ={ }", "UNSUPPORTED_INLINE_COLLECTION", 1},
-		{"x =[ ]", "UNSUPPORTED_INLINE_COLLECTION", 1},
+		{"x ={ a = b }", "TRAILING_TOKENS", 1},
+		{"x =[ = a ]", "TRAILING_TOKENS", 1},
+		{"x ={ }", "TRAILING_TOKENS", 1},
+		{"x =[ ]", "TRAILING_TOKENS", 1},
+		{"x ={}", "TRAILING_TOKENS", 1},
+		{"x =[]", "TRAILING_TOKENS", 1},
 		{"x ={} y = 2", "TRAILING_TOKENS", 1},
 		{"x ={} # comment", "TRAILING_TOKENS", 1},
+		{"x =[\n    ={}\n]\n", "TRAILING_TOKENS", 2},
 		{`x = "a" # comment`, "TRAILING_TOKENS", 1},
 		{"x =~ # note", "TRAILING_TOKENS", 1},
 		{"x =~x", "TRAILING_TOKENS", 1},
 		{"x ={} extra", "TRAILING_TOKENS", 1},
 		{"x =[]x", "TRAILING_TOKENS", 1},
-		{"x =<<", "INVALID_VALUE", 1},
-		{"x =<< 1EOF", "INVALID_VALUE", 1},
-		{`x =<< "EOF"`, "INVALID_VALUE", 1},
-		{"x =<< A-B", "INVALID_VALUE", 1},
-		{"x =<<-EOF", "INVALID_VALUE", 1},
-		{"x =<< EOF extra", "TRAILING_TOKENS", 1},
-		{"x =<< EOF # note", "TRAILING_TOKENS", 1},
-		{"x =<< EOF\n  text", "UNTERMINATED_STRING", 1},
-		{"x =<< EOF\ntext\n  EOF", "INVALID_INDENTATION", 2},
-		{"x =<< EOF\n  a\n  EOF\u00a0", "UNTERMINATED_STRING", 1},
+		{"x =<", "INVALID_VALUE", 1},
+		{"x =< 1EOF", "INVALID_VALUE", 1},
+		{`x =< "EOF"`, "INVALID_VALUE", 1},
+		{"x =< A-B", "INVALID_VALUE", 1},
+		{"x =<-EOF", "INVALID_VALUE", 1},
+		{"x =< EOF extra", "TRAILING_TOKENS", 1},
+		{"x =< EOF # note", "TRAILING_TOKENS", 1},
+		{"x =< EOF\n  text", "UNTERMINATED_STRING", 1},
+		{"x =< EOF\ntext\n  EOF", "INVALID_INDENTATION", 2},
+		{"x =< EOF\n  a\n  EOF\u00a0", "UNTERMINATED_STRING", 1},
 		{"x : {", "MISSING_ENTRY_DELIMITER", 1},
 		{"x : [", "MISSING_ENTRY_DELIMITER", 1},
 		{"x {", "MISSING_ENTRY_DELIMITER", 1},
@@ -577,7 +600,7 @@ func TestDiagnosticsDoNotEchoLegacyFragments(t *testing.T) {
 		text     string
 		category string
 	}{
-		{"k ={secret}", "UNSUPPORTED_INLINE_COLLECTION"},
+		{"k ={secret}", "TRAILING_TOKENS"},
 		{"k =xsecret", "INVALID_VALUE"},
 	} {
 		_, err := Parse([]byte(tc.text))
@@ -592,7 +615,7 @@ func TestDiagnosticsDoNotEchoLegacyFragments(t *testing.T) {
 }
 
 func TestNamedCollectionsAndLocations(t *testing.T) {
-	text := "server ={\n    host = localhost\n    tls ={}\n    protocols =[\n        = http\n        = https\n    ]\n}\noptions ={}\nplugins =[]\n\"quoted.items\" =[]\nvalues =[\n    = name = value\n    = server ={\n    = items =[]\n    = \"{}\"\n    ={}\n]\n"
+	text := "server ={\n    host = localhost\n    tls ={\n    }\n    protocols =[\n        = http\n        = https\n    ]\n}\noptions ={\n}\nplugins =[\n]\nquoted.items =[\n]\nvalues =[\n    = name = value\n    = server ={\n    = items =[]\n    = \"{}\"\n    ={\n    }\n]\n"
 	doc := mustParse(t, text)
 	if got := mustString(t, doc, "/server/host"); got != "localhost" {
 		t.Fatal(got)
@@ -617,7 +640,7 @@ func TestNamedCollectionsAndLocations(t *testing.T) {
 		}
 	}
 	if len(mustGet(t, doc, "/values[4]").Entries()) != 0 {
-		t.Fatal("inline empty map element")
+		t.Fatal("empty map element")
 	}
 	out, err := Write(doc)
 	if err != nil {
@@ -631,7 +654,7 @@ func TestNamedCollectionsAndLocations(t *testing.T) {
 		t.Fatal("legacy syntax emitted")
 	}
 
-	located := mustParse(t, "server ={\n    host = localhost\n}\nitems =[]\nscalar = prefix { x = y }\n")
+	located := mustParse(t, "server ={\n    host = localhost\n}\nitems =[\n]\nscalar = prefix { x = y }\n")
 	server := mustGet(t, located, "/server")
 	if server.Line() != 1 || server.Column() != 9 {
 		t.Fatalf("server location %d:%d", server.Line(), server.Column())
@@ -663,7 +686,7 @@ func TestWriterCanonicalNamedCollections(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "m ={\n    k = v\n}\na =[\n    = x\n]\nem ={}\nea =[]\n"
+	want := "m ={\n    k = v\n}\na =[\n    = x\n]\nem ={\n}\nea =[\n]\n"
 	if string(out) != want {
 		t.Fatalf("got %q want %q", out, want)
 	}

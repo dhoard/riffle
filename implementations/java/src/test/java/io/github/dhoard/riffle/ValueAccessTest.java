@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -20,7 +21,8 @@ class ValueAccessTest {
                 d = 0.5
                 b = true
                 q = "12"
-                m ={}
+                m ={
+                }
                 a =[
                     = x
                 ]
@@ -127,8 +129,7 @@ class ValueAccessTest {
         assertThatThrownBy(() -> RiffleObject.of(Map.of(".hidden", value)))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThat(RiffleObject.of(Map.of("a.b", value)).entries()).hasSize(1);
-        assertThatThrownBy(() -> RiffleArray.of(java.util.Arrays.asList(value, null)))
-                .isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> RiffleArray.of(Arrays.asList(value, null))).isInstanceOf(NullPointerException.class);
         assertThatThrownBy(() -> RiffleObject.of(null)).isInstanceOf(NullPointerException.class);
     }
 
@@ -177,7 +178,7 @@ class ValueAccessTest {
     @Test
     void toStringNamesTheKind() {
         assertThat(RiffleString.of("x").toString()).isEqualTo("RiffleString[x]");
-        assertThat(Riffle.parse("a ={}\n").toString()).isEqualTo("RiffleObject{a=RiffleObject{}}");
+        assertThat(Riffle.parse("a ={\n}\n").toString()).isEqualTo("RiffleObject{a=RiffleObject{}}");
     }
 
     @Test

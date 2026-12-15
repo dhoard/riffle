@@ -36,7 +36,7 @@ class EscapeWritingTest {
 
             assertThat(written)
                     .as("written form of %s", text.replace('\n', 'N').replace('\r', 'R'))
-                    .startsWith(text.contains("\n") ? "k =<< " : "k = \"");
+                    .startsWith(text.contains("\n") ? "k =< " : "k = \"");
             assertThat(readValue(written)).isEqualTo(text);
         }
     }
@@ -73,8 +73,8 @@ class EscapeWritingTest {
     }
 
     @Test
-    void aQuotedKeyEndingWithABackslashIsAnUnterminatedEscape() {
-        assertThat(rejection("\"key\\\n")).isEqualTo(RiffleError.INVALID_ESCAPE);
+    void aQuotedKeyWithoutAnIntroducerIsMissingEntryDelimiter() {
+        assertThat(rejection("\"key\\\n")).isEqualTo(RiffleError.MISSING_ENTRY_DELIMITER);
     }
 
     @Test

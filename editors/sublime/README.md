@@ -45,31 +45,34 @@ key/value grammar, so these cases behave as the language defines them:
 - A quoted value is closed by the last quote on its line, so
   `"He said "hello""` contains quotes, and a value cannot be followed by a
   comment: `"a # b"` is the value `a # b`, while `"a" # trailing` is invalid.
-- A quoted key ends at the first unescaped quote and is followed by horizontal
-  whitespace and `=`. Its decoded text must match the same alphabet as a bare
-  key, so quoting is spelling only: `"schema.version"` names a key,
-  `"display name"` does not.
+- A key cannot be quoted: quotes are not part of the key alphabet, so a line
+  whose first non-whitespace character is `"` is marked
+  `invalid.illegal.quoted-key.riffle`.
 - Every entry uses the unified `=` introducer: `key = value` for a string,
-  `key =~` for explicit null, `key =<< EOF` for a heredoc, `key ={` / `key =[`
-  for block collections, and `key ={}` / `key =[]` for empty collections.
-  Collection and null operators must be contiguous with `=`; `key = {` is a
-  bare string. Old colon forms are marked
-  `invalid.illegal.legacy-colon.riffle` and never open a collection body.
+  `key =~` for explicit null, `key =< EOF` for a heredoc, and `key ={` /
+  `key =[` for block collections, whether empty or nonempty. Collection and
+  null operators must be contiguous with `=`; `key = {` is a bare string. Old
+  colon forms are marked `invalid.illegal.legacy-colon.riffle` and never open a
+  collection body.
 - Inside an array, every element begins with `=`: `= name = value`,
-  `= server ={`, and `= items =[]` are bare strings, while `= "{}"` is a quoted
-  string, `=~` is explicit null, and `={}` is an empty map element.
-- Nonempty collections are only accepted in block form, an opener must end its
-  line, and a closer must be alone on its line. Inline nonempty collections
-  such as `={ a = b }` are marked invalid, a string value missing the separator
+  `= server ={`, `= items =[]`, `= ={}`, and `= =[]` are bare strings, while
+  `= "{}"` is a quoted string, `=~` is explicit null, and `={` / `=[` open
+  block collection elements. Empty collection elements use the same block
+  opener followed by a closer line.
+- Collections are only accepted in block form: an opener must end its line and
+  a closer must be alone on its line, even for an empty body. Inline forms such
+  as `={}`, `=[]`, `={ }`, `={ a = b }`, and `={ # comment` mark the opener as
+  a collection begin and the remaining opener-line text as
+  `invalid.illegal.trailing-tokens.riffle`. A string value missing the separator
   space (`x =foo`) is marked `invalid.illegal.missing-separator.riffle`, and a
   map line with no `=` introducer is marked
   `invalid.illegal.missing-entry-delimiter.riffle`.
-- A heredoc opener `=<< DELIMITER` starts raw multiline content. Its content is
+- A heredoc opener `=< DELIMITER` starts raw multiline content. Its content is
   a string with no comment or escape scopes, so `#`, `/#` and backslashes inside
   stay content. A single multiline match captures the opener delimiter and uses
   an Oniguruma backreference for the closer, so a delimiter-shaped content line
   only ends the string when it equals the exact opener delimiter. Both adjacent
-  (`=<<EOF`) and spaced/tab-separated delimiter spellings are recognized.
+  (`=<EOF`) and spaced/tab-separated delimiter spellings are recognized.
 - A bare value may start with any character after `= ` except `"`; `@`, `{`,
   `[`, `}`, `]`, `~`, `<`, `#`, and `=` are all ordinary bare-string data.
 - Quoted-value escapes are highlighted individually: `\" \\ \n \r \t \b \f` and `\uXXXX`,
@@ -82,12 +85,12 @@ The root scope is `source.riffle`. Theme authors can rely on:
 
 | Text | Scope |
 | --- | --- |
-| bare key | `entity.name.tag.riffle` |
-| quoted key, quoted value | `string.quoted.double.riffle` |
+| key | `entity.name.tag.riffle` |
+| quoted value | `string.quoted.double.riffle` |
 | quote delimiters | `punctuation.definition.string.begin` / `.end.riffle` |
 | bare value | `string.unquoted.riffle` |
 | string escape | `constant.character.escape.riffle` |
-| `=` and `=<<` | `keyword.operator.assignment.riffle` |
+| `=` and `=<` | `keyword.operator.assignment.riffle` |
 | `=~` explicit null | `constant.language.null.riffle` |
 | collection opener after a key or as an element | `punctuation.section.mapping.begin` / `.array.begin.riffle` |
 | old colon entry forms | `invalid.illegal.legacy-colon.riffle` |
@@ -107,10 +110,6 @@ Highlighting is a lexical pass, not a parser. These are deliberately not
 reported, because they are semantic or runtime errors:
 
 - duplicate keys, host-configured nesting limits, and heredoc indentation errors;
-- escapes inside quoted keys, and a quoted key whose decoded text falls outside the key alphabet
-  (`[A-Za-z0-9_][A-Za-z0-9_.-]*`, LANGUAGE_SPEC.md §6.2): `"display name"` is
-  scoped as a quoted key but is rejected by the parser, and a lexical rule
-  cannot tell `"\u0041"` from `"\u4e2d"` without decoding escapes;
 - malformed UTF-8, a lone carriage return, and a BOM inside the document (the
   editor normalizes line endings and strips the BOM before highlighting);
 - an unterminated quoted value: the quote is simply never closed, matching how

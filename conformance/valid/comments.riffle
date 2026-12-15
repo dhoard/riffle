@@ -11,4 +11,5 @@ list =[
     # inside a collection
     = second
 ]
-empty ={}
+empty ={
+}

@@ -6,7 +6,8 @@ import (
 	"unicode/utf8"
 )
 
-// Options configure parsing or writing. MaxDepth 0 means no limit.
+// Options configure parsing or writing. MaxDepth 0 means no limit; a nonzero limit counts every
+// explicit map or array block, including empty blocks, with the implicit root map at depth zero.
 type Options struct {
 	MaxDepth int
 }
@@ -186,56 +187,16 @@ func onlyWS(raw string, start, lineno int) error {
 }
 
 func readKey(raw string, start, lineno int, top *Value) (string, int, error) {
-	n := len(raw)
-	var key string
-	var equals int
-	separated := false
-	if raw[start] == '"' {
-		end := trimEndWS(raw, start)
-		j := start + 1
-		found := false
-		for j < end {
-			ch := raw[j]
-			if ch == '"' {
-				found = true
-				break
-			}
-			if ch == '\\' {
-				if j+1 >= end {
-					return "", 0, &ParseError{Category: "INVALID_ESCAPE", Line: lineno, Column: j + 1, Reason: "backslash with nothing to escape"}
-				}
-				j++
-			}
-			j++
-		}
-		if !found {
-			return "", 0, &ParseError{Category: "UNTERMINATED_STRING", Line: lineno, Column: start + 1, Reason: "quoted key has no closing quote"}
-		}
-		decoded, err := decodeEscapes(raw[start+1:j], lineno, start+2)
-		if err != nil {
-			return "", 0, err
-		}
-		key = decoded
-		pos := firstNonWS(raw, j+1)
-		if pos >= n || raw[pos] != '=' {
-			col := pos
-			if col > n {
-				col = n
-			}
-			return "", 0, &ParseError{Category: "MISSING_ENTRY_DELIMITER", Line: lineno, Column: col + 1, Reason: "expected '=' after the key"}
-		}
-		equals = pos
-		separated = pos > j+1
-	} else {
-		rel := strings.IndexByte(raw[start:], '=')
-		if rel < 0 {
-			return "", 0, &ParseError{Category: "MISSING_ENTRY_DELIMITER", Line: lineno, Column: start + 1, Reason: "entry has no '=' introducer"}
-		}
-		equals = start + rel
-		rawKey := raw[start:equals]
-		key = strings.Trim(rawKey, " \t")
-		separated = len(rawKey) > 0 && (rawKey[len(rawKey)-1] == ' ' || rawKey[len(rawKey)-1] == '\t')
+	// Keys are never quoted: the line is scanned to the first '=' and the
+	// text before it, with trailing horizontal whitespace removed, is the key.
+	rel := strings.IndexByte(raw[start:], '=')
+	if rel < 0 {
+		return "", 0, &ParseError{Category: "MISSING_ENTRY_DELIMITER", Line: lineno, Column: start + 1, Reason: "entry has no '=' introducer"}
 	}
+	equals := start + rel
+	rawKey := raw[start:equals]
+	key := strings.Trim(rawKey, " \t")
+	separated := len(rawKey) > 0 && (rawKey[len(rawKey)-1] == ' ' || rawKey[len(rawKey)-1] == '\t')
 	if !IsValidKey(key) {
 		return "", 0, &ParseError{Category: "INVALID_KEY", Line: lineno, Column: start + 1, Reason: "key is outside the key alphabet"}
 	}
@@ -251,26 +212,17 @@ func readKey(raw string, start, lineno int, top *Value) (string, int, error) {
 func readCollection(raw string, at, lineno int, path *PathCell) (Value, *frame, error) {
 	n := len(raw)
 	openCh := raw[at]
-	closeCh := byte(']')
 	kind := "array"
 	var value Value
 	if openCh == '{' {
-		closeCh = '}'
 		kind = "map"
 		value = Value{kind: KindMap, index: map[string]int{}, line: lineno, column: at + 1, path: path}
 	} else {
 		value = Value{kind: KindArray, line: lineno, column: at + 1, path: path}
 	}
-	if at+1 < n && raw[at+1] == closeCh {
-		i := firstNonWS(raw, at+2)
-		if i < n {
-			return Value{}, nil, &ParseError{Category: "TRAILING_TOKENS", Line: lineno, Column: i + 1, Reason: "unexpected text after the value"}
-		}
-		return value, nil, nil
-	}
 	i := firstNonWS(raw, at+1)
 	if i < n {
-		return Value{}, nil, &ParseError{Category: "UNSUPPORTED_INLINE_COLLECTION", Line: lineno, Column: i + 1, Reason: "an inline collection is not supported; write it in block form"}
+		return Value{}, nil, &ParseError{Category: "TRAILING_TOKENS", Line: lineno, Column: i + 1, Reason: "unexpected text after the value"}
 	}
 	return value, &frame{kind: kind, value: &value, line: lineno}, nil
 }
@@ -345,10 +297,7 @@ func readValue(raw string, eq, lineno int, path *PathCell, lines []string, nextI
 		return Value{kind: KindNull, line: lineno, column: eq + 1, path: path}, nextI, nil, nil
 	}
 	if first == '<' {
-		if fromI+1 >= n || raw[fromI+1] != '<' {
-			return Value{}, 0, nil, &ParseError{Category: "INVALID_VALUE", Line: lineno, Column: fromI + 1, Reason: "a string starting with '<' needs a space after '='"}
-		}
-		start := firstNonWS(raw, fromI+2)
+		start := firstNonWS(raw, fromI+1)
 		if start >= n {
 			return Value{}, 0, nil, &ParseError{Category: "INVALID_VALUE", Line: lineno, Column: start + 1, Reason: "a heredoc needs a delimiter matching [A-Za-z_][A-Za-z0-9_]*"}
 		}
@@ -403,7 +352,7 @@ func readValue(raw string, eq, lineno int, path *PathCell, lines []string, nextI
 		}
 		return Value{kind: KindString, str: text, line: lineno, column: vs + 1, path: path}, nextI, nil, nil
 	}
-	return Value{}, 0, nil, &ParseError{Category: "INVALID_VALUE", Line: lineno, Column: fromI + 1, Reason: "a value operator must be '= ', '=~', '=<<', '={', or '=['; a string needs a space after '='"}
+	return Value{}, 0, nil, &ParseError{Category: "INVALID_VALUE", Line: lineno, Column: fromI + 1, Reason: "a value operator must be '= ', '=~', '=<', '={', or '=['; a string needs a space after '='"}
 }
 
 // Parse parses a Riffle document from bytes into a root map.

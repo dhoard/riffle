@@ -9,7 +9,7 @@ slashComment = a // b
 escapedBoundary = a" # text
 bareQuotes = He said "hello"
 escapedBackslash = line \n
-escapedNewline =<< EOF
+escapedNewline =< EOF
     line 
 
     EOF

@@ -65,7 +65,7 @@ final class RiffleRandom {
         "}",
         "]",
         "=~",
-        "=<< EOF",
+        "=< EOF",
         "~x",
         "<x",
         "=x",

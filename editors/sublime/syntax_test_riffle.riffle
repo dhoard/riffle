@@ -51,35 +51,36 @@ escaped = "tab\t unicode\u263A bad\q"
 #                                 ^ invalid.illegal.escape.riffle
 
 "schema.version" = Jane
-#^^^^^^^^^^^^^^^ string.quoted.double.riffle
-#                 ^ keyword.operator.assignment.riffle
-#                   ^^^^ string.unquoted.riffle
+#^^^^^^^^^^^^^^^^^^^^^^^ invalid.illegal.quoted-key.riffle
 
-emptyMap ={}
-#^^^^^^^ entity.name.tag.riffle
-#        ^ keyword.operator.assignment.riffle
-#         ^ punctuation.section.mapping.begin.riffle
-#          ^ punctuation.section.mapping.end.riffle
+emptyBlockMap ={
+#^^^^^^^^^^^^^ entity.name.tag.riffle
+#              ^ keyword.operator.assignment.riffle
+#               ^ punctuation.section.mapping.begin.riffle
+}
+#^ punctuation.section.mapping.end.riffle
 
-emptyArray =[]
-#^^^^^^^^^ entity.name.tag.riffle
-#          ^ keyword.operator.assignment.riffle
-#           ^ punctuation.section.array.begin.riffle
-#            ^ punctuation.section.array.end.riffle
+emptyBlockArray =[
+#^^^^^^^^^^^^^^^ entity.name.tag.riffle
+#                ^ keyword.operator.assignment.riffle
+#                 ^ punctuation.section.array.begin.riffle
+]
+#^ punctuation.section.array.end.riffle
 
-"quoted.items" =[]
-#^^^^^^^^^^^^^^ string.quoted.double.riffle
-#               ^ keyword.operator.assignment.riffle
-#                ^ punctuation.section.array.begin.riffle
-#                 ^ punctuation.section.array.end.riffle
+quoted.items =[
+#^^^^^^^^^^^^ entity.name.tag.riffle
+#             ^ keyword.operator.assignment.riffle
+#              ^ punctuation.section.array.begin.riffle
+]
+#^ punctuation.section.array.end.riffle
 
 single = """abc"""
 #        ^ punctuation.definition.string.begin.riffle
 #                ^ punctuation.definition.string.end.riffle
 
-certificate =<< EOF
-#            ^^ keyword.operator.assignment.riffle
-#               ^^^ punctuation.definition.string.begin.riffle
+certificate =< EOF
+#           ^^ keyword.operator.assignment.riffle
+#              ^^^ punctuation.definition.string.begin.riffle
     # not a comment \n
 #   ^^^^^^^^^^^^^^^^^^ string.quoted.heredoc.riffle
 #                   ^^ - constant.character.escape.riffle
@@ -88,10 +89,19 @@ certificate =<< EOF
     EOF
 #   ^^^ punctuation.definition.string.end.riffle
 
-document =<< EOF1
+document =< EOF1
     a line
     EOF1
 #   ^^^^ punctuation.definition.string.end.riffle
+
+literalHeredoc = << EOF
+#                ^^^^^^^^ string.unquoted.riffle
+
+literalLegacy = =<< EOF
+#               ^^^^^^^^ string.unquoted.riffle
+
+literalAngle = <html>
+#              ^^^^^^ string.unquoted.riffle
 
 capabilities ={
 #^^^^^^^^^^^^ entity.name.tag.riffle
@@ -121,7 +131,7 @@ capabilities ={
 #          ^ keyword.operator.assignment.riffle
 #           ^ punctuation.section.array.begin.riffle
 
-        =<< EOF
+        =< EOF
 #       ^^ keyword.operator.assignment.riffle
 #          ^^^ punctuation.definition.string.begin.riffle
         element
@@ -139,10 +149,11 @@ capabilities ={
         = "{}"
 #         ^^^^ string.quoted.double.riffle
 
-        ={}
-#       ^ keyword.operator.assignment.riffle
-#        ^ punctuation.section.mapping.begin.riffle
-#         ^ punctuation.section.mapping.end.riffle
+        ={
+#        ^ keyword.operator.assignment.riffle
+#         ^ punctuation.section.mapping.begin.riffle
+        }
+#        ^ punctuation.section.mapping.end.riffle
 
         =[
 #       ^ keyword.operator.assignment.riffle
@@ -173,7 +184,20 @@ oldMap : {}
 #       ^^ invalid.illegal.legacy-colon.riffle
 
 inline ={ a = b }
-#       ^ invalid.illegal.unsupported-inline-collection.riffle
+#       ^ punctuation.section.mapping.begin.riffle
+#         ^^^^^^^ invalid.illegal.trailing-tokens.riffle
+
+inlineEmptyMap ={}
+#               ^ punctuation.section.mapping.begin.riffle
+#                ^ invalid.illegal.trailing-tokens.riffle
+
+inlineEmptyArray =[]
+#                 ^ punctuation.section.array.begin.riffle
+#                  ^ invalid.illegal.trailing-tokens.riffle
+
+inlineComment ={ # comment
+#               ^ punctuation.section.mapping.begin.riffle
+#                 ^^^^^^^^^ invalid.illegal.trailing-tokens.riffle
 
 missingSeparator =value
 #                ^ invalid.illegal.missing-separator.riffle
@@ -201,10 +225,16 @@ arrayContext =[
     = "{}"
 #     ^^^^ string.quoted.double.riffle
 
+    ={
+#   ^ keyword.operator.assignment.riffle
+#    ^ punctuation.section.mapping.begin.riffle
+    }
+#   ^ punctuation.section.mapping.end.riffle
+
     ={}
 #   ^ keyword.operator.assignment.riffle
 #    ^ punctuation.section.mapping.begin.riffle
-#     ^ punctuation.section.mapping.end.riffle
+#     ^ invalid.illegal.trailing-tokens.riffle
 
     ={
 #   ^ keyword.operator.assignment.riffle
@@ -213,11 +243,12 @@ arrayContext =[
         nested = value
 #       ^^^^^^ entity.name.tag.riffle
 
-        inner ={}
+        inner ={
 #       ^^^^^ entity.name.tag.riffle
 #             ^ keyword.operator.assignment.riffle
 #              ^ punctuation.section.mapping.begin.riffle
-#               ^ punctuation.section.mapping.end.riffle
+        }
+#       ^ punctuation.section.mapping.end.riffle
 
     }
 #   ^ punctuation.section.mapping.end.riffle
@@ -233,8 +264,8 @@ disabled ={
 #^^^^^^^^^ comment.block.riffle
 /#
 #^ comment.block.riffle
-=<< EOF
-#^^^^^ comment.block.riffle - punctuation.definition.string.begin.riffle
+=< EOF
+#^^^^^^ comment.block.riffle - punctuation.definition.string.begin.riffle
 deeper = @int not-a-number
 #^^^^^^^^^^^^^^^^^^^^^^^^^^ comment.block.riffle
 #/

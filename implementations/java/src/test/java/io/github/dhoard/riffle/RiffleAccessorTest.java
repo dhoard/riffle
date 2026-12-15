@@ -45,8 +45,10 @@ class RiffleAccessorTest {
             }
             schema.version = 1
             a..b = double-dot
-            emptyMap ={}
-            emptyArray =[]
+            emptyMap ={
+            }
+            emptyArray =[
+            ]
             scalar = text
             flag = true
             amount = 1.25
