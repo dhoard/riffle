@@ -19,10 +19,10 @@ url = https://example.org/a#fragment
 pattern = [a-z]+
 
 /#
-Block comments nest and occupy whole lines.
-/#
-Nested region.
-#/
+ Block comments nest and occupy whole lines.
+    /#
+     Nested region.
+    #/
 #/
 
 servers =[
