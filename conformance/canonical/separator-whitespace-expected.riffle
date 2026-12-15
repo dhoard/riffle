@@ -1,0 +1,17 @@
+tabKey = value
+spaces = value
+trailing = value
+nullTab ~
+nullTrailing ~
+map {
+    a = b
+}
+arr [
+    = x
+]
+heredocTab = text
+heredocSpaces = text
+quotedTab = x
+indented = value
+nbspValue =  x 
+interior = a  b   c

@@ -187,7 +187,7 @@ def semantic_equal(a: Value, b: Value) -> bool:
 
 
 def tree_depth(value: Value) -> int:
-    """Nesting depth counted as §12 does: nonempty collections below the root; root counts 0."""
+    """Nesting depth counted as §12 does: every explicit collection below the root counts; root is 0."""
     best = 0
     stack = [(value, 0)]
     while stack:
@@ -198,7 +198,7 @@ def tree_depth(value: Value) -> int:
             children = node.items
         else:
             continue
-        if node is not value and children:
+        if node is not value:
             depth += 1
             if depth > best:
                 best = depth

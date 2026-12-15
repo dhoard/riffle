@@ -1,22 +1,24 @@
 # Riffle
 
 Riffle is a small, deterministic, general-purpose structured document language designed for
-human and AI authoring. Its explicit assignment operators, literal strings, ordered collections
-and user-defined heredocs make structured text predictable to write, edit and validate. The
-language and schema specifications define a single contract shared by independent Java, Python,
-Go and Rust implementations.
+human and AI authoring. Its main idea is that ordinary text is written directly: after `= `, a
+value is literal text to the end of the line, with no quoting or escaping, whatever punctuation it
+holds. Structure is requested explicitly by the first character of a value, so one example is
+enough to read any document. The language and schema specifications define a single contract
+shared by independent Java, Python, Go and Rust implementations.
 
 **Language version:** 0.1.0 · **Schema version:** 0.1.0 · **Manifest format:** 1 · **License:** MIT
 
 ```riffle
-# Literal text, explicit null, empty string and nested collections
-service = gateway
+# Riffle: literal by default, structured when explicitly requested.
+name = gateway
 port = 8080
-nullable =~
+owner ~
 empty =
-# Data after '= ' is literal: no quoting needed for most punctuation
 url = https://example.org/a#fragment
-pattern = [a-z]+
+regex = ^"([^"]+)"$
+json = {"name": "gateway", "port": 8080}
+padded "  keep these spaces  "
 
 /#
  Block comments nest and occupy whole lines.
@@ -25,73 +27,82 @@ pattern = [a-z]+
     #/
 #/
 
-servers =[
-    ={
+servers [
+    {
         host = localhost
-        tags =[
+        tags [
             = primary
             = internal
         ]
     }
-    = ""
+    ~
 ]
 
 # A user-defined heredoc keeps every line literal
-message =<< EOF
-    Hello,
-    Riffle.
+message < EOF
+    Use "quotes", [brackets], {braces}, and \backslashes freely.
     EOF
 ```
+
+In one sentence: **`=` introduces literal text, `{` opens a map, `[` opens an array, `<` opens a
+literal heredoc, `"` introduces explicitly escaped text, and `~` represents null.**
 
 The complete normative contracts are [`LANGUAGE_SPEC.md`](LANGUAGE_SPEC.md) and
 [`SCHEMA_SPEC.md`](SCHEMA_SPEC.md). The shared test contract is the
 [conformance corpus](conformance/README.md). AI agents authoring `.riffle` documents should start
-with the task-focused [`AI_GUIDE.md`](AI_GUIDE.md).
+with the task-focused [`AI_GUIDE.md`](AI_GUIDE.md). Documents written for the earlier `=~`, `={`,
+`=[`, `=<`, and `= "…"` syntax need the conversion in [`MIGRATION.md`](MIGRATION.md).
 
 ## Design principles
 
+- **Literal text by default.** After `= `, every character is data: quotation marks, backslashes,
+  `#`, braces, brackets, and anything else. `key = "hello"` keeps its quotation marks.
+- **Explicit structure.** The first character of a value alone selects its form; a character after
+  `= ` never does, and whitespace never selects a value kind.
 - **Predictable EOL grammar.** Every entry and array element occupies one logical line unless it
   opens a block collection or heredoc; newlines, not whitespace, terminate entries.
 - **No implicit type inference.** Every scalar is a string until a program interprets it with an
   explicit accessor.
-- **Explicit null vs absence.** `=~` is a present value of its own kind, distinct from an absent
-  key, the empty string, and the text `null`.
-- **Minimal quoting.** After `= `, punctuation such as `{`, `[`, `@`, `#`, or `~` is ordinary text;
-  quoting is needed only for leading/trailing whitespace, a leading `"`, line feeds, escaped
-  control characters, and `U+FEFF`.
+- **Explicit null vs absence.** `~` is a present value of its own kind, distinct from an absent key,
+  the empty string, and the text `null`.
 - **Deterministic canonical bytes.** The writer emits UTF-8, LF, four-space indentation, and no
   comments or extra blank lines; parsing and writing are idempotent.
 - **Whitespace-independent collection hierarchy.** Indentation is stylistic outside heredoc
   content; collections are delimited by their own openers and closers.
 - **Optional schemas.** A schema validates documents and never changes them; defaults are a
-  separate explicit operation.
+  separate explicit operation. A schema is the guard against text written where a collection was
+  meant.
 - **Generic structure.** The language adds no content-specific semantics. It is aimed at
   configuration and structured documents.
 
 ## Quick language guide
 
-| Form | Meaning |
-| --- | --- |
-| `key = text` | String value; horizontal space/tab is required before `=` and after it for non-operator values |
-| `key =` | Empty string |
-| `key =~` | Explicit null |
-| `key = "text"` | Quoted string; escapes `\" \\ \n \r \t \b \f \uXXXX` |
-| `key =<< EOF` | Heredoc; content lines are literal until a line equal to `EOF` |
-| `key ={` / `key =[` | Nonempty block map / array, closed by a standalone `}` / `]` |
-| `key ={}` / `key =[]` | Empty map / array |
-| `= value` | Array element; every element starts with `=` |
+Every value starts with one of six introducers. A map entry is a key, a space or tab, and a value;
+an array element is the same value without a key.
+
+| Introducer | Named entry | Array element | Meaning |
+| --- | --- | --- | --- |
+| `=` | `key = text` or `key =` | `= text` or `=` | Literal text to the end of the line, possibly empty |
+| `"` | `key "text"` | `"text"` | Escaped string; escapes `\" \\ \n \r \t \b \f \uXXXX` |
+| `~` | `key ~` | `~` | Explicit null |
+| `{` | `key {` | `{` | Map block, closed by a standalone `}` |
+| `[` | `key [` | `[` | Array block, closed by a standalone `]` |
+| `<` | `key < EOF` | `< EOF` | Literal heredoc; content lines are raw until a line equal to `EOF` |
 
 - Maps preserve insertion order and reject duplicate keys. Arrays preserve element order.
-- Keys match `[A-Za-z0-9_][A-Za-z0-9_.-]*`; quoted keys are spelling only and decode to the same
-  alphabet.
+- Keys match `[A-Za-z0-9_][A-Za-z0-9_.-]*`; a key cannot be quoted.
 - Comments are whole-line only: `#` starts a line comment, and lines holding `/#` and `#/` delimit
-  a nestable block comment. `//` and `/* */` are ordinary text; `#` after a value is data.
-- Collections have no nonempty inline form: `={ a = b }` is rejected. `= {}` and `= ~` are literal
-  strings because only contiguous operators are special.
+  a nestable block comment. `//` and `/* */` are ordinary text; `#` after `= ` is data.
+- Collections are always block form, even when empty: `{`/`[` ends the line and a standalone
+  `}`/`]` closes the block. Inline forms such as `{}`, `[]`, and `{ a = b }` are rejected as
+  `TRAILING_TOKENS`. `key = {}` and `key = ~` are literal strings.
+- An escaped string ends at its first unescaped `"`; use it for leading or trailing whitespace,
+  tabs, other control characters, and `U+FEFF`.
 - Heredocs preserve content exactly; the closer's indentation is stripped from each content line.
 - See the [language specification](LANGUAGE_SPEC.md) for the normative grammar, error precedence,
   canonical output, paths, typed interpretations, and limits, and the shared
-  [examples](examples/service.riffle).
+  [examples](examples/), including the complete
+  [language syntax reference](examples/language-syntax.riffle).
 
 ## Schemas
 
@@ -101,29 +112,29 @@ deterministic order; inserting defaults is an explicit, separate operation.
 
 ```riffle
 riffleSchema = 0.1.0
-root ={
+root {
     type = map
-    keys ={
-        name ={
+    keys {
+        name {
             type = string
             notBlank = true
         }
-        port ={
+        port {
             type = integer
             min = 1
             max = 65535
         }
-        label ={
+        label {
             type = string
             optional = true
             default = service
         }
-        note ={
+        note {
             type = kindUnion
-            string ={
+            string {
                 type = string
             }
-            null ={
+            null {
                 type = null
             }
         }
@@ -132,7 +143,11 @@ root ={
 ```
 
 The corresponding data document is a plain `.riffle` file; `examples/service.riffle` and
-`examples/service.schema.riffle` show a complete pair. Validation never inserts `label`; calling
+`examples/service.schema.riffle` show a complete pair. The
+[`examples/`](examples/README.md) directory also contains a complete
+[language syntax reference](examples/language-syntax.riffle) and
+[schema syntax reference](examples/schema-syntax.schema.riffle) with a matching
+[data document](examples/schema-syntax.riffle). Validation never inserts `label`; calling
 the defaults operation on an absent `label` inserts it in declaration order. See
 [`SCHEMA_SPEC.md`](SCHEMA_SPEC.md) for all node types, constraints, rules, unions, references,
 pattern profile, diagnostics, defaults, and limits.
@@ -158,10 +173,10 @@ this repository; all local builds and tests run from a checkout.
 - [`LANGUAGE_SPEC.md`](LANGUAGE_SPEC.md) — Riffle 0.1.0 language contract.
 - [`SCHEMA_SPEC.md`](SCHEMA_SPEC.md) — Riffle schema version 0.1.0 contract, including the normative
   §15 meta-schema and the strict I-Regexp profile.
-- [`conformance/manifest.json`](conformance/manifest.json) — 294 language cases: valid documents with
+- [`conformance/manifest.json`](conformance/manifest.json) — 363 language cases: valid documents with
   exact canonical bytes and assertions, invalid documents with exact error categories/lines, write
   and write-invalid trees, and path cases.
-- [`conformance/schema/manifest.json`](conformance/schema/manifest.json) — 290 schema cases:
+- [`conformance/schema/manifest.json`](conformance/schema/manifest.json) — 295 schema cases:
   schema loading, document validation with ordered problems, defaults, and pattern cases.
 - The meta-schema fence in `SCHEMA_SPEC.md` §15 and its five live copies (the shared corpus copy and
   one package-local copy per implementation) must be byte-identical; each library embeds its local
@@ -184,11 +199,12 @@ riffle/
   LANGUAGE_SPEC.md        normative language specification
   SCHEMA_SPEC.md          normative schema specification
   AI_GUIDE.md             authoring guide for AI agents
+  MIGRATION.md            conversion from the earlier operator syntax
   CONTRIBUTING.md         contribution and verification workflow
   LICENSE                 MIT license
   build.sh                root build and test orchestrator
   conformance/            shared language and schema fixtures and manifests
-  examples/               shared example document and schema
+  examples/               shared documents, schema pair, and syntax references
   editors/sublime/        syntax highlighting for Sublime Text 4
   implementations/
     java/                 Java library, Maven build, JUnit tests

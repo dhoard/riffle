@@ -1,14 +1,14 @@
-list =[
+list [
     = a
     = b
     = c
     = d
 ]
-bag ={
+bag {
     x = 1
     y = 2
     z = 3
 }
 ratio = 1
-word = "abcd"
+word = abcd
 level = 01

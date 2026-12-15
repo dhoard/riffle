@@ -24,10 +24,10 @@ class RiffleJavaValuesTest {
         RiffleObject root = Riffle.parse("""
                 s = text
                 n = 1
-                m ={
+                m {
                     x = y
                 }
-                a =[
+                a [
                     = x
                     = 2
                 ]
@@ -84,10 +84,10 @@ class RiffleJavaValuesTest {
                 l = 9223372036854775807
                 d = 1.5
                 b = true
-                m ={
+                m {
                     k = v
                 }
-                a =[
+                a [
                     = text
                     = false
                 ]
@@ -134,10 +134,10 @@ class RiffleJavaValuesTest {
         RiffleObject parsed = Riffle.parse("""
                 s = text
                 n = 1.50
-                m ={
+                m {
                     child = value
                 }
-                a =[
+                a [
                     = x
                     = 3
                 ]
@@ -174,9 +174,9 @@ class RiffleJavaValuesTest {
         assertThat(nativeList.get(1)).isNull();
         assertThatThrownBy(() -> nativeList.add("y")).isInstanceOf(UnsupportedOperationException.class);
 
-        RiffleObject parsed = Riffle.parse("k =~\nlist =[\n    =~\n    = x\n]\n");
+        RiffleObject parsed = Riffle.parse("k ~\nlist [\n    ~\n    = x\n]\n");
         assertThat(RiffleJavaValues.fromJava(RiffleJavaValues.toJava(parsed))).isEqualTo(parsed);
-        assertThat(RiffleJavaValues.toJava((RiffleObject) parsed).get("k")).isNull();
+        assertThat(RiffleJavaValues.toJava(parsed).get("k")).isNull();
     }
 
     @Test

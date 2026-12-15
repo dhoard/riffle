@@ -1,0 +1,236 @@
+# Riffle 0.1.0 language syntax reference.
+# This document shows every valid construct defined by LANGUAGE_SPEC.md.
+# It is a normal Riffle document: it parses and round-trips through the writer.
+#
+# Every value starts with one of six introducers:
+#   =   literal text          key = text      array: = text
+#   "   explicit escaped text  key "text"      array: "text"
+#   ~   explicit null         key ~           array: ~
+#   {   map block             key {           array: {
+#   [   array block           key [           array: [
+#   <   literal heredoc       key < EOF       array: < EOF
+
+# ---- Line comments, blank lines, and block comments ----
+
+# A line comment starts with # as the first non-whitespace character.
+    # Indentation before the comment marker is allowed.
+
+/#
+A block comment occupies whole lines and ignores Riffle syntax.
+    /#
+     Block comments nest; this inner region needs its own closer.
+    #/
+Lines inside a block comment are never parsed, even if they look like entries:
+key : value
+} ]
+key =~
+#/
+
+# ---- Literal text: everything after "= " is data ----
+
+empty =
+literalNull = null
+literalTilde = ~
+literalTrue = true
+literalFalse = false
+literalNumber = 8080
+literalColon = :
+literalEquals = =
+literalSlash = /
+literalDoubleSlash = //
+literalHash = # not a comment
+literalUrl = https://example.org/a#fragment
+literalInlineHash = prod # primary
+literalBackslash = C:\Users\developer\Documents
+literalBackslashN = \n stays a backslash and an n
+literalRegex = ^"([^"]+)"$
+literalAt = @scope/name
+literalBraces = {}
+literalBrace = {
+literalBrackets = []
+literalBracket = [
+literalCloseBrace = }
+literalCloseBracket = ]
+literalHeredocOpener = < EOF
+literalRetiredOperators = =~ ={ =[ =< EOF
+literalShellHeredoc = << EOF
+literalCommentOpen = /#
+literalCommentClose = #/
+literalBlockCommentText = /* text */
+literalApostrophe = 'single quotes stay part of the text'
+literalInteriorQuotes = He said "hello" to me
+literalQuoted = "quotation marks are part of this value"
+literalOneQuote = "
+literalTwoQuotes = ""
+literalLeadingQuote = "unterminated is fine here
+literalJson = {"name": "gateway", "port": 8080}
+literalShell = echo "$HOME" | grep -v '#'
+literalNonAsciiSpace =  a no-break space is data, not a separator 
+literalUnicode = café ☺ 😀
+
+# ---- Explicit escaped strings and every escape ----
+
+escapedPlain "an escaped string with no escapes"
+escapedEmpty ""
+escapedPadded "  leading and trailing spaces  "
+escapedQuote "\""
+escapedQuotes "He said \"hello\""
+escapedBackslash "\\"
+escapedEndsWithBackslash "C:\\temp\\"
+escapedNewline "first\nsecond"
+escapedCarriageReturn "a\rb"
+escapedTab "a\tb"
+escapedBackspace "a\bb"
+escapedFormFeed "a\fb"
+escapedUnicodeBmp "caf\u00e9"
+escapedUnicodeAstral "\uD83D\uDE00"
+escapedBom "\uFEFF"
+escapedControl "\u0001"
+escapedAll "quote:\" backslash:\\ lf:\n cr:\r tab:\t bs:\b ff:\f u:\u0041"
+escapedHash "# not a comment"
+escapedLooksStructural "{ [ ~ < ="
+
+# ---- Keys and separators ----
+
+name = value
+hyphen-key = value
+dotted.key = value
+underscored_key = value
+_leading = value
+v2 = value
+1 = a numeric-looking key is still a string
+# A key cannot be quoted: "quoted.key" = value is INVALID_KEY, because the
+# quotation mark is a value introducer and leaves the key empty.
+tabbed	=	tab before and after the introducer
+spacedNull    ~
+spacedEscaped    "several spaces before the introducer"
+spacedLiteral =     several spaces after the equals sign
+
+# ---- Explicit null ----
+
+nothing ~
+
+# ---- Maps ----
+
+emptyMap {
+}
+commentedMap {
+    # A comment inside a map body.
+    /#
+     A block comment inside a map body.
+    #/
+    key = value
+}
+nestedMap {
+    outer {
+        inner {
+            leaf = value
+        }
+        empty {
+        }
+    }
+}
+mapKeys {
+    1 = numeric-looking key
+    dashed-key = dashed key
+    dotted.key = a dot is a literal key character
+}
+indentationIsCosmetic {
+key = indentation outside heredocs does not matter
+        other = so does this
+}
+
+# ---- Arrays ----
+
+emptyArray [
+]
+commentedArray [
+    # A comment inside an array body.
+    /#
+     A block comment inside an array body.
+    #/
+]
+mixedArray [
+    = literal text
+    =
+    "  escaped text  "
+    ""
+    ~
+    = null
+    = ~
+    = {}
+    = []
+    = }
+    = ]
+    = "quoted literal"
+    = =< EOF
+    = <html>
+    = #hash text
+    = [a-z]+
+    = key = value
+    = key : value
+    {
+        nested = map element
+    }
+    [
+        = nested array element
+        [
+        ]
+    ]
+    < EOF
+        heredoc element
+        EOF
+]
+
+# ---- Heredocs ----
+
+heredoc < EOF
+    First line.
+    Second line.
+    EOF
+spacedDelimiter <   END
+    Several spaces or tabs may separate < from the delimiter.
+    END
+delimited < MARKDOWN
+    # Heading text is literal.
+    /#
+    #/
+    key = value
+    Quotes " ' \ and brackets { } [ ] are literal.
+    EOF is not the closer here.
+    MARKDOWN
+emptyHeredoc < EOF
+EOF
+blankLineHeredoc < EOF
+
+EOF
+finalNewlineHeredoc < EOF
+    a
+
+    EOF
+indentedContent < EOF
+    first
+        deeper indentation is kept
+    last
+    EOF
+rawLines < TEXT
+    = literal line
+    =~ literal line
+    key ~
+    } ] { [
+    < EOF
+    TEXT
+caseSensitive < Case
+    case
+    Case
+descriptorWithDigits < SECTION_2
+    delimiter tokens allow letters, digits, and underscores after the first character
+    SECTION_2
+tabsInHeredoc < EOF
+	tab-indented content
+	EOF
+arrayHeredocs [
+    < EOF
+        heredoc element
+        EOF
+]

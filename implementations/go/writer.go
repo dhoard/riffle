@@ -28,12 +28,12 @@ func hasControl(text string, allowTab, allowLF bool) bool {
 	return false
 }
 
-// IsBare reports whether text has the canonical bare string representation.
+// IsBare reports whether text is written in the canonical literal form "= text" (spec §11.2).
 func IsBare(text string) bool {
 	if text == "" {
 		return false
 	}
-	if text[0] == '"' || text[0] == ' ' || text[0] == '\t' {
+	if text[0] == ' ' || text[0] == '\t' {
 		return false
 	}
 	last, _ := utf8.DecodeLastRuneInString(text)
@@ -60,6 +60,8 @@ func quoteText(text string) string {
 		switch r {
 		case '\\':
 			b.WriteString(`\\`)
+		case '"':
+			b.WriteString(`\"`)
 		case '\n':
 			b.WriteString(`\n`)
 		case '\r':
@@ -103,7 +105,7 @@ func renderHeredoc(text string, level int) string {
 	}
 	indent := strings.Repeat("    ", level+1)
 	var b strings.Builder
-	b.WriteString("=<< ")
+	b.WriteString("< ")
 	b.WriteString(delimiter)
 	b.WriteByte('\n')
 	for _, line := range lines {
@@ -118,7 +120,7 @@ func renderHeredoc(text string, level int) string {
 	return b.String()
 }
 
-// RenderString renders a string value written at nesting level, including its '=' introducer.
+// RenderString renders a string value written at nesting level, including its value introducer.
 func RenderString(text string, level int) string {
 	if text == "" {
 		return "="
@@ -129,7 +131,7 @@ func RenderString(text string, level int) string {
 	if heredocOK(text) {
 		return renderHeredoc(text, level)
 	}
-	return "= " + quoteText(text)
+	return quoteText(text)
 }
 
 type writeFrame struct {
@@ -193,7 +195,7 @@ func WriteText(tree Value, opts ...Options) (string, error) {
 		level := f.level
 		switch value.kind {
 		case KindNull:
-			out.WriteString(prefix + "=~\n")
+			out.WriteString(prefix + "~\n")
 		case KindString:
 			if err := checkText(value.str, "string"); err != nil {
 				return "", err
@@ -202,26 +204,18 @@ func WriteText(tree Value, opts ...Options) (string, error) {
 			out.WriteString(RenderString(value.str, level))
 			out.WriteByte('\n')
 		case KindMap:
-			if len(value.entries) == 0 {
-				out.WriteString(prefix + "={}\n")
-				continue
-			}
 			depth := level + 1
 			if maxDepth > 0 && depth > maxDepth {
 				return "", &WriteError{Category: "RESOURCE_LIMIT_EXCEEDED", Reason: fmt.Sprintf("nesting exceeds the limit of %d", maxDepth)}
 			}
-			out.WriteString(prefix + "={\n")
+			out.WriteString(prefix + "{\n")
 			stack = append(stack, writeFrame{entries: value.entries, level: depth, closer: "}", isMap: true})
 		case KindArray:
-			if len(value.items) == 0 {
-				out.WriteString(prefix + "=[]\n")
-				continue
-			}
 			depth := level + 1
 			if maxDepth > 0 && depth > maxDepth {
 				return "", &WriteError{Category: "RESOURCE_LIMIT_EXCEEDED", Reason: fmt.Sprintf("nesting exceeds the limit of %d", maxDepth)}
 			}
-			out.WriteString(prefix + "=[\n")
+			out.WriteString(prefix + "[\n")
 			stack = append(stack, writeFrame{items: value.items, level: depth, closer: "]", isMap: false})
 		default:
 			return "", &WriteError{Category: "INVALID_TREE", Reason: "a value must be a string, null, map, or array"}

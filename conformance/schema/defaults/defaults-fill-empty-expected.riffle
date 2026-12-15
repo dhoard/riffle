@@ -1,13 +1,13 @@
 name = service
-server ={
+server {
     host = localhost
     port = 8080
 }
-tags =[
+tags [
     = a
     = b
 ]
-banner =<< EOF
+banner < EOF
     line one
     line two
     EOF

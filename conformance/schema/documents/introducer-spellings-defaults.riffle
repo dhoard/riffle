@@ -1,0 +1,4 @@
+name = proxy
+label = "quoted"
+port = 1
+quoteLed = "a"

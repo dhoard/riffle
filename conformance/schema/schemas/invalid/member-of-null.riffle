@@ -1,21 +1,21 @@
 riffleSchema = 0.1.0
-root ={
+root {
     type = map
-    keys ={
-        choice ={
+    keys {
+        choice {
             type = null
             optional = true
         }
-        choices ={
+        choices {
             type = array
             optional = true
-            items ={
+            items {
                 type = null
             }
         }
     }
-    rules =[
-        ={
+    rules [
+        {
             rule = memberOf
             key = choice
             array = choices

@@ -22,13 +22,15 @@ class WhitespaceTest {
             # a line comment
             empty =
             bare = text
-            padded = "  padded  "
-            emptyMap ={}
-            emptyArray =[]
-            map ={
+            padded "  padded  "
+            emptyMap {
+            }
+            emptyArray [
+            ]
+            map {
                 inner = value
             }
-            array =[
+            array [
                 = one
                 = two
             ]
@@ -72,7 +74,7 @@ class WhitespaceTest {
 
     @Test
     void onlyWhitespaceInsideTheValueIsKept() {
-        RiffleObject root = Riffle.parse("\t a = \t interior  spaces \t \n\t b = \t \"  padded  \" \t \n\t c = \t \n");
+        RiffleObject root = Riffle.parse("\t a = \t interior  spaces \t \n\t b \t \"  padded  \" \t \n\t c = \t \n");
 
         assertThat(root.get("a").asString()).isEqualTo("interior  spaces");
         assertThat(root.get("b").asString()).isEqualTo("  padded  ");
@@ -86,12 +88,12 @@ class WhitespaceTest {
 
     @Test
     void rawBlockDelimitersTolerateWhitespaceAtBothEnds() {
-        RiffleObject expected = Riffle.parse("k =<< EOF\n    one\n    two\n    EOF\n");
+        RiffleObject expected = Riffle.parse("k < EOF\n    one\n    two\n    EOF\n");
 
         for (String indent : INDENTS) {
             for (String suffix : TRAILING) {
                 // Content lines take the indentation but no trailing whitespace: theirs is data.
-                String document = indent + "k =<< EOF" + suffix + "\n"
+                String document = indent + "k < EOF" + suffix + "\n"
                         + indent + "    one\n"
                         + indent + "    two\n"
                         + indent + "    EOF" + suffix + "\n";
@@ -106,7 +108,7 @@ class WhitespaceTest {
 
     @Test
     void rawBlockContentKeepsItsTrailingWhitespace() {
-        assertThat(Riffle.parse("k =<< EOF\n    text  \n    EOF\n").get("k").asString())
+        assertThat(Riffle.parse("k < EOF\n    text  \n    EOF\n").get("k").asString())
                 .isEqualTo("text  ");
     }
 }

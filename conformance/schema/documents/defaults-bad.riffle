@@ -1,5 +1,5 @@
 port = eighty
-options ={
+options {
     verbose = maybe
     level = 1.5
 }

@@ -1,6 +1,6 @@
 inner = a"b
-four = """"
-five = """""
-quoteOnly = """
+four = ""
+five = """
+quoteOnly = "
 quotedHash = #
-spaced = "  a  "
+spaced "  a  "

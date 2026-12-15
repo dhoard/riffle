@@ -6,9 +6,10 @@ pattern = path//segment
 slashes = a // b
 value = hello # part of the value
 count = 42
-list =[
+list [
     = first
     # inside a collection
     = second
 ]
-empty ={}
+empty {
+}

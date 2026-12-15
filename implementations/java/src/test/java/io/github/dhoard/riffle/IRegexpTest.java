@@ -332,12 +332,12 @@ class IRegexpTest {
 
         String schema = """
                 riffleSchema = 0.1.0
-                root ={
+                root {
                     type = map
-                    keys ={
-                        x ={
+                    keys {
+                        x {
                             type = string
-                            pattern = "((a{100}){100}){100}"
+                            pattern = ((a{100}){100}){100}
                         }
                     }
                 }
@@ -359,8 +359,8 @@ class IRegexpTest {
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("nest");
 
-        String schema = "riffleSchema = 0.1.0\nroot ={\n    type = map\n    keys ={\n        x ={\n"
-                + "            type = string\n            pattern = \"" + tooDeep + "\"\n"
+        String schema = "riffleSchema = 0.1.0\nroot {\n    type = map\n    keys {\n        x {\n"
+                + "            type = string\n            pattern \"" + tooDeep + "\"\n"
                 + "        }\n    }\n}\n";
         assertThatThrownBy(() -> RiffleSchema.parse(schema))
                 .isInstanceOf(RiffleSchemaException.class)

@@ -1,18 +1,18 @@
 riffleSchema = 0.1.0
-root ={
+root {
     type = map
-    keys ={
-        k ={
+    keys {
+        k {
             type = map
             optional = true
-            default ={
+            default {
                 a = x
             }
-            keys ={
-                a ={
+            keys {
+                a {
                     type = integer
                 }
-                b ={
+                b {
                     type = ref
                     definition = nope
                     optional = true

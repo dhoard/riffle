@@ -8,11 +8,11 @@ import java.util.List;
 
 /**
  * Line-oriented parser for Riffle: one entry or element per line, collections on their own lines,
- * and every value introduced by {@code =}.
+ * and every value started by one of the six value introducers {@code = " ~ { [ <}.
  *
  * <p>Lines are scanned in one pass with three modes: normal mode, block-comment mode and heredoc
  * mode. In normal mode a line is blank, a comment, a map entry, an array element, or a closer. Map
- * entries and array elements share one value classifier on the suffix that starts at {@code =}.</p>
+ * entries and array elements share one value classifier that dispatches on the introducer.</p>
  *
  * <p>Before any line is read, the whole document is checked once for document-level faults. The line
  * scanner therefore never meets malformed UTF-8, a lone carriage return, or a misplaced
@@ -72,13 +72,10 @@ final class RiffleParser {
                         start);
             }
             if (frame.map) {
-                int equals = readKey(raw, start, index, frame);
+                int introducer = readKey(raw, start, index, frame);
                 RifflePath memberPath = frame.path.key(frame.key);
-                readValue(raw, equals, index, memberPath, frame, stack);
+                readValue(raw, introducer, index, memberPath, frame, stack);
             } else {
-                if (first != '=') {
-                    throw error(RiffleError.INVALID_VALUE, "an array element must start with '='", index, start);
-                }
                 RifflePath elementPath = frame.path.index(frame.values.size());
                 readValue(raw, start, index, elementPath, frame, stack);
             }
@@ -87,36 +84,24 @@ final class RiffleParser {
     }
 
     /**
-     * Reads the key of one map entry and returns the index of its {@code =} introducer. The
-     * introducer is located before the key alphabet and duplicates are checked, and the required
-     * separator before it is checked after them.
+     * Reads the key of one map entry and returns the index of its value introducer. The introducer
+     * is the first of {@code = " ~ { [ <} on the line; it is located before the key alphabet and
+     * duplicates are checked, and the required separator before it is checked after them.
      */
     private int readKey(String raw, int start, int lineIndex, Frame frame) {
-        int equals;
-        String key;
-        boolean separated;
-        if (raw.charAt(start) == '"') {
-            Quoted quoted = quotedKey(raw, start, lineIndex);
-            int pos = Syntax.firstNonWhitespace(raw, quoted.end);
-            if (pos >= raw.length() || raw.charAt(pos) != '=') {
-                throw error(
-                        RiffleError.MISSING_ENTRY_DELIMITER,
-                        "expected '=' after the key",
-                        lineIndex,
-                        Math.min(pos, raw.length()));
-            }
-            key = quoted.text;
-            equals = pos;
-            separated = pos > quoted.end;
-        } else {
-            equals = raw.indexOf('=', start);
-            if (equals < 0) {
-                throw error(RiffleError.MISSING_ENTRY_DELIMITER, "expected '=' after the key", lineIndex, start);
-            }
-            String rawKey = raw.substring(start, equals);
-            key = Syntax.trim(rawKey);
-            separated = !rawKey.isEmpty() && Syntax.isHorizontalWhitespace(rawKey.charAt(rawKey.length() - 1));
+        // Keys are never quoted: the line is scanned to the first value introducer and the text
+        // before it, with trailing horizontal whitespace removed, is the key.
+        int introducer = start;
+        while (introducer < raw.length() && !Syntax.isValueIntroducer(raw.charAt(introducer))) {
+            introducer++;
         }
+        if (introducer >= raw.length()) {
+            throw error(
+                    RiffleError.MISSING_ENTRY_DELIMITER, "expected a value introducer after the key", lineIndex, start);
+        }
+        String rawKey = raw.substring(start, introducer);
+        String key = Syntax.trim(rawKey);
+        boolean separated = !rawKey.isEmpty() && Syntax.isHorizontalWhitespace(rawKey.charAt(rawKey.length() - 1));
         if (!Syntax.isValidKey(key)) {
             throw error(
                     RiffleError.INVALID_KEY,
@@ -130,91 +115,72 @@ final class RiffleParser {
         if (!separated) {
             throw error(
                     RiffleError.MISSING_ENTRY_DELIMITER,
-                    "a space or tab is required between the key and '='",
+                    "a space or tab is required between the key and its value introducer",
                     lineIndex,
-                    equals);
+                    introducer);
         }
         frame.key = key;
         frame.keyLocations.put(key, at(lineIndex, start));
-        return equals;
+        return introducer;
     }
 
-    /** Reads one value introduced by the {@code =} at {@code equals}. */
-    private void readValue(String line, int equals, int lineIndex, RifflePath path, Frame frame, Deque<Frame> stack) {
+    /** Classifies and reads the value whose introducer is at {@code at} (spec §9.2.2). */
+    private void readValue(String line, int at, int lineIndex, RifflePath path, Frame frame, Deque<Frame> stack) {
+        switch (line.charAt(at)) {
+            case '=' -> literal(line, at, lineIndex, path, frame);
+            case '"' -> {
+                Quoted quoted = escapedValue(line, at, lineIndex);
+                onlyWhitespace(line, quoted.end, lineIndex);
+                attach(frame, new RiffleString(quoted.text, path, at(lineIndex, at)));
+            }
+            case '~' -> {
+                onlyWhitespace(line, at + 1, lineIndex);
+                attach(frame, new RiffleNull(path, at(lineIndex, at)));
+            }
+            case '{', '[' -> collection(line, at, lineIndex, path, frame, stack);
+            case '<' -> heredocOpener(line, at, lineIndex, path, frame);
+            default ->
+                throw error(
+                        RiffleError.INVALID_VALUE,
+                        "a value starts with '=', '\"', '~', '{', '[', or '<'",
+                        lineIndex,
+                        at);
+        }
+    }
+
+    /** Reads literal text: {@code =} alone, or {@code =}, a space or tab, and text to the end of the line. */
+    private void literal(String line, int equals, int lineIndex, RifflePath path, Frame frame) {
         int length = line.length();
         int from = equals + 1;
-        if (from >= length || Syntax.firstNonWhitespace(line, from) >= length) {
+        if (Syntax.firstNonWhitespace(line, from) >= length) {
             attach(frame, new RiffleString("", path, at(lineIndex, from)));
             return;
         }
-        char first = line.charAt(from);
-        if (first == '~') {
-            onlyWhitespace(line, from + 1, lineIndex);
-            attach(frame, new RiffleNull(path, at(lineIndex, equals)));
-            return;
+        if (!Syntax.isHorizontalWhitespace(line.charAt(from))) {
+            throw error(RiffleError.INVALID_VALUE, "literal text needs a space or tab after '='", lineIndex, from);
         }
-        if (first == '<') {
-            if (from + 1 >= length || line.charAt(from + 1) != '<') {
-                throw error(
-                        RiffleError.INVALID_VALUE,
-                        "a string starting with '<' needs a space after '='",
-                        lineIndex,
-                        from);
-            }
-            heredocOpener(line, from + 2, equals, lineIndex, path, frame);
-            return;
-        }
-        if (first == '{' || first == '[') {
-            collection(line, from, lineIndex, path, frame, stack);
-            return;
-        }
-        if (Syntax.isHorizontalWhitespace(first)) {
-            int valueStart = Syntax.firstNonWhitespace(line, from);
-            RiffleLocation location = at(lineIndex, valueStart);
-            if (line.charAt(valueStart) == '"') {
-                Quoted quoted = quotedValue(line, valueStart, lineIndex);
-                onlyWhitespace(line, quoted.end, lineIndex);
-                attach(frame, new RiffleString(quoted.text, path, location));
-            } else {
-                attach(frame, bareString(line, valueStart, lineIndex, path, location));
-            }
-            return;
-        }
-        throw error(
-                RiffleError.INVALID_VALUE,
-                "a value operator must be '= ', '=~', '=<<', '={', or '=['; a string needs a space after '='",
-                lineIndex,
-                from);
+        int valueStart = Syntax.firstNonWhitespace(line, from);
+        attach(frame, literalText(line, valueStart, lineIndex, path, at(lineIndex, valueStart)));
     }
 
     private void collection(String line, int at, int lineIndex, RifflePath path, Frame frame, Deque<Frame> stack) {
-        int length = line.length();
         char open = line.charAt(at);
-        char close = open == '{' ? '}' : ']';
         RiffleLocation location = at(lineIndex, at);
-        if (at + 1 < length && line.charAt(at + 1) == close) {
-            onlyWhitespace(line, at + 2, lineIndex);
-            if (open == '{') {
-                attach(frame, new RiffleObject(new LinkedHashMap<>(), null, path, location));
-            } else {
-                attach(frame, new RiffleArray(new ArrayList<>(), path, location));
-            }
-            return;
-        }
-        openerLast(
-                line,
-                at + 1,
-                lineIndex,
-                open,
-                close,
-                open == '{' ? "a map" : "an array",
-                open == '{' ? "entries" : "elements");
+        onlyWhitespace(line, at + 1, lineIndex);
         checkDepth(frame.depth + 1, location);
         stack.push(Frame.child(open == '{', location, path, frame.depth + 1));
     }
 
-    private void heredocOpener(String line, int from, int equals, int lineIndex, RifflePath path, Frame frame) {
+    private void heredocOpener(String line, int introducer, int lineIndex, RifflePath path, Frame frame) {
         int length = line.length();
+        int from = introducer + 1;
+        if (from >= length || !Syntax.isHorizontalWhitespace(line.charAt(from))) {
+            throw error(
+                    RiffleError.INVALID_VALUE,
+                    "a heredoc needs a space or tab between '<' and its delimiter",
+                    lineIndex,
+                    from);
+        }
         int start = Syntax.firstNonWhitespace(line, from);
         if (start >= length) {
             throw error(
@@ -241,7 +207,7 @@ final class RiffleParser {
             throw error(
                     RiffleError.TRAILING_TOKENS, "unexpected text after the heredoc delimiter", lineIndex, trailing);
         }
-        attach(frame, heredoc(lineIndex, equals, delimiter, path));
+        attach(frame, heredoc(lineIndex, introducer, delimiter, path));
     }
 
     private static void attach(Frame parent, RiffleValue value) {
@@ -403,30 +369,6 @@ final class RiffleParser {
                 && Syntax.firstNonWhitespace(line, start + 2) >= line.length();
     }
 
-    /** Requires that an opener is the last syntactic token on its line. */
-    private void openerLast(
-            String line, int from, int lineIndex, char open, char close, String collection, String contents) {
-        int i = Syntax.firstNonWhitespace(line, from);
-        if (i >= line.length()) {
-            return;
-        }
-        if (line.charAt(i) == close && Syntax.firstNonWhitespace(line, i + 1) >= line.length()) {
-            throw error(
-                    RiffleError.UNSUPPORTED_INLINE_COLLECTION,
-                    "an empty collection is written '" + open + close + "' with no spaces, or '" + open + "' and '"
-                            + close + "' on separate lines",
-                    lineIndex,
-                    i);
-        }
-        throw error(
-                RiffleError.UNSUPPORTED_INLINE_COLLECTION,
-                "an inline collection is not supported; to write " + collection + ", put '" + open
-                        + "' at the end of the line, the " + contents + " on the following lines, and '" + close
-                        + "' on its own line",
-                lineIndex,
-                i);
-    }
-
     /** Requires that only whitespace follows {@code from} on its line. */
     private void onlyWhitespace(String line, int from, int lineIndex) {
         int i = Syntax.firstNonWhitespace(line, from);
@@ -490,14 +432,14 @@ final class RiffleParser {
                 column);
     }
 
-    private RiffleString bareString(String line, int from, int lineIndex, RifflePath path, RiffleLocation location) {
+    private RiffleString literalText(String line, int from, int lineIndex, RifflePath path, RiffleLocation location) {
         int end = Syntax.trimEnd(line, from);
         String text = line.substring(from, end);
         for (int i = 0; i < text.length(); i++) {
             if (Syntax.isControl(text.charAt(i))) {
                 throw error(
                         RiffleError.INVALID_CHARACTER,
-                        "control character in a bare string; quote and escape it",
+                        "control character in literal text; use an escaped string",
                         lineIndex,
                         from + i);
             }
@@ -505,55 +447,40 @@ final class RiffleParser {
         return new RiffleString(text, path, location);
     }
 
-    // ---------------------------------------------------------------- quoted strings
+    // ---------------------------------------------------------------- escaped strings
 
     private record Quoted(String text, int end) {}
 
     /**
-     * Parses a quoted key. A key ends at its first unescaped quote; only the text after that
-     * closing quote and optional horizontal whitespace may hold the {@code =} introducer. Escape
-     * sequences never contain a literal quote outside of {@code \"}, so skipping one character
-     * after a backslash is sufficient to find the key's delimiter. Any malformed escape is reported
-     * by {@link #decodeBody} at its original position.
+     * Parses an explicit escaped string whose opening quote is at {@code start}. The closing
+     * delimiter is the first unescaped quote on the line; it is located before the interior is
+     * decoded, so a missing closer is reported before an invalid escape.
      */
-    private Quoted quotedKey(String line, int start, int lineIndex) {
-        int end = Syntax.trimEnd(line, start);
-        int i = start + 1;
-        while (i < end) {
-            char c = line.charAt(i);
-            if (c == '"') {
-                return new Quoted(decodeBody(line, start + 1, i, lineIndex), i + 1);
-            }
-            if (c == '\\') {
-                if (i + 1 >= end) {
-                    throw error(RiffleError.INVALID_ESCAPE, "unterminated escape", lineIndex, i);
-                }
-                i++;
-            }
-            i++;
-        }
-        throw error(RiffleError.UNTERMINATED_STRING, "unterminated quoted string", lineIndex, start);
-    }
-
-    /**
-     * Parses an EOL-delimited quoted value. The closing delimiter is the last quote on the line, so
-     * interior quotes are literal data. Nothing may follow the closing quote but whitespace.
-     */
-    private Quoted quotedValue(String line, int start, int lineIndex) {
-        int closing = lastQuote(line, start + 1, line.length());
+    private Quoted escapedValue(String line, int start, int lineIndex) {
+        int closing = closingQuote(line, start);
         if (closing < 0) {
-            throw error(RiffleError.UNTERMINATED_STRING, "unterminated quoted string", lineIndex, start);
+            throw error(RiffleError.UNTERMINATED_STRING, "unterminated escaped string", lineIndex, start);
         }
         return new Quoted(decodeBody(line, start + 1, closing, lineIndex), closing + 1);
     }
 
-    /** Returns the last quote in {@code [from, to)}, or {@code -1}. */
-    private static int lastQuote(String line, int from, int to) {
-        int index = line.lastIndexOf('"', to - 1);
-        return index >= from ? index : -1;
+    /**
+     * Returns the first unescaped quote after {@code opening}, or {@code -1}. A backslash skips the
+     * character after it without validating the escape, so runs of backslashes pair off.
+     */
+    private static int closingQuote(String line, int opening) {
+        for (int i = opening + 1; i < line.length(); i++) {
+            char c = line.charAt(i);
+            if (c == '\\') {
+                i++;
+            } else if (c == '"') {
+                return i;
+            }
+        }
+        return -1;
     }
 
-    /** Decodes the shared escape vocabulary in {@code [from, to)}; quotes in the span are literal. */
+    /** Decodes the escape vocabulary of an escaped string in {@code [from, to)}. */
     private String decodeBody(String line, int from, int to, int lineIndex) {
         StringBuilder out = new StringBuilder();
         int i = from;
@@ -583,7 +510,10 @@ final class RiffleParser {
             }
             if (Syntax.isControl(c)) {
                 throw error(
-                        RiffleError.INVALID_CHARACTER, "control character in a quoted string; escape it", lineIndex, i);
+                        RiffleError.INVALID_CHARACTER,
+                        "control character in an escaped string; escape it",
+                        lineIndex,
+                        i);
             }
             out.append(c);
             i++;

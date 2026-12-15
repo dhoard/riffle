@@ -1,45 +1,45 @@
 riffleSchema = 0.1.0
-root ={
+root {
     type = map
-    keys ={
-        shape ={
+    keys {
+        shape {
             type = taggedUnion
             discriminator = kind
-            cases ={
-                circle ={
+            cases {
+                circle {
                     type = map
-                    keys ={
-                        radius ={
+                    keys {
+                        radius {
                             type = decimal
                         }
                     }
                 }
-                square ={
+                square {
                     type = map
-                    keys ={
-                        kind ={
+                    keys {
+                        kind {
                             type = string
                             optional = true
                         }
-                        side ={
+                        side {
                             type = decimal
                         }
                     }
                 }
             }
         }
-        mode ={
+        mode {
             type = kindUnion
-            string ={
+            string {
                 type = map
             }
         }
-        value ={
+        value {
             type = kindUnion
-            map ={
+            map {
                 type = integer
             }
-            array ={
+            array {
                 type = string
             }
         }

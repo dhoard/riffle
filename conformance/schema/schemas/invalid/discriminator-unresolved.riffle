@@ -1,12 +1,12 @@
 riffleSchema = 0.1.0
-root ={
+root {
     type = taggedUnion
     discriminator = kind
-    cases ={
-        a ={
+    cases {
+        a {
             type = map
-            keys ={
-                kind ={
+            keys {
+                kind {
                     type = ref
                     definition = missing
                 }

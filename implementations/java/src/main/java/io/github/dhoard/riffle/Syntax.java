@@ -15,9 +15,17 @@ final class Syntax {
         return c == ' ' || c == '\t';
     }
 
-    /** Control characters are invalid in bare and quoted strings. */
+    /** Control characters are invalid in literal and escaped strings. */
     static boolean isControl(char c) {
         return c < 0x20 || c == 0x7F;
+    }
+
+    /**
+     * Returns whether {@code c} is one of the six value introducers {@code = " ~ { [ <}. None of them
+     * is legal in a key, so the first one on a map line ends the key.
+     */
+    static boolean isValueIntroducer(char c) {
+        return c == '=' || c == '"' || c == '~' || c == '{' || c == '[' || c == '<';
     }
 
     /** Returns the index of the first non-whitespace character, or {@code length}. */
@@ -46,8 +54,8 @@ final class Syntax {
 
     /**
      * Returns whether {@code key} is a Riffle key at all (LANGUAGE_SPEC.md §6.2). The alphabet is
-     * the same however the key is spelled, so a quoted key that decodes to text outside it is not a
-     * key, and every key a parser or a caller accepts can be written bare.
+     * the only key syntax, so a key cannot be quoted or escaped, and every key a parser or a caller
+     * accepts can be written literally.
      */
     static boolean isValidKey(String key) {
         if (key.isEmpty() || !isKeyStart(key.charAt(0))) {
@@ -72,12 +80,12 @@ final class Syntax {
     }
 
     /**
-     * Returns whether {@code text} can be written as a bare value without changing meaning. Only a
-     * leading double quote is structural; a byte-order mark, control character, or edge horizontal
-     * whitespace cannot appear in a bare value.
+     * Returns whether {@code text} can be written as literal text after {@code = } without changing
+     * meaning. No character is structural after the separator; a byte-order mark, control character,
+     * or edge horizontal whitespace cannot appear in literal text.
      */
     static boolean isBareValue(String text) {
-        if (text.isEmpty() || text.charAt(0) == '"') {
+        if (text.isEmpty()) {
             return false;
         }
         if (isHorizontalWhitespace(text.charAt(0)) || isHorizontalWhitespace(text.charAt(text.length() - 1))) {
@@ -127,34 +135,30 @@ final class Syntax {
     /**
      * Returns {@code text} as a quoted path segment (LANGUAGE_SPEC.md §10.1). A path segment is not a
      * map key, so it may hold text a key cannot; the quoted form is for a diagnostic that names such
-     * a segment, because an accepted path never needs quoting. A printed segment is read back with
-     * the first-unescaped-quote rule of §5.2.
+     * a segment, because an accepted path never needs quoting. The quoted form is display syntax
+     * only and is never parsed as a document key.
      */
     static String quotePathSegment(String text) {
-        return quote(text, true);
+        return quote(text);
     }
 
-    /**
-     * Returns {@code text} as an EOL-delimited quoted value with literal interior quotes.
-     */
+    /** Returns {@code text} as an explicit escaped string (LANGUAGE_SPEC.md §5.2). */
     static String quoteValue(String text) {
-        return quote(text, false);
+        return quote(text);
     }
 
     /**
-     * Returns {@code text} as a quoted string with the supported escapes. Control characters and
-     * byte-order marks are escaped, because neither may appear literally in a quoted string. A
-     * value's interior quotes stay literal because the closing delimiter is the last quote on the
-     * line; a quoted key escapes them because a key ends at the first unescaped quote
-     * (LANGUAGE_SPEC.md §5.2).
+     * Returns {@code text} as an escaped string with the canonical escapes. Quotes, backslashes,
+     * control characters, and byte-order marks are escaped, because none may appear literally
+     * between the quotes (LANGUAGE_SPEC.md §5.2, §11.2).
      */
-    private static String quote(String text, boolean key) {
+    private static String quote(String text) {
         StringBuilder out = new StringBuilder(text.length() + 2);
         out.append('"');
         for (int i = 0; i < text.length(); i++) {
             char c = text.charAt(i);
             switch (c) {
-                case '"' -> out.append(key ? "\\\"" : "\"");
+                case '"' -> out.append("\\\"");
                 case '\\' -> out.append("\\\\");
                 case '\n' -> out.append("\\n");
                 case '\r' -> out.append("\\r");

@@ -1,0 +1,75 @@
+# Data document that satisfies examples/schema-syntax.schema.riffle.
+name = gateway
+mode = production
+allowedCode = 201
+ratio = 0.5
+rate = 1.5
+enabled = true
+note ~
+metadata {
+    owner = platform
+    tags [
+        = stable
+        = public
+    ]
+}
+address {
+    host = gateway.example.org
+    port = 443
+}
+env {
+    STAGE = prod
+    REGION = eu
+}
+fixedMap {
+    first = one
+    second = two
+}
+uniqueValues [
+    = 1.5
+    = 2.25
+]
+records [
+    {
+        id = 1
+        label = primary
+    }
+    {
+        id = 2
+    }
+]
+shape {
+    kind = circle
+    radius = 2.5
+}
+variant = 42
+variants [
+    = 7
+    {
+        flag = yes
+    }
+    [
+        = item
+    ]
+    ~
+]
+tree {
+    name = root
+    children [
+        {
+            name = leaf
+        }
+    ]
+}
+choice = alpha
+choices [
+    = alpha
+    = beta
+]
+command = run
+timeout = 5
+stage = deploy
+stages [
+    = deploy
+    = verify
+]

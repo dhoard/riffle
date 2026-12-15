@@ -1,13 +1,13 @@
 name = example
 empty =
-emptyQuoted = ""
-nullable =~
+emptyQuoted =
+nullable ~
 literalNull = null
 literalTilde = ~
 literalMap = {}
 literalArray = []
 literalHeredoc = << EOF
-literalOperator = =<< EOF
+literalOperator = =< EOF
 color = #FF0000
 pattern = [a-z]+
 package = @example/core
@@ -21,35 +21,39 @@ commentBlock = /#x
 commentClose = #/x
 commentSlashStar = /*x
 commentSlashSlash = //x
-tripleQuote = """
+tripleQuote = "
 tabbed	=	tab value
-settings ={
+settings {
     enabled = true
     endpoint = https://example.org/api#fragment
-    fallback =~
+    fallback ~
 }
-items =[
+items [
     = foo
     = bar
     =
-    =~
+    ~
     = << EOF
-    ={}
-    =[]
-    ={
+    {
+    }
+    [
+    ]
+    {
         name = nested
     }
-    =[
+    [
         = inner
     ]
-    =<< EOF
+    < EOF
         Multiline
         value
         EOF
 ]
-empty-map ={}
-empty-array =[]
-content =<< MARKDOWN
+empty-map {
+}
+empty-array [
+]
+content < MARKDOWN
     # Introduction
 
     Arbitrary multiline text, including quotes, comments and code.

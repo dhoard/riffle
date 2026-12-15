@@ -13,26 +13,26 @@ import org.junit.jupiter.params.provider.ValueSource;
 class SchemaMalformedReferenceTest {
     private static String prefix(boolean cycle) {
         return "riffleSchema = 0.1.0\n"
-                + (cycle ? "definitions ={\nbroken ={\ntype = ref\ndefinition = broken\n}\n}\n" : "");
+                + (cycle ? "definitions {\nbroken {\ntype = ref\ndefinition = broken\n}\n}\n" : "");
     }
 
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
     void memberOfDoesNotDereferenceAnUnresolvedArrayNode(boolean cycle) {
         String schema = prefix(cycle) + """
-                root ={
+                root {
                     type = map
-                    keys ={
-                        selected ={
+                    keys {
+                        selected {
                             type = string
                         }
-                        allowed ={
+                        allowed {
                             type = ref
                             definition = broken
                         }
                     }
-                    rules =[
-                        ={
+                    rules [
+                        {
                             rule = memberOf
                             key = selected
                             array = allowed
@@ -47,17 +47,17 @@ class SchemaMalformedReferenceTest {
     @ValueSource(booleans = {false, true})
     void aDefaultDoesNotValidateThroughAnUnresolvedChild(boolean cycle) {
         String schema = prefix(cycle) + """
-                root ={
+                root {
                     type = map
-                    keys ={
-                        value ={
+                    keys {
+                        value {
                             type = map
                             optional = true
-                            default ={
+                            default {
                                 child = text
                             }
-                            keys ={
-                                child ={
+                            keys {
+                                child {
                                     type = ref
                                     definition = broken
                                 }
@@ -85,26 +85,27 @@ class SchemaMalformedReferenceTest {
     void aDefaultCannotEnterANonConsumingUnionCycleWhileTheSchemaIsLoading() {
         String schema = """
                 riffleSchema = 0.1.0
-                definitions ={
-                    broken ={
+                definitions {
+                    broken {
                         type = kindUnion
-                        string ={
+                        string {
                             type = string
                         }
-                        map ={
+                        map {
                             type = ref
                             definition = broken
                         }
                     }
                 }
-                root ={
+                root {
                     type = map
-                    keys ={
-                        value ={
+                    keys {
+                        value {
                             type = ref
                             definition = broken
                             optional = true
-                            default ={}
+                            default {
+                            }
                         }
                     }
                 }

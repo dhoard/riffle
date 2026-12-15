@@ -10,7 +10,7 @@ nested : {}
 #/
 name = keeper
 
-service ={
+service {
     # region inside a map body
     /#
     host : placeholder
@@ -19,7 +19,7 @@ service ={
     host = real
 }
 
-values =[
+values [
     = first
     /#
     second

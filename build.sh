@@ -290,7 +290,7 @@ import java.util.List;
 
 public final class Smoke {
     public static void main(String[] args) throws Exception {
-        String text = "port = 8080\nnullable =~\n";
+        String text = "port = 8080\nnullable ~\n";
         RiffleObject doc = Riffle.parse(text);
         if (!Riffle.write(doc).equals(text)) {
             throw new RuntimeException("canonical write mismatch");
@@ -409,8 +409,8 @@ import sys
 import riffle
 
 assert os.path.abspath(riffle.__file__).startswith(os.path.abspath(sys.prefix)), riffle.__file__
-doc = riffle.parse(b"port = 8080\nnullable =~\n")
-assert riffle.write(doc) == b"port = 8080\nnullable =~\n"
+doc = riffle.parse(b"port = 8080\nnullable ~\n")
+assert riffle.write(doc) == b"port = 8080\nnullable ~\n"
 assert riffle.as_int64(riffle.get(doc, "/port")) == 8080
 assert riffle.is_null(riffle.get(doc, "/nullable"))
 schema = riffle.load_schema(riffle.META_SCHEMA_TEXT.encode("utf-8"))
@@ -512,7 +512,7 @@ import (
 )
 
 func main() {
-	doc, err := riffle.Parse([]byte("port = 8080\nnullable =~\n"))
+	doc, err := riffle.Parse([]byte("port = 8080\nnullable ~\n"))
 	if err != nil {
 		panic(err)
 	}
@@ -520,7 +520,7 @@ func main() {
 	if err != nil {
 		panic(err)
 	}
-	if string(out) != "port = 8080\nnullable =~\n" {
+	if string(out) != "port = 8080\nnullable ~\n" {
 		panic("canonical output mismatch")
 	}
 	port, err := riffle.Get(doc, "/port")
@@ -601,8 +601,8 @@ TOML
 use riffle::{parse, write, Schema};
 
 fn main() {
-    let doc = parse(b"port = 8080\nnullable =~\n").expect("parse");
-    assert_eq!(write(&doc).expect("write"), b"port = 8080\nnullable =~\n");
+    let doc = parse(b"port = 8080\nnullable ~\n").expect("parse");
+    assert_eq!(write(&doc).expect("write"), b"port = 8080\nnullable ~\n");
     assert_eq!(doc.get("/port").expect("get").as_i64().expect("int"), 8080);
     assert_eq!(doc.get("/nullable").expect("get").kind(), riffle::Kind::Null);
     let schema = Schema::load(riffle::META_SCHEMA_TEXT.as_bytes()).expect("load meta-schema");

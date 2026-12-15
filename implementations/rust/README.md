@@ -14,24 +14,24 @@ Rust implementation of **Riffle 0.1.0** (`LANGUAGE_SPEC.md`) and **Riffle schema
 use riffle::{parse, write, Schema, parse_with_schema, Kind};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let doc = parse(b"port = 8080\nnullable =~\n")?;
+    let doc = parse(b"port = 8080\nnullable ~\n")?;
     let port = doc.get("/port")?.as_i64()?;
     let nullable = doc.get("/nullable")?;
     assert_eq!(nullable.kind(), Kind::Null);
     let out = write(&doc)?;
-    assert_eq!(out, b"port = 8080\nnullable =~\n");
+    assert_eq!(out, b"port = 8080\nnullable ~\n");
 
     let schema = Schema::load(br#"
 riffleSchema = 0.1.0
-root ={
+root {
     type = map
-    keys ={
-        port ={
+    keys {
+        port {
             type = integer
             min = 1
             max = 65535
         }
-        label ={
+        label {
             type = string
             optional = true
             default = service
@@ -78,7 +78,9 @@ The §15 meta-schema is embedded with `include_str!` (`META_SCHEMA_TEXT` / `meta
 - Range-quantifier counts above 1000, group nesting above 100 levels, or more than 100,000 matcher
   states are rejected with `PatternError`.
 - No nesting limit is imposed unless `parse_with_options` / `write_with_options` /
-  `apply_defaults_with_limit` receive one.
+  `apply_defaults_with_limit` receive one. A supplied limit counts every explicit map or array
+  block, including empty blocks; the implicit root map is depth zero, and strings, nulls, heredocs,
+  and comments do not count.
 
 ## Build, test and conformance
 

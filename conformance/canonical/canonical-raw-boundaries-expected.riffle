@@ -1,40 +1,40 @@
-endsWithNewline =<< EOF
+endsWithNewline < EOF
     a
 
     EOF
-onlyNewline =<< EOF
+onlyNewline < EOF
 
 
     EOF
-leadingNewline =<< EOF
+leadingNewline < EOF
 
     a
     EOF
-tripleLine =<< EOF
+tripleLine < EOF
     a
     """
     b
     EOF
-paddedTriple =<< EOF
+paddedTriple < EOF
     a
       """  
     b
     EOF
-multiCr = "a\nb\rc"
-multiTab =<< EOF
+multiCr "a\nb\rc"
+multiTab < EOF
     a	b
     c
     EOF
-multiControl = "a\u0001\nb"
-multiBom = "a\n\uFEFFb"
-wsLines =<< EOF
+multiControl "a\u0001\nb"
+multiBom "a\n\uFEFFb"
+wsLines < EOF
     a
        
 
     b  
     EOF
-list =[
-    =<< EOF
+list [
+    < EOF
         x
         y
         EOF

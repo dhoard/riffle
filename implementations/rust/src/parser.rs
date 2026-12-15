@@ -142,7 +142,7 @@ fn decode_escapes(span: &str, lineno: usize, column: usize) -> Result<String, Pa
                     u32::from_str_radix(s, 16).ok()
                 }
             };
-            let cp = hex4(&span[i + 2..i + 6]).ok_or_else(|| {
+            let cp = span.get(i + 2..i + 6).and_then(hex4).ok_or_else(|| {
                 parse_error("INVALID_ESCAPE", lineno, column + i, "malformed \\u escape")
             })?;
             if cp == 0 {
@@ -156,7 +156,7 @@ fn decode_escapes(span: &str, lineno: usize, column: usize) -> Result<String, Pa
             if (0xD800..=0xDBFF).contains(&cp) {
                 let mut combined: Option<char> = None;
                 if i + 12 <= bytes.len() && bytes[i + 6] == b'\\' && bytes[i + 7] == b'u' {
-                    if let Some(lo) = hex4(&span[i + 8..i + 12]) {
+                    if let Some(lo) = span.get(i + 8..i + 12).and_then(hex4) {
                         if (0xDC00..=0xDFFF).contains(&lo) {
                             let scalar = 0x10000 + ((cp - 0xD800) << 10) + (lo - 0xDC00);
                             combined = char::from_u32(scalar);
@@ -207,7 +207,7 @@ fn decode_escapes(span: &str, lineno: usize, column: usize) -> Result<String, Pa
                 "INVALID_CHARACTER",
                 lineno,
                 column + i,
-                "control character in a quoted string",
+                "control character in an escaped string",
             ));
         }
         out.push(ch);
@@ -233,6 +233,11 @@ fn is_valid_key(text: &str) -> bool {
     crate::value::is_valid_key(text)
 }
 
+/// Whether `b` is one of the six value introducers `= " ~ { [ <`.
+fn is_introducer(b: u8) -> bool {
+    matches!(b, b'=' | b'"' | b'~' | b'{' | b'[' | b'<')
+}
+
 fn read_key(
     raw: &str,
     start: usize,
@@ -240,75 +245,30 @@ fn read_key(
     doc: &Doc,
     top_node: NodeId,
 ) -> Result<(String, usize), ParseError> {
-    let bytes = raw.as_bytes();
-    let n = bytes.len();
-    let key: String;
-    let equals: usize;
-    let separated: bool;
-    if bytes[start] == b'"' {
-        let end = trim_end_ws(raw, start);
-        let mut j = start + 1;
-        let mut found = false;
-        while j < end {
-            let b = bytes[j];
-            if b == b'"' {
-                found = true;
-                break;
-            }
-            if b == b'\\' {
-                if j + 1 >= end {
-                    return Err(parse_error(
-                        "INVALID_ESCAPE",
-                        lineno,
-                        j + 1,
-                        "backslash with nothing to escape",
-                    ));
-                }
-                j += 1;
-            }
-            j += 1;
-        }
-        if !found {
-            return Err(parse_error(
-                "UNTERMINATED_STRING",
-                lineno,
-                start + 1,
-                "quoted key has no closing quote",
-            ));
-        }
-        key = decode_escapes(&raw[start + 1..j], lineno, start + 2)?;
-        let pos = first_non_ws(raw, j + 1);
-        if pos >= n || bytes[pos] != b'=' {
-            let col = pos.min(n);
+    // Keys are never quoted: the line is scanned to the first value introducer and the text
+    // before it, with trailing horizontal whitespace removed, is the key. That introducer always
+    // selects the value form.
+    let intro = match raw.as_bytes()[start..]
+        .iter()
+        .position(|&b| is_introducer(b))
+    {
+        None => {
             return Err(parse_error(
                 "MISSING_ENTRY_DELIMITER",
                 lineno,
-                col + 1,
-                "expected '=' after the key",
-            ));
+                start + 1,
+                "entry has no value introducer",
+            ))
         }
-        equals = pos;
-        separated = pos > j + 1;
-    } else {
-        match raw[start..].find('=') {
-            None => {
-                return Err(parse_error(
-                    "MISSING_ENTRY_DELIMITER",
-                    lineno,
-                    start + 1,
-                    "entry has no '=' introducer",
-                ))
-            }
-            Some(rel) => equals = start + rel,
-        }
-        let raw_key = &raw[start..equals];
-        key = raw_key.trim_matches(|c| c == ' ' || c == '\t').to_string();
-        separated = raw_key
-            .as_bytes()
-            .last()
-            .map(|&b| b == b' ' || b == b'\t')
-            .unwrap_or(false);
-    }
+        Some(rel) => start + rel,
+    };
+    let raw_key = &raw[start..intro];
+    let key = raw_key.trim_matches(|c| c == ' ' || c == '\t').to_string();
+    let separated = raw_key
+        .as_bytes()
+        .last()
+        .map(|&b| b == b' ' || b == b'\t')
+        .unwrap_or(false);
     if !is_valid_key(&key) {
         return Err(parse_error(
             "INVALID_KEY",
@@ -331,11 +291,11 @@ fn read_key(
         return Err(parse_error(
             "MISSING_ENTRY_DELIMITER",
             lineno,
-            equals + 1,
-            "a space or tab is required between the key and '='",
+            intro + 1,
+            "a space or tab is required between the key and its value introducer",
         ));
     }
-    Ok((key, equals))
+    Ok((key, intro))
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -366,32 +326,19 @@ fn read_collection(
     let n = raw.len();
     let bytes = raw.as_bytes();
     let open_ch = bytes[at];
-    let (close_ch, kind, node_kind) = if open_ch == b'{' {
-        (b'}', CollectionKind::Map, NodeKind::Map(Vec::new()))
+    let (kind, node_kind) = if open_ch == b'{' {
+        (CollectionKind::Map, NodeKind::Map(Vec::new()))
     } else {
-        (b']', CollectionKind::Array, NodeKind::Array(Vec::new()))
+        (CollectionKind::Array, NodeKind::Array(Vec::new()))
     };
     let column = at + 1;
-    if at + 1 < n && bytes[at + 1] == close_ch {
-        let i = first_non_ws(raw, at + 2);
-        if i < n {
-            return Err(parse_error(
-                "TRAILING_TOKENS",
-                lineno,
-                i + 1,
-                "unexpected text after the value",
-            ));
-        }
-        let id = doc.push_node(node_kind, lineno, column, path);
-        return Ok((id, None));
-    }
     let i = first_non_ws(raw, at + 1);
     if i < n {
         return Err(parse_error(
-            "UNSUPPORTED_INLINE_COLLECTION",
+            "TRAILING_TOKENS",
             lineno,
             i + 1,
-            "an inline collection is not supported; write it in block form",
+            "unexpected text after the value",
         ));
     }
     let id = doc.push_node(node_kind, lineno, column, path);
@@ -417,7 +364,7 @@ fn read_heredoc(
     lines: &[&str],
     start: usize,
     opener_line: usize,
-    eq: usize,
+    intro: usize,
     delimiter: &str,
     path: Option<usize>,
 ) -> Result<(NodeId, usize), ParseError> {
@@ -430,7 +377,7 @@ fn read_heredoc(
         return Err(parse_error(
             "UNTERMINATED_STRING",
             opener_line,
-            eq + 1,
+            intro + 1,
             "heredoc has no closing delimiter",
         ));
     }
@@ -473,14 +420,38 @@ fn read_heredoc(
             ));
         }
     }
-    let id = doc.push_node(NodeKind::Str(out.join("\n")), opener_line, eq + 1, path);
+    let id = doc.push_node(NodeKind::Str(out.join("\n")), opener_line, intro + 1, path);
     Ok((id, closer + 1))
 }
 
+/// Returns the byte index of the first unescaped `"` after `opening`. A backslash skips the byte
+/// after it without validating the escape, so runs of backslashes pair off; neither `"` nor `\`
+/// occurs inside a multibyte UTF-8 sequence.
+fn closing_quote(bytes: &[u8], opening: usize) -> Option<usize> {
+    let mut j = opening + 1;
+    while j < bytes.len() {
+        match bytes[j] {
+            b'\\' => j += 2,
+            b'"' => return Some(j),
+            _ => j += 1,
+        }
+    }
+    None
+}
+
+fn simple_result(node: NodeId, next_line: usize) -> ReadValueResult {
+    ReadValueResult {
+        node,
+        next_line,
+        frame: None,
+    }
+}
+
+/// Classifies the value whose introducer is `raw[at]` (spec §9.2.2) and reads it.
 fn read_value(
     doc: &mut Doc,
     raw: &str,
-    eq: usize,
+    at: usize,
     lineno: usize,
     path: Option<usize>,
     lines: &[&str],
@@ -488,142 +459,130 @@ fn read_value(
 ) -> Result<ReadValueResult, ParseError> {
     let n = raw.len();
     let bytes = raw.as_bytes();
-    let from_i = eq + 1;
-    if from_i >= n || first_non_ws(raw, from_i) >= n {
-        let id = doc.push_node(NodeKind::Str(String::new()), lineno, from_i + 1, path);
-        return Ok(ReadValueResult {
-            node: id,
-            next_line: next_i,
-            frame: None,
-        });
-    }
-    let first = bytes[from_i];
-    if first == b'~' {
-        only_ws(raw, from_i + 1, lineno)?;
-        let id = doc.push_node(NodeKind::Null, lineno, eq + 1, path);
-        return Ok(ReadValueResult {
-            node: id,
-            next_line: next_i,
-            frame: None,
-        });
-    }
-    if first == b'<' {
-        if from_i + 1 >= n || bytes[from_i + 1] != b'<' {
-            return Err(parse_error(
-                "INVALID_VALUE",
-                lineno,
-                from_i + 1,
-                "a string starting with '<' needs a space after '='",
-            ));
-        }
-        let start = first_non_ws(raw, from_i + 2);
-        if start >= n {
-            return Err(parse_error(
-                "INVALID_VALUE",
-                lineno,
-                start + 1,
-                "a heredoc needs a delimiter matching [A-Za-z_][A-Za-z0-9_]*",
-            ));
-        }
-        if !is_delimiter_start(bytes[start]) {
-            return Err(parse_error(
-                "INVALID_VALUE",
-                lineno,
-                start + 1,
-                "a heredoc delimiter matches [A-Za-z_][A-Za-z0-9_]*",
-            ));
-        }
-        let mut end = start + 1;
-        while end < n && is_delimiter_char(bytes[end]) {
-            end += 1;
-        }
-        if end < n && bytes[end] != b' ' && bytes[end] != b'\t' {
-            return Err(parse_error(
-                "INVALID_VALUE",
-                lineno,
-                end + 1,
-                "a heredoc delimiter matches [A-Za-z_][A-Za-z0-9_]*",
-            ));
-        }
-        let delimiter = &raw[start..end];
-        let trailing = first_non_ws(raw, end);
-        if trailing < n {
-            return Err(parse_error(
-                "TRAILING_TOKENS",
-                lineno,
-                trailing + 1,
-                "unexpected text after the heredoc delimiter",
-            ));
-        }
-        let (id, next) = read_heredoc(doc, lines, next_i, lineno, eq, delimiter, path)?;
-        return Ok(ReadValueResult {
-            node: id,
-            next_line: next,
-            frame: None,
-        });
-    }
-    if first == b'{' || first == b'[' {
-        let (id, frame) = read_collection(doc, raw, from_i, lineno, path)?;
-        return Ok(ReadValueResult {
-            node: id,
-            next_line: next_i,
-            frame,
-        });
-    }
-    if first == b' ' || first == b'\t' {
-        let vs = first_non_ws(raw, from_i);
-        if bytes[vs] == b'"' {
-            let closing = raw.rfind('"').unwrap();
-            if closing <= vs {
+    match bytes[at] {
+        b'=' => {
+            let after = at + 1;
+            if first_non_ws(raw, after) >= n {
+                let id = doc.push_node(NodeKind::Str(String::new()), lineno, after + 1, path);
+                return Ok(simple_result(id, next_i));
+            }
+            if bytes[after] != b' ' && bytes[after] != b'\t' {
                 return Err(parse_error(
-                    "UNTERMINATED_STRING",
+                    "INVALID_VALUE",
                     lineno,
-                    vs + 1,
-                    "quoted value has no closing quote",
+                    after + 1,
+                    "literal text needs a space or tab after '='",
                 ));
             }
-            let text = decode_escapes(&raw[vs + 1..closing], lineno, vs + 2)?;
+            let vs = first_non_ws(raw, after);
+            let end = trim_end_ws(raw, vs);
+            let text = &raw[vs..end];
+            for (offset, ch) in text.char_indices() {
+                if is_control(ch) {
+                    return Err(parse_error(
+                        "INVALID_CHARACTER",
+                        lineno,
+                        vs + offset + 1,
+                        "control character in literal text; use an escaped string",
+                    ));
+                }
+            }
+            let id = doc.push_node(NodeKind::Str(text.to_string()), lineno, vs + 1, path);
+            Ok(simple_result(id, next_i))
+        }
+        b'"' => {
+            let closing = closing_quote(bytes, at).ok_or_else(|| {
+                parse_error(
+                    "UNTERMINATED_STRING",
+                    lineno,
+                    at + 1,
+                    "escaped string has no closing quote",
+                )
+            })?;
+            let text = decode_escapes(&raw[at + 1..closing], lineno, at + 2)?;
             let i = first_non_ws(raw, closing + 1);
             if i < n {
                 return Err(parse_error(
                     "TRAILING_TOKENS",
                     lineno,
                     i + 1,
-                    "text after a quoted value",
+                    "text after an escaped string",
                 ));
             }
-            let id = doc.push_node(NodeKind::Str(text), lineno, vs + 1, path);
-            return Ok(ReadValueResult {
+            let id = doc.push_node(NodeKind::Str(text), lineno, at + 1, path);
+            Ok(simple_result(id, next_i))
+        }
+        b'~' => {
+            only_ws(raw, at + 1, lineno)?;
+            let id = doc.push_node(NodeKind::Null, lineno, at + 1, path);
+            Ok(simple_result(id, next_i))
+        }
+        b'{' | b'[' => {
+            let (id, frame) = read_collection(doc, raw, at, lineno, path)?;
+            Ok(ReadValueResult {
                 node: id,
                 next_line: next_i,
-                frame: None,
-            });
+                frame,
+            })
         }
-        let end = trim_end_ws(raw, vs);
-        let text = &raw[vs..end];
-        for (offset, ch) in text.char_indices() {
-            if is_control(ch) {
+        b'<' => {
+            if at + 1 >= n || (bytes[at + 1] != b' ' && bytes[at + 1] != b'\t') {
                 return Err(parse_error(
-                    "INVALID_CHARACTER",
+                    "INVALID_VALUE",
                     lineno,
-                    vs + offset + 1,
-                    "control character in a bare string; quote it",
+                    at + 2,
+                    "a heredoc needs a space or tab between '<' and its delimiter",
                 ));
             }
+            let start = first_non_ws(raw, at + 1);
+            if start >= n {
+                return Err(parse_error(
+                    "INVALID_VALUE",
+                    lineno,
+                    start + 1,
+                    "a heredoc needs a delimiter matching [A-Za-z_][A-Za-z0-9_]*",
+                ));
+            }
+            if !is_delimiter_start(bytes[start]) {
+                return Err(parse_error(
+                    "INVALID_VALUE",
+                    lineno,
+                    start + 1,
+                    "a heredoc delimiter matches [A-Za-z_][A-Za-z0-9_]*",
+                ));
+            }
+            let mut end = start + 1;
+            while end < n && is_delimiter_char(bytes[end]) {
+                end += 1;
+            }
+            if end < n && bytes[end] != b' ' && bytes[end] != b'\t' {
+                return Err(parse_error(
+                    "INVALID_VALUE",
+                    lineno,
+                    end + 1,
+                    "a heredoc delimiter matches [A-Za-z_][A-Za-z0-9_]*",
+                ));
+            }
+            let delimiter = &raw[start..end];
+            let trailing = first_non_ws(raw, end);
+            if trailing < n {
+                return Err(parse_error(
+                    "TRAILING_TOKENS",
+                    lineno,
+                    trailing + 1,
+                    "unexpected text after the heredoc delimiter",
+                ));
+            }
+            let (id, next) = read_heredoc(doc, lines, next_i, lineno, at, delimiter, path)?;
+            Ok(simple_result(id, next))
         }
-        let id = doc.push_node(NodeKind::Str(text.to_string()), lineno, vs + 1, path);
-        return Ok(ReadValueResult {
-            node: id,
-            next_line: next_i,
-            frame: None,
-        });
+        _ => Err(parse_error(
+            "INVALID_VALUE",
+            lineno,
+            at + 1,
+            "a value starts with '=', '\"', '~', '{', '[', or '<'",
+        )),
     }
-    Err(parse_error(
-        "INVALID_VALUE",
-        lineno,
-        from_i + 1,
-        "a value operator must be '= ', '=~', '=<<', '={', or '=['; a string needs a space after '='",
-    ))
 }
 
 /// Parses a Riffle document from raw bytes into a root map.
@@ -631,7 +590,8 @@ pub fn parse(data: &[u8]) -> Result<Value, ParseError> {
     parse_with_options(data, None)
 }
 
-/// Parses a Riffle document with an optional host nesting limit.
+/// Parses a Riffle document with an optional host nesting limit. The limit counts every explicit map
+/// or array block, including empty blocks; the implicit root map is depth zero.
 pub fn parse_with_options(data: &[u8], max_depth: Option<usize>) -> Result<Value, ParseError> {
     let text = decode_document(data)?;
     parse_text(&text, max_depth)
@@ -727,9 +687,9 @@ fn parse_text(text: &str, max_depth: Option<usize>) -> Result<Value, ParseError>
         }
         let parent_path = doc.nodes[top_node].path;
         let value_result = if top_kind == CollectionKind::Map {
-            let (key, eq) = read_key(raw, lead, lineno, &doc, top_node)?;
+            let (key, intro) = read_key(raw, lead, lineno, &doc, top_node)?;
             let path = Some(doc.add_path(parent_path, Segment::Key(key.clone())));
-            let result = read_value(&mut doc, raw, eq, lineno, path, &lines, i)?;
+            let result = read_value(&mut doc, raw, intro, lineno, path, &lines, i)?;
             i = result.next_line;
             match &mut doc.nodes[top_node].kind {
                 NodeKind::Map(entries) => entries.push((key, result.node)),
@@ -737,14 +697,6 @@ fn parse_text(text: &str, max_depth: Option<usize>) -> Result<Value, ParseError>
             }
             result
         } else {
-            if first != b'=' {
-                return Err(parse_error(
-                    "INVALID_VALUE",
-                    lineno,
-                    col0,
-                    "an array element must start with '='",
-                ));
-            }
             let index = match &doc.nodes[top_node].kind {
                 NodeKind::Array(items) => items.len(),
                 _ => 0,

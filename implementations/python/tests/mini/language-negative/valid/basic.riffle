@@ -1,7 +1,8 @@
 ﻿# c
 port = 8080
-name = "x"
-list =[
+name = x
+list [
     = a
-    ={}
+    {
+    }
 ]

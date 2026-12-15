@@ -12,9 +12,10 @@ import java.util.OptionalInt;
  * to writing, validation, defaults, and Java-value conversion, so a tree built after parsing cannot
  * evade a caller's limit.</p>
  *
- * <p>The cap counts nonempty collections between the root map and a value. The root map itself, an
- * empty collection, a string, a heredoc, and explicit null do not count, matching the counting rule
- * of the language specification (§12). Instances are immutable and safe to share between threads.</p>
+ * <p>The cap counts every explicit map or array block between the root map and a value, including
+ * empty and comment-only blocks. The implicit root map, a string, a heredoc, comments, and explicit
+ * null do not count, matching the counting rule of the language specification (§12). Instances are
+ * immutable and safe to share between threads.</p>
  */
 public final class RiffleOptions {
 
@@ -33,8 +34,8 @@ public final class RiffleOptions {
     /**
      * Returns options with a maximum nesting depth.
      *
-     * @param maxDepth the largest number of nonempty collections between the root map and a value;
-     *     zero permits only scalar members and inline empty collections in the root map
+     * @param maxDepth the largest number of explicit collections between the root map and a value;
+     *     zero permits only scalar members in the root map
      * @return the options
      * @throws IllegalArgumentException if {@code maxDepth} is negative
      */

@@ -19,37 +19,41 @@ class SpecConformanceTest {
             stringNull = null
             stringTilde = ~
             port = 8080
+            escapedPort "8080"
             quotedPort = "8080"
-            literalAt = "@scope/name"
+            literalAt = @scope/name
 
-            # quoted key spelling and punctuation
-            "dotted.key" = a=b
+            # key punctuation
+            # A quoted key is not valid: "dotted.key" = a=b is INVALID_KEY.
+            dotted.key = a=b
             url = https://example.org/a#fragment
             note = prod # primary
 
             # explicit null and literal collections
-            nullable =~
-            emptyMap ={}
-            emptyArray =[]
+            nullable ~
+            emptyMap {
+            }
+            emptyArray [
+            ]
 
             # nested values and mixed array
-            complex ={
-                items =[
+            complex {
+                items [
                     = text
                     = 9000000000
                     = 1.25
-                    =~
-                    ={
+                    ~
+                    {
                         enabled = false
                     }
-                    =[
+                    [
                         = nested
                     ]
                 ]
             }
 
             # multiline heredoc
-            query =<< EOF
+            query < EOF
                 SELECT *
                   FROM users
                 EOF
@@ -73,7 +77,8 @@ class SpecConformanceTest {
         assertThat(root.find("nullable")).contains(RiffleNull.of());
         assertThat(root.get("nullable")).isNotEqualTo(root.get("stringNull"));
         assertThat(root.get("port").asInt()).isEqualTo(8080);
-        assertThat(root.get("quotedPort").asInt()).isEqualTo(8080);
+        assertThat(root.get("escapedPort").asInt()).isEqualTo(8080);
+        assertThat(root.get("quotedPort").asString()).isEqualTo("\"8080\"");
         assertThat(root.get("literalAt").asString()).isEqualTo("@scope/name");
         assertThat(root.get("dotted.key").asString()).isEqualTo("a=b");
         assertThat(root.get("url").asString()).isEqualTo("https://example.org/a#fragment");
@@ -104,74 +109,98 @@ class SpecConformanceTest {
         return Stream.of(
                 Arguments.of("x =foo", RiffleError.INVALID_VALUE),
                 Arguments.of("x =+", RiffleError.INVALID_VALUE),
-                Arguments.of("x =<EOF", RiffleError.INVALID_VALUE),
+                Arguments.of("x =<<EOF", RiffleError.INVALID_VALUE),
+                Arguments.of("x =<< EOF\n    body\n    EOF", RiffleError.INVALID_VALUE),
                 Arguments.of("x ==", RiffleError.INVALID_VALUE),
                 Arguments.of("x =\"text\"", RiffleError.INVALID_VALUE),
                 Arguments.of("x =}", RiffleError.INVALID_VALUE),
                 Arguments.of("x =]", RiffleError.INVALID_VALUE),
-                Arguments.of("x ={} y = 2", RiffleError.TRAILING_TOKENS),
-                Arguments.of("x ={} # comment", RiffleError.TRAILING_TOKENS),
-                Arguments.of("x = \"a\" # comment", RiffleError.TRAILING_TOKENS),
-                Arguments.of("x =~ # note", RiffleError.TRAILING_TOKENS),
-                Arguments.of("x =~x", RiffleError.TRAILING_TOKENS),
-                Arguments.of("x ={ a = b }", RiffleError.UNSUPPORTED_INLINE_COLLECTION),
-                Arguments.of("x =[ = a ]", RiffleError.UNSUPPORTED_INLINE_COLLECTION),
-                Arguments.of("x ={ }", RiffleError.UNSUPPORTED_INLINE_COLLECTION),
-                Arguments.of("x =[ ]", RiffleError.UNSUPPORTED_INLINE_COLLECTION),
-                Arguments.of("x ={} extra", RiffleError.TRAILING_TOKENS),
-                Arguments.of("x =[]x", RiffleError.TRAILING_TOKENS),
-                Arguments.of("x =<<", RiffleError.INVALID_VALUE),
-                Arguments.of("x =<< 1EOF", RiffleError.INVALID_VALUE),
-                Arguments.of("x =<< \"EOF\"", RiffleError.INVALID_VALUE),
-                Arguments.of("x =<< A-B", RiffleError.INVALID_VALUE),
-                Arguments.of("x =<<-EOF", RiffleError.INVALID_VALUE),
-                Arguments.of("x =<< EOF extra", RiffleError.TRAILING_TOKENS),
-                Arguments.of("x =<< EOF # note", RiffleError.TRAILING_TOKENS),
-                Arguments.of("x =<< EOF\n  text", RiffleError.UNTERMINATED_STRING),
-                Arguments.of("x =<< EOF\ntext\n  EOF", RiffleError.INVALID_INDENTATION),
-                Arguments.of("x =<< EOF\n  a\n  EOF ", RiffleError.UNTERMINATED_STRING),
-                Arguments.of("x : {", RiffleError.MISSING_ENTRY_DELIMITER),
-                Arguments.of("x : [", RiffleError.MISSING_ENTRY_DELIMITER),
-                Arguments.of("x : {}", RiffleError.MISSING_ENTRY_DELIMITER),
-                Arguments.of("x : []", RiffleError.MISSING_ENTRY_DELIMITER),
-                Arguments.of("x {", RiffleError.MISSING_ENTRY_DELIMITER),
-                Arguments.of("x [", RiffleError.MISSING_ENTRY_DELIMITER),
+                Arguments.of("x =~", RiffleError.INVALID_VALUE),
+                Arguments.of("x ={\n}", RiffleError.INVALID_VALUE),
+                Arguments.of("x =[\n]", RiffleError.INVALID_VALUE),
+                Arguments.of("x =< EOF\n    a\n    EOF", RiffleError.INVALID_VALUE),
+                Arguments.of("x <EOF\n    a\n    EOF", RiffleError.INVALID_VALUE),
+                Arguments.of("x << EOF\n    a\n    EOF", RiffleError.INVALID_VALUE),
+                Arguments.of("x [\n    =~\n]", RiffleError.INVALID_VALUE),
+                Arguments.of("x [\n    foo\n]", RiffleError.INVALID_VALUE),
+                Arguments.of("x [\n    name = value\n]", RiffleError.INVALID_VALUE),
+                Arguments.of("x \"He said \"hi\"\"", RiffleError.TRAILING_TOKENS),
+                Arguments.of("x \"a\" \"b\"", RiffleError.TRAILING_TOKENS),
+                Arguments.of("x \"abc\\\"", RiffleError.UNTERMINATED_STRING),
+                Arguments.of("x ~~", RiffleError.TRAILING_TOKENS),
+                Arguments.of("k~", RiffleError.MISSING_ENTRY_DELIMITER),
+                Arguments.of("k{", RiffleError.MISSING_ENTRY_DELIMITER),
+                Arguments.of("k[", RiffleError.MISSING_ENTRY_DELIMITER),
+                Arguments.of("k< EOF", RiffleError.MISSING_ENTRY_DELIMITER),
+                Arguments.of("k\"text\"", RiffleError.MISSING_ENTRY_DELIMITER),
+                Arguments.of("\"text\"", RiffleError.INVALID_KEY),
+                Arguments.of("< EOF", RiffleError.INVALID_KEY),
+                Arguments.of("~", RiffleError.INVALID_KEY),
+                Arguments.of("x {} y = 2", RiffleError.TRAILING_TOKENS),
+                Arguments.of("x {} # comment", RiffleError.TRAILING_TOKENS),
+                Arguments.of("x \"a\" # comment", RiffleError.TRAILING_TOKENS),
+                Arguments.of("x ~ # note", RiffleError.TRAILING_TOKENS),
+                Arguments.of("x ~x", RiffleError.TRAILING_TOKENS),
+                Arguments.of("x { a = b }", RiffleError.TRAILING_TOKENS),
+                Arguments.of("x [ = a ]", RiffleError.TRAILING_TOKENS),
+                Arguments.of("x { }", RiffleError.TRAILING_TOKENS),
+                Arguments.of("x [ ]", RiffleError.TRAILING_TOKENS),
+                Arguments.of("x {}", RiffleError.TRAILING_TOKENS),
+                Arguments.of("x []", RiffleError.TRAILING_TOKENS),
+                Arguments.of("x [\n    {}\n]", RiffleError.TRAILING_TOKENS),
+                Arguments.of("x {} extra", RiffleError.TRAILING_TOKENS),
+                Arguments.of("x []x", RiffleError.TRAILING_TOKENS),
+                Arguments.of("x <", RiffleError.INVALID_VALUE),
+                Arguments.of("x < 1EOF", RiffleError.INVALID_VALUE),
+                Arguments.of("x < \"EOF\"", RiffleError.INVALID_VALUE),
+                Arguments.of("x < A-B", RiffleError.INVALID_VALUE),
+                Arguments.of("x < -EOF", RiffleError.INVALID_VALUE),
+                Arguments.of("x < EOF extra", RiffleError.TRAILING_TOKENS),
+                Arguments.of("x < EOF # note", RiffleError.TRAILING_TOKENS),
+                Arguments.of("x < EOF\n  text", RiffleError.UNTERMINATED_STRING),
+                Arguments.of("x < EOF\ntext\n  EOF", RiffleError.INVALID_INDENTATION),
+                Arguments.of("x < EOF\n  a\n  EOF ", RiffleError.UNTERMINATED_STRING),
+                Arguments.of("x : value", RiffleError.MISSING_ENTRY_DELIMITER),
+                Arguments.of("x : {", RiffleError.INVALID_KEY),
+                Arguments.of("x : [", RiffleError.INVALID_KEY),
+                Arguments.of("x : {}", RiffleError.INVALID_KEY),
+                Arguments.of("x : []", RiffleError.INVALID_KEY),
                 Arguments.of("x : value = y", RiffleError.INVALID_KEY),
-                Arguments.of("x =[\n  = 1\n}", RiffleError.MISMATCHED_CLOSER),
+                Arguments.of("x [\n  = 1\n}", RiffleError.MISMATCHED_CLOSER),
                 Arguments.of("}", RiffleError.UNEXPECTED_CLOSER),
                 Arguments.of("} x", RiffleError.UNEXPECTED_CLOSER),
-                Arguments.of("x =[\n  } x\n]", RiffleError.MISMATCHED_CLOSER),
-                Arguments.of("x ={\n  y =[\n", RiffleError.UNCLOSED_COLLECTION),
-                Arguments.of("x ={", RiffleError.UNCLOSED_COLLECTION),
+                Arguments.of("x [\n  } x\n]", RiffleError.MISMATCHED_CLOSER),
+                Arguments.of("x {\n  y [\n", RiffleError.UNCLOSED_COLLECTION),
+                Arguments.of("x {", RiffleError.UNCLOSED_COLLECTION),
                 Arguments.of("x = a\nx = b", RiffleError.DUPLICATE_KEY),
-                Arguments.of("x = first\nx ={", RiffleError.DUPLICATE_KEY),
+                Arguments.of("x = first\nx {", RiffleError.DUPLICATE_KEY),
                 Arguments.of("@int 1 = a", RiffleError.INVALID_KEY),
                 Arguments.of("foo bar", RiffleError.MISSING_ENTRY_DELIMITER),
                 Arguments.of("k", RiffleError.MISSING_ENTRY_DELIMITER),
                 Arguments.of("k value", RiffleError.MISSING_ENTRY_DELIMITER),
-                Arguments.of("k \"\"\"", RiffleError.MISSING_ENTRY_DELIMITER),
+                Arguments.of("k \"\"\"", RiffleError.TRAILING_TOKENS),
                 Arguments.of("key= value", RiffleError.MISSING_ENTRY_DELIMITER),
                 Arguments.of("key=~", RiffleError.MISSING_ENTRY_DELIMITER),
-                Arguments.of("\"key\"= value", RiffleError.MISSING_ENTRY_DELIMITER),
-                Arguments.of("\"k\" text = c", RiffleError.MISSING_ENTRY_DELIMITER),
+                Arguments.of("\"key\"= value", RiffleError.INVALID_KEY),
+                Arguments.of("\"k\" text = c", RiffleError.INVALID_KEY),
                 Arguments.of("a b = c", RiffleError.INVALID_KEY),
-                Arguments.of("a b ={", RiffleError.INVALID_KEY),
-                Arguments.of("\"a b\" =[]", RiffleError.INVALID_KEY),
+                Arguments.of("a b {", RiffleError.INVALID_KEY),
+                Arguments.of("\"a b\" []", RiffleError.INVALID_KEY),
                 Arguments.of("= text", RiffleError.INVALID_KEY),
-                Arguments.of("={}", RiffleError.INVALID_KEY),
-                Arguments.of("=[]", RiffleError.INVALID_KEY),
+                Arguments.of("{}", RiffleError.INVALID_KEY),
+                Arguments.of("[]", RiffleError.INVALID_KEY),
                 Arguments.of("\"display name\" = a", RiffleError.INVALID_KEY),
                 Arguments.of("\"\" = a", RiffleError.INVALID_KEY),
                 Arguments.of("\".hidden\" = a", RiffleError.INVALID_KEY),
-                Arguments.of("a.b = x\n\"a.b\" = y", RiffleError.DUPLICATE_KEY),
-                Arguments.of("x = \"abc", RiffleError.UNTERMINATED_STRING),
-                Arguments.of("x = \"bad\\q\"", RiffleError.INVALID_ESCAPE),
-                Arguments.of("x = \"\\u0000\"", RiffleError.INVALID_ESCAPE),
-                Arguments.of("x ={\n y = z", RiffleError.UNCLOSED_COLLECTION),
+                Arguments.of("a.b = x\n\"a.b\" = y", RiffleError.INVALID_KEY),
+                Arguments.of("x \"abc", RiffleError.UNTERMINATED_STRING),
+                Arguments.of("x \"bad\\q\"", RiffleError.INVALID_ESCAPE),
+                Arguments.of("x \"\\u0000\"", RiffleError.INVALID_ESCAPE),
+                Arguments.of("x {\n y = z", RiffleError.UNCLOSED_COLLECTION),
                 Arguments.of("/#\n x = y", RiffleError.UNCLOSED_COMMENT),
                 Arguments.of("/#\n/#\n#/", RiffleError.UNCLOSED_COMMENT),
                 Arguments.of("x = a\tb", RiffleError.INVALID_CHARACTER),
-                Arguments.of("x = \"a\\q\" junk", RiffleError.INVALID_ESCAPE),
+                Arguments.of("x \"a\\q\" junk", RiffleError.INVALID_ESCAPE),
                 Arguments.of("x = a\nx =@bad", RiffleError.DUPLICATE_KEY),
                 Arguments.of("# a\uFEFFb", RiffleError.INVALID_CHARACTER),
                 Arguments.of("// comment", RiffleError.MISSING_ENTRY_DELIMITER),
@@ -188,37 +217,43 @@ class SpecConformanceTest {
     }
 
     @Test
-    void quotedValueExamplesFromSection5_2() {
+    void escapedStringExamplesFromSection5_2() {
         RiffleObject root = Riffle.parse("""
-                literal = "He said "hello""
-                escaped = "He said \"hello\""
-                padded = "  padded  "
-                quotes = ""quoted""
-                hash = "a # b"
-                slashes = "a // b"
-                interiorQuote = "a\" # text"
+                normal = Hello world
+                quotedLiteral = "Hello world"
+                explicit "Hello world"
+                padded "  Hello world  "
+                tabbed "Hello\\tworld"
+                newline "first\\nsecond"
+                carriage "first\\rsecond"
+                quote "\\""
+                backslash "\\\\"
+                emptyQuoted ""
+                message "He said \\"hello\\""
+                endsWithQuote "hello\\""
+                endsWithBackslash "hello\\\\"
                 bare = He said "hello" # not a comment
-                backslash = "line \\\\n"
-                newline = "line \\n"
-                triple = \"\"\"
                 """);
-        assertThat(root.get("literal").asString()).isEqualTo("He said \"hello\"");
-        assertThat(root.get("escaped").asString()).isEqualTo(root.get("literal").asString());
-        assertThat(root.get("padded").asString()).isEqualTo("  padded  ");
-        assertThat(root.get("quotes").asString()).isEqualTo("\"quoted\"");
-        assertThat(root.get("hash").asString()).isEqualTo("a # b");
-        assertThat(root.get("slashes").asString()).isEqualTo("a // b");
-        assertThat(root.get("interiorQuote").asString()).isEqualTo("a\" # text");
+        assertThat(root.get("normal").asString()).isEqualTo("Hello world");
+        assertThat(root.get("quotedLiteral").asString()).isEqualTo("\"Hello world\"");
+        assertThat(root.get("explicit").asString()).isEqualTo("Hello world");
+        assertThat(root.get("padded").asString()).isEqualTo("  Hello world  ");
+        assertThat(root.get("tabbed").asString()).isEqualTo("Hello\tworld");
+        assertThat(root.get("newline").asString()).isEqualTo("first\nsecond");
+        assertThat(root.get("carriage").asString()).isEqualTo("first\rsecond");
+        assertThat(root.get("quote").asString()).isEqualTo("\"");
+        assertThat(root.get("backslash").asString()).isEqualTo("\\");
+        assertThat(root.get("emptyQuoted").asString()).isEmpty();
+        assertThat(root.get("message").asString()).isEqualTo("He said \"hello\"");
+        assertThat(root.get("endsWithQuote").asString()).isEqualTo("hello\"");
+        assertThat(root.get("endsWithBackslash").asString()).isEqualTo("hello\\");
         assertThat(root.get("bare").asString()).isEqualTo("He said \"hello\" # not a comment");
-        assertThat(root.get("backslash").asString()).isEqualTo("line \\n");
-        assertThat(root.get("newline").asString()).isEqualTo("line \n");
-        assertThat(root.get("triple").asString()).isEqualTo("\"");
         assertThat(Riffle.write(root)).isEqualTo(Riffle.write(Riffle.parse(Riffle.write(root))));
     }
 
     @Test
     void textAfterACompleteValueIsRejectedBecauseCommentsAreWholeLines() {
-        assertThatThrownBy(() -> Riffle.parse("k = \"a\" # comment"))
+        assertThatThrownBy(() -> Riffle.parse("k \"a\" # comment"))
                 .isInstanceOfSatisfying(
                         RiffleParseException.class,
                         e -> assertThat(e.category()).isEqualTo(RiffleError.TRAILING_TOKENS));

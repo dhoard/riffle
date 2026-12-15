@@ -1,2 +1,2 @@
 requiredNull =
-requiredNullable =~
+requiredNullable ~

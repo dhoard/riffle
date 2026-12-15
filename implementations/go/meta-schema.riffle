@@ -1,12 +1,12 @@
 riffleSchema = 0.1.0
 description = The meta-schema for Riffle schema version 0.1.0; it validates every schema document.
-definitions ={
-    version ={
+definitions {
+    version {
         type = string
     }
-    typeName ={
+    typeName {
         type = string
-        values =[
+        values [
             = any
             = array
             = boolean
@@ -20,600 +20,600 @@ definitions ={
             = taggedUnion
         ]
     }
-    ruleName ={
+    ruleName {
         type = string
     }
-    text ={
+    text {
         type = string
         notBlank = true
     }
-    count ={
+    count {
         type = integer
         min = 0
     }
-    integerText ={
+    integerText {
         type = integer
     }
-    decimalText ={
+    decimalText {
         type = decimal
     }
-    flag ={
+    flag {
         type = string
-        values =[
+        values [
             = true
         ]
     }
-    documentation ={
+    documentation {
         type = string
     }
-    anyValue ={
+    anyValue {
         type = any
     }
-    keyList ={
+    keyList {
         type = array
         minItems = 1
-        items ={
+        items {
             type = ref
             definition = text
         }
     }
-    node ={
+    node {
         type = taggedUnion
         discriminator = type
-        cases ={
-            any ={
+        cases {
+            any {
                 type = ref
                 definition = anyNode
             }
-            array ={
+            array {
                 type = ref
                 definition = arrayNode
             }
-            boolean ={
+            boolean {
                 type = ref
                 definition = booleanNode
             }
-            decimal ={
+            decimal {
                 type = ref
                 definition = decimalNode
             }
-            integer ={
+            integer {
                 type = ref
                 definition = integerNode
             }
-            kindUnion ={
+            kindUnion {
                 type = ref
                 definition = kindUnionNode
             }
-            map ={
+            map {
                 type = ref
                 definition = mapNode
             }
-            null ={
+            null {
                 type = ref
                 definition = nullNode
             }
-            ref ={
+            ref {
                 type = ref
                 definition = referenceNode
             }
-            string ={
+            string {
                 type = ref
                 definition = stringNode
             }
-            taggedUnion ={
+            taggedUnion {
                 type = ref
                 definition = taggedUnionNode
             }
         }
     }
-    anyNode ={
+    anyNode {
         type = map
-        keys ={
-            type ={
+        keys {
+            type {
                 type = ref
                 definition = typeName
             }
-            description ={
+            description {
                 type = ref
                 definition = documentation
                 optional = true
             }
-            optional ={
+            optional {
                 type = ref
                 definition = flag
                 optional = true
             }
-            default ={
+            default {
                 type = ref
                 definition = anyValue
                 optional = true
             }
         }
     }
-    nullNode ={
+    nullNode {
         type = map
-        keys ={
-            type ={
+        keys {
+            type {
                 type = ref
                 definition = typeName
             }
-            description ={
+            description {
                 type = ref
                 definition = documentation
                 optional = true
             }
-            optional ={
+            optional {
                 type = ref
                 definition = flag
                 optional = true
             }
-            default ={
+            default {
                 type = ref
                 definition = anyValue
                 optional = true
             }
         }
     }
-    stringNode ={
+    stringNode {
         type = map
-        keys ={
-            type ={
+        keys {
+            type {
                 type = ref
                 definition = typeName
             }
-            minLength ={
+            minLength {
                 type = ref
                 definition = count
                 optional = true
             }
-            maxLength ={
+            maxLength {
                 type = ref
                 definition = count
                 optional = true
             }
-            notBlank ={
+            notBlank {
                 type = ref
                 definition = flag
                 optional = true
             }
-            pattern ={
+            pattern {
                 type = ref
                 definition = text
                 optional = true
             }
-            values ={
+            values {
                 type = array
                 minItems = 1
-                items ={
+                items {
                     type = string
                 }
                 optional = true
             }
-            description ={
+            description {
                 type = ref
                 definition = documentation
                 optional = true
             }
-            optional ={
+            optional {
                 type = ref
                 definition = flag
                 optional = true
             }
-            default ={
+            default {
                 type = ref
                 definition = anyValue
                 optional = true
             }
         }
     }
-    integerNode ={
+    integerNode {
         type = map
-        keys ={
-            type ={
+        keys {
+            type {
                 type = ref
                 definition = typeName
             }
-            min ={
+            min {
                 type = ref
                 definition = integerText
                 optional = true
             }
-            max ={
+            max {
                 type = ref
                 definition = integerText
                 optional = true
             }
-            values ={
+            values {
                 type = array
                 minItems = 1
-                items ={
+                items {
                     type = integer
                 }
                 optional = true
             }
-            description ={
+            description {
                 type = ref
                 definition = documentation
                 optional = true
             }
-            optional ={
+            optional {
                 type = ref
                 definition = flag
                 optional = true
             }
-            default ={
+            default {
                 type = ref
                 definition = anyValue
                 optional = true
             }
         }
     }
-    decimalNode ={
+    decimalNode {
         type = map
-        keys ={
-            type ={
+        keys {
+            type {
                 type = ref
                 definition = typeName
             }
-            min ={
+            min {
                 type = ref
                 definition = decimalText
                 optional = true
             }
-            max ={
+            max {
                 type = ref
                 definition = decimalText
                 optional = true
             }
-            minExclusive ={
+            minExclusive {
                 type = ref
                 definition = flag
                 optional = true
             }
-            maxExclusive ={
+            maxExclusive {
                 type = ref
                 definition = flag
                 optional = true
             }
-            values ={
+            values {
                 type = array
                 minItems = 1
-                items ={
+                items {
                     type = decimal
                 }
                 optional = true
             }
-            description ={
+            description {
                 type = ref
                 definition = documentation
                 optional = true
             }
-            optional ={
+            optional {
                 type = ref
                 definition = flag
                 optional = true
             }
-            default ={
+            default {
                 type = ref
                 definition = anyValue
                 optional = true
             }
         }
     }
-    booleanNode ={
+    booleanNode {
         type = map
-        keys ={
-            type ={
+        keys {
+            type {
                 type = ref
                 definition = typeName
             }
-            description ={
+            description {
                 type = ref
                 definition = documentation
                 optional = true
             }
-            optional ={
+            optional {
                 type = ref
                 definition = flag
                 optional = true
             }
-            default ={
+            default {
                 type = ref
                 definition = anyValue
                 optional = true
             }
         }
     }
-    mapNode ={
+    mapNode {
         type = map
-        keys ={
-            type ={
+        keys {
+            type {
                 type = ref
                 definition = typeName
             }
-            keys ={
+            keys {
                 type = map
-                otherKeys ={
+                otherKeys {
                     type = ref
                     definition = node
                 }
                 optional = true
             }
-            otherKeys ={
+            otherKeys {
                 type = ref
                 definition = node
                 optional = true
             }
-            keyPattern ={
+            keyPattern {
                 type = ref
                 definition = text
                 optional = true
             }
-            minKeys ={
+            minKeys {
                 type = ref
                 definition = count
                 optional = true
             }
-            maxKeys ={
+            maxKeys {
                 type = ref
                 definition = count
                 optional = true
             }
-            rules ={
+            rules {
                 type = array
                 minItems = 1
-                items ={
+                items {
                     type = ref
                     definition = ruleNode
                 }
                 optional = true
             }
-            description ={
+            description {
                 type = ref
                 definition = documentation
                 optional = true
             }
-            optional ={
+            optional {
                 type = ref
                 definition = flag
                 optional = true
             }
-            default ={
+            default {
                 type = ref
                 definition = anyValue
                 optional = true
             }
         }
     }
-    arrayNode ={
+    arrayNode {
         type = map
-        keys ={
-            type ={
+        keys {
+            type {
                 type = ref
                 definition = typeName
             }
-            items ={
+            items {
                 type = ref
                 definition = node
             }
-            minItems ={
+            minItems {
                 type = ref
                 definition = count
                 optional = true
             }
-            maxItems ={
+            maxItems {
                 type = ref
                 definition = count
                 optional = true
             }
-            unique ={
+            unique {
                 type = ref
                 definition = flag
                 optional = true
             }
-            uniqueKey ={
+            uniqueKey {
                 type = ref
                 definition = text
                 optional = true
             }
-            description ={
+            description {
                 type = ref
                 definition = documentation
                 optional = true
             }
-            optional ={
+            optional {
                 type = ref
                 definition = flag
                 optional = true
             }
-            default ={
+            default {
                 type = ref
                 definition = anyValue
                 optional = true
             }
         }
     }
-    referenceNode ={
+    referenceNode {
         type = map
-        keys ={
-            type ={
+        keys {
+            type {
                 type = ref
                 definition = typeName
             }
-            definition ={
+            definition {
                 type = ref
                 definition = text
             }
-            description ={
+            description {
                 type = ref
                 definition = documentation
                 optional = true
             }
-            optional ={
+            optional {
                 type = ref
                 definition = flag
                 optional = true
             }
-            default ={
+            default {
                 type = ref
                 definition = anyValue
                 optional = true
             }
         }
     }
-    taggedUnionNode ={
+    taggedUnionNode {
         type = map
-        keys ={
-            type ={
+        keys {
+            type {
                 type = ref
                 definition = typeName
             }
-            discriminator ={
+            discriminator {
                 type = ref
                 definition = text
             }
-            cases ={
+            cases {
                 type = map
                 minKeys = 1
-                otherKeys ={
+                otherKeys {
                     type = ref
                     definition = node
                 }
             }
-            description ={
+            description {
                 type = ref
                 definition = documentation
                 optional = true
             }
-            optional ={
+            optional {
                 type = ref
                 definition = flag
                 optional = true
             }
-            default ={
+            default {
                 type = ref
                 definition = anyValue
                 optional = true
             }
         }
     }
-    kindUnionNode ={
+    kindUnionNode {
         type = map
-        keys ={
-            type ={
+        keys {
+            type {
                 type = ref
                 definition = typeName
             }
-            string ={
+            string {
                 type = ref
                 definition = node
                 optional = true
             }
-            map ={
+            map {
                 type = ref
                 definition = node
                 optional = true
             }
-            array ={
+            array {
                 type = ref
                 definition = node
                 optional = true
             }
-            null ={
+            null {
                 type = ref
                 definition = node
                 optional = true
             }
-            description ={
+            description {
                 type = ref
                 definition = documentation
                 optional = true
             }
-            optional ={
+            optional {
                 type = ref
                 definition = flag
                 optional = true
             }
-            default ={
+            default {
                 type = ref
                 definition = anyValue
                 optional = true
             }
         }
     }
-    ruleNode ={
+    ruleNode {
         type = taggedUnion
         discriminator = rule
-        cases ={
-            exactlyOne ={
+        cases {
+            exactlyOne {
                 type = map
-                keys ={
-                    rule ={
+                keys {
+                    rule {
                         type = ref
                         definition = ruleName
                     }
-                    keys ={
+                    keys {
                         type = ref
                         definition = keyList
                     }
                 }
             }
-            atMostOne ={
+            atMostOne {
                 type = map
-                keys ={
-                    rule ={
+                keys {
+                    rule {
                         type = ref
                         definition = ruleName
                     }
-                    keys ={
+                    keys {
                         type = ref
                         definition = keyList
                     }
                 }
             }
-            allOrNone ={
+            allOrNone {
                 type = map
-                keys ={
-                    rule ={
+                keys {
+                    rule {
                         type = ref
                         definition = ruleName
                     }
-                    keys ={
+                    keys {
                         type = ref
                         definition = keyList
                     }
                 }
             }
-            requires ={
+            requires {
                 type = map
-                keys ={
-                    rule ={
+                keys {
+                    rule {
                         type = ref
                         definition = ruleName
                     }
-                    key ={
+                    key {
                         type = ref
                         definition = text
                     }
-                    keys ={
+                    keys {
                         type = ref
                         definition = keyList
                     }
                 }
             }
-            memberOf ={
+            memberOf {
                 type = map
-                keys ={
-                    rule ={
+                keys {
+                    rule {
                         type = ref
                         definition = ruleName
                     }
-                    key ={
+                    key {
                         type = ref
                         definition = text
                     }
-                    array ={
+                    array {
                         type = ref
                         definition = text
                     }
@@ -622,25 +622,25 @@ definitions ={
         }
     }
 }
-root ={
+root {
     type = map
-    keys ={
-        riffleSchema ={
+    keys {
+        riffleSchema {
             type = ref
             definition = version
         }
-        description ={
+        description {
             type = ref
             definition = documentation
             optional = true
         }
-        root ={
+        root {
             type = ref
             definition = node
         }
-        definitions ={
+        definitions {
             type = map
-            otherKeys ={
+            otherKeys {
                 type = ref
                 definition = node
             }

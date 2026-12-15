@@ -18,7 +18,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 class ParserFaultTest {
     @Test
     void anArrayCloserWithoutAnOpenCollectionIsUnexpected() {
-        assertThatThrownBy(() -> Riffle.parse("x =[]\n  ]\n")).isInstanceOfSatisfying(RiffleParseException.class, e -> {
+        assertThatThrownBy(() -> Riffle.parse("x = 1\n  ]\n")).isInstanceOfSatisfying(RiffleParseException.class, e -> {
             assertThat(e.category()).isEqualTo(RiffleError.UNEXPECTED_CLOSER);
             assertThat(e.location()).isEqualTo(new RiffleLocation(null, 2, 3));
         });
@@ -33,12 +33,12 @@ class ParserFaultTest {
         });
     }
 
-    /** The quoted-key scan covers the content, so trailing whitespace never decides (§9.2.1). */
+    /** A line that starts with a quote has an empty key: the quote is its value introducer (§9.2.1). */
     @ParameterizedTest
     @ValueSource(strings = {"\"a\\", "\"a\\  ", "\"a\\\t", "\"a\\ \t "})
-    void aDanglingQuotedKeyEscapeIgnoresTrailingWhitespace(String line) {
+    void aLineThatStartsWithAQuoteHasAnEmptyKey(String line) {
         assertThatThrownBy(() -> Riffle.parse(line + "\n")).isInstanceOfSatisfying(RiffleParseException.class, e -> {
-            assertThat(e.category()).isEqualTo(RiffleError.INVALID_ESCAPE);
+            assertThat(e.category()).isEqualTo(RiffleError.INVALID_KEY);
             assertThat(e.location().line()).isOne();
         });
     }
@@ -86,8 +86,8 @@ class ParserFaultTest {
         return Stream.of(
                 Arguments.of("x =@bad\ny = a\tb", RiffleError.INVALID_VALUE, 1),
                 Arguments.of("x = a\nx = b\u0001", RiffleError.DUPLICATE_KEY, 2),
-                Arguments.of("x = \"\\q\" \u0001", RiffleError.INVALID_ESCAPE, 1),
-                Arguments.of("x =<< EOF\n  a\u0001\n", RiffleError.UNTERMINATED_STRING, 1));
+                Arguments.of("x \"\\q\" \u0001", RiffleError.INVALID_ESCAPE, 1),
+                Arguments.of("x < EOF\n  a\u0001\n", RiffleError.UNTERMINATED_STRING, 1));
     }
 
     @ParameterizedTest
@@ -110,10 +110,10 @@ class ParserFaultTest {
 
     @Test
     void strayBomInTrailingTextPrecedesAnInvalidEscape() {
-        assertThatThrownBy(() -> Riffle.parse("x = \"\\q\" \uFEFF"))
+        assertThatThrownBy(() -> Riffle.parse("x \"\\q\" \uFEFF"))
                 .isInstanceOfSatisfying(RiffleParseException.class, e -> {
                     assertThat(e.category()).isEqualTo(RiffleError.INVALID_CHARACTER);
-                    assertThat(e.location()).isEqualTo(new RiffleLocation(null, 1, 10));
+                    assertThat(e.location()).isEqualTo(new RiffleLocation(null, 1, 8));
                 });
     }
 
@@ -160,7 +160,7 @@ class ParserFaultTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"/#\n# \uD800\n#/", "x =<< EOF\n\uDC00\nEOF", "x =[\n= \"\uD800\"\n]"})
+    @ValueSource(strings = {"/#\n# \uD800\n#/", "x < EOF\n\uDC00\nEOF", "x [\n= \"\uD800\"\n]"})
     void unpairedSurrogatesAreRejectedInEveryScannerMode(String document) {
         assertThatThrownBy(() -> Riffle.parse(document)).isInstanceOfSatisfying(RiffleParseException.class, e -> {
             assertThat(e.category()).isEqualTo(RiffleError.INVALID_UTF8);
@@ -171,7 +171,7 @@ class ParserFaultTest {
     @Test
     void duplicateKeysPrecedeLegacyAndMalformedCollectionSyntax() {
         for (String document :
-                new String[] {"k = first\n\"k\" = {}\n", "k = first\nk = []\n", "k = first\nk ={ x : y }\n"}) {
+                new String[] {"k = first\nk = {}\n", "k = first\nk = []\n", "k = first\nk { x : y }\n"}) {
             assertThatThrownBy(() -> Riffle.parse(document)).isInstanceOfSatisfying(RiffleParseException.class, e -> {
                 assertThat(e.category()).isEqualTo(RiffleError.DUPLICATE_KEY);
                 assertThat(e.location().line()).isEqualTo(2);
@@ -185,25 +185,25 @@ class ParserFaultTest {
             assertThat(e.category()).isEqualTo(RiffleError.MISSING_ENTRY_DELIMITER);
             assertThat(e.location().line()).isOne();
         });
-        assertThatThrownBy(() -> Riffle.parse("a b ={ x = y }\n"))
+        assertThatThrownBy(() -> Riffle.parse("a b { x = y }\n"))
                 .isInstanceOfSatisfying(RiffleParseException.class, e -> {
                     assertThat(e.category()).isEqualTo(RiffleError.INVALID_KEY);
                     assertThat(e.location().line()).isOne();
                 });
         assertThatThrownBy(() -> Riffle.parse("\"\\q\" x\n")).isInstanceOfSatisfying(RiffleParseException.class, e -> {
-            assertThat(e.category()).isEqualTo(RiffleError.INVALID_ESCAPE);
+            assertThat(e.category()).isEqualTo(RiffleError.INVALID_KEY);
             assertThat(e.location().line()).isOne();
         });
     }
 
     @Test
     void documentLevelFaultsPrecedeNewSyntaxFaults() {
-        assertThatThrownBy(() -> Riffle.parse("server ={\n\uFEFF\n}\n"))
+        assertThatThrownBy(() -> Riffle.parse("server {\n\uFEFF\n}\n"))
                 .isInstanceOfSatisfying(RiffleParseException.class, e -> {
                     assertThat(e.category()).isEqualTo(RiffleError.INVALID_CHARACTER);
                     assertThat(e.location().line()).isEqualTo(2);
                 });
-        assertThatThrownBy(() -> Riffle.parse("k = {\nserver ={\n\uDC00\n"))
+        assertThatThrownBy(() -> Riffle.parse("k = {\nserver {\n\uDC00\n"))
                 .isInstanceOfSatisfying(RiffleParseException.class, e -> {
                     assertThat(e.category()).isEqualTo(RiffleError.INVALID_UTF8);
                     assertThat(e.location().line()).isEqualTo(3);

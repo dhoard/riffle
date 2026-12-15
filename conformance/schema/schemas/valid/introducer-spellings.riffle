@@ -1,0 +1,56 @@
+# Values are compared after decoding: the spelling of a string never matters.
+riffleSchema = 0.1.0
+root {
+    type = map
+    keys {
+        name {
+            type = string
+            values [
+                = gateway
+                "proxy"
+            ]
+        }
+        label {
+            type = string
+            values [
+                = "quoted"
+            ]
+        }
+        port {
+            type = integer
+            min = 1
+        }
+        quoteLed {
+            type = string
+            pattern = ^"[a-z]+"$
+        }
+        path {
+            type = string
+            optional = true
+            default = C:\temp
+        }
+        padded {
+            type = string
+            optional = true
+            default "  keep  "
+        }
+        literalQuote {
+            type = string
+            optional = true
+            default = "x"
+        }
+        multi {
+            type = string
+            optional = true
+            default < EOF
+                first
+                second
+                EOF
+        }
+        nothing {
+            type = null
+            optional = true
+            default ~
+        }
+    }
+}

@@ -10,11 +10,11 @@ normalize = 123.4500e-2
 manyZeros = 1000000000000000000000000000000000000000
 doubleZero = 00
 negDoubleZero = -00
-trailingSpace = "5 "
+trailingSpace "5 "
 arabicDigit = ٣
 fullwidthDigit = ５
 upperTrue = TRUE
-paddedTrue = " true"
+paddedTrue " true"
 decimalText = 1.0
 fracMinNormalized = 0.1e-2147483646
 fracUnder = 0.01e-2147483646

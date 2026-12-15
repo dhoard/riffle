@@ -1,0 +1,4 @@
+riffleSchema = "0.1.0"
+root {
+    type = map
+}

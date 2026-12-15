@@ -1,0 +1,14 @@
+emptyMap {
+}
+emptyArray [
+]
+commentedMap {
+}
+commentedArray [
+]
+container {
+    text = x
+    nullable ~
+    quote = q
+    note = y
+}

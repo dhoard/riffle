@@ -1,4 +1,5 @@
-shape ={
-    kind ={}
+shape {
+    kind {
+    }
     radius = x
 }

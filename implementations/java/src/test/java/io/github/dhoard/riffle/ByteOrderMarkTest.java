@@ -63,19 +63,19 @@ class ByteOrderMarkTest {
 
     @Test
     void theCanonicalSpellingOfAByteOrderMarkIsAnEscape() {
-        assertThat(Riffle.write(object("k", "a" + BOM + "b"))).isEqualTo("k = \"a\\uFEFFb\"\n");
+        assertThat(Riffle.write(object("k", "a" + BOM + "b"))).isEqualTo("k \"a\\uFEFFb\"\n");
     }
 
     @Test
     void parsingAByteOrderMarkEscapeProducesTheCharacter() {
-        assertThat(Riffle.parse("k = \"a\\uFEFFb\"\n").get("k").asString()).isEqualTo("a" + BOM + "b");
+        assertThat(Riffle.parse("k \"a\\uFEFFb\"\n").get("k").asString()).isEqualTo("a" + BOM + "b");
     }
 
     @Test
     void canonicalOutputContainingAByteOrderMarkIsIdempotent() {
         RiffleObject value = object("k", "a" + BOM + "b");
         String once = Riffle.write(value);
-        assertThat(once).isEqualTo("k = \"a\\uFEFFb\"\n");
+        assertThat(once).isEqualTo("k \"a\\uFEFFb\"\n");
         assertThat(Riffle.parse(once)).isEqualTo(value);
         assertThat(Riffle.write(Riffle.parse(once))).isEqualTo(once);
     }

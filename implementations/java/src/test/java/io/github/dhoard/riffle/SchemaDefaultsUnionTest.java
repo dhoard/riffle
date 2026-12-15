@@ -15,18 +15,18 @@ class SchemaDefaultsUnionTest {
     void aDefaultInsideAUnionOfKindsIsFilled() {
         RiffleSchema schema = RiffleSchema.parse("""
                 riffleSchema = 0.1.0
-                root ={
+                root {
                     type = map
-                    keys ={
-                        value ={
+                    keys {
+                        value {
                             type = kindUnion
-                            string ={
+                            string {
                                 type = string
                             }
-                            map ={
+                            map {
                                 type = map
-                                keys ={
-                                    a ={
+                                keys {
+                                    a {
                                         type = string
                                         optional = true
                                         default = set
@@ -38,8 +38,8 @@ class SchemaDefaultsUnionTest {
                 }
                 """);
 
-        assertThat(schema.applyDefaults(Riffle.parse("value ={}\n"))).isEqualTo(Riffle.parse("""
-                        value ={
+        assertThat(schema.applyDefaults(Riffle.parse("value {\n}\n"))).isEqualTo(Riffle.parse("""
+                        value {
                             a = set
                         }
                         """));
@@ -51,23 +51,23 @@ class SchemaDefaultsUnionTest {
     void aDefaultInsideATaggedUnionCaseIsFilled() {
         RiffleSchema schema = RiffleSchema.parse("""
                 riffleSchema = 0.1.0
-                root ={
+                root {
                     type = map
-                    keys ={
-                        value ={
+                    keys {
+                        value {
                             type = taggedUnion
                             discriminator = kind
-                            cases ={
-                                inner ={
+                            cases {
+                                inner {
                                     type = map
-                                    keys ={
-                                        kind ={
+                                    keys {
+                                        kind {
                                             type = string
-                                            values =[
+                                            values [
                                                 = inner
                                             ]
                                         }
-                                        opt ={
+                                        opt {
                                             type = string
                                             optional = true
                                             default = filled
@@ -80,9 +80,9 @@ class SchemaDefaultsUnionTest {
                 }
                 """);
 
-        assertThat(schema.applyDefaults(Riffle.parse("value ={\n    kind = inner\n}\n")))
+        assertThat(schema.applyDefaults(Riffle.parse("value {\n    kind = inner\n}\n")))
                 .isEqualTo(Riffle.parse("""
-                        value ={
+                        value {
                             kind = inner
                             opt = filled
                         }
@@ -93,38 +93,38 @@ class SchemaDefaultsUnionTest {
     void aDefaultThatIsAMapOrAnArrayKeepsItsShapeAndTakesThePathItLandsAt() {
         RiffleSchema schema = RiffleSchema.parse("""
                 riffleSchema = 0.1.0
-                root ={
+                root {
                     type = map
-                    keys ={
-                        present ={
+                    keys {
+                        present {
                             type = string
                         }
-                        list ={
+                        list {
                             type = array
-                            items ={
+                            items {
                                 type = string
                             }
                             optional = true
-                            default =[
+                            default [
                                 = first
                                 = second
                             ]
                         }
-                        nested ={
+                        nested {
                             type = map
-                            keys ={
-                                inner ={
+                            keys {
+                                inner {
                                     type = map
-                                    keys ={
-                                        leaf ={
+                                    keys {
+                                        leaf {
                                             type = string
                                         }
                                     }
                                 }
                             }
                             optional = true
-                            default ={
-                                inner ={
+                            default {
+                                inner {
                                     leaf = deep
                                 }
                             }
@@ -137,12 +137,12 @@ class SchemaDefaultsUnionTest {
 
         assertThat(filled).isEqualTo(Riffle.parse("""
                 present = 1
-                list =[
+                list [
                     = first
                     = second
                 ]
-                nested ={
-                    inner ={
+                nested {
+                    inner {
                         leaf = deep
                     }
                 }
@@ -158,11 +158,11 @@ class SchemaDefaultsUnionTest {
     void aDefaultReachedThroughADefinitionIsFilled() {
         RiffleSchema schema = RiffleSchema.parse("""
                 riffleSchema = 0.1.0
-                definitions ={
-                    settings ={
+                definitions {
+                    settings {
                         type = map
-                        keys ={
-                            mode ={
+                        keys {
+                            mode {
                                 type = string
                                 optional = true
                                 default = prod
@@ -170,10 +170,10 @@ class SchemaDefaultsUnionTest {
                         }
                     }
                 }
-                root ={
+                root {
                     type = map
-                    keys ={
-                        value ={
+                    keys {
+                        value {
                             type = ref
                             definition = settings
                         }
@@ -181,8 +181,8 @@ class SchemaDefaultsUnionTest {
                 }
                 """);
 
-        assertThat(schema.applyDefaults(Riffle.parse("value ={}\n"))).isEqualTo(Riffle.parse("""
-                        value ={
+        assertThat(schema.applyDefaults(Riffle.parse("value {\n}\n"))).isEqualTo(Riffle.parse("""
+                        value {
                             mode = prod
                         }
                         """));
@@ -192,15 +192,15 @@ class SchemaDefaultsUnionTest {
     void anEmptyArrayNeedsNoFilling() {
         RiffleSchema schema = RiffleSchema.parse("""
                 riffleSchema = 0.1.0
-                root ={
+                root {
                     type = map
-                    keys ={
-                        list ={
+                    keys {
+                        list {
                             type = array
-                            items ={
+                            items {
                                 type = map
-                                keys ={
-                                    a ={
+                                keys {
+                                    a {
                                         type = string
                                         optional = true
                                         default = set
@@ -211,7 +211,7 @@ class SchemaDefaultsUnionTest {
                     }
                 }
                 """);
-        RiffleObject document = Riffle.parse("list =[\n]\n");
+        RiffleObject document = Riffle.parse("list [\n]\n");
 
         assertThat(schema.applyDefaults(document)).isEqualTo(document);
     }

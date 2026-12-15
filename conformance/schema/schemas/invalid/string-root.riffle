@@ -1,4 +1,4 @@
 riffleSchema = 0.1.0
-root ={
+root {
     type = string
 }

@@ -9,9 +9,9 @@ import java.util.Random;
 /** Generates values that exercise every kind, quoting rule and multiline spelling. */
 final class RiffleRandom {
     private static final String[] PIECES = {
-        "a", "b", "Z", "0", " ", "\t", "\"", "#", "/", "//", "|", "!", "@", ":", "=", " ={", "}", " =[", "]", "\n", "é",
-        "💡", "null", "true", "int", "\\", ";", ",", "\uFEFF", "\u0001", "\u001f", "\u007F", "~", "\"\"\"", "/#", "#/",
-        "    ", "\n\n", "\r"
+        "a", "b", "Z", "0", " ", "\t", "\"", "#", "/", "//", "|", "!", "@", ":", "=", " {", "}", " [", "]", " ={",
+        " =[", "\n", "é", "💡", "null", "true", "int", "\\", ";", ",", "\uFEFF", "\u0001", "\u001f", "\u007F", "~",
+        "\"\"\"", "/#", "#/", "    ", "\n\n", "\r", "{", "[", "<", "< EOF", "=~", "={", "=< EOF", "\"x\"", "\\\"", "EOF"
     };
     private static final String[] SPECIAL = {
         "",
@@ -26,11 +26,20 @@ final class RiffleRandom {
         "a // b",
         "#x",
         "//x",
-        " ={",
+        " {",
         "}",
-        " =[",
+        " [",
         "]",
+        " ={",
+        " =[",
         "\"",
+        "\"\"",
+        "\"hello\"",
+        "\"unterminated",
+        "= x",
+        "=~",
+        "< EOF",
+        "\\\"",
         "\\",
         "\n",
         "a\nb",
@@ -64,8 +73,10 @@ final class RiffleRandom {
         "[",
         "}",
         "]",
+        "~",
+        "< EOF",
         "=~",
-        "=<< EOF",
+        "=< EOF",
         "~x",
         "<x",
         "=x",

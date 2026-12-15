@@ -3,7 +3,7 @@ package io.github.dhoard.riffle;
 import java.util.Objects;
 import java.util.Optional;
 
-/** An immutable string value, written bare, quoted, or as a heredoc. */
+/** An immutable string value, written as literal text, as an escaped string, or as a heredoc. */
 public final class RiffleString implements RiffleValue {
     private final String text;
     private final RifflePath path;

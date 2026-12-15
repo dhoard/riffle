@@ -1,0 +1,22 @@
+# Spaces and tabs separate tokens; their number is not data.
+tabKey	=	value
+spaces   =    value
+trailing = value   	
+nullTab	~
+nullTrailing ~  	
+map	{	
+a = b
+        }	
+arr  [
+	=	  x
+]
+heredocTab	<	END
+    text
+    END
+heredocSpaces <    END
+    text
+    END
+quotedTab	"x"	
+        indented = value
+nbspValue =  x 
+interior = a  b   c

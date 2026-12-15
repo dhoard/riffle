@@ -1,9 +1,10 @@
 """Riffle parser (LANGUAGE_SPEC §4–§10).
 
 The parser follows the line procedure of §9.2 literally: a document check in three passes, then a
-single line scanner with an explicit stack of open collections. Every value starts with ``=``;
-map entries and array elements share one value classifier. It never recurses, so nesting is
-bounded only by memory unless the caller passes ``max_depth``.
+single line scanner with an explicit stack of open collections. Every value starts with one of the
+six value introducers ``=``, ``"``, ``~``, ``{``, ``[``, and ``<``; map entries and array elements
+share one value classifier that dispatches on that first character. It never recurses, so nesting
+is bounded only by memory unless the caller passes ``max_depth``.
 """
 
 from __future__ import annotations
@@ -24,6 +25,7 @@ _SIMPLE_ESCAPES = {
     "b": "\b",
     "f": "\f",
 }
+_INTRODUCERS = frozenset('="~{[<')
 _DELIMITER_START = frozenset("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_")
 _DELIMITER_CHAR = _DELIMITER_START | frozenset("0123456789")
 
@@ -99,8 +101,27 @@ def decode_document(data) -> str:
     return text
 
 
+def _closing_quote(raw: str, opening: int) -> int:
+    """Return the index of the first unescaped ``"`` after ``opening``, or -1 (§5.2).
+
+    A backslash skips the character after it without validating the escape, so runs of
+    backslashes pair off before a quote is considered.
+    """
+    n = len(raw)
+    j = opening + 1
+    while j < n:
+        ch = raw[j]
+        if ch == "\\":
+            j += 2
+        elif ch == '"':
+            return j
+        else:
+            j += 1
+    return -1
+
+
 def _decode_escapes(span: str, lineno: int, column: int) -> str:
-    """Decode the interior span of a quoted key or value, left to right (§5.2, §9.2.1 step 4)."""
+    """Decode the interior span of an explicit escaped string, left to right (§5.2)."""
     out = []
     i = 0
     n = len(span)
@@ -143,7 +164,7 @@ def _decode_escapes(span: str, lineno: int, column: int) -> str:
             i += 6
             continue
         if _is_control(ch) or ch == "\ufeff":
-            raise RiffleParseError("INVALID_CHARACTER", lineno, column + i, "control character in a quoted string")
+            raise RiffleParseError("INVALID_CHARACTER", lineno, column + i, "control character in an escaped string")
         out.append(ch)
         i += 1
     return "".join(out)
@@ -165,66 +186,42 @@ def _only_ws(raw: str, start: int, lineno: int) -> None:
 
 
 def _read_key(raw: str, start: int, lineno: int, top) -> tuple:
-    """Read one map key and return ``(key, equals_index)``."""
+    """Read one map key and return ``(key, introducer_index)`` (§9.2.1).
+
+    Keys are never quoted: the line is scanned to the first value introducer (one of
+    ``= " ~ { [ <``) and the text before it, with trailing horizontal whitespace removed, is the
+    key. The introducer found by this scan always selects the value form.
+    """
     n = len(raw)
-    if raw[start] == '"':
-        end = _trim_end(raw, start)
-        j = start + 1
-        while j < end:
-            ch = raw[j]
-            if ch == '"':
-                break
-            if ch == "\\":
-                if j + 1 >= end:
-                    raise RiffleParseError("INVALID_ESCAPE", lineno, j + 1, "backslash with nothing to escape")
-                j += 1
-            j += 1
-        else:
-            raise RiffleParseError("UNTERMINATED_STRING", lineno, start + 1, "quoted key has no closing quote")
-        key = _decode_escapes(raw[start + 1 : j], lineno, start + 2)
-        pos = _first_non_ws(raw, j + 1)
-        if pos >= n or raw[pos] != "=":
-            raise RiffleParseError("MISSING_ENTRY_DELIMITER", lineno, min(pos, n) + 1, "expected '=' after the key")
-        equals = pos
-        separated = pos > j + 1
-    else:
-        equals = raw.find("=", start)
-        if equals < 0:
-            raise RiffleParseError("MISSING_ENTRY_DELIMITER", lineno, start + 1, "entry has no '=' introducer")
-        raw_key = raw[start:equals]
-        key = raw_key.strip(_HWS)
-        separated = bool(raw_key) and raw_key[-1] in _HWS
+    intro = start
+    while intro < n and raw[intro] not in _INTRODUCERS:
+        intro += 1
+    if intro >= n:
+        raise RiffleParseError("MISSING_ENTRY_DELIMITER", lineno, start + 1, "entry has no value introducer")
+    raw_key = raw[start:intro]
+    key = raw_key.strip(_HWS)
+    separated = bool(raw_key) and raw_key[-1] in _HWS
     if not is_valid_key(key):
         raise RiffleParseError("INVALID_KEY", lineno, start + 1, "key is outside the key alphabet")
     if key in top.value.entries:
         raise RiffleParseError("DUPLICATE_KEY", lineno, start + 1, "duplicate key")
     if not separated:
         raise RiffleParseError(
-            "MISSING_ENTRY_DELIMITER", lineno, equals + 1, "a space or tab is required between the key and '='"
+            "MISSING_ENTRY_DELIMITER",
+            lineno,
+            intro + 1,
+            "a space or tab is required between the key and its value introducer",
         )
-    return key, equals
+    return key, intro
 
 
 def _collection(raw: str, at: int, lineno: int, path, top, stack) -> tuple:
     n = len(raw)
     open_ch = raw[at]
-    close_ch = "}" if open_ch == "{" else "]"
     column = at + 1
-    if at + 1 < n and raw[at + 1] == close_ch:
-        i = _first_non_ws(raw, at + 2)
-        if i < n:
-            raise RiffleParseError("TRAILING_TOKENS", lineno, i + 1, "unexpected text after the value")
-        if open_ch == "{":
-            return Map(line=lineno, column=column, path=path), None
-        return Arr(line=lineno, column=column, path=path), None
     i = _first_non_ws(raw, at + 1)
     if i < n:
-        raise RiffleParseError(
-            "UNSUPPORTED_INLINE_COLLECTION",
-            lineno,
-            i + 1,
-            "an inline collection is not supported; write it in block form",
-        )
+        raise RiffleParseError("TRAILING_TOKENS", lineno, i + 1, "unexpected text after the value")
     value = (
         Map(line=lineno, column=column, path=path)
         if open_ch == "{"
@@ -234,13 +231,13 @@ def _collection(raw: str, at: int, lineno: int, path, top, stack) -> tuple:
     return value, frame
 
 
-def _read_heredoc(lines, start: int, opener_line: int, eq: int, delimiter: str, path):
+def _read_heredoc(lines, start: int, opener_line: int, intro: int, delimiter: str, path):
     n = len(lines)
     closer = start
     while closer < n and lines[closer].strip(_HWS) != delimiter:
         closer += 1
     if closer >= n:
-        raise RiffleParseError("UNTERMINATED_STRING", opener_line, eq + 1, "heredoc has no closing delimiter")
+        raise RiffleParseError("UNTERMINATED_STRING", opener_line, intro + 1, "heredoc has no closing delimiter")
     closer_raw = lines[closer]
     indent = closer_raw[: len(closer_raw) - len(closer_raw.lstrip(_HWS))]
     plen = len(indent)
@@ -265,22 +262,54 @@ def _read_heredoc(lines, start: int, opener_line: int, eq: int, delimiter: str, 
                 column + 1,
                 "heredoc line does not start with the closer's indentation",
             )
-    return Str("\n".join(out), opener_line, eq + 1, path), closer + 1
+    return Str("\n".join(out), opener_line, intro + 1, path), closer + 1
 
 
-def _read_value(raw: str, eq: int, lineno: int, path, top, stack, lines, next_i: int):
+def _read_value(raw: str, at: int, lineno: int, path, top, stack, lines, next_i: int):
+    """Classify the value whose introducer is ``raw[at]`` (§9.2.2) and read it."""
     n = len(raw)
-    from_i = eq + 1
-    if from_i >= n or _first_non_ws(raw, from_i) >= n:
-        return Str("", lineno, from_i + 1, path), next_i, None
-    first = raw[from_i]
+    first = raw[at]
+    if first == "=":
+        after = at + 1
+        if _first_non_ws(raw, after) >= n:
+            return Str("", lineno, after + 1, path), next_i, None
+        if raw[after] not in _HWS:
+            raise RiffleParseError(
+                "INVALID_VALUE", lineno, after + 1, "literal text needs a space or tab after '='"
+            )
+        vs = _first_non_ws(raw, after)
+        end = _trim_end(raw, vs)
+        text = raw[vs:end]
+        for offset, ch in enumerate(text):
+            if _is_control(ch):
+                raise RiffleParseError(
+                    "INVALID_CHARACTER",
+                    lineno,
+                    vs + offset + 1,
+                    "control character in literal text; use an escaped string",
+                )
+        return Str(text, lineno, vs + 1, path), next_i, None
+    if first == '"':
+        closing = _closing_quote(raw, at)
+        if closing < 0:
+            raise RiffleParseError("UNTERMINATED_STRING", lineno, at + 1, "escaped string has no closing quote")
+        text = _decode_escapes(raw[at + 1 : closing], lineno, at + 2)
+        i = _first_non_ws(raw, closing + 1)
+        if i < n:
+            raise RiffleParseError("TRAILING_TOKENS", lineno, i + 1, "text after an escaped string")
+        return Str(text, lineno, at + 1, path), next_i, None
     if first == "~":
-        _only_ws(raw, from_i + 1, lineno)
-        return Null(lineno, eq + 1, path), next_i, None
+        _only_ws(raw, at + 1, lineno)
+        return Null(lineno, at + 1, path), next_i, None
+    if first == "{" or first == "[":
+        value, frame = _collection(raw, at, lineno, path, top, stack)
+        return value, next_i, frame
     if first == "<":
-        if from_i + 1 >= n or raw[from_i + 1] != "<":
-            raise RiffleParseError("INVALID_VALUE", lineno, from_i + 1, "a string starting with '<' needs a space after '='")
-        start = _first_non_ws(raw, from_i + 2)
+        if at + 1 >= n or raw[at + 1] not in _HWS:
+            raise RiffleParseError(
+                "INVALID_VALUE", lineno, at + 2, "a heredoc needs a space or tab between '<' and its delimiter"
+            )
+        start = _first_non_ws(raw, at + 1)
         if start >= n:
             raise RiffleParseError(
                 "INVALID_VALUE", lineno, start + 1, "a heredoc needs a delimiter matching [A-Za-z_][A-Za-z0-9_]*"
@@ -302,42 +331,21 @@ def _read_value(raw: str, eq: int, lineno: int, path, top, stack, lines, next_i:
             raise RiffleParseError(
                 "TRAILING_TOKENS", lineno, trailing + 1, "unexpected text after the heredoc delimiter"
             )
-        value, next_i = _read_heredoc(lines, next_i, lineno, eq, delimiter, path)
+        value, next_i = _read_heredoc(lines, next_i, lineno, at, delimiter, path)
         return value, next_i, None
-    if first in "{[":
-        value, frame = _collection(raw, from_i, lineno, path, top, stack)
-        return value, next_i, frame
-    if first in _HWS:
-        vs = _first_non_ws(raw, from_i)
-        if raw[vs] == '"':
-            closing = raw.rfind('"')
-            if closing <= vs:
-                raise RiffleParseError("UNTERMINATED_STRING", lineno, vs + 1, "quoted value has no closing quote")
-            text = _decode_escapes(raw[vs + 1 : closing], lineno, vs + 2)
-            i = _first_non_ws(raw, closing + 1)
-            if i < n:
-                raise RiffleParseError("TRAILING_TOKENS", lineno, i + 1, "text after a quoted value")
-            return Str(text, lineno, vs + 1, path), next_i, None
-        end = _trim_end(raw, vs)
-        text = raw[vs:end]
-        for offset, ch in enumerate(text):
-            if _is_control(ch):
-                raise RiffleParseError(
-                    "INVALID_CHARACTER", lineno, vs + offset + 1, "control character in a bare string; quote it"
-                )
-        return Str(text, lineno, vs + 1, path), next_i, None
     raise RiffleParseError(
         "INVALID_VALUE",
         lineno,
-        from_i + 1,
-        "a value operator must be '= ', '=~', '=<<', '={', or '=['; a string needs a space after '='",
+        at + 1,
+        "a value starts with '=', '\"', '~', '{', '[', or '<'",
     )
 
 
 def parse(data, max_depth=None) -> Map:
     """Parse a Riffle document (``bytes`` or ``str``) into a root :class:`Map`.
 
-    ``max_depth`` is the optional host nesting limit (``None`` means no limit).
+    ``max_depth`` is the optional host nesting limit (``None`` means no limit). It counts every
+    explicit map or array block, including empty blocks; the implicit root map is depth zero.
     Raises :class:`RiffleParseError` with the category and line that §9.2 and §10 require.
     """
     text = decode_document(data)
@@ -393,13 +401,11 @@ def parse(data, max_depth=None) -> Map:
                 continue
 
             if top.kind == "map":
-                key, eq = _read_key(raw, lead, lineno, top)
+                key, intro = _read_key(raw, lead, lineno, top)
                 path = (top.value.path, key)
-                value, i, child = _read_value(raw, eq, lineno, path, top, stack, lines, i)
+                value, i, child = _read_value(raw, intro, lineno, path, top, stack, lines, i)
                 top.value.entries[key] = value
             else:
-                if first != "=":
-                    raise RiffleParseError("INVALID_VALUE", lineno, col0, "an array element must start with '='")
                 path = (top.value.path, len(top.value.items))
                 value, i, child = _read_value(raw, lead, lineno, path, top, stack, lines, i)
                 top.value.items.append(value)

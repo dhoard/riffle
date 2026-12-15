@@ -68,37 +68,41 @@ stringTrue = true
 stringNull = null
 stringTilde = ~
 port = 8080
+escapedPort "8080"
 quotedPort = "8080"
-literalAt = "@scope/name"
+literalAt = @scope/name
 
-# quoted key spelling and punctuation
-"dotted.key" = a=b
+# key punctuation
+# A quoted key is not valid: "dotted.key" = a=b is INVALID_KEY.
+dotted.key = a=b
 url = https://example.org/a#fragment
 note = prod # primary
 
 # explicit null and literal collections
-nullable =~
-emptyMap ={}
-emptyArray =[]
+nullable ~
+emptyMap {
+}
+emptyArray [
+]
 
 # nested values and mixed array
-complex ={
-    items =[
+complex {
+    items [
         = text
         = 9000000000
         = 1.25
-        =~
-        ={
+        ~
+        {
             enabled = false
         }
-        =[
+        [
             = nested
         ]
     ]
 }
 
 # multiline heredoc
-query =<< EOF
+query < EOF
     SELECT *
       FROM users
     EOF
@@ -134,8 +138,14 @@ func TestSpecSection151MeaningsAndRoundTrip(t *testing.T) {
 	if got := mustString(t, doc, "/empty"); got != "" {
 		t.Fatal(got)
 	}
-	if mustString(t, doc, "/port") != "8080" || mustString(t, doc, "/quotedPort") != "8080" {
+	if mustString(t, doc, "/port") != "8080" || mustString(t, doc, "/escapedPort") != "8080" {
 		t.Fatal("port mismatch")
+	}
+	if got := mustString(t, doc, "/quotedPort"); got != `"8080"` {
+		t.Fatal(got)
+	}
+	if got := mustString(t, doc, "/literalAt"); got != "@scope/name" {
+		t.Fatal(got)
 	}
 	if got := mustString(t, doc, "/dotted.key"); got != "a=b" {
 		t.Fatal(got)
@@ -194,7 +204,7 @@ func TestSpecSection151MeaningsAndRoundTrip(t *testing.T) {
 	if strings.Contains(text, `"dotted.key"`) || !strings.Contains(text, "dotted.key = a=b\n") {
 		t.Fatal("dotted key should be bare canonically")
 	}
-	for _, want := range []string{"empty =\n", "nullable =~\n", "emptyMap ={}\n", "emptyArray =[]\n"} {
+	for _, want := range []string{"empty =\n", "nullable ~\n", "emptyMap {\n}\n", "emptyArray [\n]\n"} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("missing canonical fragment %q", want)
 		}
@@ -206,12 +216,12 @@ func TestCanonicalExampleSection2(t *testing.T) {
 provider = chatgpt
 model = gpt-6-sol
 transport = chatgpt-oauth
-capabilities ={
+capabilities {
     tools = true
     streaming = true
     contextWindow = 272000
     maxOutputTokens = 128000
-    reasoning =[
+    reasoning [
         = none
         = low
         = medium
@@ -221,12 +231,13 @@ capabilities ={
     ]
     defaultReasoning = high
     tokenizer = heuristic
-    replayRequirements =[
+    replayRequirements [
         = chatgpt-oauth
     ]
 }
-options ={
-    chatgpt-oauth ={}
+options {
+    chatgpt-oauth {
+    }
 }
 `
 	out, err := Write(mustParse(t, text))
@@ -239,7 +250,7 @@ options ={
 }
 
 func TestDepthLimitExamples(t *testing.T) {
-	if _, err := Parse([]byte("a ={\nb ={\n}\n}\n"), Options{MaxDepth: 1}); err == nil {
+	if _, err := Parse([]byte("a {\nb {\n}\n}\n"), Options{MaxDepth: 1}); err == nil {
 		t.Fatal("expected depth limit rejection")
 	} else {
 		var pe *ParseError
@@ -247,8 +258,17 @@ func TestDepthLimitExamples(t *testing.T) {
 			t.Fatalf("unexpected depth error: %v", err)
 		}
 	}
-	if _, err := Parse([]byte("a ={\nb ={}\n}\n"), Options{MaxDepth: 1}); err != nil {
-		t.Fatalf("inline empty collection should not consume depth: %v", err)
+	if _, err := Parse([]byte("a {\nb {\n}\n}\n"), Options{MaxDepth: 1}); err == nil {
+		t.Fatal("nested empty collection should consume depth")
+	}
+	if _, err := Parse([]byte("a {\nb = x\n}\n"), Options{MaxDepth: 1}); err != nil {
+		t.Fatalf("nested scalar at depth limit should be valid: %v", err)
+	}
+	if _, err := Parse([]byte("a {\n}\n"), Options{MaxDepth: 1}); err != nil {
+		t.Fatalf("top-level empty collection at depth limit should be valid: %v", err)
+	}
+	if _, err := Parse([]byte("a [\n    {\n    }\n]\n"), Options{MaxDepth: 2}); err != nil {
+		t.Fatalf("nested empty collection at depth 2 should be valid: %v", err)
 	}
 }
 
@@ -312,7 +332,7 @@ func TestPathTableAndFaults(t *testing.T) {
 }
 
 func TestWrongKindSegmentAndDiagnosticPaths(t *testing.T) {
-	doc := mustParse(t, "servers =[\n    = a\n]\n")
+	doc := mustParse(t, "servers [\n    = a\n]\n")
 	_, err := Get(doc, "/servers/0")
 	expectAccessError(t, err, "WRONG_KIND")
 	_, err = Get(doc, "/servers[1]")
@@ -407,20 +427,20 @@ func TestWriterFormsRefusalsAndEmptyDocument(t *testing.T) {
 		t.Fatal(err)
 	}
 	expected := "a =\n" +
-		"b = \"\"\"\n" +
-		"c =<< EOF\n    x\n    y\n    EOF\n" +
+		"b = \"\n" +
+		"c < EOF\n    x\n    y\n    EOF\n" +
 		"d = #x\n" +
 		"e = /#x\n" +
-		"f = \" lead\"\n" +
-		"g = \"tab\\there\"\n" +
-		"h = \"\\uFEFF\"\n" +
-		"i = \"\\u0001\\u007F\"\n" +
-		"j =<< EOF\n    end\n\n    EOF\n" +
-		"k =<< EOF\n    a\n    \"\"\"\n    b\n    EOF\n" +
-		"l = \"x\\r\\ny\"\n" +
-		"m =[\n    = #c\n    ={}\n    =[]\n    = plain\n]\n" +
+		"f \" lead\"\n" +
+		"g \"tab\\there\"\n" +
+		"h \"\\uFEFF\"\n" +
+		"i \"\\u0001\\u007F\"\n" +
+		"j < EOF\n    end\n\n    EOF\n" +
+		"k < EOF\n    a\n    \"\"\"\n    b\n    EOF\n" +
+		"l \"x\\r\\ny\"\n" +
+		"m [\n    = #c\n    {\n    }\n    [\n    ]\n    = plain\n]\n" +
 		"n = \u2028\u0085\n" +
-		"o =~\n"
+		"o ~\n"
 	out, err := WriteText(tree)
 	if err != nil {
 		t.Fatal(err)
@@ -455,9 +475,15 @@ func TestWriterFormsRefusalsAndEmptyDocument(t *testing.T) {
 	if _, err := Write(deep, Options{MaxDepth: 1}); err == nil {
 		t.Fatal("depth 1 should refuse")
 	}
-	inline, _ := NewMap(Entry{"a", mustMap(t, []Entry{{"b", mustMap(t, nil)}})})
-	if _, err := Write(inline, Options{MaxDepth: 1}); err != nil {
-		t.Fatalf("inline empty collection should not consume writer depth: %v", err)
+	if _, err := Write(mustMap(t, []Entry{{"a", mustMap(t, nil)}}), Options{MaxDepth: 1}); err != nil {
+		t.Fatalf("top-level empty collection at depth limit should be writable: %v", err)
+	}
+	nestedEmpty, _ := NewMap(Entry{"a", mustMap(t, []Entry{{"b", mustMap(t, nil)}})})
+	if _, err := Write(nestedEmpty, Options{MaxDepth: 2}); err != nil {
+		t.Fatalf("nested empty collection at depth 2 should be writable: %v", err)
+	}
+	if _, err := Write(nestedEmpty, Options{MaxDepth: 1}); err == nil {
+		t.Fatal("nested empty collection should count toward writer depth")
 	}
 	for _, text := range []string{"", "# only a comment\n\n"} {
 		out, err := Write(mustParse(t, text))
@@ -487,73 +513,97 @@ func TestParserErrorContractTable(t *testing.T) {
 	}{
 		{"k", "MISSING_ENTRY_DELIMITER", 1},
 		{"k value", "MISSING_ENTRY_DELIMITER", 1},
-		{`k """`, "MISSING_ENTRY_DELIMITER", 1},
-		{`"k" text = c`, "MISSING_ENTRY_DELIMITER", 1},
-		{`""" : x`, "MISSING_ENTRY_DELIMITER", 1},
+		{`k """`, "TRAILING_TOKENS", 1},
+		{`"k" text = c`, "INVALID_KEY", 1},
+		{`""" : x`, "INVALID_KEY", 1},
 		{"a b = c", "INVALID_KEY", 1},
-		{"a b ={", "INVALID_KEY", 1},
-		{`"a b" =[]`, "INVALID_KEY", 1},
+		{"a b {", "INVALID_KEY", 1},
+		{`"a b" []`, "INVALID_KEY", 1},
 		{"= text", "INVALID_KEY", 1},
-		{"={}", "INVALID_KEY", 1},
-		{"=[]", "INVALID_KEY", 1},
+		{"{}", "INVALID_KEY", 1},
+		{"[]", "INVALID_KEY", 1},
 		{"@int 1 = a", "INVALID_KEY", 1},
-		{"a.b = x\n\"a.b\" = y", "DUPLICATE_KEY", 2},
+		{"a.b = x\n\"a.b\" = y", "INVALID_KEY", 2},
 		{"k= value", "MISSING_ENTRY_DELIMITER", 1},
 		{"k=~", "MISSING_ENTRY_DELIMITER", 1},
-		{`"key"= value`, "MISSING_ENTRY_DELIMITER", 1},
+		{"k~", "MISSING_ENTRY_DELIMITER", 1},
+		{"k{", "MISSING_ENTRY_DELIMITER", 1},
+		{"k[", "MISSING_ENTRY_DELIMITER", 1},
+		{"k< EOF", "MISSING_ENTRY_DELIMITER", 1},
+		{`k"text"`, "MISSING_ENTRY_DELIMITER", 1},
+		{`"text"`, "INVALID_KEY", 1},
+		{"< EOF", "INVALID_KEY", 1},
+		{"~", "INVALID_KEY", 1},
+		{"x =~", "INVALID_VALUE", 1},
+		{"x ={\n}", "INVALID_VALUE", 1},
+		{"x =[\n]", "INVALID_VALUE", 1},
+		{"x =< EOF\n    a\n    EOF", "INVALID_VALUE", 1},
+		{"x <EOF\n    a\n    EOF", "INVALID_VALUE", 1},
+		{"x << EOF\n    a\n    EOF", "INVALID_VALUE", 1},
+		{"x [\n    =~\n]", "INVALID_VALUE", 2},
+		{"x [\n    foo\n]", "INVALID_VALUE", 2},
+		{"x [\n    name = value\n]", "INVALID_VALUE", 2},
+		{`x "He said "hi""`, "TRAILING_TOKENS", 1},
+		{`x "a" "b"`, "TRAILING_TOKENS", 1},
+		{`x "abc\"`, "UNTERMINATED_STRING", 1},
+		{"x ~~", "TRAILING_TOKENS", 1},
+		{`"key"= value`, "INVALID_KEY", 1},
 		{"x =foo", "INVALID_VALUE", 1},
 		{"x =+", "INVALID_VALUE", 1},
-		{"x =<EOF", "INVALID_VALUE", 1},
+		{"x =<<EOF", "INVALID_VALUE", 1},
+		{"x =<< EOF\n    body\n    EOF", "INVALID_VALUE", 1},
 		{"x ==", "INVALID_VALUE", 1},
 		{`x ="text"`, "INVALID_VALUE", 1},
 		{"x =}", "INVALID_VALUE", 1},
 		{"x =]", "INVALID_VALUE", 1},
-		{"x ={ a = b }", "UNSUPPORTED_INLINE_COLLECTION", 1},
-		{"x =[ = a ]", "UNSUPPORTED_INLINE_COLLECTION", 1},
-		{"x ={ }", "UNSUPPORTED_INLINE_COLLECTION", 1},
-		{"x =[ ]", "UNSUPPORTED_INLINE_COLLECTION", 1},
-		{"x ={} y = 2", "TRAILING_TOKENS", 1},
-		{"x ={} # comment", "TRAILING_TOKENS", 1},
-		{`x = "a" # comment`, "TRAILING_TOKENS", 1},
-		{"x =~ # note", "TRAILING_TOKENS", 1},
-		{"x =~x", "TRAILING_TOKENS", 1},
-		{"x ={} extra", "TRAILING_TOKENS", 1},
-		{"x =[]x", "TRAILING_TOKENS", 1},
-		{"x =<<", "INVALID_VALUE", 1},
-		{"x =<< 1EOF", "INVALID_VALUE", 1},
-		{`x =<< "EOF"`, "INVALID_VALUE", 1},
-		{"x =<< A-B", "INVALID_VALUE", 1},
-		{"x =<<-EOF", "INVALID_VALUE", 1},
-		{"x =<< EOF extra", "TRAILING_TOKENS", 1},
-		{"x =<< EOF # note", "TRAILING_TOKENS", 1},
-		{"x =<< EOF\n  text", "UNTERMINATED_STRING", 1},
-		{"x =<< EOF\ntext\n  EOF", "INVALID_INDENTATION", 2},
-		{"x =<< EOF\n  a\n  EOF\u00a0", "UNTERMINATED_STRING", 1},
-		{"x : {", "MISSING_ENTRY_DELIMITER", 1},
-		{"x : [", "MISSING_ENTRY_DELIMITER", 1},
-		{"x {", "MISSING_ENTRY_DELIMITER", 1},
-		{"x [", "MISSING_ENTRY_DELIMITER", 1},
+		{"x { a = b }", "TRAILING_TOKENS", 1},
+		{"x [ = a ]", "TRAILING_TOKENS", 1},
+		{"x { }", "TRAILING_TOKENS", 1},
+		{"x [ ]", "TRAILING_TOKENS", 1},
+		{"x {}", "TRAILING_TOKENS", 1},
+		{"x []", "TRAILING_TOKENS", 1},
+		{"x {} y = 2", "TRAILING_TOKENS", 1},
+		{"x {} # comment", "TRAILING_TOKENS", 1},
+		{"x [\n    {}\n]\n", "TRAILING_TOKENS", 2},
+		{`x "a" # comment`, "TRAILING_TOKENS", 1},
+		{"x ~ # note", "TRAILING_TOKENS", 1},
+		{"x ~x", "TRAILING_TOKENS", 1},
+		{"x {} extra", "TRAILING_TOKENS", 1},
+		{"x []x", "TRAILING_TOKENS", 1},
+		{"x <", "INVALID_VALUE", 1},
+		{"x < 1EOF", "INVALID_VALUE", 1},
+		{`x < "EOF"`, "INVALID_VALUE", 1},
+		{"x < A-B", "INVALID_VALUE", 1},
+		{"x < -EOF", "INVALID_VALUE", 1},
+		{"x < EOF extra", "TRAILING_TOKENS", 1},
+		{"x < EOF # note", "TRAILING_TOKENS", 1},
+		{"x < EOF\n  text", "UNTERMINATED_STRING", 1},
+		{"x < EOF\ntext\n  EOF", "INVALID_INDENTATION", 2},
+		{"x < EOF\n  a\n  EOF\u00a0", "UNTERMINATED_STRING", 1},
+		{"x : value", "MISSING_ENTRY_DELIMITER", 1},
+		{"x : {", "INVALID_KEY", 1},
+		{"x : [", "INVALID_KEY", 1},
 		{"x : value = y", "INVALID_KEY", 1},
-		{"x =[\n  = 1\n}", "MISMATCHED_CLOSER", 3},
+		{"x [\n  = 1\n}", "MISMATCHED_CLOSER", 3},
 		{"}", "UNEXPECTED_CLOSER", 1},
 		{"} x", "UNEXPECTED_CLOSER", 1},
-		{"x =[\n  } x\n]", "MISMATCHED_CLOSER", 2},
-		{"x ={\n  y =[\n", "UNCLOSED_COLLECTION", 2},
-		{"x ={", "UNCLOSED_COLLECTION", 1},
+		{"x [\n  } x\n]", "MISMATCHED_CLOSER", 2},
+		{"x {\n  y [\n", "UNCLOSED_COLLECTION", 2},
+		{"x {", "UNCLOSED_COLLECTION", 1},
 		{"x = a\nx = b", "DUPLICATE_KEY", 2},
-		{"x = first\nx ={", "DUPLICATE_KEY", 2},
+		{"x = first\nx {", "DUPLICATE_KEY", 2},
 		{"foo bar", "MISSING_ENTRY_DELIMITER", 1},
 		{`"display name" = a`, "INVALID_KEY", 1},
 		{`"" = a`, "INVALID_KEY", 1},
 		{`".hidden" = a`, "INVALID_KEY", 1},
-		{`x = "abc`, "UNTERMINATED_STRING", 1},
-		{`x = "bad\q"`, "INVALID_ESCAPE", 1},
-		{`x = "\u0000"`, "INVALID_ESCAPE", 1},
-		{"x ={\n y = z", "UNCLOSED_COLLECTION", 1},
+		{`x "abc`, "UNTERMINATED_STRING", 1},
+		{`x "bad\q"`, "INVALID_ESCAPE", 1},
+		{`x "\u0000"`, "INVALID_ESCAPE", 1},
+		{"x {\n y = z", "UNCLOSED_COLLECTION", 1},
 		{"/#\n x = y", "UNCLOSED_COMMENT", 1},
 		{"/#\n/#\n#/", "UNCLOSED_COMMENT", 1},
 		{"x = a\tb", "INVALID_CHARACTER", 1},
-		{`x = "a\q" junk`, "INVALID_ESCAPE", 1},
+		{`x "a\q" junk`, "INVALID_ESCAPE", 1},
 		{"x = a\nx =@bad", "DUPLICATE_KEY", 2},
 		{"# a\ufeffb", "INVALID_CHARACTER", 1},
 		{"// comment", "MISSING_ENTRY_DELIMITER", 1},
@@ -563,22 +613,32 @@ func TestParserErrorContractTable(t *testing.T) {
 		expectParseError(t, []byte(tc.text), tc.category, tc.line)
 	}
 	// Host invalid UTF-8 is checked before syntax.
-	expectParseError(t, []byte("k ={\nserver ={\n\xff\n"), "INVALID_UTF8", 3)
+	expectParseError(t, []byte("k {\nserver {\n\xff\n"), "INVALID_UTF8", 3)
 	// Lone carriage return and misplaced BOM precedence.
 	expectParseError(t, []byte("x = 1\ry = 2\n"), "INVALID_LINE_ENDING", 1)
 	expectParseError(t, []byte("x = 1\n\ufeffy = 2\n"), "INVALID_CHARACTER", 2)
 }
 
 func TestDiagnosticsDoNotEchoLegacyFragments(t *testing.T) {
-	if got := mustString(t, mustParse(t, `k = "{}"`), "/k"); got != "{}" {
+	if got := mustString(t, mustParse(t, `k = "{}"`), "/k"); got != `"{}"` {
+		t.Fatal(got)
+	}
+	if got := mustString(t, mustParse(t, `k "{}"`), "/k"); got != "{}" {
 		t.Fatal(got)
 	}
 	for _, tc := range []struct {
 		text     string
 		category string
 	}{
-		{"k ={secret}", "UNSUPPORTED_INLINE_COLLECTION"},
+		{"k {secret}", "TRAILING_TOKENS"},
 		{"k =xsecret", "INVALID_VALUE"},
+		{`k "secret`, "UNTERMINATED_STRING"},
+		{`k "s\qsecret"`, "INVALID_ESCAPE"},
+		{`k "a" secret`, "TRAILING_TOKENS"},
+		{"k ~secret", "TRAILING_TOKENS"},
+		{"k < secret-x", "INVALID_VALUE"},
+		{"k =< secret", "INVALID_VALUE"},
+		{"k = se\x01cret", "INVALID_CHARACTER"},
 	} {
 		_, err := Parse([]byte(tc.text))
 		var pe *ParseError
@@ -592,7 +652,7 @@ func TestDiagnosticsDoNotEchoLegacyFragments(t *testing.T) {
 }
 
 func TestNamedCollectionsAndLocations(t *testing.T) {
-	text := "server ={\n    host = localhost\n    tls ={}\n    protocols =[\n        = http\n        = https\n    ]\n}\noptions ={}\nplugins =[]\n\"quoted.items\" =[]\nvalues =[\n    = name = value\n    = server ={\n    = items =[]\n    = \"{}\"\n    ={}\n]\n"
+	text := "server {\n    host = localhost\n    tls {\n    }\n    protocols [\n        = http\n        = https\n    ]\n}\noptions {\n}\nplugins [\n]\nquoted.items [\n]\nvalues [\n    = name = value\n    = server {\n    = items []\n    = \"{}\"\n    \"{}\"\n    {\n    }\n]\n"
 	doc := mustParse(t, text)
 	if got := mustString(t, doc, "/server/host"); got != "localhost" {
 		t.Fatal(got)
@@ -608,16 +668,17 @@ func TestNamedCollectionsAndLocations(t *testing.T) {
 	}
 	for path, want := range map[string]string{
 		"/values[0]": "name = value",
-		"/values[1]": "server ={",
-		"/values[2]": "items =[]",
-		"/values[3]": "{}",
+		"/values[1]": "server {",
+		"/values[2]": "items []",
+		"/values[3]": `"{}"`,
+		"/values[4]": "{}",
 	} {
 		if got := mustString(t, doc, path); got != want {
 			t.Fatalf("%s: %q", path, got)
 		}
 	}
-	if len(mustGet(t, doc, "/values[4]").Entries()) != 0 {
-		t.Fatal("inline empty map element")
+	if len(mustGet(t, doc, "/values[5]").Entries()) != 0 {
+		t.Fatal("empty map element")
 	}
 	out, err := Write(doc)
 	if err != nil {
@@ -631,9 +692,9 @@ func TestNamedCollectionsAndLocations(t *testing.T) {
 		t.Fatal("legacy syntax emitted")
 	}
 
-	located := mustParse(t, "server ={\n    host = localhost\n}\nitems =[]\nscalar = prefix { x = y }\n")
+	located := mustParse(t, "server {\n    host = localhost\n}\nitems [\n]\nscalar = prefix { x = y }\n")
 	server := mustGet(t, located, "/server")
-	if server.Line() != 1 || server.Column() != 9 {
+	if server.Line() != 1 || server.Column() != 8 {
 		t.Fatalf("server location %d:%d", server.Line(), server.Column())
 	}
 	host := mustGet(t, located, "/server/host")
@@ -641,7 +702,7 @@ func TestNamedCollectionsAndLocations(t *testing.T) {
 		t.Fatalf("host location %d:%d", host.Line(), host.Column())
 	}
 	items := mustGet(t, located, "/items")
-	if items.Line() != 4 || items.Column() != 8 {
+	if items.Line() != 4 || items.Column() != 7 {
 		t.Fatalf("items location %d:%d", items.Line(), items.Column())
 	}
 	if got := mustString(t, located, "/scalar"); got != "prefix { x = y }" {
@@ -663,7 +724,7 @@ func TestWriterCanonicalNamedCollections(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "m ={\n    k = v\n}\na =[\n    = x\n]\nem ={}\nea =[]\n"
+	want := "m {\n    k = v\n}\na [\n    = x\n]\nem {\n}\nea [\n]\n"
 	if string(out) != want {
 		t.Fatalf("got %q want %q", out, want)
 	}

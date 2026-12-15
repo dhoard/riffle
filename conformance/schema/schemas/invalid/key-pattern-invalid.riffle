@@ -1,8 +1,8 @@
 riffleSchema = 0.1.0
-root ={
+root {
     type = map
-    keyPattern = "(a"
-    otherKeys ={
+    keyPattern = (a
+    otherKeys {
         type = any
     }
 }

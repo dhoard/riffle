@@ -23,54 +23,54 @@ class SchemaPropertyTest {
     /** A schema that mixes every node kind the validator dispatches on. */
     private static final String WIDE = """
             riffleSchema = 0.1.0
-            definitions ={
-                node ={
+            definitions {
+                node {
                     type = map
-                    keys ={
-                        name ={
+                    keys {
+                        name {
                             type = string
                             notBlank = true
                             optional = true
                         }
-                        port ={
+                        port {
                             type = integer
                             min = 1
                             max = 65535
                             optional = true
                         }
-                        ratio ={
+                        ratio {
                             type = decimal
                             optional = true
                             default = 1
                         }
-                        enabled ={
+                        enabled {
                             type = boolean
                             optional = true
                         }
-                        mode ={
+                        mode {
                             type = string
-                            values =[
+                            values [
                                 = dev
                                 = prod
                             ]
                             optional = true
                         }
-                        tags ={
+                        tags {
                             type = array
                             unique = true
-                            items ={
+                            items {
                                 type = string
                                 maxLength = 8
-                                pattern = "[a-z]*"
+                                pattern = [a-z]*
                             }
                             optional = true
                         }
-                        servers ={
+                        servers {
                             type = array
-                            items ={
+                            items {
                                 type = map
-                                keys ={
-                                    host ={
+                                keys {
+                                    host {
                                         type = string
                                         notBlank = true
                                     }
@@ -78,83 +78,83 @@ class SchemaPropertyTest {
                             }
                             optional = true
                         }
-                        shape ={
+                        shape {
                             type = taggedUnion
                             discriminator = kind
                             optional = true
-                            cases ={
-                                circle ={
+                            cases {
+                                circle {
                                     type = map
-                                    keys ={
-                                        kind ={
+                                    keys {
+                                        kind {
                                             type = string
                                         }
-                                        radius ={
+                                        radius {
                                             type = decimal
                                             min = 0
                                         }
                                     }
-                                    otherKeys ={
+                                    otherKeys {
                                         type = any
                                     }
                                 }
-                                text ={
+                                text {
                                     type = map
-                                    keys ={
-                                        kind ={
+                                    keys {
+                                        kind {
                                             type = string
                                         }
-                                        body ={
+                                        body {
                                             type = string
-                                            pattern = "[a-z]*"
+                                            pattern = [a-z]*
                                         }
                                     }
-                                    otherKeys ={
+                                    otherKeys {
                                         type = any
                                     }
                                 }
                             }
                         }
-                        either ={
+                        either {
                             type = kindUnion
-                            string ={
+                            string {
                                 type = string
                             }
-                            map ={
+                            map {
                                 type = map
-                                otherKeys ={
+                                otherKeys {
                                     type = any
                                 }
                             }
-                            array ={
+                            array {
                                 type = array
-                                items ={
+                                items {
                                     type = any
                                 }
                             }
                             optional = true
                         }
-                        child ={
+                        child {
                             type = ref
                             definition = node
                             optional = true
                         }
                     }
-                    otherKeys ={
+                    otherKeys {
                         type = any
                     }
-                    rules =[
-                        ={
+                    rules [
+                        {
                             rule = requires
                             key = name
-                            keys =[
+                            keys [
                                 = port
                             ]
                         }
                     ]
                 }
             }
-            root ={
+            root {
                 type = ref
                 definition = node
             }
@@ -162,7 +162,7 @@ class SchemaPropertyTest {
 
     /** A schema that takes any document at all. */
     private static final String OPEN =
-            "riffleSchema = 0.1.0\nroot ={\n    type = map\n    otherKeys ={\n" + "        type = any\n    }\n}\n";
+            "riffleSchema = 0.1.0\nroot {\n    type = map\n    otherKeys {\n" + "        type = any\n    }\n}\n";
 
     @Test
     void validationNeverThrowsAndAlwaysNamesAPlaceInTheDocument() {
@@ -285,10 +285,10 @@ class SchemaPropertyTest {
     @Timeout(value = 60, unit = TimeUnit.SECONDS, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
     @Test
     void aHundredThousandElementsAreValidatedInTime() {
-        RiffleSchema schema = RiffleSchema.parse("riffleSchema = 0.1.0\nroot ={\n    type = map\n    keys ={\n"
-                + "        values ={\n            type = array\n            unique = true\n            items ={\n"
+        RiffleSchema schema = RiffleSchema.parse("riffleSchema = 0.1.0\nroot {\n    type = map\n    keys {\n"
+                + "        values {\n            type = array\n            unique = true\n            items {\n"
                 + "                type = decimal\n            }\n        }\n    }\n}\n");
-        StringBuilder document = new StringBuilder("values =[\n");
+        StringBuilder document = new StringBuilder("values [\n");
         for (int index = 0; index < 100_000; index++) {
             document.append("    = ").append(index).append(".0\n");
         }

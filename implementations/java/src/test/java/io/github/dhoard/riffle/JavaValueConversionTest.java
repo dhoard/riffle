@@ -63,11 +63,11 @@ class JavaValueConversionTest {
         RiffleObject document = Riffle.parse("""
                 name = widget
                 port = 8080
-                list =[
+                list [
                     = a
                     = b
                 ]
-                nested ={
+                nested {
                     flag = true
                 }
                 """);
@@ -84,9 +84,9 @@ class JavaValueConversionTest {
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("Java value is deeper than the configured limit: 3 > 2");
         assertThatThrownBy(() -> RiffleJavaValues.toJava(Riffle.parse("""
-                        a ={
-                            b ={
-                                c ={
+                        a {
+                            b {
+                                c {
                                     d = x
                                 }
                             }

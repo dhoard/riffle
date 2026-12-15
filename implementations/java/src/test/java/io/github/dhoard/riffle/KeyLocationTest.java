@@ -30,14 +30,14 @@ class KeyLocationTest {
 
     @Test
     void reportsAKeyOfANestedMapAtItsOwnPlace() {
-        RiffleObject document = Riffle.parse("env ={\n    region = EU\n}\n");
+        RiffleObject document = Riffle.parse("env {\n    region = EU\n}\n");
 
         assertThat(document.getObject("env").keyLocation("region")).isEqualTo(new RiffleLocation(null, 2, 5));
     }
 
     @Test
-    void countsTheOpeningQuoteOfAQuotedKey() {
-        RiffleObject document = Riffle.parse("\"display.name\" = Jane\n");
+    void reportsAKeyAtTheStartOfItsContent() {
+        RiffleObject document = Riffle.parse("display.name = Jane\n");
 
         assertThat(document.keyLocation("display.name")).isEqualTo(new RiffleLocation(null, 1, 1));
     }
@@ -59,8 +59,8 @@ class KeyLocationTest {
 
     @Test
     void keepsTheKeyOfAMemberWhoseValueHasNoLocation() {
-        RiffleSchema schema = RiffleSchema.parse("riffleSchema = 0.1.0\nroot ={\n    type = map\n    keys ={\n"
-                + "        port ={\n            type = integer\n            min = 1024\n        }\n    }\n}\n");
+        RiffleSchema schema = RiffleSchema.parse("riffleSchema = 0.1.0\nroot {\n    type = map\n    keys {\n"
+                + "        port {\n            type = integer\n            min = 1024\n        }\n    }\n}\n");
         RiffleObject document = RiffleObject.of(Map.of("port", RiffleString.of("80")));
 
         assertThat(schema.validate(document))
@@ -74,11 +74,11 @@ class KeyLocationTest {
 
     @Test
     void recordsTheOpeningDelimiterOfANamedCollection() {
-        RiffleObject document = Riffle.parse("server ={\n    host = localhost\n}\nitems =[]\n");
+        RiffleObject document = Riffle.parse("server {\n    host = localhost\n}\nitems [\n]\n");
 
         assertThat(document.keyLocation("server")).isEqualTo(new RiffleLocation(null, 1, 1));
-        assertThat(document.get("server").location()).contains(new RiffleLocation(null, 1, 9));
+        assertThat(document.get("server").location()).contains(new RiffleLocation(null, 1, 8));
         assertThat(document.keyLocation("items")).isEqualTo(new RiffleLocation(null, 4, 1));
-        assertThat(document.get("items").location()).contains(new RiffleLocation(null, 4, 8));
+        assertThat(document.get("items").location()).contains(new RiffleLocation(null, 4, 7));
     }
 }

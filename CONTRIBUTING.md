@@ -39,7 +39,7 @@ contributing are:
 | [`conformance/`](conformance/README.md) | Shared language fixtures and manifest |
 | [`conformance/schema/`](conformance/schema/README.md) | Shared schema fixtures, manifest, and meta-schema copy |
 | [`implementations/`](implementations/) | Independent Java, Python, Go, and Rust libraries |
-| [`examples/`](examples/) | Shared example document and schema pair |
+| [`examples/`](examples/README.md) | Shared documents, schema pair, and complete language and schema syntax references |
 | [`editors/sublime/`](editors/sublime/README.md) | Sublime Text 4 syntax definition and syntax tests |
 | [`scripts/check-meta-schema.py`](scripts/check-meta-schema.py) | Check/synchronize the live §15 meta-schema copies |
 | [`build.sh`](build.sh) | Root build and test orchestrator |

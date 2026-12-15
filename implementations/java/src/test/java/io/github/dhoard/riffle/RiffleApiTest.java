@@ -21,10 +21,10 @@ class RiffleApiTest {
 
     private static final String SCHEMA = """
             riffleSchema = 0.1.0
-            root ={
+            root {
                 type = map
-                keys ={
-                    name ={
+                keys {
+                    name {
                         type = string
                         notBlank = true
                     }
@@ -80,13 +80,13 @@ class RiffleApiTest {
     void aSchemaRejectsADocumentBeyondTheConfiguredDepth() {
         RiffleSchema schema = RiffleSchema.parse("""
                 riffleSchema = 0.1.0
-                root ={
+                root {
                     type = map
-                    keys ={
-                        outer ={
+                    keys {
+                        outer {
                             type = map
-                            keys ={
-                                inner ={
+                            keys {
+                                inner {
                                     type = string
                                 }
                             }
@@ -96,9 +96,9 @@ class RiffleApiTest {
                 """);
 
         RiffleObject document = Riffle.parse("""
-                outer ={
-                    inner ={
-                        deeper ={
+                outer {
+                    inner {
+                        deeper {
                             x = 1
                         }
                     }
@@ -122,7 +122,7 @@ class RiffleApiTest {
     void writingAFileRoundTripsThroughTheSameValue() throws IOException {
         RiffleObject document = Riffle.parse("""
                 name = widget
-                list =[
+                list [
                     = a
                     = b
                 ]

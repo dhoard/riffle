@@ -1,0 +1,4 @@
+name = "gateway"
+label "quoted"
+port = "8080"
+quoteLed "abc"

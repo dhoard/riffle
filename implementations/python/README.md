@@ -16,22 +16,22 @@ implementations in this repository (Java, Python, Go, Rust) and implements the s
 ```python
 import riffle
 
-doc = riffle.parse(b"port = 8080\nnullable =~\n")
+doc = riffle.parse(b"port = 8080\nnullable ~\n")
 riffle.as_int64(riffle.get(doc, "/port"))      # 8080
 riffle.is_null(riffle.get(doc, "/nullable"))   # True
-riffle.write(doc)                              # b"port = 8080\nnullable =~\n"
+riffle.write(doc)                              # b"port = 8080\nnullable ~\n"
 
 schema = riffle.load_schema(b"""
 riffleSchema = 0.1.0
-root ={
+root {
     type = map
-    keys ={
-        port ={
+    keys {
+        port {
             type = integer
             min = 1
             max = 65535
         }
-        label ={
+        label {
             type = string
             optional = true
             default = service
@@ -71,7 +71,9 @@ first, then returns a new tree with absent optional members filled in declaratio
 - A range-quantifier count above 1000 is rejected as `INVALID_PATTERN`.
 - Pattern groups nest at most 100 levels; a compiled matcher holds at most 100,000 states.
 - There is no nesting limit unless the caller passes `max_depth` to `parse`, `write`, or
-  `apply_defaults`.
+  `apply_defaults`. A supplied limit counts every explicit map or array block, including empty
+  blocks; the implicit root map is depth zero, and strings, nulls, heredocs, and comments do not
+  count.
 
 ## Build, test and conformance
 

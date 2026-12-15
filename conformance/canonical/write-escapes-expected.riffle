@@ -1,8 +1,8 @@
-controls = "a\b\f\u0001\u001F\u007Fz"
-bom = "\uFEFF"
+controls "a\b\f\u0001\u001F\u007Fz"
+bom "\uFEFF"
 nel = ab
 empty =
-quote = """
+quote = "
 backslash = a\b
-leadingSpace = " a"
+leadingSpace " a"
 hash = #a

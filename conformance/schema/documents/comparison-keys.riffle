@@ -1,4 +1,4 @@
-decimals =[
+decimals [
     = 1
     = 1.0
     = x
@@ -6,31 +6,31 @@ decimals =[
     = 01
     = 1e0
 ]
-mixed =[
+mixed [
     = 1
     = 1.0
-    ={
+    {
         a = 1
     }
-    ={
+    {
         a = 1
     }
 ]
-records =[
-    ={
+records [
+    {
         id = 0
     }
-    ={
+    {
         id = -0
     }
-    ={
+    {
         id = z
     }
-    ={
+    {
         id = z
     }
 ]
 pick = -0
-choices =[
+choices [
     = 0
 ]

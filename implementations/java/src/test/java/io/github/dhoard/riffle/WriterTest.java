@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -64,25 +65,27 @@ class WriterTest {
                 name = Amanda
                 url = https://example.com:8080/a?b=1#c
                 empty =
-                padded = "  x  "
+                padded "  x  "
                 nullText = null
                 marker = @int 1
                 brace = }
                 hash = # x
                 commentish = a # b
-                newline =<< EOF
+                newline < EOF
                     a
                     b
                     EOF
-                tab = "a\\tb"
+                tab "a\\tb"
                 number = 42
                 flag = true
-                emptyMap ={}
-                emptyArray =[]
-                map ={
+                emptyMap {
+                }
+                emptyArray [
+                ]
+                map {
                     a = b
                 }
-                list =[
+                list [
                     = a
                     = 1
                 ]
@@ -93,7 +96,7 @@ class WriterTest {
 
     @Test
     void canonicalSeparatorHasOneSpaceOnEachSide() {
-        RiffleObject parsed = Riffle.parse("a = b\n   c   =   d\n\"e.f\" = g\nmessage = Hello: world\n");
+        RiffleObject parsed = Riffle.parse("a = b\n   c   =   d\ne.f = g\nmessage = Hello: world\n");
         assertThat(Riffle.write(parsed)).isEqualTo("a = b\nc = d\ne.f = g\nmessage = Hello: world\n");
     }
 
@@ -105,8 +108,8 @@ class WriterTest {
         assertThat(Riffle.parse(written)).isEqualTo(object("k", s(text)));
     }
 
-    static java.util.stream.Stream<Arguments> stringSpellings() {
-        return java.util.stream.Stream.of(
+    static Stream<Arguments> stringSpellings() {
+        return Stream.of(
                 Arguments.of("text", "= text"),
                 Arguments.of("null", "= null"),
                 Arguments.of("true", "= true"),
@@ -116,9 +119,9 @@ class WriterTest {
                 Arguments.of("https://x/y#frag", "= https://x/y#frag"),
                 Arguments.of("a//b", "= a//b"),
                 Arguments.of("", "="),
-                Arguments.of(" x", "= \" x\""),
-                Arguments.of("x ", "= \"x \""),
-                Arguments.of("  x  ", "= \"  x  \""),
+                Arguments.of(" x", "\" x\""),
+                Arguments.of("x ", "\"x \""),
+                Arguments.of("  x  ", "\"  x  \""),
                 Arguments.of("@int 1", "= @int 1"),
                 Arguments.of("@scope/name", "= @scope/name"),
                 Arguments.of("#x", "= #x"),
@@ -130,16 +133,20 @@ class WriterTest {
                 Arguments.of("}", "= }"),
                 Arguments.of("[", "= ["),
                 Arguments.of("]", "= ]"),
-                Arguments.of("\"quoted\"", "= \"\"quoted\"\""),
+                Arguments.of("\"quoted\"", "= \"quoted\""),
+                Arguments.of(" \"quoted\"", "\" \\\"quoted\\\"\""),
+                Arguments.of("\"unterminated", "= \"unterminated"),
+                Arguments.of("=~", "= =~"),
+                Arguments.of("< EOF", "= < EOF"),
                 Arguments.of("back\\slash", "= back\\slash"),
-                Arguments.of("line1\nline2", "=<< EOF\n    line1\n    line2\n    EOF"),
-                Arguments.of("line1\r\nline2", "= \"line1\\r\\nline2\""),
-                Arguments.of("\"", "= \"\"\""),
-                Arguments.of("tab\there", "= \"tab\\there\""),
+                Arguments.of("line1\nline2", "< EOF\n    line1\n    line2\n    EOF"),
+                Arguments.of("line1\r\nline2", "\"line1\\r\\nline2\""),
+                Arguments.of("\"", "= \""),
+                Arguments.of("tab\there", "\"tab\\there\""),
                 Arguments.of("é", "= é"),
-                Arguments.of("\uFEFF", "= \"\\uFEFF\""),
-                Arguments.of("\u0001", "= \"\\u0001\""),
-                Arguments.of("line\nEOF\nline", "=<< EOF1\n    line\n    EOF\n    line\n    EOF1"));
+                Arguments.of("\uFEFF", "\"\\uFEFF\""),
+                Arguments.of("\u0001", "\"\\u0001\""),
+                Arguments.of("line\nEOF\nline", "< EOF1\n    line\n    EOF\n    line\n    EOF1"));
     }
 
     @Test
@@ -161,11 +168,11 @@ class WriterTest {
     }
 
     @Test
-    void aQuotedKeyIsWrittenBareAndNamesTheSameKey() {
-        RiffleObject parsed = Riffle.parse("\"a.b\" = v\n\"\\u0041\" = v\n");
-
-        assertThat(parsed.entries()).containsOnlyKeys("a.b", "A");
-        assertThat(Riffle.write(parsed)).isEqualTo("a.b = v\nA = v\n");
+    void aQuotedKeyIsNotAccepted() {
+        assertThatThrownBy(() -> Riffle.parse("\"a.b\" = v\n"))
+                .isInstanceOfSatisfying(
+                        RiffleParseException.class,
+                        e -> assertThat(e.category()).isEqualTo(RiffleError.INVALID_KEY));
     }
 
     @Test
@@ -275,7 +282,7 @@ class WriterTest {
 
     @Test
     void readerIsFullyConsumedAndLeftOpen() throws IOException {
-        TrackingReader reader = new TrackingReader("a = text\nb = \"x\\ny\"\n");
+        TrackingReader reader = new TrackingReader("a = text\nb \"x\\ny\"\n");
         RiffleObject parsed = Riffle.parse(reader);
         assertThat(parsed.get("b").asString()).isEqualTo("x\ny");
         assertThat(parsed.get("a").location().flatMap(RiffleLocation::source)).isEmpty();
@@ -323,7 +330,7 @@ class WriterTest {
                 "em", object(),
                 "ea", array());
         String written = Riffle.write(document);
-        assertThat(written).isEqualTo("m ={\n    k = v\n}\na =[\n    = x\n]\nem ={}\nea =[]\n");
+        assertThat(written).isEqualTo("m {\n    k = v\n}\na [\n    = x\n]\nem {\n}\nea [\n]\n");
         assertThat(Riffle.parse(written)).isEqualTo(document);
         assertThat(Riffle.write(Riffle.parse(written))).isEqualTo(written);
     }

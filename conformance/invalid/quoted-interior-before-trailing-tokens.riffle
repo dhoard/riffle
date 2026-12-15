@@ -1,1 +1,1 @@
-text = "a\q" junk
+text "a\q" junk

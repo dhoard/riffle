@@ -1,23 +1,23 @@
 riffleSchema = 0.1.0
-root ={
+root {
     type = map
-    keys ={
-        shape ={
+    keys {
+        shape {
             type = taggedUnion
             discriminator = kind
-            cases ={
-                circle ={
+            cases {
+                circle {
                     type = map
-                    keys ={
-                        kind ={
+                    keys {
+                        kind {
                             type = string
                         }
                     }
                 }
-                square ={
+                square {
                     type = map
-                    keys ={
-                        kind ={
+                    keys {
+                        kind {
                             type = string
                             optional = true
                         }

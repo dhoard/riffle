@@ -9,8 +9,9 @@ final class TreeDepth {
     private TreeDepth() {}
 
     /**
-     * Returns the largest count of nonempty collections on a path through {@code value}, including
-     * the value itself when it is nonempty. Public caps exclude the root via {@link #checkContents}.
+     * Returns the largest count of explicit collections on a path through {@code value}, including
+     * the value itself when it is a collection. A collection counts whether or not it has children.
+     * Public caps exclude the root via {@link #checkContents}.
      */
     static int of(RiffleValue value) {
         return measure(value, RiffleOptions.UNBOUNDED);
@@ -52,9 +53,6 @@ final class TreeDepth {
                 continue;
             }
             if (current instanceof RiffleObject map) {
-                if (map.entries().isEmpty()) {
-                    continue;
-                }
                 int childDepth = depth + 1;
                 deepest = Math.max(deepest, childDepth);
                 if (options.exceeds(childDepth)) {
@@ -65,9 +63,6 @@ final class TreeDepth {
                     depths.push(childDepth);
                 }
             } else if (current instanceof RiffleArray array) {
-                if (array.values().isEmpty()) {
-                    continue;
-                }
                 int childDepth = depth + 1;
                 deepest = Math.max(deepest, childDepth);
                 if (options.exceeds(childDepth)) {

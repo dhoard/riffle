@@ -18,29 +18,29 @@ class DiagnosticsSecrecyTest {
         return Stream.of(
                 "k =@" + SECRET + "\n",
                 "k =@int " + SECRET + "\n",
-                "k =[" + SECRET + "\n",
-                "k ={" + SECRET + "}\n",
-                "k =[]" + SECRET + "\n",
-                "k ={}" + SECRET + "\n",
-                "k = \"" + SECRET + "\n",
-                "k = \"" + SECRET + "\" " + SECRET + "\n",
-                "k = \"\\" + SECRET + "\"\n",
-                "k = \"\\q" + SECRET + "\"\n",
-                "k = \"\\u00" + SECRET + "\"\n",
-                "k = \"\\u0000" + SECRET + "\"\n",
-                "k = \"\\uD83D" + SECRET + "\"\n",
+                "k [" + SECRET + "\n",
+                "k {" + SECRET + "}\n",
+                "k []" + SECRET + "\n",
+                "k {}" + SECRET + "\n",
+                "k \"" + SECRET + "\n",
+                "k \"" + SECRET + "\" " + SECRET + "\n",
+                "k \"\\" + SECRET + "\"\n",
+                "k \"\\q" + SECRET + "\"\n",
+                "k \"\\u00" + SECRET + "\"\n",
+                "k \"\\u0000" + SECRET + "\"\n",
+                "k \"\\uD83D" + SECRET + "\"\n",
                 "k = " + SECRET + "\u0001\n",
                 "k = " + SECRET + "\uFEFF\n",
                 "k = " + SECRET + "\rnext = 1\n",
-                "k =[\n    =@" + SECRET + "\n]\n",
-                "k =[\n    = " + SECRET + "\n}\n",
-                "k ={\n    " + SECRET + "\n}\n",
+                "k [\n    =@" + SECRET + "\n]\n",
+                "k [\n    = " + SECRET + "\n}\n",
+                "k {\n    " + SECRET + "\n}\n",
                 SECRET + "\n",
                 "/#\n" + SECRET + "\n",
-                "k =<< EOF\n    " + SECRET + "\n",
-                "k =<< EOF\n" + SECRET + "\n    EOF\n",
-                "k =<< EOF\n    " + SECRET + "\u0001\n    EOF\n",
-                "k =<< EOF extra " + SECRET + "\n");
+                "k < EOF\n    " + SECRET + "\n",
+                "k < EOF\n" + SECRET + "\n    EOF\n",
+                "k < EOF\n    " + SECRET + "\u0001\n    EOF\n",
+                "k < EOF extra " + SECRET + "\n");
     }
 
     @ParameterizedTest
@@ -58,48 +58,48 @@ class DiagnosticsSecrecyTest {
      */
     private static final String CONSTRAINTD_SCHEMA = """
             riffleSchema = 0.1.0
-            root ={
+            root {
                 type = map
-                keys ={
-                    text ={
+                keys {
+                    text {
                         type = string
-                        pattern = "[a-z]+"
+                        pattern = [a-z]+
                         notBlank = true
                         optional = true
                     }
-                    number ={
+                    number {
                         type = integer
                         min = 1024
                         optional = true
                     }
-                    amount ={
+                    amount {
                         type = decimal
                         optional = true
                     }
-                    flag ={
+                    flag {
                         type = boolean
                         optional = true
                     }
-                    choice ={
+                    choice {
                         type = string
-                        values =[
+                        values [
                             = alpha
                             = beta
                         ]
                         optional = true
                     }
-                    list ={
+                    list {
                         type = array
                         unique = true
-                        items ={
+                        items {
                             type = string
                         }
                         optional = true
                     }
-                    nested ={
+                    nested {
                         type = map
-                        keys ={
-                            inner ={
+                        keys {
+                            inner {
                                 type = string
                                 notBlank = true
                             }
@@ -108,11 +108,11 @@ class DiagnosticsSecrecyTest {
                     }
                 }
                 minKeys = 2
-                rules =[
-                    ={
+                rules [
+                    {
                         rule = requires
                         key = text
-                        keys =[
+                        keys [
                             = choice
                         ]
                     }
@@ -128,8 +128,8 @@ class DiagnosticsSecrecyTest {
                 "amount = " + SECRET + "\nflag = true\n",
                 "flag = " + SECRET + "\ntext = lower\n",
                 "choice = " + SECRET + "\nflag = true\n",
-                "list =[\n    = " + SECRET + "\n    = " + SECRET + "\n]\nflag = true\n",
-                "nested ={}\nflag = true\n",
+                "list [\n    = " + SECRET + "\n    = " + SECRET + "\n]\nflag = true\n",
+                "nested {\n}\nflag = true\n",
                 "unknown = " + SECRET + "\nflag = true\n",
                 "text = " + SECRET + "\n",
                 "flag = not-a-boolean\n");
