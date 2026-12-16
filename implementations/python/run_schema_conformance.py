@@ -24,7 +24,7 @@ from riffle import (  # noqa: E402
     RiffleValidationError,
     Str,
     load_schema,
-    parse,
+    parse_one,
     write,
 )
 from run_conformance import CaseFailure, ManifestError, read_bytes, summarize  # noqa: E402
@@ -119,7 +119,7 @@ def load_ok(suite, relative):
 
 def parse_input(suite, relative):
     try:
-        return parse(read_bytes(suite, relative))
+        return parse_one(read_bytes(suite, relative))
     except RiffleParseError as exc:
         raise CaseFailure(f"document does not parse: {exc.category} at line {exc.line}")
 
@@ -155,7 +155,7 @@ def run_defaults(suite, case) -> None:
         return
     if "problems" in case:
         raise CaseFailure("defaults succeeded, expected problems")
-    out = write(filled)
+    out = write([filled])
     expected = read_bytes(suite, case["expectedCanonical"])
     if out != expected:
         raise CaseFailure("canonical bytes differ\n--- got ---\n%r\n--- expected ---\n%r" % (out, expected))
@@ -172,7 +172,7 @@ def harness_schema(pattern: str):
             ])),
         ])),
     ])
-    return load_schema(write(tree))
+    return load_schema(write([tree]))
 
 
 def run_pattern_valid(suite, case) -> None:

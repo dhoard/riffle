@@ -60,7 +60,7 @@ class JavaValueConversionTest {
 
     @Test
     void theTwoDirectionsRoundTripThroughTheSameValue() {
-        RiffleObject document = Riffle.parse("""
+        RiffleObject document = Riffle.parseOne("""
                 name = widget
                 port = 8080
                 list [
@@ -83,7 +83,7 @@ class JavaValueConversionTest {
         assertThatThrownBy(() -> RiffleJavaValues.fromJava(deep, RiffleOptions.maxDepth(2)))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("Java value is deeper than the configured limit: 3 > 2");
-        assertThatThrownBy(() -> RiffleJavaValues.toJava(Riffle.parse("""
+        assertThatThrownBy(() -> RiffleJavaValues.toJava(Riffle.parseOne("""
                         a {
                             b {
                                 c {
@@ -115,7 +115,7 @@ class JavaValueConversionTest {
 
     @Test
     void theBooleanInterpretationReadsOnlyTrueAndFalse() {
-        RiffleObject document = Riffle.parse("""
+        RiffleObject document = Riffle.parseOne("""
                 yes = true
                 no = false
                 other = maybe

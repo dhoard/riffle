@@ -8,7 +8,7 @@ import (
 )
 
 func TestValueLocationsFollowTheIntroducer(t *testing.T) {
-	doc := mustParse(t, "lit =   text\nempty =\nesc \"x\"\nnil ~\nm {\n}\na [\n    ~\n]\nh < EOF\n    body\n    EOF\n")
+	doc := mustParseOne(t, "lit =   text\nempty =\nesc \"x\"\nnil ~\nm {\n}\na [\n    ~\n]\nh < EOF\n    body\n    EOF\n")
 	for path, want := range map[string][2]int{
 		"/lit":   {1, 9},
 		"/empty": {2, 8},
@@ -27,7 +27,7 @@ func TestValueLocationsFollowTheIntroducer(t *testing.T) {
 }
 
 func TestLiteralAndEscapedFormsDecodeToTheSameString(t *testing.T) {
-	doc := mustParse(t, "a = hello\nb \"hello\"\nc = \"hello\"\nd \"\\\"hello\\\"\"\n")
+	doc := mustParseOne(t, "a = hello\nb \"hello\"\nc = \"hello\"\nd \"\\\"hello\\\"\"\n")
 	if !SemanticEqual(mustGet(t, doc, "/a"), mustGet(t, doc, "/b")) {
 		t.Fatal("literal and escaped hello differ")
 	}
@@ -41,10 +41,10 @@ func TestBackslashRunsDecideTheClosingQuote(t *testing.T) {
 	expectParseError(t, []byte(`k "a\"b" x`), "TRAILING_TOKENS", 1)
 	expectParseError(t, []byte(`k "\q`), "UNTERMINATED_STRING", 1)
 	expectParseError(t, []byte(`k "\q"`), "INVALID_ESCAPE", 1)
-	if got := mustString(t, mustParse(t, `k "abc\\"`), "/k"); got != `abc\` {
+	if got := mustString(t, mustParseOne(t, `k "abc\\"`), "/k"); got != `abc\` {
 		t.Fatalf("even run %q", got)
 	}
-	if got := mustString(t, mustParse(t, `k "\\\\"`), "/k"); got != `\\` {
+	if got := mustString(t, mustParseOne(t, `k "\\\\"`), "/k"); got != `\\` {
 		t.Fatalf("two backslashes %q", got)
 	}
 }
@@ -89,18 +89,18 @@ func TestSeededRoundTripOfPunctuationHeavyTrees(t *testing.T) {
 	rng := rand.New(rand.NewSource(20261215))
 	for i := 0; i < 500; i++ {
 		tree := randomMap(t, rng, 0)
-		out, err := Write(tree)
+		out, err := WriteOne(tree)
 		if err != nil {
 			t.Fatal(err)
 		}
-		reparsed, err := Parse(out)
+		reparsed, err := ParseOne(out)
 		if err != nil {
 			t.Fatalf("case %d: %v\n%s", i, err, out)
 		}
 		if !SemanticEqual(reparsed, tree) {
 			t.Fatalf("case %d: round trip changed the tree\n%s", i, out)
 		}
-		again, err := Write(reparsed)
+		again, err := WriteOne(reparsed)
 		if err != nil || string(again) != string(out) {
 			t.Fatalf("case %d: not byte-idempotent", i)
 		}

@@ -57,6 +57,10 @@ CASE_FIELDS = {
     "write-invalid": ({"tree"}, {"options"}),
     "path-valid": ({"path", "segments"}, set()),
     "path-invalid": ({"path", "error"}, set()),
+    "stream-valid": ({"input", "expectedCanonical", "documents"}, {"options", "encoding"}),
+    "stream-invalid": ({"input", "errorCategory", "errorLine"}, {"options", "encoding"}),
+    "stream-write": ({"trees", "expectedCanonical"}, {"options"}),
+    "stream-write-invalid": ({"trees"}, {"options"}),
 }
 ENCODINGS = {"UTF-8 with BOM", "invalid UTF-8"}
 KINDS = {"string", "null", "map", "array", "missing"}
@@ -72,6 +76,27 @@ class ManifestError(Exception):
 
 class CaseFailure(Exception):
     """A case did not meet its expectation."""
+
+
+def check_assertions(semantics, accessors) -> None:
+    for assertion in semantics:
+        if not isinstance(assertion, dict) or set(assertion) - {"path", "kind", "value"}:
+            raise ManifestError("undefined semantic assertion field")
+        if assertion.get("kind") not in KINDS:
+            raise ManifestError(f"undefined semantic kind {assertion.get('kind')!r}")
+        if (assertion["kind"] == "string") != ("value" in assertion):
+            raise ManifestError("a semantic value is given exactly for kind string")
+    for accessor in accessors:
+        if not isinstance(accessor, dict) or set(accessor) - {"path", "as", "value", "error"}:
+            raise ManifestError("undefined accessor field")
+        if accessor.get("as") not in ACCESSOR_AS:
+            raise ManifestError(f"undefined accessor as {accessor.get('as')!r}")
+        if ("value" in accessor) == ("error" in accessor) and accessor["as"] not in ("map", "array", "null"):
+            raise ManifestError("an accessor has exactly one of value or error")
+        if "value" in accessor and accessor["as"] in ("map", "array", "null"):
+            raise ManifestError("map, array and null accessors take no value")
+        if "error" in accessor and accessor["error"] not in ACCESS_ERRORS:
+            raise ManifestError(f"undefined access error {accessor['error']!r}")
 
 
 # ------------------------------------------------------------------------------------------------
@@ -121,26 +146,21 @@ def check_case_fields(case) -> None:
             raise ManifestError("undefined options key")
         if "maxDepth" in options and (not isinstance(options["maxDepth"], int) or isinstance(options["maxDepth"], bool)):
             raise ManifestError("maxDepth must be a JSON number")
-    if expectation == "invalid" and (not isinstance(case["errorLine"], int) or isinstance(case["errorLine"], bool)):
+    if expectation in ("invalid", "stream-invalid") and (not isinstance(case["errorLine"], int) or isinstance(case["errorLine"], bool)):
         raise ManifestError("errorLine must be a JSON number")
-    for assertion in case.get("semantics", []):
-        if not isinstance(assertion, dict) or set(assertion) - {"path", "kind", "value"}:
-            raise ManifestError("undefined semantic assertion field")
-        if assertion.get("kind") not in KINDS:
-            raise ManifestError(f"undefined semantic kind {assertion.get('kind')!r}")
-        if (assertion["kind"] == "string") != ("value" in assertion):
-            raise ManifestError("a semantic value is given exactly for kind string")
-    for accessor in case.get("accessors", []):
-        if not isinstance(accessor, dict) or set(accessor) - {"path", "as", "value", "error"}:
-            raise ManifestError("undefined accessor field")
-        if accessor.get("as") not in ACCESSOR_AS:
-            raise ManifestError(f"undefined accessor as {accessor.get('as')!r}")
-        if ("value" in accessor) == ("error" in accessor) and accessor["as"] not in ("map", "array", "null"):
-            raise ManifestError("an accessor has exactly one of value or error")
-        if "value" in accessor and accessor["as"] in ("map", "array", "null"):
-            raise ManifestError("map, array and null accessors take no value")
-        if "error" in accessor and accessor["error"] not in ACCESS_ERRORS:
-            raise ManifestError(f"undefined access error {accessor['error']!r}")
+    check_assertions(case.get("semantics", []), case.get("accessors", []))
+    if expectation in ("stream-valid", "stream-invalid", "stream-write", "stream-write-invalid"):
+        if expectation == "stream-valid":
+            documents = case["documents"]
+            if not isinstance(documents, list) or not documents:
+                raise ManifestError("documents must be a non-empty array")
+            for document in documents:
+                if not isinstance(document, dict) or set(document) - {"semantics", "accessors"}:
+                    raise ManifestError("undefined documents entry field")
+                check_assertions(document.get("semantics", []), document.get("accessors", []))
+        if expectation in ("stream-write", "stream-write-invalid"):
+            if not isinstance(case["trees"], list):
+                raise ManifestError("trees must be an array")
     if expectation == "path-invalid" and case["error"] not in PATH_ERRORS:
         raise ManifestError(f"undefined path error {case['error']!r}")
     if expectation == "path-valid":
@@ -253,15 +273,18 @@ def run_valid(suite, case) -> None:
         raise CaseFailure("fixture marked 'UTF-8 with BOM' does not start with a BOM")
     depth = max_depth_of(case)
     try:
-        doc = parse(data, depth)
+        docs = parse(data, depth)
     except RiffleParseError as exc:
         raise CaseFailure(f"parse failed: {exc.category} at line {exc.line}")
-    out = write(doc, depth)
+    if len(docs) != 1:
+        raise CaseFailure(f"expected one document, got {len(docs)}")
+    doc = docs[0]
+    out = write(docs, depth)
     expected = read_bytes(suite, case["expectedCanonical"])
     if out != expected:
         raise CaseFailure("canonical bytes differ\n--- got ---\n%r\n--- expected ---\n%r" % (out, expected))
     again = parse(out, depth)
-    if not semantic_equal(doc, again):
+    if len(again) != 1 or not semantic_equal(doc, again[0]):
         raise CaseFailure("canonical output does not reparse to an equal tree")
     if write(again, depth) != out:
         raise CaseFailure("second write differs")
@@ -286,13 +309,14 @@ def run_write(suite, case) -> None:
     tree = build_tree(case["tree"])
     depth = max_depth_of(case)
     try:
-        out = write(tree, depth)
+        out = write([tree], depth)
     except RiffleWriteError as exc:
         raise CaseFailure(f"writer refused the tree: {exc}")
     expected = read_bytes(suite, case["expectedCanonical"])
     if out != expected:
         raise CaseFailure("canonical bytes differ\n--- got ---\n%r\n--- expected ---\n%r" % (out, expected))
-    if not semantic_equal(parse(out, depth), tree):
+    again = parse(out, depth)
+    if len(again) != 1 or not semantic_equal(again[0], tree):
         raise CaseFailure("output does not parse back to the tree")
 
 
@@ -302,7 +326,7 @@ def run_write_invalid(suite, case) -> None:
     except RiffleWriteError:
         return
     try:
-        write(tree, max_depth_of(case))
+        write([tree], max_depth_of(case))
     except RiffleWriteError:
         return
     raise CaseFailure("writer produced output for a tree no document can hold")
@@ -331,6 +355,69 @@ def run_path_invalid(suite, case) -> None:
     raise CaseFailure(f"path accepted, expected {case['error']}")
 
 
+
+def run_stream_valid(suite, case) -> None:
+    data = read_bytes(suite, case["input"])
+    if case.get("encoding") == "UTF-8 with BOM" and not data.startswith(b"\xef\xbb\xbf"):
+        raise CaseFailure("fixture marked 'UTF-8 with BOM' does not start with a BOM")
+    depth = max_depth_of(case)
+    try:
+        docs = parse(data, depth)
+    except RiffleParseError as exc:
+        raise CaseFailure(f"parse failed: {exc.category} at line {exc.line}")
+    expected_docs = case["documents"]
+    if len(docs) != len(expected_docs):
+        raise CaseFailure(f"expected {len(expected_docs)} documents, got {len(docs)}")
+    out = write(docs, depth)
+    expected = read_bytes(suite, case["expectedCanonical"])
+    if out != expected:
+        raise CaseFailure("canonical bytes differ\n--- got ---\n%r\n--- expected ---\n%r" % (out, expected))
+    again = parse(out, depth)
+    if len(again) != len(docs) or any(not semantic_equal(a, b) for a, b in zip(docs, again)):
+        raise CaseFailure("canonical output does not reparse to equal documents")
+    if write(again, depth) != out:
+        raise CaseFailure("second write differs")
+    for doc, expected_doc in zip(docs, expected_docs):
+        check_semantics(doc, expected_doc.get("semantics", []))
+        check_accessors(doc, expected_doc.get("accessors", []))
+
+
+def run_stream_invalid(suite, case) -> None:
+    data = read_bytes(suite, case["input"])
+    try:
+        parse(data, max_depth_of(case))
+    except RiffleParseError as exc:
+        got = (exc.category, exc.line)
+        want = (case["errorCategory"], case["errorLine"])
+        if got != want:
+            raise CaseFailure(f"got {got[0]} at line {got[1]}, expected {want[0]} at line {want[1]}")
+        return
+    raise CaseFailure(f"parsed, expected {case['errorCategory']} at line {case['errorLine']}")
+
+
+def run_stream_write(suite, case) -> None:
+    trees = [build_tree(notation) for notation in case["trees"]]
+    depth = max_depth_of(case)
+    try:
+        out = write(trees, depth)
+    except RiffleWriteError as exc:
+        raise CaseFailure(f"writer refused the stream: {exc}")
+    expected = read_bytes(suite, case["expectedCanonical"])
+    if out != expected:
+        raise CaseFailure("canonical bytes differ\n--- got ---\n%r\n--- expected ---\n%r" % (out, expected))
+    again = parse(out, depth)
+    if len(again) != len(trees) or any(not semantic_equal(a, b) for a, b in zip(again, trees)):
+        raise CaseFailure("output does not parse back to the trees")
+
+
+def run_stream_write_invalid(suite, case) -> None:
+    trees = [build_tree(notation) for notation in case["trees"]]
+    try:
+        write(trees, max_depth_of(case))
+    except RiffleWriteError:
+        return
+    raise CaseFailure("writer produced output for an invalid document stream")
+
 RUNNERS = {
     "valid": run_valid,
     "invalid": run_invalid,
@@ -338,6 +425,10 @@ RUNNERS = {
     "write-invalid": run_write_invalid,
     "path-valid": run_path_valid,
     "path-invalid": run_path_invalid,
+    "stream-valid": run_stream_valid,
+    "stream-invalid": run_stream_invalid,
+    "stream-write": run_stream_write,
+    "stream-write-invalid": run_stream_write_invalid,
 }
 
 

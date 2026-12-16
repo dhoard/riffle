@@ -54,7 +54,7 @@ class WhitespaceTest {
 
     @Test
     void everyCombinationOfLeadingAndTrailingWhitespaceParsesAlike() {
-        RiffleObject expected = Riffle.parse(DOCUMENT);
+        RiffleObject expected = Riffle.parseOne(DOCUMENT);
 
         // The unchanged document holds what the assertions below assume, so equality with it means
         // something: the outer whitespace was dropped and the interior whitespace was kept.
@@ -65,7 +65,7 @@ class WhitespaceTest {
 
         for (String indent : INDENTS) {
             for (String suffix : TRAILING) {
-                assertThat(Riffle.parse(padded(DOCUMENT, indent, suffix)))
+                assertThat(Riffle.parseOne(padded(DOCUMENT, indent, suffix)))
                         .as("leading %s with trailing %s", visible(indent), visible(suffix))
                         .isEqualTo(expected);
             }
@@ -74,7 +74,7 @@ class WhitespaceTest {
 
     @Test
     void onlyWhitespaceInsideTheValueIsKept() {
-        RiffleObject root = Riffle.parse("\t a = \t interior  spaces \t \n\t b \t \"  padded  \" \t \n\t c = \t \n");
+        RiffleObject root = Riffle.parseOne("\t a = \t interior  spaces \t \n\t b \t \"  padded  \" \t \n\t c = \t \n");
 
         assertThat(root.get("a").asString()).isEqualTo("interior  spaces");
         assertThat(root.get("b").asString()).isEqualTo("  padded  ");
@@ -83,12 +83,12 @@ class WhitespaceTest {
 
     @Test
     void aWhitespaceOnlyLineIsBlank() {
-        assertThat(Riffle.parse(" \t  \n\t\nbare = text\n")).isEqualTo(Riffle.parse("bare = text\n"));
+        assertThat(Riffle.parseOne(" \t  \n\t\nbare = text\n")).isEqualTo(Riffle.parseOne("bare = text\n"));
     }
 
     @Test
     void rawBlockDelimitersTolerateWhitespaceAtBothEnds() {
-        RiffleObject expected = Riffle.parse("k < EOF\n    one\n    two\n    EOF\n");
+        RiffleObject expected = Riffle.parseOne("k < EOF\n    one\n    two\n    EOF\n");
 
         for (String indent : INDENTS) {
             for (String suffix : TRAILING) {
@@ -98,7 +98,7 @@ class WhitespaceTest {
                         + indent + "    two\n"
                         + indent + "    EOF" + suffix + "\n";
 
-                assertThat(Riffle.parse(document))
+                assertThat(Riffle.parseOne(document))
                         .as("leading %s with trailing %s", visible(indent), visible(suffix))
                         .isEqualTo(expected);
             }
@@ -108,7 +108,7 @@ class WhitespaceTest {
 
     @Test
     void rawBlockContentKeepsItsTrailingWhitespace() {
-        assertThat(Riffle.parse("k < EOF\n    text  \n    EOF\n").get("k").asString())
+        assertThat(Riffle.parseOne("k < EOF\n    text  \n    EOF\n").get("k").asString())
                 .isEqualTo("text  ");
     }
 }

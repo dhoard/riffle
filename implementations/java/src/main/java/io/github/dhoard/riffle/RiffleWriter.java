@@ -25,6 +25,28 @@ final class RiffleWriter {
         return write(root, RiffleOptions.DEFAULT);
     }
 
+    /** Writes a non-empty stream of root maps to canonical text. */
+    static String writeStream(List<? extends RiffleContainer> documents, RiffleOptions options) {
+        if (documents.isEmpty()) {
+            throw new IllegalArgumentException("a stream has at least one document");
+        }
+        List<RiffleObject> roots = new ArrayList<>(documents.size());
+        for (RiffleContainer document : documents) {
+            if (!(document instanceof RiffleObject root)) {
+                throw new IllegalArgumentException("the root of a Riffle document is a map");
+            }
+            roots.add(root);
+        }
+        if (roots.size() == 1) {
+            return write(roots.get(0), options);
+        }
+        StringBuilder text = new StringBuilder();
+        for (RiffleObject root : roots) {
+            text.append("---\n").append(write(root, options));
+        }
+        return text.toString();
+    }
+
     /** Writes {@code root}, applying a caller-supplied nesting cap if one is configured. */
     static String write(RiffleObject root, RiffleOptions options) {
         RiffleWriter writer = new RiffleWriter(options);

@@ -99,6 +99,7 @@ an array element is the same value without a key.
 - An escaped string ends at its first unescaped `"`; use it for leading or trailing whitespace,
   tabs, other control characters, and `U+FEFF`.
 - Heredocs preserve content exactly; the closer's indentation is stripped from each content line.
+- A stream holds one or more documents. A line whose content is exactly `---` (indentation ignored) starts a new document at root collection depth; it is content inside a heredoc, block comment, or open collection. A stream with no `---` is one document.
 - See the [language specification](LANGUAGE_SPEC.md) for the normative grammar, error precedence,
   canonical output, paths, typed interpretations, and limits, and the shared
   [examples](examples/), including the complete
@@ -173,7 +174,7 @@ this repository; all local builds and tests run from a checkout.
 - [`LANGUAGE_SPEC.md`](LANGUAGE_SPEC.md) — Riffle 0.1.0 language contract.
 - [`SCHEMA_SPEC.md`](SCHEMA_SPEC.md) — Riffle schema version 0.1.0 contract, including the normative
   §15 meta-schema and the strict I-Regexp profile.
-- [`conformance/manifest.json`](conformance/manifest.json) — 363 language cases: valid documents with
+- [`conformance/manifest.json`](conformance/manifest.json) — 377 language cases: valid documents with
   exact canonical bytes and assertions, invalid documents with exact error categories/lines, write
   and write-invalid trees, and path cases.
 - [`conformance/schema/manifest.json`](conformance/schema/manifest.json) — 295 schema cases:

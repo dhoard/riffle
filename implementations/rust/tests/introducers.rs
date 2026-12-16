@@ -3,7 +3,7 @@
 mod contract;
 
 use contract::*;
-use riffle::{parse, semantic_equal, write, Value};
+use riffle::{parse_one as parse, semantic_equal, write_one as write, Value};
 
 #[test]
 fn value_locations_follow_the_introducer() {

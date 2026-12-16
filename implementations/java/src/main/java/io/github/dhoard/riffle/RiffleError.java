@@ -34,6 +34,8 @@ public enum RiffleError {
     UNEXPECTED_CLOSER,
     /** A closing delimiter does not match the open collection. */
     MISMATCHED_CLOSER,
+    /** A document separator appeared inside an open collection. */
+    UNEXPECTED_SEPARATOR,
     /** The document ended inside a collection. */
     UNCLOSED_COLLECTION,
     /** The document ended inside a block comment. */

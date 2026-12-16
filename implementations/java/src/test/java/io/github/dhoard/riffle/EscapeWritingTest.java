@@ -16,16 +16,17 @@ class EscapeWritingTest {
     private static String writeValue(String text) {
         LinkedHashMap<String, RiffleValue> entries = new LinkedHashMap<>();
         entries.put("k", RiffleString.of(text));
-        return Riffle.write(RiffleObject.of(entries));
+        return Riffle.writeOne(RiffleObject.of(entries));
     }
 
     private static String readValue(String document) {
-        return Riffle.parse(document).get("k").asString();
+        return Riffle.parseOne(document).get("k").asString();
     }
 
     /** The category the parser reports for a document that does not parse. */
     private static RiffleError rejection(String document) {
-        RiffleParseException failure = catchThrowableOfType(RiffleParseException.class, () -> Riffle.parse(document));
+        RiffleParseException failure =
+                catchThrowableOfType(RiffleParseException.class, () -> Riffle.parseOne(document));
         return failure.category();
     }
 
@@ -108,7 +109,7 @@ class EscapeWritingTest {
 
     @Test
     void anOpenerIsOnlyAnEmptyCollectionWhenItsCloserEndsTheLine() {
-        assertThatThrownBy(() -> Riffle.parse("k [ ] x\n")).isInstanceOf(RiffleParseException.class);
-        assertThatThrownBy(() -> Riffle.parse("k { } y\n")).isInstanceOf(RiffleParseException.class);
+        assertThatThrownBy(() -> Riffle.parseOne("k [ ] x\n")).isInstanceOf(RiffleParseException.class);
+        assertThatThrownBy(() -> Riffle.parseOne("k { } y\n")).isInstanceOf(RiffleParseException.class);
     }
 }

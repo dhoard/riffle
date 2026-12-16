@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 class ParserTest {
 
     private static RiffleObject map(String document) {
-        return Riffle.parse(document);
+        return Riffle.parseOne(document);
     }
 
     private static RiffleValue value(String document) {
@@ -22,8 +22,8 @@ class ParserTest {
 
     @Test
     void emptyDocumentIsAnEmptyMap() {
-        assertThat(Riffle.parse("")).isEqualTo(RiffleObject.of(Map.of()));
-        assertThat(Riffle.parse("\n\n  \n# a comment\n")).isEqualTo(RiffleObject.of(Map.of()));
+        assertThat(Riffle.parseOne("")).isEqualTo(RiffleObject.of(Map.of()));
+        assertThat(Riffle.parseOne("\n\n  \n# a comment\n")).isEqualTo(RiffleObject.of(Map.of()));
     }
 
     @Test
@@ -31,7 +31,7 @@ class ParserTest {
         assertThat(value("k = a // b").asString()).isEqualTo("a // b");
         assertThat(value("k = a//b").asString()).isEqualTo("a//b");
         assertThat(value("k = // not a comment").asString()).isEqualTo("// not a comment");
-        assertThatThrownBy(() -> Riffle.parse("// not a comment\nk = v\n"))
+        assertThatThrownBy(() -> Riffle.parseOne("// not a comment\nk = v\n"))
                 .isInstanceOfSatisfying(
                         RiffleParseException.class,
                         e -> assertThat(e.category()).isEqualTo(RiffleError.MISSING_ENTRY_DELIMITER));
@@ -98,15 +98,15 @@ class ParserTest {
     void aCommentCannotFollowANonBareValue() {
         // §8.1: a comment occupies a whole line, so these lines are rejected rather than read
         // with a trailing comment.
-        assertThatThrownBy(() -> Riffle.parse("b \"x\" # note"))
+        assertThatThrownBy(() -> Riffle.parseOne("b \"x\" # note"))
                 .isInstanceOfSatisfying(
                         RiffleParseException.class,
                         e -> assertThat(e.category()).isEqualTo(RiffleError.TRAILING_TOKENS));
-        assertThatThrownBy(() -> Riffle.parse("c [\n    = 2\n] # close"))
+        assertThatThrownBy(() -> Riffle.parseOne("c [\n    = 2\n] # close"))
                 .isInstanceOfSatisfying(
                         RiffleParseException.class,
                         e -> assertThat(e.category()).isEqualTo(RiffleError.TRAILING_TOKENS));
-        assertThatThrownBy(() -> Riffle.parse("d {} # empty"))
+        assertThatThrownBy(() -> Riffle.parseOne("d {} # empty"))
                 .isInstanceOfSatisfying(
                         RiffleParseException.class,
                         e -> assertThat(e.category()).isEqualTo(RiffleError.TRAILING_TOKENS));
@@ -219,11 +219,11 @@ class ParserTest {
         RiffleObject root = map("a {\n}\nb [\n]\n");
         assertThat(root.get("a").asObject().entries()).isEmpty();
         assertThat(root.get("b").asArray().values()).isEmpty();
-        assertThatThrownBy(() -> Riffle.parse("a {}\n"))
+        assertThatThrownBy(() -> Riffle.parseOne("a {}\n"))
                 .isInstanceOfSatisfying(
                         RiffleParseException.class,
                         e -> assertThat(e.category()).isEqualTo(RiffleError.TRAILING_TOKENS));
-        assertThatThrownBy(() -> Riffle.parse("b []\n"))
+        assertThatThrownBy(() -> Riffle.parseOne("b []\n"))
                 .isInstanceOfSatisfying(
                         RiffleParseException.class,
                         e -> assertThat(e.category()).isEqualTo(RiffleError.TRAILING_TOKENS));
@@ -268,7 +268,7 @@ class ParserTest {
 
     @Test
     void indentationIsInsignificant() {
-        RiffleContainer canonical = Riffle.parse("""
+        RiffleContainer canonical = Riffle.parseOne("""
                 a {
                     b [
                         = one
@@ -276,8 +276,8 @@ class ParserTest {
                     ]
                 }
                 """);
-        assertThat(Riffle.parse("a {\nb [\n= one\n= two\n]\n}\n")).isEqualTo(canonical);
-        assertThat(Riffle.parse("        a {\n\tb [\n\t\t = one\n   = two\n]\n}\n"))
+        assertThat(Riffle.parseOne("a {\nb [\n= one\n= two\n]\n}\n")).isEqualTo(canonical);
+        assertThat(Riffle.parseOne("        a {\n\tb [\n\t\t = one\n   = two\n]\n}\n"))
                 .isEqualTo(canonical);
     }
 
@@ -329,7 +329,7 @@ class ParserTest {
         Path file = Files.createTempFile("riffle", ".riffle");
         try {
             Files.writeString(file, "a = 1\n", StandardCharsets.UTF_8);
-            assertThat(Riffle.parse(file).get("a").asInt()).isEqualTo(1);
+            assertThat(Riffle.parseOne(file).get("a").asInt()).isEqualTo(1);
         } finally {
             Files.deleteIfExists(file);
         }
@@ -367,7 +367,7 @@ class ParserTest {
         assertThat(root.get("options").asObject().entries()).isEmpty();
         assertThat(root.get("plugins").asArray().values()).isEmpty();
         assertThat(root.get("quoted.items").asArray().values()).isEmpty();
-        assertThat(Riffle.write(root)).isEqualTo("""
+        assertThat(Riffle.writeOne(root)).isEqualTo("""
                 server {
                     host = localhost
                     tls {
@@ -384,7 +384,7 @@ class ParserTest {
                 quoted.items [
                 ]
                 """);
-        assertThat(Riffle.parse(Riffle.write(root))).isEqualTo(root);
+        assertThat(Riffle.parseOne(Riffle.writeOne(root))).isEqualTo(root);
     }
 
     @Test
@@ -416,6 +416,6 @@ class ParserTest {
         assertThat(root.get("server").asObject().get("items").asArray().values())
                 .isEmpty();
         assertThat(root.get("quoted.key").asObject().get("k").asString()).isEqualTo("v");
-        assertThat(Riffle.write(root)).isEqualTo("server {\n    items [\n    ]\n}\nquoted.key {\n    k = v\n}\n");
+        assertThat(Riffle.writeOne(root)).isEqualTo("server {\n    items [\n    ]\n}\nquoted.key {\n    k = v\n}\n");
     }
 }

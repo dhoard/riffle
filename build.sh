@@ -291,8 +291,8 @@ import java.util.List;
 public final class Smoke {
     public static void main(String[] args) throws Exception {
         String text = "port = 8080\nnullable ~\n";
-        RiffleObject doc = Riffle.parse(text);
-        if (!Riffle.write(doc).equals(text)) {
+        RiffleObject doc = Riffle.parseOne(text);
+        if (!Riffle.writeOne(doc).equals(text)) {
             throw new RuntimeException("canonical write mismatch");
         }
         if (!doc.getString("port").equals("8080")) {
@@ -309,7 +309,7 @@ public final class Smoke {
             meta = new String(in.readAllBytes(), StandardCharsets.UTF_8);
         }
         RiffleSchema schema = RiffleSchema.parse(meta);
-        RiffleObject metaDoc = Riffle.parse(meta);
+        RiffleObject metaDoc = Riffle.parseOne(meta);
         List<RiffleProblem> problems = schema.validate(metaDoc);
         if (!problems.isEmpty()) {
             throw new RuntimeException("meta-schema self-validation failed: " + problems);
@@ -368,7 +368,7 @@ python_package_smoke() {
     (
         set -e
         cd implementations/python
-        "$python" -m build --no-isolation --outdir "$tmp/dist" . >/dev/null
+        env -u PYTHONDONTWRITEBYTECODE "$python" -m build --no-isolation --outdir "$tmp/dist" . >/dev/null
         "$python" - "$tmp/dist" <<'PY'
 import glob
 import os
@@ -409,12 +409,12 @@ import sys
 import riffle
 
 assert os.path.abspath(riffle.__file__).startswith(os.path.abspath(sys.prefix)), riffle.__file__
-doc = riffle.parse(b"port = 8080\nnullable ~\n")
-assert riffle.write(doc) == b"port = 8080\nnullable ~\n"
+doc = riffle.parse_one(b"port = 8080\nnullable ~\n")
+assert riffle.write_one(doc) == b"port = 8080\nnullable ~\n"
 assert riffle.as_int64(riffle.get(doc, "/port")) == 8080
 assert riffle.is_null(riffle.get(doc, "/nullable"))
 schema = riffle.load_schema(riffle.META_SCHEMA_TEXT.encode("utf-8"))
-meta = riffle.parse(riffle.META_SCHEMA_TEXT.encode("utf-8"))
+meta = riffle.parse_one(riffle.META_SCHEMA_TEXT.encode("utf-8"))
 assert schema.validate(meta) == []
 print("python: installed wheel smoke test passed")
 PY
@@ -512,11 +512,11 @@ import (
 )
 
 func main() {
-	doc, err := riffle.Parse([]byte("port = 8080\nnullable ~\n"))
+	doc, err := riffle.ParseOne([]byte("port = 8080\nnullable ~\n"))
 	if err != nil {
 		panic(err)
 	}
-	out, err := riffle.Write(doc)
+	out, err := riffle.WriteOne(doc)
 	if err != nil {
 		panic(err)
 	}
@@ -534,7 +534,7 @@ func main() {
 	if err != nil {
 		panic(err)
 	}
-	meta, err := riffle.Parse(riffle.MetaSchema())
+	meta, err := riffle.ParseOne(riffle.MetaSchema())
 	if err != nil {
 		panic(err)
 	}
@@ -598,15 +598,15 @@ riffle = { path = "$root/implementations/rust" }
 TOML
     mkdir -p "$tmp/src"
     cat >"$tmp/src/main.rs" <<'RS'
-use riffle::{parse, write, Schema};
+use riffle::{parse_one, write_one, Schema};
 
 fn main() {
-    let doc = parse(b"port = 8080\nnullable ~\n").expect("parse");
-    assert_eq!(write(&doc).expect("write"), b"port = 8080\nnullable ~\n");
+    let doc = parse_one(b"port = 8080\nnullable ~\n").expect("parse");
+    assert_eq!(write_one(&doc).expect("write"), b"port = 8080\nnullable ~\n");
     assert_eq!(doc.get("/port").expect("get").as_i64().expect("int"), 8080);
     assert_eq!(doc.get("/nullable").expect("get").kind(), riffle::Kind::Null);
     let schema = Schema::load(riffle::META_SCHEMA_TEXT.as_bytes()).expect("load meta-schema");
-    let meta = parse(riffle::META_SCHEMA_TEXT.as_bytes()).expect("parse meta-schema");
+    let meta = parse_one(riffle::META_SCHEMA_TEXT.as_bytes()).expect("parse meta-schema");
     assert!(schema.validate(&meta).is_empty());
     println!("rust: standalone consumer smoke test passed");
 }
@@ -655,7 +655,7 @@ if $run_rust; then
     run_step "rust: rustdoc with warnings denied" \
         env RUSTDOCFLAGS="-D warnings" cargo "${cargo_flags[@]}" doc --locked --no-deps --manifest-path implementations/rust/Cargo.toml
     run_step "rust: cargo package --locked (verification build)" \
-        rust_run package --locked --allow-dirty
+        rust_run package --locked --allow-dirty --quiet
     run_step "rust: packaged crate contents" rust_package_check
     run_step "rust: standalone consumer smoke test" rust_consumer_smoke
 fi

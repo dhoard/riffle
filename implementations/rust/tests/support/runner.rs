@@ -1,7 +1,7 @@
 use super::*;
 use riffle::{
-    parse, parse_with_options, semantic_equal, write_with_options, AccessError, Kind, Path, Schema,
-    Segment, Value,
+    parse, parse_one, parse_with_options, semantic_equal, write_with_options, AccessError, Kind,
+    Path, Schema, Segment, Value,
 };
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::Path as FsPath;
@@ -73,6 +73,25 @@ pub fn load_language_cases(suite: &FsPath) -> Result<CaseList, String> {
             "write-invalid" => (&["id", "expectation", "tree"], &["options"]),
             "path-valid" => (&["id", "expectation", "path", "segments"], &[]),
             "path-invalid" => (&["id", "expectation", "path", "error"], &[]),
+            "stream-valid" => (
+                &[
+                    "id",
+                    "expectation",
+                    "input",
+                    "expectedCanonical",
+                    "documents",
+                ],
+                &["options", "encoding"],
+            ),
+            "stream-invalid" => (
+                &["id", "expectation", "input", "errorCategory", "errorLine"],
+                &["options", "encoding"],
+            ),
+            "stream-write" => (
+                &["id", "expectation", "trees", "expectedCanonical"],
+                &["options"],
+            ),
+            "stream-write-invalid" => (&["id", "expectation", "trees"], &["options"]),
             other => return Err(format!("{}: unknown expectation {:?}", id, other)),
         };
         check_fields(obj, required, optional, &id)?;
@@ -244,12 +263,16 @@ pub fn run_language_case(
         "valid" => {
             let input_rel = get_str(obj, "input", id)?;
             let input = read_fixture(suite, input_rel)?;
-            let doc =
+            let docs =
                 parse_with_options(&input, opts).map_err(|e| format!("parse failed: {}", e))?;
+            if docs.len() != 1 {
+                return Err(format!("expected one document, got {}", docs.len()));
+            }
+            let doc = &docs[0];
             let expected_rel = get_str(obj, "expectedCanonical", id)?;
             let expected = read_fixture(suite, expected_rel)?;
             let actual =
-                write_with_options(&doc, opts).map_err(|e| format!("write failed: {}", e))?;
+                write_with_options(&docs, opts).map_err(|e| format!("write failed: {}", e))?;
             if actual != expected {
                 return Err(format!(
                     "canonical bytes differ:\nexpected {:?}\ngot      {:?}",
@@ -259,7 +282,7 @@ pub fn run_language_case(
             }
             let reparsed =
                 parse_with_options(&actual, opts).map_err(|e| format!("reparse failed: {}", e))?;
-            if !semantic_equal(&doc, &reparsed) {
+            if reparsed.len() != 1 || !semantic_equal(doc, &reparsed[0]) {
                 return Err("reparsed value is not semantically equal".to_string());
             }
             let rewritten = write_with_options(&reparsed, opts)
@@ -268,10 +291,10 @@ pub fn run_language_case(
                 return Err("write is not byte-idempotent".to_string());
             }
             if let Some(raw) = obj.get("semantics") {
-                check_semantics(&doc, raw, id)?;
+                check_semantics(doc, raw, id)?;
             }
             if let Some(raw) = obj.get("accessors") {
-                check_accessors(&doc, raw, id)?;
+                check_accessors(doc, raw, id)?;
             }
             Ok(())
         }
@@ -297,8 +320,8 @@ pub fn run_language_case(
                 .get("tree")
                 .ok_or_else(|| format!("{}: missing tree", id))?;
             let tree = build_tree(tree_json, id)?;
-            let actual =
-                write_with_options(&tree, opts).map_err(|e| format!("write failed: {}", e))?;
+            let actual = write_with_options(std::slice::from_ref(&tree), opts)
+                .map_err(|e| format!("write failed: {}", e))?;
             let expected_rel = get_str(obj, "expectedCanonical", id)?;
             let expected = read_fixture(suite, expected_rel)?;
             if actual != expected {
@@ -310,7 +333,7 @@ pub fn run_language_case(
             }
             let reparsed =
                 parse(&actual).map_err(|e| format!("written output does not parse: {}", e))?;
-            if !semantic_equal(&reparsed, &tree) {
+            if reparsed.len() != 1 || !semantic_equal(&reparsed[0], &tree) {
                 return Err("parsed written output does not equal the tree".to_string());
             }
             Ok(())
@@ -320,7 +343,119 @@ pub fn run_language_case(
                 .get("tree")
                 .ok_or_else(|| format!("{}: missing tree", id))?;
             let tree = build_tree(tree_json, id)?;
-            match write_with_options(&tree, opts) {
+            match write_with_options(&[tree], opts) {
+                Ok(out) => Err(format!(
+                    "expected refusal, wrote {:?}",
+                    String::from_utf8_lossy(&out)
+                )),
+                Err(_) => Ok(()),
+            }
+        }
+        "stream-valid" => {
+            let input_rel = get_str(obj, "input", id)?;
+            let input = read_fixture(suite, input_rel)?;
+            let docs =
+                parse_with_options(&input, opts).map_err(|e| format!("parse failed: {}", e))?;
+            let expected_docs = get_array(obj, "documents", id)?;
+            if docs.len() != expected_docs.len() {
+                return Err(format!(
+                    "expected {} documents, got {}",
+                    expected_docs.len(),
+                    docs.len()
+                ));
+            }
+            let expected_rel = get_str(obj, "expectedCanonical", id)?;
+            let expected = read_fixture(suite, expected_rel)?;
+            let actual =
+                write_with_options(&docs, opts).map_err(|e| format!("write failed: {}", e))?;
+            if actual != expected {
+                return Err(format!(
+                    "canonical bytes differ:\nexpected {:?}\ngot      {:?}",
+                    String::from_utf8_lossy(&expected),
+                    String::from_utf8_lossy(&actual)
+                ));
+            }
+            let reparsed =
+                parse_with_options(&actual, opts).map_err(|e| format!("reparse failed: {}", e))?;
+            if reparsed.len() != docs.len()
+                || docs
+                    .iter()
+                    .zip(reparsed.iter())
+                    .any(|(a, b)| !semantic_equal(a, b))
+            {
+                return Err("canonical output does not reparse to equal documents".to_string());
+            }
+            let rewritten = write_with_options(&reparsed, opts)
+                .map_err(|e| format!("rewrite failed: {}", e))?;
+            if rewritten != actual {
+                return Err("write is not byte-idempotent".to_string());
+            }
+            for (i, raw) in expected_docs.iter().enumerate() {
+                let expected_doc =
+                    as_object(raw).map_err(|e| format!("documents[{}]: {}", i, e))?;
+                check_fields(expected_doc, &[], &["semantics", "accessors"], id)?;
+                if let Some(value) = expected_doc.get("semantics") {
+                    check_semantics(&docs[i], value, id)?;
+                }
+                if let Some(value) = expected_doc.get("accessors") {
+                    check_accessors(&docs[i], value, id)?;
+                }
+            }
+            Ok(())
+        }
+        "stream-invalid" => {
+            let input_rel = get_str(obj, "input", id)?;
+            let input = read_fixture(suite, input_rel)?;
+            let err = match parse_with_options(&input, opts) {
+                Ok(_) => return Err("expected parse failure, stream parsed".to_string()),
+                Err(e) => e,
+            };
+            let expected_category = get_str(obj, "errorCategory", id)?;
+            let expected_line = get_int(obj, "errorLine", id)?;
+            if err.category != expected_category || err.line as i64 != expected_line {
+                return Err(format!(
+                    "expected {} at line {}, got {} at line {}",
+                    expected_category, expected_line, err.category, err.line
+                ));
+            }
+            Ok(())
+        }
+        "stream-write" => {
+            let raw_trees = get_array(obj, "trees", id)?;
+            let mut trees = Vec::with_capacity(raw_trees.len());
+            for raw in raw_trees {
+                trees.push(build_tree(raw, id)?);
+            }
+            let actual =
+                write_with_options(&trees, opts).map_err(|e| format!("write failed: {}", e))?;
+            let expected_rel = get_str(obj, "expectedCanonical", id)?;
+            let expected = read_fixture(suite, expected_rel)?;
+            if actual != expected {
+                return Err(format!(
+                    "canonical bytes differ:\nexpected {:?}\ngot      {:?}",
+                    String::from_utf8_lossy(&expected),
+                    String::from_utf8_lossy(&actual)
+                ));
+            }
+            let reparsed =
+                parse(&actual).map_err(|e| format!("written output does not parse: {}", e))?;
+            if reparsed.len() != trees.len()
+                || trees
+                    .iter()
+                    .zip(reparsed.iter())
+                    .any(|(a, b)| !semantic_equal(b, a))
+            {
+                return Err("parsed written stream does not equal the trees".to_string());
+            }
+            Ok(())
+        }
+        "stream-write-invalid" => {
+            let raw_trees = get_array(obj, "trees", id)?;
+            let mut trees = Vec::with_capacity(raw_trees.len());
+            for raw in raw_trees {
+                trees.push(build_tree(raw, id)?);
+            }
+            match write_with_options(&trees, opts) {
                 Ok(out) => Err(format!(
                     "expected refusal, wrote {:?}",
                     String::from_utf8_lossy(&out)
@@ -502,7 +637,7 @@ pub fn run_schema_case(
                 Schema::load(&schema_data).map_err(|e| format!("schema load failed: {}", e))?;
             let input_rel = get_str(obj, "input", id)?;
             let input = read_fixture(suite, input_rel)?;
-            let doc = parse(&input).map_err(|e| format!("input parse failed: {}", e))?;
+            let doc = parse_one(&input).map_err(|e| format!("input parse failed: {}", e))?;
             let problems = schema.validate(&doc);
             let expected = obj
                 .get("problems")
@@ -516,7 +651,7 @@ pub fn run_schema_case(
                 Schema::load(&schema_data).map_err(|e| format!("schema load failed: {}", e))?;
             let input_rel = get_str(obj, "input", id)?;
             let input = read_fixture(suite, input_rel)?;
-            let doc = parse(&input).map_err(|e| format!("input parse failed: {}", e))?;
+            let doc = parse_one(&input).map_err(|e| format!("input parse failed: {}", e))?;
             let result = schema.apply_defaults(&doc);
             if let Some(expected_rel_json) = obj.get("expectedCanonical") {
                 let expected_rel = as_str(expected_rel_json)?;
@@ -525,7 +660,7 @@ pub fn run_schema_case(
                     Ok(v) => v,
                     Err(e) => return Err(format!("defaults failed: {}", e)),
                 };
-                let actual = riffle::write(&value).map_err(|e| format!("write failed: {}", e))?;
+                let actual = riffle::write(&[value]).map_err(|e| format!("write failed: {}", e))?;
                 if actual != expected {
                     return Err(format!(
                         "defaults canonical bytes differ:\nexpected {:?}\ngot      {:?}",

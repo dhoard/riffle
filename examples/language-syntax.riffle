@@ -234,3 +234,22 @@ arrayHeredocs [
         heredoc element
         EOF
 ]
+
+# ---- Multi-document streams ----
+# A stream holds one or more documents. A line whose content is exactly ---
+# (leading and trailing horizontal whitespace is ignored) starts a new document
+# at root collection depth. This line ends the first document; the next entry
+# begins the second.
+---
+secondDocument = yes
+# Indentation does not make a separator nested: collections are explicit.
+    ---
+# Inside a heredoc, block comment, or open collection, --- is not a separator.
+notes < EOF
+    ---
+    EOF
+/#
+---
+#/
+# No separator follows, so this is the final document of the stream.
+thirdDocument = yes

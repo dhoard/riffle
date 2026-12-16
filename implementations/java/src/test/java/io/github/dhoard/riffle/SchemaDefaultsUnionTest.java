@@ -38,13 +38,14 @@ class SchemaDefaultsUnionTest {
                 }
                 """);
 
-        assertThat(schema.applyDefaults(Riffle.parse("value {\n}\n"))).isEqualTo(Riffle.parse("""
+        assertThat(schema.applyDefaults(Riffle.parseOne("value {\n}\n"))).isEqualTo(Riffle.parseOne("""
                         value {
                             a = set
                         }
                         """));
         // The string alternative has no member to fill, so the document is handed back unchanged.
-        assertThat(schema.applyDefaults(Riffle.parse("value = plain\n"))).isEqualTo(Riffle.parse("value = plain\n"));
+        assertThat(schema.applyDefaults(Riffle.parseOne("value = plain\n")))
+                .isEqualTo(Riffle.parseOne("value = plain\n"));
     }
 
     @Test
@@ -80,8 +81,8 @@ class SchemaDefaultsUnionTest {
                 }
                 """);
 
-        assertThat(schema.applyDefaults(Riffle.parse("value {\n    kind = inner\n}\n")))
-                .isEqualTo(Riffle.parse("""
+        assertThat(schema.applyDefaults(Riffle.parseOne("value {\n    kind = inner\n}\n")))
+                .isEqualTo(Riffle.parseOne("""
                         value {
                             kind = inner
                             opt = filled
@@ -133,9 +134,9 @@ class SchemaDefaultsUnionTest {
                 }
                 """);
 
-        RiffleObject filled = schema.applyDefaults(Riffle.parse("present = 1\n"));
+        RiffleObject filled = schema.applyDefaults(Riffle.parseOne("present = 1\n"));
 
-        assertThat(filled).isEqualTo(Riffle.parse("""
+        assertThat(filled).isEqualTo(Riffle.parseOne("""
                 present = 1
                 list [
                     = first
@@ -181,7 +182,7 @@ class SchemaDefaultsUnionTest {
                 }
                 """);
 
-        assertThat(schema.applyDefaults(Riffle.parse("value {\n}\n"))).isEqualTo(Riffle.parse("""
+        assertThat(schema.applyDefaults(Riffle.parseOne("value {\n}\n"))).isEqualTo(Riffle.parseOne("""
                         value {
                             mode = prod
                         }
@@ -211,7 +212,7 @@ class SchemaDefaultsUnionTest {
                     }
                 }
                 """);
-        RiffleObject document = Riffle.parse("list [\n]\n");
+        RiffleObject document = Riffle.parseOne("list [\n]\n");
 
         assertThat(schema.applyDefaults(document)).isEqualTo(document);
     }

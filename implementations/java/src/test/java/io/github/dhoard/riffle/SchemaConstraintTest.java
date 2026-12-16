@@ -15,7 +15,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 class SchemaConstraintTest {
 
     private static List<RiffleProblem> problems(String schema, String document) {
-        return RiffleSchema.parse(schema).validate(Riffle.parse(document));
+        return RiffleSchema.parse(schema).validate(Riffle.parseOne(document));
     }
 
     /** A root map with one member declared by {@code member}. */
@@ -377,11 +377,11 @@ class SchemaConstraintTest {
                 memberSchema(
                         "type = taggedUnion\ndiscriminator = kind\ncases {\n    a {\n        type = map\n        keys {\n            kind {\n                type = string\n                values [\n                    = a\n                ]\n            }\n        }\n    }\n}"));
 
-        assertThat(array.validate(Riffle.parse("value = nope\n")))
+        assertThat(array.validate(Riffle.parseOne("value = nope\n")))
                 .singleElement()
                 .extracting(RiffleProblem::reason)
                 .isEqualTo("expected an array");
-        assertThat(union.validate(Riffle.parse("value = nope\n")))
+        assertThat(union.validate(Riffle.parseOne("value = nope\n")))
                 .singleElement()
                 .extracting(RiffleProblem::reason)
                 .isEqualTo("expected a map");
@@ -415,7 +415,7 @@ class SchemaConstraintTest {
                 }
                 """);
 
-        List<RiffleProblem> problems = schema.validate(Riffle.parse("value {\n    kind [\n        = a\n    ]\n}\n"));
+        List<RiffleProblem> problems = schema.validate(Riffle.parseOne("value {\n    kind [\n        = a\n    ]\n}\n"));
 
         assertThat(problems).singleElement();
         assertThat(problems.get(0).category()).isEqualTo(RiffleValidationError.WRONG_KIND);
@@ -424,7 +424,7 @@ class SchemaConstraintTest {
 
     @Test
     void aSchemaDocumentWhoseVersionEntryIsAMapIsNotALoadableVersion() {
-        RiffleObject document = Riffle.parse("""
+        RiffleObject document = Riffle.parseOne("""
                 riffleSchema {
                     x = 1
                 }
@@ -460,14 +460,14 @@ class SchemaConstraintTest {
         RiffleSchema trimmed = RiffleSchema.parse(memberSchema("type = string\npattern = x"));
         RiffleSchema padded = RiffleSchema.parse(memberSchema("type = string\npattern \"x \""));
 
-        assertThat(trimmed.validate(Riffle.parse("value = x\n"))).isEmpty();
-        assertThat(trimmed.validate(Riffle.parse("value \"x \"\n"))).singleElement();
-        assertThat(padded.validate(Riffle.parse("value \"x \"\n"))).isEmpty();
-        assertThat(padded.validate(Riffle.parse("value = x\n"))).singleElement();
+        assertThat(trimmed.validate(Riffle.parseOne("value = x\n"))).isEmpty();
+        assertThat(trimmed.validate(Riffle.parseOne("value \"x \"\n"))).singleElement();
+        assertThat(padded.validate(Riffle.parseOne("value \"x \"\n"))).isEmpty();
+        assertThat(padded.validate(Riffle.parseOne("value = x\n"))).singleElement();
 
         RiffleSchema values = RiffleSchema.parse(memberSchema("type = string\nvalues [\n    \" padded \"\n]"));
-        assertThat(values.validate(Riffle.parse("value \" padded \"\n"))).isEmpty();
-        assertThat(values.validate(Riffle.parse("value = padded\n"))).singleElement();
+        assertThat(values.validate(Riffle.parseOne("value \" padded \"\n"))).isEmpty();
+        assertThat(values.validate(Riffle.parseOne("value = padded\n"))).singleElement();
     }
 
     @Test

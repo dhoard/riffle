@@ -7,9 +7,10 @@ These files are shared, human-readable examples for Riffle 0.1.0. The normative 
 | File | Purpose |
 | --- | --- |
 | [`service.riffle`](service.riffle) / [`service.schema.riffle`](service.schema.riffle) | The canonical schema/data pair of `SCHEMA_SPEC.md` §2; `service.riffle` intentionally demonstrates the six validation problems listed there |
-| [`language-syntax.riffle`](language-syntax.riffle) | Complete language syntax reference: comments, every string form and escape, keys, maps, arrays, null, collections, and heredocs |
+| [`language-syntax.riffle`](language-syntax.riffle) | Complete language syntax reference: comments, every string form and escape, keys, maps, arrays, null, collections, heredocs, and multi-document streams |
 | [`schema-syntax.schema.riffle`](schema-syntax.schema.riffle) | Complete schema syntax reference: every top-level key, node type, constraint keyword, rule, union, reference, and member keyword |
 | [`schema-syntax.riffle`](schema-syntax.riffle) | Valid data document for `schema-syntax.schema.riffle`; exercises each `kindUnion` alternative, the tagged union, recursive references, rules, and unique constraints |
+| [`multi-document.riffle`](multi-document.riffle) | A stream of two independent documents separated by `---` |
 
 ## What the syntax references cover
 
@@ -24,6 +25,8 @@ These files are shared, human-readable examples for Riffle 0.1.0. The normative 
 - empty, nested, commented, and freely indented maps and arrays
 - heredocs with spaced, custom, case-sensitive, and digit-containing delimiters, indentation
   stripping, tabs, blank lines, final newlines, and raw content that looks like syntax
+- multi-document streams using standalone `---` separators, including indentation, heredoc content,
+  block-comment content, and independent document roots
 
 `schema-syntax.schema.riffle` includes:
 
@@ -57,7 +60,7 @@ for path in sorted(root.glob("*.riffle")):
         riffle.parse(data)
 
 schema = riffle.load_schema((root / "schema-syntax.schema.riffle").read_bytes())
-document = riffle.parse((root / "schema-syntax.riffle").read_bytes())
+document = riffle.parse_one((root / "schema-syntax.riffle").read_bytes())
 assert schema.validate(document) == []
 filled = schema.apply_defaults(document)
 assert schema.validate(filled) == []

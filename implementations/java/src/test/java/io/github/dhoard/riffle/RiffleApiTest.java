@@ -41,16 +41,17 @@ class RiffleApiTest {
 
     private RiffleObject writeAndRead(RiffleObject document, RiffleOptions options) throws IOException {
         Path file = directory.resolve("document.riffle");
-        Riffle.write(file, document, options);
-        return Riffle.parse(file, options);
+        Riffle.writeOne(file, document, options);
+        return Riffle.parseOne(file, options);
     }
 
     @Test
     void aReaderAndASchemaComeTogetherInOneCall() throws IOException {
         RiffleSchema schema = RiffleSchema.parse(SCHEMA);
 
-        assertThat(Riffle.parse(new StringReader(DOCUMENT), schema).entries()).containsOnlyKeys("name");
-        assertThat(Riffle.parse(new StringReader(DOCUMENT), schema, RiffleOptions.maxDepth(4))
+        assertThat(Riffle.parseOne(new StringReader(DOCUMENT), schema).entries())
+                .containsOnlyKeys("name");
+        assertThat(Riffle.parseOne(new StringReader(DOCUMENT), schema, RiffleOptions.maxDepth(4))
                         .entries())
                 .containsOnlyKeys("name");
     }
@@ -61,8 +62,8 @@ class RiffleApiTest {
         Path file = directory.resolve("document.riffle");
         Files.writeString(file, DOCUMENT, StandardCharsets.UTF_8);
 
-        assertThat(Riffle.parse(file, schema).entries()).containsOnlyKeys("name");
-        assertThat(Riffle.parse(file, schema, RiffleOptions.maxDepth(4)).entries())
+        assertThat(Riffle.parseOne(file, schema).entries()).containsOnlyKeys("name");
+        assertThat(Riffle.parseOne(file, schema, RiffleOptions.maxDepth(4)).entries())
                 .containsOnlyKeys("name");
     }
 
@@ -71,7 +72,7 @@ class RiffleApiTest {
         RiffleSchema schema = RiffleSchema.parse(SCHEMA);
 
         RiffleValidationException failure = catchThrowableOfType(
-                RiffleValidationException.class, () -> Riffle.parse(new StringReader("name =\n"), schema));
+                RiffleValidationException.class, () -> Riffle.parseOne(new StringReader("name =\n"), schema));
 
         assertThat(failure.problems()).extracting(RiffleProblem::category).containsExactly(RiffleValidationError.BLANK);
     }
@@ -95,7 +96,7 @@ class RiffleApiTest {
                 }
                 """);
 
-        RiffleObject document = Riffle.parse("""
+        RiffleObject document = Riffle.parseOne("""
                 outer {
                     inner {
                         deeper {
@@ -112,15 +113,15 @@ class RiffleApiTest {
 
     @Test
     void writingWithoutOptionsUsesTheDefaultLimits() throws IOException {
-        RiffleObject document = Riffle.parse(DOCUMENT);
+        RiffleObject document = Riffle.parseOne(DOCUMENT);
 
-        assertThat(Riffle.write(document)).isEqualTo(DOCUMENT);
+        assertThat(Riffle.writeOne(document)).isEqualTo(DOCUMENT);
         assertThat(writeAndRead(document, RiffleOptions.maxDepth(4))).isEqualTo(document);
     }
 
     @Test
     void writingAFileRoundTripsThroughTheSameValue() throws IOException {
-        RiffleObject document = Riffle.parse("""
+        RiffleObject document = Riffle.parseOne("""
                 name = widget
                 list [
                     = a
@@ -129,31 +130,31 @@ class RiffleApiTest {
                 """);
         Path file = directory.resolve("written.riffle");
 
-        Riffle.write(file, document);
+        Riffle.writeOne(file, document);
 
-        assertThat(Riffle.parse(file)).isEqualTo(document);
+        assertThat(Riffle.parseOne(file)).isEqualTo(document);
     }
 
     @Test
     void anOperationWithoutItsArgumentsSaysWhichOneIsMissing() {
         RiffleSchema schema = RiffleSchema.parse(SCHEMA);
 
-        assertThatThrownBy(() -> Riffle.parse(DOCUMENT, (RiffleSchema) null))
+        assertThatThrownBy(() -> Riffle.parseOne(DOCUMENT, (RiffleSchema) null))
                 .isInstanceOf(NullPointerException.class)
                 .hasMessage("schema");
-        assertThatThrownBy(() -> Riffle.parse(DOCUMENT, schema, null))
+        assertThatThrownBy(() -> Riffle.parseOne(DOCUMENT, schema, null))
                 .isInstanceOf(NullPointerException.class)
                 .hasMessage("options");
-        assertThatThrownBy(() -> Riffle.parse(new StringReader(DOCUMENT), (RiffleSchema) null))
+        assertThatThrownBy(() -> Riffle.parseOne(new StringReader(DOCUMENT), (RiffleSchema) null))
                 .isInstanceOf(NullPointerException.class)
                 .hasMessage("schema");
-        assertThatThrownBy(() -> Riffle.parse(new StringReader(DOCUMENT), schema, null))
+        assertThatThrownBy(() -> Riffle.parseOne(new StringReader(DOCUMENT), schema, null))
                 .isInstanceOf(NullPointerException.class)
                 .hasMessage("options");
-        assertThatThrownBy(() -> Riffle.parse(directory.resolve("absent.riffle"), (RiffleSchema) null))
+        assertThatThrownBy(() -> Riffle.parseOne(directory.resolve("absent.riffle"), (RiffleSchema) null))
                 .isInstanceOf(NullPointerException.class)
                 .hasMessage("schema");
-        assertThatThrownBy(() -> Riffle.parse(directory.resolve("absent.riffle"), schema, null))
+        assertThatThrownBy(() -> Riffle.parseOne(directory.resolve("absent.riffle"), schema, null))
                 .isInstanceOf(NullPointerException.class)
                 .hasMessage("options");
     }
@@ -161,11 +162,11 @@ class RiffleApiTest {
     @Test
     void validatingADocumentReturnsItOnlyWhenItIsUsable() {
         RiffleSchema schema = RiffleSchema.parse(SCHEMA);
-        RiffleObject document = Riffle.parse(DOCUMENT);
+        RiffleObject document = Riffle.parseOne(DOCUMENT);
 
         assertThat(schema.validated(document)).isSameAs(document);
         assertThat(schema.validate(document)).isEmpty();
-        assertThatThrownBy(() -> schema.validated(Riffle.parse("name =\n")))
+        assertThatThrownBy(() -> schema.validated(Riffle.parseOne("name =\n")))
                 .isInstanceOf(RiffleValidationException.class);
     }
 

@@ -32,7 +32,7 @@ class ValueModelTest {
 
     @Test
     void aParsedTreeEqualsTheSameTreeBuiltInCode() {
-        RiffleObject parsed = Riffle.parse("""
+        RiffleObject parsed = Riffle.parseOne("""
                 list [
                     = a
                     = b
@@ -153,13 +153,13 @@ class ValueModelTest {
 
     @Test
     void anEmptyArrayAndAnEmptyMapAddDepth() {
-        RiffleObject empties = Riffle.parse("""
+        RiffleObject empties = Riffle.parseOne("""
                 emptyMap {
                 }
                 emptyArray [
                 ]
                 """);
-        RiffleObject scalars = Riffle.parse("""
+        RiffleObject scalars = Riffle.parseOne("""
                 a = 1
                 b = two
                 """);

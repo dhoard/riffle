@@ -2,8 +2,10 @@ mod contract;
 
 use contract::*;
 use riffle::{
-    interpret_boolean, interpret_decimal, interpret_int64, parse_with_options, write, write_text,
-    write_with_options, Kind, ParseError, Path, Segment, Value,
+    interpret_boolean, interpret_decimal, interpret_int64,
+    parse_one_with_options as parse_with_options, write_one as write, write_one_text as write_text,
+    write_one_with_options as write_with_options, Kind, ParseError, Path, RiffleError, Segment,
+    Value,
 };
 use std::str;
 
@@ -98,7 +100,7 @@ fn spec_section_15_1_meanings_and_round_trip() {
     assert_eq!(must_str(&doc, "/complex/items[5][0]"), "nested");
 
     let out = write(&doc).unwrap();
-    let again = riffle::parse(&out).unwrap();
+    let again = riffle::parse_one(&out).unwrap();
     assert!(riffle::semantic_equal(&doc, &again));
     let out2 = write(&again).unwrap();
     assert_eq!(out, out2);
@@ -152,7 +154,7 @@ options {
 #[test]
 fn depth_limit_examples() {
     match parse_with_options(b"a {\nb {\n}\n}\n", Some(1)) {
-        Err(ParseError { category, line, .. }) => {
+        Err(RiffleError::Parse(ParseError { category, line, .. })) => {
             assert_eq!(category, "RESOURCE_LIMIT_EXCEEDED");
             assert_eq!(line, 2);
         }
@@ -161,16 +163,14 @@ fn depth_limit_examples() {
     assert!(parse_with_options(b"a {\nb = x\n}\n", Some(1)).is_ok());
     assert!(parse_with_options(b"a {\n}\n", Some(1)).is_ok());
     assert!(parse_with_options(b"a [\n    {\n    }\n]\n", Some(2)).is_ok());
-    assert_eq!(
-        parse_with_options(b"a {\nb {\n}\n}\n", Some(1))
-            .unwrap_err()
-            .line,
-        2
-    );
+    match parse_with_options(b"a {\nb {\n}\n}\n", Some(1)).unwrap_err() {
+        RiffleError::Parse(ParseError { line, .. }) => assert_eq!(line, 2),
+        other => panic!("expected parse error, got {:?}", other),
+    }
     assert!(parse_with_options(b"a = x\n", Some(0)).is_ok());
     for text in [&b"a {\n}\n"[..], &b"a [\n]\n"[..]] {
         match parse_with_options(text, Some(0)) {
-            Err(ParseError { category, line, .. }) => {
+            Err(RiffleError::Parse(ParseError { category, line, .. })) => {
                 assert_eq!(category, "RESOURCE_LIMIT_EXCEEDED");
                 assert_eq!(line, 1);
             }
@@ -387,7 +387,7 @@ fn writer_forms_refusals_and_empty_document() {
     );
     let out = write_text(&tree).unwrap();
     assert_eq!(out, expected);
-    let again = riffle::parse(out.as_bytes()).unwrap();
+    let again = riffle::parse_one(out.as_bytes()).unwrap();
     assert!(riffle::semantic_equal(&again, &tree));
 
     assert!(write(&arr(vec![Value::string("x")])).is_err());
@@ -566,7 +566,7 @@ fn named_collections_and_locations() {
         assert_eq!(must_str(&doc, path), want);
     }
     let out = write(&doc).unwrap();
-    let reparsed = riffle::parse(&out).unwrap();
+    let reparsed = riffle::parse_one(&out).unwrap();
     assert!(riffle::semantic_equal(&reparsed, &doc));
     let text = str::from_utf8(&out).unwrap();
     assert!(!text.contains(" : {") && !text.contains(" : ["));
@@ -595,6 +595,6 @@ fn writer_canonical_named_collections() {
         str::from_utf8(&out).unwrap(),
         "m {\n    k = v\n}\na [\n    = x\n]\nem {\n}\nea [\n]\n"
     );
-    let reparsed = riffle::parse(&out).unwrap();
+    let reparsed = riffle::parse_one(&out).unwrap();
     assert!(riffle::semantic_equal(&reparsed, &tree));
 }

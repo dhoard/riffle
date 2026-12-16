@@ -21,6 +21,29 @@ class RiffleParseError(RiffleError):
         self.reason = message
 
 
+class RiffleDocumentCountError(RiffleError):
+    """The single-document convenience was given a stream with zero or several documents."""
+
+    def __init__(self, actual: int, expected: int = 1) -> None:
+        super().__init__(f"expected {expected} document, found {actual}")
+        self.actual = actual
+        self.expected = expected
+
+
+class RiffleConfigurationError(RiffleError):
+    """A host supplied an invalid stream operation configuration, such as a schema count mismatch."""
+
+
+class RiffleStreamValidationError(RiffleError):
+    """One or more documents in a stream failed schema validation (with document indexes)."""
+
+    def __init__(self, problems) -> None:
+        self.problems = list(problems)
+        first = str(self.problems[0]) if self.problems else "invalid document stream"
+        more = len(self.problems) - 1
+        super().__init__(first + (f" (and {more} more problems)" if more > 0 else ""))
+
+
 class RiffleAccessError(RiffleError):
     """Reading a value failed with an access category of §13.3."""
 

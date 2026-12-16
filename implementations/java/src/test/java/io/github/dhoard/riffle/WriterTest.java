@@ -61,7 +61,7 @@ class WriterTest {
                 "list", array(s("a"), s("1")),
                 "dashed-key", s("v"),
                 "a.b", s("dotted"));
-        assertThat(Riffle.write(document)).isEqualTo("""
+        assertThat(Riffle.writeOne(document)).isEqualTo("""
                 name = Amanda
                 url = https://example.com:8080/a?b=1#c
                 empty =
@@ -96,16 +96,16 @@ class WriterTest {
 
     @Test
     void canonicalSeparatorHasOneSpaceOnEachSide() {
-        RiffleObject parsed = Riffle.parse("a = b\n   c   =   d\ne.f = g\nmessage = Hello: world\n");
-        assertThat(Riffle.write(parsed)).isEqualTo("a = b\nc = d\ne.f = g\nmessage = Hello: world\n");
+        RiffleObject parsed = Riffle.parseOne("a = b\n   c   =   d\ne.f = g\nmessage = Hello: world\n");
+        assertThat(Riffle.writeOne(parsed)).isEqualTo("a = b\nc = d\ne.f = g\nmessage = Hello: world\n");
     }
 
     @ParameterizedTest(name = "[{index}] {0}")
     @MethodSource("stringSpellings")
     void stringsAreQuotedOnlyWhenRequired(String text, String expected) {
-        String written = Riffle.write(object("k", s(text)));
+        String written = Riffle.writeOne(object("k", s(text)));
         assertThat(written).isEqualTo("k " + expected + "\n");
-        assertThat(Riffle.parse(written)).isEqualTo(object("k", s(text)));
+        assertThat(Riffle.parseOne(written)).isEqualTo(object("k", s(text)));
     }
 
     static Stream<Arguments> stringSpellings() {
@@ -157,19 +157,19 @@ class WriterTest {
                 "chatgpt-oauth", s("v"),
                 "1", s("v"),
                 "_x", s("v"));
-        assertThat(Riffle.write(document)).isEqualTo("""
+        assertThat(Riffle.writeOne(document)).isEqualTo("""
                 provider = v
                 a.b = v
                 chatgpt-oauth = v
                 1 = v
                 _x = v
                 """);
-        assertThat(Riffle.parse(Riffle.write(document))).isEqualTo(document);
+        assertThat(Riffle.parseOne(Riffle.writeOne(document))).isEqualTo(document);
     }
 
     @Test
     void aQuotedKeyIsNotAccepted() {
-        assertThatThrownBy(() -> Riffle.parse("\"a.b\" = v\n"))
+        assertThatThrownBy(() -> Riffle.parseOne("\"a.b\" = v\n"))
                 .isInstanceOfSatisfying(
                         RiffleParseException.class,
                         e -> assertThat(e.category()).isEqualTo(RiffleError.INVALID_KEY));
@@ -178,17 +178,17 @@ class WriterTest {
     @Test
     void commentsAreNotPreserved() {
         String withComments = "# header\nk = v\n\n# footer\n";
-        assertThat(Riffle.write(Riffle.parse(withComments))).isEqualTo("k = v\n");
+        assertThat(Riffle.writeOne(Riffle.parseOne(withComments))).isEqualTo("k = v\n");
     }
 
     @Test
     void emptyDocumentWritesNothing() {
-        assertThat(Riffle.write(RiffleObject.of(Map.of()))).isEmpty();
+        assertThat(Riffle.writeOne(RiffleObject.of(Map.of()))).isEmpty();
     }
 
     @Test
     void rootArraysCannotBeWritten() {
-        assertThatThrownBy(() -> Riffle.write(array(s("a"))))
+        assertThatThrownBy(() -> Riffle.writeOne(array(s("a"))))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("root");
     }
@@ -199,9 +199,9 @@ class WriterTest {
                 "a", s("text # not a comment"),
                 "b", s("-1"),
                 "c", array(s("false"), s("@reserved")));
-        String written = Riffle.write(document);
-        assertThat(Riffle.parse(written)).isEqualTo(document);
-        assertThat(Riffle.write(Riffle.parse(written))).isEqualTo(written);
+        String written = Riffle.writeOne(document);
+        assertThat(Riffle.parseOne(written)).isEqualTo(document);
+        assertThat(Riffle.writeOne(Riffle.parseOne(written))).isEqualTo(written);
     }
 
     static IntStream seeds() {
@@ -212,10 +212,10 @@ class WriterTest {
     @MethodSource("seeds")
     void randomValuesRoundTripAndWritingIsIdempotent(int seed) {
         RiffleObject value = new RiffleRandom(new Random(seed)).object();
-        String written = Riffle.write(value);
-        RiffleObject parsed = Riffle.parse(written);
+        String written = Riffle.writeOne(value);
+        RiffleObject parsed = Riffle.parseOne(written);
         assertThat(parsed).as(written).isEqualTo(value);
-        assertThat(Riffle.write(parsed)).isEqualTo(written);
+        assertThat(Riffle.writeOne(parsed)).isEqualTo(written);
     }
 
     @ParameterizedTest
@@ -224,20 +224,20 @@ class WriterTest {
         Random random = new Random(seed);
         RiffleObject value = new RiffleRandom(random).singleLineObject();
         StringBuilder reindented = new StringBuilder();
-        for (String line : Riffle.write(value).split("\n", -1)) {
+        for (String line : Riffle.writeOne(value).split("\n", -1)) {
             String stripped = line.replaceFirst("^[ \t]+", "");
             reindented.append(randomIndent(random)).append(stripped).append(random.nextBoolean() ? "\n" : "\r\n");
         }
-        assertThat(Riffle.parse(reindented.toString())).isEqualTo(value);
+        assertThat(Riffle.parseOne(reindented.toString())).isEqualTo(value);
     }
 
     @Test
     void writesAndReadsFilesWithTheSourceNameInDiagnostics(@TempDir Path directory) throws IOException {
         Path file = directory.resolve("config.riffle");
         RiffleObject value = object("port", s("80"));
-        Riffle.write(file, value);
+        Riffle.writeOne(file, value);
         assertThat(Files.readString(file, StandardCharsets.UTF_8)).isEqualTo("port = 80\n");
-        RiffleObject parsed = Riffle.parse(file);
+        RiffleObject parsed = Riffle.parseOne(file);
         assertThat(parsed).isEqualTo(value);
         assertThat(parsed.get("port").location().flatMap(RiffleLocation::source))
                 .contains(file.toString());
@@ -250,7 +250,7 @@ class WriterTest {
     void parseErrorsInFilesNameTheFile(@TempDir Path directory) throws IOException {
         Path file = directory.resolve("bad.riffle");
         Files.writeString(file, "a = 1\nb =@int\n", StandardCharsets.UTF_8);
-        assertThatThrownBy(() -> Riffle.parse(file)).isInstanceOfSatisfying(RiffleParseException.class, e -> {
+        assertThatThrownBy(() -> Riffle.parseOne(file)).isInstanceOfSatisfying(RiffleParseException.class, e -> {
             assertThat(e.location().source()).contains(file.toString());
             assertThat(e.getMessage()).startsWith(file + ":2:");
         });
@@ -260,15 +260,15 @@ class WriterTest {
     void unicodeSurvivesFiles(@TempDir Path directory) throws IOException {
         Path file = directory.resolve("unicode.riffle");
         RiffleObject value = object("text", s("💡 naïve"), "escaped", s("a\nb"));
-        Riffle.write(file, value);
-        assertThat(Riffle.parse(file)).isEqualTo(value);
+        Riffle.writeOne(file, value);
+        assertThat(Riffle.parseOne(file)).isEqualTo(value);
     }
 
     @Test
     void malformedUtf8IsAReportedError(@TempDir Path directory) throws IOException {
         Path file = directory.resolve("latin1.riffle");
         Files.write(file, new byte[] {'k', ' ', '=', ' ', (byte) 0xE9});
-        assertThatThrownBy(() -> Riffle.parse(file))
+        assertThatThrownBy(() -> Riffle.parseOne(file))
                 .isInstanceOfSatisfying(
                         RiffleParseException.class,
                         e -> assertThat(e.category()).isEqualTo(RiffleError.INVALID_UTF8));
@@ -276,14 +276,14 @@ class WriterTest {
 
     @Test
     void missingFileIsAnIoError(@TempDir Path directory) {
-        assertThatThrownBy(() -> Riffle.parse(directory.resolve("absent.riffle")))
+        assertThatThrownBy(() -> Riffle.parseOne(directory.resolve("absent.riffle")))
                 .isInstanceOf(IOException.class);
     }
 
     @Test
     void readerIsFullyConsumedAndLeftOpen() throws IOException {
         TrackingReader reader = new TrackingReader("a = text\nb \"x\\ny\"\n");
-        RiffleObject parsed = Riffle.parse(reader);
+        RiffleObject parsed = Riffle.parseOne(reader);
         assertThat(parsed.get("b").asString()).isEqualTo("x\ny");
         assertThat(parsed.get("a").location().flatMap(RiffleLocation::source)).isEmpty();
         assertThat(reader.closed).isFalse();
@@ -291,12 +291,13 @@ class WriterTest {
 
     @Test
     void nullArgumentsAreRejected(@TempDir Path directory) {
-        assertThatThrownBy(() -> Riffle.write((RiffleContainer) null)).isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> Riffle.write(directory.resolve("x"), null)).isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> Riffle.write(null, object())).isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> Riffle.parse((String) null)).isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> Riffle.parse((StringReader) null)).isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> Riffle.parse((Path) null)).isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> Riffle.writeOne((RiffleContainer) null)).isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> Riffle.writeOne(directory.resolve("x"), null))
+                .isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> Riffle.writeOne(null, object())).isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> Riffle.parseOne((String) null)).isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> Riffle.parseOne((StringReader) null)).isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> Riffle.parseOne((Path) null)).isInstanceOf(NullPointerException.class);
     }
 
     private static String randomIndent(Random random) {
@@ -329,9 +330,9 @@ class WriterTest {
                 "a", array(s("x")),
                 "em", object(),
                 "ea", array());
-        String written = Riffle.write(document);
+        String written = Riffle.writeOne(document);
         assertThat(written).isEqualTo("m {\n    k = v\n}\na [\n    = x\n]\nem {\n}\nea [\n]\n");
-        assertThat(Riffle.parse(written)).isEqualTo(document);
-        assertThat(Riffle.write(Riffle.parse(written))).isEqualTo(written);
+        assertThat(Riffle.parseOne(written)).isEqualTo(document);
+        assertThat(Riffle.writeOne(Riffle.parseOne(written))).isEqualTo(written);
     }
 }

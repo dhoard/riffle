@@ -1,5 +1,8 @@
 use crate::decimal::{interpret_decimal, interpret_int64, Decimal};
-use crate::errors::{AccessError, Problem, SchemaError, ValidationError, WriteError};
+use crate::errors::{
+    AccessError, DocumentProblem, Problem, RiffleError, SchemaError, StreamValidationError,
+    ValidationError, WriteError,
+};
 use crate::path::{render_segments, Segment};
 use crate::pattern::{compile_pattern, Pattern};
 use crate::value::{tree_depth, Doc, Interner, Kind, NodeKind, Value};
@@ -498,8 +501,8 @@ pub static META_SCHEMA_TEXT: &str = include_str!("meta-schema.riffle");
 
 fn meta_schema() -> &'static Schema {
     META.get_or_init(|| {
-        let doc =
-            crate::parser::parse(META_SCHEMA_TEXT.as_bytes()).expect("embedded meta-schema parses");
+        let doc = crate::parser::parse_one(META_SCHEMA_TEXT.as_bytes())
+            .expect("embedded meta-schema parses");
         let graph = build_graph(&doc).expect("embedded meta-schema builds");
         Schema { graph }
     })
@@ -2238,7 +2241,7 @@ pub struct Schema {
 impl Schema {
     /// Loads a schema document from raw bytes.
     pub fn load(data: &[u8]) -> Result<Schema, crate::errors::RiffleError> {
-        let doc = crate::parser::parse(data)?;
+        let doc = crate::parser::parse_one(data)?;
         Schema::load_document(&doc)
     }
 
@@ -2351,7 +2354,7 @@ pub fn parse_with_schema(
     data: &[u8],
     schema: &Schema,
 ) -> Result<Value, crate::errors::RiffleError> {
-    let doc = crate::parser::parse(data)?;
+    let doc = crate::parser::parse_one(data)?;
     let problems = schema.validate(&doc);
     if !problems.is_empty() {
         return Err(crate::errors::RiffleError::Validation(ValidationError {
@@ -2359,6 +2362,135 @@ pub fn parse_with_schema(
         }));
     }
     Ok(doc)
+}
+
+/// Validates each document against its corresponding positional schema.
+pub fn validate_documents(
+    documents: &[Value],
+    schemas: &[&Schema],
+) -> Result<Vec<DocumentProblem>, RiffleError> {
+    if documents.is_empty() {
+        return Err(RiffleError::Configuration(
+            "a stream has at least one document".to_string(),
+        ));
+    }
+    if documents.len() != schemas.len() {
+        return Err(RiffleError::Configuration(format!(
+            "the schema sequence has {} entries for {} documents",
+            schemas.len(),
+            documents.len()
+        )));
+    }
+    let mut out = Vec::new();
+    for (index, (document, schema)) in documents.iter().zip(schemas.iter()).enumerate() {
+        for problem in schema.validate(document) {
+            out.push(DocumentProblem {
+                document: index,
+                problem,
+            });
+        }
+    }
+    Ok(out)
+}
+
+/// Validates every document against one schema.
+pub fn validate_documents_with_schema(
+    documents: &[Value],
+    schema: &Schema,
+) -> Result<Vec<DocumentProblem>, RiffleError> {
+    if documents.is_empty() {
+        return Err(RiffleError::Configuration(
+            "a stream has at least one document".to_string(),
+        ));
+    }
+    let schemas: Vec<&Schema> = documents.iter().map(|_| schema).collect();
+    validate_documents(documents, &schemas)
+}
+
+/// Validates every document against its positional schema and applies defaults atomically.
+pub fn apply_defaults_documents(
+    documents: &[Value],
+    schemas: &[&Schema],
+    max_depth: Option<usize>,
+) -> Result<Vec<Value>, RiffleError> {
+    let problems = validate_documents(documents, schemas)?;
+    if !problems.is_empty() {
+        return Err(RiffleError::StreamValidation(StreamValidationError {
+            problems,
+        }));
+    }
+    let mut out = Vec::with_capacity(documents.len());
+    for (document, schema) in documents.iter().zip(schemas.iter()) {
+        out.push(schema.apply_defaults_with_limit(document, max_depth)?);
+    }
+    Ok(out)
+}
+
+/// Validates every document against one schema and applies defaults atomically.
+pub fn apply_defaults_documents_with_schema(
+    documents: &[Value],
+    schema: &Schema,
+    max_depth: Option<usize>,
+) -> Result<Vec<Value>, RiffleError> {
+    if documents.is_empty() {
+        return Err(RiffleError::Configuration(
+            "a stream has at least one document".to_string(),
+        ));
+    }
+    let schemas: Vec<&Schema> = documents.iter().map(|_| schema).collect();
+    apply_defaults_documents(documents, &schemas, max_depth)
+}
+
+/// Validates every document using a selector that returns its schema.
+pub fn validate_documents_with<'a, F>(
+    documents: &[Value],
+    mut selector: F,
+) -> Result<Vec<DocumentProblem>, RiffleError>
+where
+    F: FnMut(usize, &Value) -> Option<&'a Schema>,
+{
+    if documents.is_empty() {
+        return Err(RiffleError::Configuration(
+            "a stream has at least one document".to_string(),
+        ));
+    }
+    let mut problems = Vec::new();
+    for (index, document) in documents.iter().enumerate() {
+        let schema = selector(index, document).ok_or_else(|| {
+            RiffleError::Configuration(format!("document {} has no schema", index))
+        })?;
+        for problem in schema.validate(document) {
+            problems.push(DocumentProblem {
+                document: index,
+                problem,
+            });
+        }
+    }
+    Ok(problems)
+}
+
+/// Validates every document using a selector and applies defaults atomically.
+pub fn apply_defaults_documents_with<'a, F>(
+    documents: &[Value],
+    mut selector: F,
+    max_depth: Option<usize>,
+) -> Result<Vec<Value>, RiffleError>
+where
+    F: FnMut(usize, &Value) -> Option<&'a Schema>,
+{
+    if documents.is_empty() {
+        return Err(RiffleError::Configuration(
+            "a stream has at least one document".to_string(),
+        ));
+    }
+    let mut schemas: Vec<&Schema> = Vec::with_capacity(documents.len());
+    for (index, document) in documents.iter().enumerate() {
+        let schema = selector(index, document).ok_or_else(|| {
+            RiffleError::Configuration(format!("document {} has no schema", index))
+        })?;
+        schemas.push(schema);
+    }
+    apply_defaults_documents(documents, &schemas, max_depth)
 }
 
 /// Returns the embedded normative §15 meta-schema text.

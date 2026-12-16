@@ -30,11 +30,11 @@ class DepthContractTest {
         }
         RiffleObject document = RiffleObject.of(Map.of("value", nested));
         RiffleOptions options = RiffleOptions.maxDepth(depth);
-        String text = Riffle.write(document, options);
+        String text = Riffle.writeOne(document, options);
 
-        assertThat(Riffle.parse(text, options)).isEqualTo(document);
+        assertThat(Riffle.parseOne(text, options)).isEqualTo(document);
         assertThat(OPEN.validate(document, options)).isEmpty();
-        assertThat(Riffle.parse(text, OPEN, options)).isEqualTo(document);
+        assertThat(Riffle.parseOne(text, OPEN, options)).isEqualTo(document);
         assertThat(OPEN.applyDefaults(document, options)).isEqualTo(document);
         Map<String, Object> java = RiffleJavaValues.toJava(document, options);
         assertThat(RiffleJavaValues.fromJava(java, options)).isEqualTo(document);
@@ -51,7 +51,7 @@ class DepthContractTest {
         };
         RiffleSchema schema = RiffleSchema.parse("riffleSchema = 0.1.0\nroot {\ntype = map\nkeys {\n"
                 + "value {\ntype = " + type + "\n" + children + "optional = true\ndefault " + value + "}\n}\n}\n");
-        RiffleObject document = Riffle.parse("");
+        RiffleObject document = Riffle.parseOne("");
 
         assertThatThrownBy(() -> schema.applyDefaults(document, RiffleOptions.maxDepth(1)))
                 .isInstanceOf(IllegalArgumentException.class);
@@ -63,7 +63,7 @@ class DepthContractTest {
     void emptyInsertedDefaultsCountTowardTheResultCap() {
         RiffleSchema schema = RiffleSchema.parse("riffleSchema = 0.1.0\nroot {\ntype = map\nkeys {\n"
                 + "value {\ntype = map\noptional = true\ndefault {\n}\n}\n}\n}\n");
-        RiffleObject document = Riffle.parse("");
+        RiffleObject document = Riffle.parseOne("");
         assertThat(schema.applyDefaults(document, RiffleOptions.maxDepth(1)).get("value"))
                 .isEqualTo(RiffleObject.of(Map.of()));
         assertThatThrownBy(() -> schema.applyDefaults(document, RiffleOptions.maxDepth(0)))

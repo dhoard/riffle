@@ -1,6 +1,7 @@
 use riffle::{
-    compile_pattern, interpret_decimal, interpret_int64, parse, parse_with_options, schema,
-    semantic_equal, write, write_with_options, Decimal, Kind, RiffleError, Schema, Value,
+    compile_pattern, interpret_decimal, interpret_int64, parse_one as parse,
+    parse_one_with_options as parse_with_options, schema, semantic_equal, write_one as write,
+    write_one_with_options as write_with_options, Decimal, Kind, RiffleError, Schema, Value,
 };
 use std::sync::Arc;
 
@@ -48,7 +49,7 @@ fn moderate_deep_writer_and_limits() {
     }
     let deep_text = nested_array_input(50);
     match parse_with_options(deep_text.as_bytes(), Some(10)) {
-        Err(e) if e.category == "RESOURCE_LIMIT_EXCEEDED" => {}
+        Err(RiffleError::Parse(e)) if e.category == "RESOURCE_LIMIT_EXCEEDED" => {}
         other => panic!("expected parse limit refusal, got {:?}", other),
     }
 }

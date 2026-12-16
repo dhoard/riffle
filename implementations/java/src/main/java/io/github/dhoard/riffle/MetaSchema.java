@@ -54,7 +54,7 @@ final class MetaSchema {
         }
 
         private static RiffleSchema load(String text) {
-            return SchemaLoader.load(Riffle.parse(text), false);
+            return SchemaLoader.load(Riffle.parseOne(text), false);
         }
     }
 }

@@ -24,10 +24,6 @@ final class RiffleParser {
     private final List<String> lines = new ArrayList<>();
     private int next;
 
-    RiffleParser(String text, String source) {
-        this(text, source, RiffleOptions.DEFAULT);
-    }
-
     RiffleParser(String text, String source, RiffleOptions options) {
         this.source = source;
         this.options = options;
@@ -35,23 +31,42 @@ final class RiffleParser {
         splitLines(body);
     }
 
-    RiffleObject parse() {
+    List<RiffleObject> parse() {
         checkDocument();
         next = 0;
         Deque<Frame> stack = new ArrayDeque<>();
         stack.push(Frame.root(at(0, 0)));
-        while (!stack.isEmpty()) {
+        List<RiffleObject> documents = new ArrayList<>();
+        boolean explicitDocument = false;
+        while (true) {
             Frame frame = stack.peek();
             int index = nextContentLine();
             if (index < 0) {
                 if (frame.root) {
-                    return (RiffleObject) frame.value();
+                    documents.add((RiffleObject) frame.value());
+                    return documents;
                 }
                 throw new RiffleParseException(
                         RiffleError.UNCLOSED_COLLECTION, "unclosed collection; a closer is expected", frame.opener);
             }
             String raw = lines.get(index);
             int start = Syntax.firstNonWhitespace(raw, 0);
+            if (Syntax.trim(raw).equals("---")) {
+                if (!frame.root) {
+                    throw error(
+                            RiffleError.UNEXPECTED_SEPARATOR,
+                            "a document separator cannot appear inside a collection",
+                            index,
+                            start);
+                }
+                if (explicitDocument || !frame.entries.isEmpty()) {
+                    documents.add((RiffleObject) frame.value());
+                }
+                stack.clear();
+                stack.push(Frame.root(at(index, 0)));
+                explicitDocument = true;
+                continue;
+            }
             char first = raw.charAt(start);
             char closer = frame.map ? '}' : ']';
             // The closer's kind is judged before any text after it.
@@ -80,7 +95,6 @@ final class RiffleParser {
                 readValue(raw, start, index, elementPath, frame, stack);
             }
         }
-        throw new IllegalStateException("the parser's root frame was lost");
     }
 
     /**

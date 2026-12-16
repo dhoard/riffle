@@ -35,7 +35,7 @@ fn schema_conformance() {
 #[test]
 fn meta_schema_loads_and_self_validates() {
     let schema = Schema::load(riffle::META_SCHEMA_TEXT.as_bytes()).expect("meta-schema loads");
-    let doc = riffle::parse(riffle::META_SCHEMA_TEXT.as_bytes()).expect("meta-schema parses");
+    let doc = riffle::parse_one(riffle::META_SCHEMA_TEXT.as_bytes()).expect("meta-schema parses");
     let problems = schema.validate(&doc);
     if !problems.is_empty() {
         panic!("meta-schema does not validate itself: {:?}", problems);

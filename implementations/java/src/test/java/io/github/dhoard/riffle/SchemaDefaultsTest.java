@@ -75,7 +75,7 @@ class SchemaDefaultsTest {
     void insertsAbsentMembersAfterTheOnesTheDocumentHad() {
         RiffleSchema schema = RiffleSchema.parse(SERVICE);
 
-        RiffleObject filled = schema.applyDefaults(Riffle.parse("name = gateway\nport = 9090\n"));
+        RiffleObject filled = schema.applyDefaults(Riffle.parseOne("name = gateway\nport = 9090\n"));
 
         assertThat(filled.entries().keySet()).containsExactly("name", "port", "options");
         assertThat(filled.getString("port")).isEqualTo("9090");
@@ -88,7 +88,7 @@ class SchemaDefaultsTest {
     void changesNothingWhenEveryDefaultIsAlreadyPresent() {
         RiffleSchema schema = RiffleSchema.parse(SERVICE);
         RiffleObject document =
-                Riffle.parse("name = gateway\nport = 1\noptions {\n    verbose = true\n    level = 9\n}\n");
+                Riffle.parseOne("name = gateway\nport = 1\noptions {\n    verbose = true\n    level = 9\n}\n");
 
         assertThat(schema.applyDefaults(document)).isEqualTo(document);
     }
@@ -97,7 +97,7 @@ class SchemaDefaultsTest {
     void fillsInsideTheValuesItInsertsAndTheOnesTheDocumentHad() {
         RiffleSchema schema = RiffleSchema.parse(SERVICE);
 
-        RiffleObject filled = schema.applyDefaults(Riffle.parse("name = gateway\noptions {\n    level = 9\n}\n"));
+        RiffleObject filled = schema.applyDefaults(Riffle.parseOne("name = gateway\noptions {\n    level = 9\n}\n"));
 
         assertThat(filled.getObject("options").entries().keySet()).containsExactly("level", "verbose");
         assertThat(filled.getObject("options").getString("verbose")).isEqualTo("false");
@@ -107,7 +107,7 @@ class SchemaDefaultsTest {
     void fillsEveryElementOfAnArray() {
         RiffleSchema schema = RiffleSchema.parse(SERVICE);
 
-        RiffleObject filled = schema.applyDefaults(Riffle.parse("name = gateway\ntags [\n    {\n        kind = a\n"
+        RiffleObject filled = schema.applyDefaults(Riffle.parseOne("name = gateway\ntags [\n    {\n        kind = a\n"
                 + "    }\n     {\n        kind = b\n        weight = 5\n    }\n]\n"));
 
         assertThat(filled.getArray("tags").getObject(0).entries().keySet()).containsExactly("kind", "weight");
@@ -120,7 +120,7 @@ class SchemaDefaultsTest {
     void givesAnInsertedValueNoLocationAndAPathOfWhereItLanded() {
         RiffleSchema schema = RiffleSchema.parse(SERVICE);
 
-        RiffleObject filled = schema.applyDefaults(Riffle.parse("name = gateway\n"));
+        RiffleObject filled = schema.applyDefaults(Riffle.parseOne("name = gateway\n"));
 
         assertThat(filled.keyLocation("port")).isNull();
         assertThat(filled.get("port").location()).isEmpty();
@@ -132,7 +132,7 @@ class SchemaDefaultsTest {
     @Test
     void leavesTheDocumentItWasGivenAlone() {
         RiffleSchema schema = RiffleSchema.parse(SERVICE);
-        RiffleObject document = Riffle.parse("name = gateway\n");
+        RiffleObject document = Riffle.parseOne("name = gateway\n");
 
         RiffleObject filled = schema.applyDefaults(document);
 
@@ -161,7 +161,7 @@ class SchemaDefaultsTest {
         RiffleSchema schema = RiffleSchema.parse(SERVICE);
 
         RiffleValidationException failure = catchThrowableOfType(
-                RiffleValidationException.class, () -> schema.applyDefaults(Riffle.parse("name =\nport = 0\n")));
+                RiffleValidationException.class, () -> schema.applyDefaults(Riffle.parseOne("name =\nport = 0\n")));
 
         assertThat(failure.problems()).hasSize(2);
         assertThat(failure.problems())
@@ -186,7 +186,7 @@ class SchemaDefaultsTest {
     @Test
     void fillsDeepTreesAndAppliesAConfiguredCapToTheResult() {
         RiffleSchema schema = RiffleSchema.parse(chain(200), RiffleOptions.UNBOUNDED);
-        RiffleObject document = Riffle.parse("leaf = x\n");
+        RiffleObject document = Riffle.parseOne("leaf = x\n");
 
         RiffleObject filled = schema.applyDefaults(document, RiffleOptions.UNBOUNDED);
 
@@ -202,7 +202,7 @@ class SchemaDefaultsTest {
     @Test
     void fillingIsIdempotent() {
         RiffleSchema schema = RiffleSchema.parse(SERVICE);
-        RiffleObject once = schema.applyDefaults(Riffle.parse("name = gateway\n"));
+        RiffleObject once = schema.applyDefaults(Riffle.parseOne("name = gateway\n"));
 
         assertThat(schema.applyDefaults(once)).isEqualTo(once);
     }
@@ -219,7 +219,7 @@ class SchemaDefaultsTest {
                         + nested + "}\n}\n}\n",
                 RiffleOptions.UNBOUNDED);
 
-        RiffleObject input = Riffle.parse("");
+        RiffleObject input = Riffle.parseOne("");
         RiffleValue inserted =
                 schema.applyDefaults(input, RiffleOptions.UNBOUNDED).get("value");
         RifflePath path = RifflePath.root().key("value");

@@ -9,7 +9,7 @@ from __future__ import annotations
 from .errors import RiffleWriteError
 from .model import Arr, Map, Null, Str, is_valid_key
 
-__all__ = ["write", "write_text", "render_string", "is_bare"]
+__all__ = ["write", "write_text", "write_one", "write_one_text", "render_string", "is_bare"]
 
 _HWS = " \t"
 
@@ -110,8 +110,8 @@ def render_string(text: str, level: int) -> str:
 _END = object()
 
 
-def write_text(tree, max_depth=None) -> str:
-    """Serialize a root map to canonical text. Raises :class:`RiffleWriteError` when refused."""
+def _write_document(tree, max_depth=None) -> str:
+    """Serialize one root map to canonical text without a separator."""
     if not isinstance(tree, Map):
         raise RiffleWriteError("the root of a document must be a map")
     out: list = []
@@ -157,6 +157,34 @@ def write_text(tree, max_depth=None) -> str:
     return "".join(out)
 
 
-def write(tree, max_depth=None) -> bytes:
-    """Serialize a root map to canonical UTF-8 bytes (§11.1)."""
-    return write_text(tree, max_depth).encode("utf-8")
+def write_text(documents, max_depth=None) -> str:
+    """Serialize a non-empty sequence of root maps to canonical text."""
+    try:
+        docs = list(documents)
+    except TypeError:
+        raise RiffleWriteError("write expects a sequence of document root maps") from None
+    if not docs:
+        raise RiffleWriteError("a stream has at least one document")
+    only = _write_document(docs[0], max_depth)
+    if len(docs) == 1:
+        return only
+    parts = ["---\n", only]
+    for tree in docs[1:]:
+        parts.append("---\n")
+        parts.append(_write_document(tree, max_depth))
+    return "".join(parts)
+
+
+def write_one_text(tree, max_depth=None) -> str:
+    """Serialize one root map to canonical text."""
+    return _write_document(tree, max_depth)
+
+
+def write_one(tree, max_depth=None) -> bytes:
+    """Serialize one root map to canonical UTF-8 bytes."""
+    return write_one_text(tree, max_depth).encode("utf-8")
+
+
+def write(documents, max_depth=None) -> bytes:
+    """Serialize a non-empty sequence of root maps to canonical UTF-8 bytes (§11.1)."""
+    return write_text(documents, max_depth).encode("utf-8")

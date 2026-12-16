@@ -62,7 +62,7 @@ public final class RiffleSchema {
      * @throws RiffleSchemaException if the schema document is not a usable schema
      */
     public static RiffleSchema parse(String schema, RiffleOptions options) {
-        return SchemaLoader.load(Riffle.parse(schema, options));
+        return SchemaLoader.load(Riffle.parseOne(schema, options));
     }
 
     /**
@@ -89,7 +89,7 @@ public final class RiffleSchema {
      * @throws RiffleSchemaException if the schema document is not a usable schema
      */
     public static RiffleSchema parse(Reader reader, RiffleOptions options) throws IOException {
-        return SchemaLoader.load(Riffle.parse(reader, options));
+        return SchemaLoader.load(Riffle.parseOne(reader, options));
     }
 
     /**
@@ -116,7 +116,7 @@ public final class RiffleSchema {
      * @throws RiffleSchemaException if the schema document is not a usable schema
      */
     public static RiffleSchema parse(Path file, RiffleOptions options) throws IOException {
-        return SchemaLoader.load(Riffle.parse(file, options));
+        return SchemaLoader.load(Riffle.parseOne(file, options));
     }
 
     /**

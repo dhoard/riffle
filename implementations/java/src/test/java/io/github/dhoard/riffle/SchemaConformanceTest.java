@@ -103,7 +103,7 @@ class SchemaConformanceTest {
             }
             case "document" -> {
                 RiffleSchema schema = RiffleSchema.parse(ROOT.resolve(Json.string(testCase.get("schema"))));
-                RiffleObject document = Riffle.parse(ROOT.resolve(Json.string(testCase.get("input"))));
+                RiffleObject document = Riffle.parseOne(ROOT.resolve(Json.string(testCase.get("input"))));
                 assertDocumentProblems(id, schema, document, problems(testCase));
             }
             case "defaults" -> runDefaults(id, testCase);
@@ -116,7 +116,7 @@ class SchemaConformanceTest {
     /** Applies defaults (spec §13) and compares the canonical bytes, or the problems that stop it. */
     private static void runDefaults(String id, Map<String, Object> testCase) throws IOException {
         RiffleSchema schema = RiffleSchema.parse(ROOT.resolve(Json.string(testCase.get("schema"))));
-        RiffleObject document = Riffle.parse(ROOT.resolve(Json.string(testCase.get("input"))));
+        RiffleObject document = Riffle.parseOne(ROOT.resolve(Json.string(testCase.get("input"))));
         if (testCase.containsKey("problems")) {
             List<Expected> expected = problems(testCase);
             List<Expected> actual = new ArrayList<>();
@@ -131,7 +131,7 @@ class SchemaConformanceTest {
         }
         byte[] expected = Files.readAllBytes(ROOT.resolve(Json.string(testCase.get("expectedCanonical"))));
         RiffleObject filled = schema.applyDefaults(document);
-        assertThat(Riffle.write(filled).getBytes(StandardCharsets.UTF_8))
+        assertThat(Riffle.writeOne(filled).getBytes(StandardCharsets.UTF_8))
                 .as("canonical bytes after the defaults of %s", id)
                 .isEqualTo(expected);
         assertThat(schema.validate(filled))
@@ -192,7 +192,7 @@ class SchemaConformanceTest {
         Map<String, RiffleValue> schema = new LinkedHashMap<>();
         schema.put("riffleSchema", RiffleString.of("0.1.0"));
         schema.put("root", RiffleObject.of(root));
-        return RiffleSchema.parse(Riffle.write(RiffleObject.of(schema)));
+        return RiffleSchema.parse(Riffle.writeOne(RiffleObject.of(schema)));
     }
 
     private static RiffleObject patternDocument(String text) {

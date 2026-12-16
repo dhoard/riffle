@@ -232,7 +232,7 @@ func runSchemaCase(t *testing.T, suiteRoot string, tc schemaCase) error {
 		if err != nil {
 			return err
 		}
-		doc, err := Parse(data)
+		doc, err := ParseOne(data)
 		if err != nil {
 			return fmt.Errorf("input parse failed: %w", err)
 		}
@@ -262,7 +262,7 @@ func runSchemaCase(t *testing.T, suiteRoot string, tc schemaCase) error {
 		if err != nil {
 			return err
 		}
-		doc, err := Parse(data)
+		doc, err := ParseOne(data)
 		if err != nil {
 			return fmt.Errorf("input parse failed: %w", err)
 		}
@@ -283,7 +283,7 @@ func runSchemaCase(t *testing.T, suiteRoot string, tc schemaCase) error {
 			if err != nil {
 				return err
 			}
-			actual, err := Write(result)
+			actual, err := Write([]Value{result})
 			if err != nil {
 				return fmt.Errorf("write failed: %w", err)
 			}
@@ -401,7 +401,7 @@ func TestEmbeddedMetaSchemaMatchesPublishedCopy(t *testing.T) {
 	if err != nil {
 		t.Fatalf("meta-schema does not load: %v", err)
 	}
-	doc, err := Parse(MetaSchema())
+	doc, err := ParseOne(MetaSchema())
 	if err != nil {
 		t.Fatal(err)
 	}

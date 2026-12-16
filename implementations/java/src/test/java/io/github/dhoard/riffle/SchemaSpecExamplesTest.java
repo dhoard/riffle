@@ -85,7 +85,7 @@ class SchemaSpecExamplesTest {
         List<String> blocks = sectionTwo();
         RiffleSchema schema = RiffleSchema.parse(blocks.get(0));
 
-        assertThatCode(() -> Riffle.parse(blocks.get(1), schema)).doesNotThrowAnyException();
+        assertThatCode(() -> Riffle.parseOne(blocks.get(1), schema)).doesNotThrowAnyException();
     }
 
     @Test
@@ -95,7 +95,7 @@ class SchemaSpecExamplesTest {
         List<Expected> expected = sectionTwoProblems();
 
         RiffleValidationException failure = catchThrowableOfType(
-                RiffleValidationException.class, () -> Riffle.parse(blocks.get(blocks.size() - 1), schema));
+                RiffleValidationException.class, () -> Riffle.parseOne(blocks.get(blocks.size() - 1), schema));
 
         assertThat(failure.problems()).as("problems").hasSameSizeAs(expected);
         for (int position = 0; position < expected.size(); position++) {
@@ -116,7 +116,7 @@ class SchemaSpecExamplesTest {
     void appliesNoDefaultsToTheCanonicalExample() throws IOException {
         List<String> blocks = sectionTwo();
         RiffleSchema schema = RiffleSchema.parse(blocks.get(0));
-        RiffleObject document = Riffle.parse(blocks.get(1));
+        RiffleObject document = Riffle.parseOne(blocks.get(1));
 
         assertThat(schema.applyDefaults(document)).isEqualTo(document);
     }
@@ -173,8 +173,8 @@ class SchemaSpecExamplesTest {
         for (Row row : rows) {
             assertDocument(row, schema);
         }
-        assertThat(schema.validate(Riffle.parse("mode {\n}\n"))).isEmpty();
-        assertThat(schema.validate(Riffle.parse("mode {\n    a = 1\n}\n")))
+        assertThat(schema.validate(Riffle.parseOne("mode {\n}\n"))).isEmpty();
+        assertThat(schema.validate(Riffle.parseOne("mode {\n    a = 1\n}\n")))
                 .singleElement()
                 .extracting(RiffleProblem::category)
                 .isEqualTo(RiffleValidationError.UNKNOWN_KEY);
@@ -217,7 +217,7 @@ class SchemaSpecExamplesTest {
     /** Runs the document a validation table row holds and checks what that row expects. */
     private static void assertDocument(Row row, RiffleSchema schema) {
         String input = unescape(row.cell(1));
-        List<RiffleProblem> problems = schema.validate(Riffle.parse(input + "\n"));
+        List<RiffleProblem> problems = schema.validate(Riffle.parseOne(input + "\n"));
 
         if (row.cell(2).equals(NONE)) {
             assertThat(problems).as("document %s", input).isEmpty();

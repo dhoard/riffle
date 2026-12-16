@@ -124,14 +124,14 @@ class ParserFuzzTest {
             String document = randomDocument(random);
             RiffleObject parsed;
             try {
-                parsed = Riffle.parse(document);
+                parsed = Riffle.parseOne(document);
             } catch (RiffleParseException expected) {
                 continue;
             }
             accepted++;
-            String written = Riffle.write(parsed);
-            assertThat(Riffle.parse(written)).as(document).isEqualTo(parsed);
-            assertThat(Riffle.write(Riffle.parse(written))).as(document).isEqualTo(written);
+            String written = Riffle.writeOne(parsed);
+            assertThat(Riffle.parseOne(written)).as(document).isEqualTo(parsed);
+            assertThat(Riffle.writeOne(Riffle.parseOne(written))).as(document).isEqualTo(written);
         }
         assertThat(accepted).as("the corpus must accept some documents").isPositive();
     }
@@ -140,10 +140,10 @@ class ParserFuzzTest {
     void deepNestedDocumentsRoundTripWithUnboundedOptions() {
         int depth = 1000;
         String document = "root [\n" + "[\n".repeat(depth) + "= x\n" + "]\n".repeat(depth) + "]\n";
-        RiffleObject parsed = Riffle.parse(document, RiffleOptions.UNBOUNDED);
-        String written = Riffle.write(parsed, RiffleOptions.UNBOUNDED);
-        assertThat(Riffle.parse(written, RiffleOptions.UNBOUNDED)).isEqualTo(parsed);
-        assertThat(Riffle.write(Riffle.parse(written, RiffleOptions.UNBOUNDED), RiffleOptions.UNBOUNDED))
+        RiffleObject parsed = Riffle.parseOne(document, RiffleOptions.UNBOUNDED);
+        String written = Riffle.writeOne(parsed, RiffleOptions.UNBOUNDED);
+        assertThat(Riffle.parseOne(written, RiffleOptions.UNBOUNDED)).isEqualTo(parsed);
+        assertThat(Riffle.writeOne(Riffle.parseOne(written, RiffleOptions.UNBOUNDED), RiffleOptions.UNBOUNDED))
                 .isEqualTo(written);
     }
 

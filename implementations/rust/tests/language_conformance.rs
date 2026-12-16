@@ -1,6 +1,6 @@
 mod support;
 
-use riffle::{parse, Schema};
+use riffle::{parse_one, Schema};
 use support::runner::{count_by_expectation, load_language_cases, run_language_case};
 
 #[test]
@@ -41,7 +41,7 @@ fn meta_schema_embedded_matches_published() {
         panic!("embedded meta-schema differs from conformance/schema/meta-schema.riffle");
     }
     let schema = Schema::load(riffle::META_SCHEMA_TEXT.as_bytes()).expect("meta-schema loads");
-    let doc = parse(riffle::META_SCHEMA_TEXT.as_bytes()).expect("meta-schema parses");
+    let doc = parse_one(riffle::META_SCHEMA_TEXT.as_bytes()).expect("meta-schema parses");
     let problems = schema.validate(&doc);
     if !problems.is_empty() {
         panic!("meta-schema does not validate itself: {:?}", problems);

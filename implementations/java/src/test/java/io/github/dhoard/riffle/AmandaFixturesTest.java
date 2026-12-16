@@ -21,12 +21,12 @@ class AmandaFixturesTest {
     @ValueSource(strings = {"amanda/profile.riffle", "amanda/theme.riffle"})
     void fixturesAreCanonical(String name) throws Exception {
         String document = Files.readString(resource(name), StandardCharsets.UTF_8);
-        assertThat(Riffle.write(Riffle.parse(document))).isEqualTo(document);
+        assertThat(Riffle.writeOne(Riffle.parseOne(document))).isEqualTo(document);
     }
 
     @Test
     void profileHasTheExpectedShape() throws Exception {
-        RiffleObject profile = Riffle.parse(resource("amanda/profile.riffle"));
+        RiffleObject profile = Riffle.parseOne(resource("amanda/profile.riffle"));
         assertThat(profile.get("schemaVersion").asInt()).isEqualTo(1);
         assertThat(profile.get("provider").asString()).isEqualTo("chatgpt");
         assertThat(profile.get("transport").asString()).isEqualTo("chatgpt-oauth");
@@ -52,7 +52,7 @@ class AmandaFixturesTest {
 
     @Test
     void themeIsAFlatMapOfQuotedColorStrings() throws Exception {
-        RiffleObject theme = Riffle.parse(resource("amanda/theme.riffle"));
+        RiffleObject theme = Riffle.parseOne(resource("amanda/theme.riffle"));
         RiffleObject colors = theme.get("colors").asObject();
         assertThat(theme.get("schemaVersion").asInt()).isEqualTo(1);
         assertThat(colors.entries()).hasSizeGreaterThan(30);

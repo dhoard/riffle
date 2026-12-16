@@ -20,6 +20,24 @@ impl fmt::Display for ParseError {
 }
 impl std::error::Error for ParseError {}
 
+/// A single-document convenience was given a stream of another length.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DocumentCountError {
+    pub actual: usize,
+    pub expected: usize,
+}
+
+impl fmt::Display for DocumentCountError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "expected {} document, found {}",
+            self.expected, self.actual
+        )
+    }
+}
+impl std::error::Error for DocumentCountError {}
+
 /// A path read or value interpretation failed (LANGUAGE_SPEC §13.3).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AccessError {
@@ -137,6 +155,41 @@ impl fmt::Display for ValidationError {
 }
 impl std::error::Error for ValidationError {}
 
+/// One schema problem wrapped with the zero-based document index in a stream.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DocumentProblem {
+    pub document: usize,
+    pub problem: Problem,
+}
+
+impl fmt::Display for DocumentProblem {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "document {}: {}", self.document, self.problem)
+    }
+}
+
+/// Problems found while validating a stream of documents.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct StreamValidationError {
+    pub problems: Vec<DocumentProblem>,
+}
+
+impl fmt::Display for StreamValidationError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self.problems.first() {
+            None => write!(f, "invalid document stream"),
+            Some(first) => {
+                write!(f, "{}", first)?;
+                if self.problems.len() > 1 {
+                    write!(f, " (and {} more problems)", self.problems.len() - 1)?;
+                }
+                Ok(())
+            }
+        }
+    }
+}
+impl std::error::Error for StreamValidationError {}
+
 /// The top-level error type for operations that can fail in more than one phase.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum RiffleError {
@@ -145,6 +198,9 @@ pub enum RiffleError {
     Write(WriteError),
     Schema(SchemaError),
     Validation(ValidationError),
+    DocumentCount(DocumentCountError),
+    Configuration(String),
+    StreamValidation(StreamValidationError),
 }
 
 impl fmt::Display for RiffleError {
@@ -155,6 +211,9 @@ impl fmt::Display for RiffleError {
             RiffleError::Write(e) => e.fmt(f),
             RiffleError::Schema(e) => e.fmt(f),
             RiffleError::Validation(e) => e.fmt(f),
+            RiffleError::DocumentCount(e) => e.fmt(f),
+            RiffleError::Configuration(reason) => write!(f, "{}", reason),
+            RiffleError::StreamValidation(e) => e.fmt(f),
         }
     }
 }
@@ -183,5 +242,15 @@ impl From<SchemaError> for RiffleError {
 impl From<ValidationError> for RiffleError {
     fn from(e: ValidationError) -> Self {
         RiffleError::Validation(e)
+    }
+}
+impl From<DocumentCountError> for RiffleError {
+    fn from(e: DocumentCountError) -> Self {
+        RiffleError::DocumentCount(e)
+    }
+}
+impl From<StreamValidationError> for RiffleError {
+    fn from(e: StreamValidationError) -> Self {
+        RiffleError::StreamValidation(e)
     }
 }

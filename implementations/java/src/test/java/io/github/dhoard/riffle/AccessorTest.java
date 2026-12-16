@@ -174,7 +174,7 @@ class AccessorTest {
 
     @Test
     void theSpellingOfAValueDoesNotChangeItsInterpretation() {
-        RiffleObject root = Riffle.parse("""
+        RiffleObject root = Riffle.parseOne("""
                 bare = 8080
                 quoted "8080"
                 escaped "\\u0038080"
@@ -186,7 +186,7 @@ class AccessorTest {
 
     @Test
     void aQuotedLeadingSpaceIsNotTrimmedByAnAccessor() {
-        RiffleValue value = Riffle.parse("k \" 5\"\n").get("k");
+        RiffleValue value = Riffle.parseOne("k \" 5\"\n").get("k");
         assertThat(value.asString()).isEqualTo(" 5");
         assertThatThrownBy(value::asInt)
                 .isInstanceOfSatisfying(
@@ -226,7 +226,7 @@ class AccessorTest {
 
     @Test
     void gettersReadEveryInterpretationAndKeepPathsAndLocations() {
-        RiffleObject root = Riffle.parse("""
+        RiffleObject root = Riffle.parseOne("""
                 s = text
                 n = 3
                 d = 0.5
@@ -287,7 +287,7 @@ class AccessorTest {
 
     @Test
     void applicationConversionsDefaultToInvalidValue() {
-        RiffleValue value = Riffle.parse("timeout = soon\n").get("timeout");
+        RiffleValue value = Riffle.parseOne("timeout = soon\n").get("timeout");
         RiffleAccessException exception = new RiffleAccessException(value, "expected a duration");
         assertThat(exception.category()).isEqualTo(RiffleAccessError.INVALID_VALUE);
         assertThat(exception.getMessage()).isEqualTo("line 1, column 11: /timeout: expected a duration");

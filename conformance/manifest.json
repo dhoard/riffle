@@ -5873,6 +5873,246 @@
       "input": "invalid/escape-low-surrogate-split-multibyte.riffle",
       "errorCategory": "INVALID_ESCAPE",
       "errorLine": 1
+    },
+    {
+      "id": "valid.stream-basic",
+      "expectation": "stream-valid",
+      "input": "valid/stream-basic.riffle",
+      "expectedCanonical": "canonical/stream-basic-expected.riffle",
+      "documents": [
+        {
+          "semantics": [
+            {
+              "path": "/a",
+              "kind": "string",
+              "value": "1"
+            },
+            {
+              "path": "/literal",
+              "kind": "string",
+              "value": "---"
+            },
+            {
+              "path": "/b",
+              "kind": "missing"
+            }
+          ]
+        },
+        {
+          "semantics": [
+            {
+              "path": "/a",
+              "kind": "missing"
+            },
+            {
+              "path": "/b",
+              "kind": "string",
+              "value": "2"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "valid.stream-leading-empty-preamble",
+      "expectation": "stream-valid",
+      "input": "valid/stream-leading-empty-preamble.riffle",
+      "expectedCanonical": "canonical/stream-leading-empty-preamble-expected.riffle",
+      "documents": [
+        {
+          "semantics": [
+            {
+              "path": "/a",
+              "kind": "missing"
+            }
+          ]
+        },
+        {
+          "semantics": [
+            {
+              "path": "/a",
+              "kind": "missing"
+            }
+          ]
+        },
+        {
+          "semantics": [
+            {
+              "path": "/a",
+              "kind": "string",
+              "value": "1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "valid.stream-heredoc-and-comment",
+      "expectation": "stream-valid",
+      "input": "valid/stream-heredoc-and-comment.riffle",
+      "expectedCanonical": "canonical/stream-heredoc-and-comment-expected.riffle",
+      "documents": [
+        {
+          "semantics": [
+            {
+              "path": "/text",
+              "kind": "string",
+              "value": "---\n  ---"
+            }
+          ]
+        },
+        {
+          "semantics": [
+            {
+              "path": "/port",
+              "kind": "string",
+              "value": "8080"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "valid.stream-indented-crlf",
+      "expectation": "stream-valid",
+      "input": "valid/stream-indented-crlf.riffle",
+      "expectedCanonical": "canonical/stream-indented-crlf-expected.riffle",
+      "documents": [
+        {
+          "semantics": [
+            {
+              "path": "/a",
+              "kind": "string",
+              "value": "1"
+            }
+          ]
+        },
+        {
+          "semantics": [
+            {
+              "path": "/b",
+              "kind": "string",
+              "value": "2"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "valid.stream-single-marker",
+      "expectation": "stream-valid",
+      "input": "valid/stream-single-marker.riffle",
+      "expectedCanonical": "canonical/empty-expected.riffle",
+      "documents": [
+        {
+          "semantics": [
+            {
+              "path": "/a",
+              "kind": "missing"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "invalid.stream-separator-in-map",
+      "expectation": "stream-invalid",
+      "input": "invalid/stream-separator-in-map.riffle",
+      "errorCategory": "UNEXPECTED_SEPARATOR",
+      "errorLine": 3
+    },
+    {
+      "id": "invalid.stream-separator-in-array",
+      "expectation": "stream-invalid",
+      "input": "invalid/stream-separator-in-array.riffle",
+      "errorCategory": "UNEXPECTED_SEPARATOR",
+      "errorLine": 3
+    },
+    {
+      "id": "invalid.stream-marker-trailing-text",
+      "expectation": "stream-invalid",
+      "input": "invalid/stream-marker-trailing-text.riffle",
+      "errorCategory": "MISSING_ENTRY_DELIMITER",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.stream-bom-in-second-document",
+      "expectation": "stream-invalid",
+      "input": "invalid/stream-bom-in-second-document.riffle",
+      "errorCategory": "INVALID_CHARACTER",
+      "errorLine": 2
+    },
+    {
+      "id": "invalid.stream-malformed-utf8-second",
+      "expectation": "stream-invalid",
+      "input": "invalid/stream-malformed-utf8-second.bin",
+      "errorCategory": "INVALID_UTF8",
+      "errorLine": 4,
+      "encoding": "invalid UTF-8"
+    },
+    {
+      "id": "stream-write.two-documents",
+      "expectation": "stream-write",
+      "trees": [
+        {
+          "map": [
+            [
+              "a",
+              "1"
+            ]
+          ]
+        },
+        {
+          "map": [
+            [
+              "b",
+              "2"
+            ]
+          ]
+        }
+      ],
+      "expectedCanonical": "canonical/stream-write-two-expected.riffle"
+    },
+    {
+      "id": "stream-write.empty-documents",
+      "expectation": "stream-write",
+      "trees": [
+        {
+          "map": []
+        },
+        {
+          "map": []
+        },
+        {
+          "map": [
+            [
+              "a",
+              "1"
+            ]
+          ]
+        }
+      ],
+      "expectedCanonical": "canonical/stream-leading-empty-preamble-expected.riffle"
+    },
+    {
+      "id": "stream-write.single-document",
+      "expectation": "stream-write",
+      "trees": [
+        {
+          "map": [
+            [
+              "a",
+              "1"
+            ]
+          ]
+        }
+      ],
+      "expectedCanonical": "canonical/stream-single-write-expected.riffle"
+    },
+    {
+      "id": "stream-write-invalid.empty-list",
+      "expectation": "stream-write-invalid",
+      "trees": []
     }
   ]
 }

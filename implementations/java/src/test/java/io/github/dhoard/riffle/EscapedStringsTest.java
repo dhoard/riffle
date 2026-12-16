@@ -14,12 +14,12 @@ class EscapedStringsTest {
 
     /** Parses {@code k "..."}: the source is the escaped string, quotes included. */
     private static String escaped(String source) {
-        return Riffle.parse("k " + source + "\n").get("k").asString();
+        return Riffle.parseOne("k " + source + "\n").get("k").asString();
     }
 
     /** Parses {@code k = ...}: the source is literal text. */
     private static String literal(String source) {
-        return Riffle.parse("k = " + source + "\n").get("k").asString();
+        return Riffle.parseOne("k = " + source + "\n").get("k").asString();
     }
 
     private static RiffleObject object(String text) {
@@ -27,7 +27,7 @@ class EscapedStringsTest {
     }
 
     private static void rejects(String document, RiffleError expected) {
-        assertThatThrownBy(() -> Riffle.parse(document + "\n"))
+        assertThatThrownBy(() -> Riffle.parseOne(document + "\n"))
                 .isInstanceOfSatisfying(RiffleParseException.class, e -> {
                     assertThat(e.category()).isEqualTo(expected);
                     assertThat(e.location().line()).isEqualTo(1);
@@ -65,7 +65,7 @@ class EscapedStringsTest {
 
     @Test
     void literalAndEscapedSpellingsOfOneStringAreEqual() {
-        RiffleObject root = Riffle.parse("a = hello\nb \"hello\"\n");
+        RiffleObject root = Riffle.parseOne("a = hello\nb \"hello\"\n");
         assertThat(root.get("a")).isEqualTo(root.get("b"));
     }
 
@@ -102,7 +102,7 @@ class EscapedStringsTest {
 
     @Test
     void arrayElementsUseTheSameValueRule() {
-        RiffleObject root = Riffle.parse("""
+        RiffleObject root = Riffle.parseOne("""
                 list [
                     "one \\"two\\""
                     = "a # b"
@@ -116,11 +116,11 @@ class EscapedStringsTest {
 
     @Test
     void quotedKeySyntaxIsRejected() {
-        assertThatThrownBy(() -> Riffle.parse("\"a\\\"b\" = v\n"))
+        assertThatThrownBy(() -> Riffle.parseOne("\"a\\\"b\" = v\n"))
                 .isInstanceOfSatisfying(
                         RiffleParseException.class,
                         e -> assertThat(e.category()).isEqualTo(RiffleError.INVALID_KEY));
-        assertThatThrownBy(() -> Riffle.parse("\"a\"b\" = v\n"))
+        assertThatThrownBy(() -> Riffle.parseOne("\"a\"b\" = v\n"))
                 .isInstanceOfSatisfying(
                         RiffleParseException.class,
                         e -> assertThat(e.category()).isEqualTo(RiffleError.INVALID_KEY));
@@ -129,28 +129,28 @@ class EscapedStringsTest {
     @Test
     void theCanonicalWriterPrefersLiteralTextAndEscapesInteriorQuotes() {
         RiffleObject padded = object("  He said \"hello\"  ");
-        String written = Riffle.write(padded);
+        String written = Riffle.writeOne(padded);
         assertThat(written).isEqualTo("k \"  He said \\\"hello\\\"  \"\n");
-        assertThat(Riffle.parse(written)).isEqualTo(padded);
-        assertThat(Riffle.write(Riffle.parse(written))).isEqualTo(written);
-        assertThat(Riffle.write(object("He said \"hello\""))).isEqualTo("k = He said \"hello\"\n");
-        assertThat(Riffle.write(object("\"hello\""))).isEqualTo("k = \"hello\"\n");
-        assertThat(Riffle.write(object("\""))).isEqualTo("k = \"\n");
-        assertThat(Riffle.write(object(" \""))).isEqualTo("k \" \\\"\"\n");
+        assertThat(Riffle.parseOne(written)).isEqualTo(padded);
+        assertThat(Riffle.writeOne(Riffle.parseOne(written))).isEqualTo(written);
+        assertThat(Riffle.writeOne(object("He said \"hello\""))).isEqualTo("k = He said \"hello\"\n");
+        assertThat(Riffle.writeOne(object("\"hello\""))).isEqualTo("k = \"hello\"\n");
+        assertThat(Riffle.writeOne(object("\""))).isEqualTo("k = \"\n");
+        assertThat(Riffle.writeOne(object(" \""))).isEqualTo("k \" \\\"\"\n");
     }
 
     @Test
     void interiorQuotesAndHashesRoundTripThroughTheCanonicalWriter() {
         for (String text : new String[] {"a\" # b", "a\" // b", "a\"\" # b", "a\"\t#b", "x # y"}) {
             RiffleObject document = object(text);
-            String written = Riffle.write(document);
-            assertThat(Riffle.parse(written)).as(written).isEqualTo(document);
-            assertThat(Riffle.write(Riffle.parse(written))).as(written).isEqualTo(written);
+            String written = Riffle.writeOne(document);
+            assertThat(Riffle.parseOne(written)).as(written).isEqualTo(document);
+            assertThat(Riffle.writeOne(Riffle.parseOne(written))).as(written).isEqualTo(written);
         }
-        assertThat(Riffle.write(object("a\" # b"))).isEqualTo("k = a\" # b\n");
-        assertThat(Riffle.write(object("a\"\t#b"))).isEqualTo("k \"a\\\"\\t#b\"\n");
-        assertThat(Riffle.write(object("x # y"))).isEqualTo("k = x # y\n");
-        assertThat(Riffle.write(object("#x"))).isEqualTo("k = #x\n");
+        assertThat(Riffle.writeOne(object("a\" # b"))).isEqualTo("k = a\" # b\n");
+        assertThat(Riffle.writeOne(object("a\"\t#b"))).isEqualTo("k \"a\\\"\\t#b\"\n");
+        assertThat(Riffle.writeOne(object("x # y"))).isEqualTo("k = x # y\n");
+        assertThat(Riffle.writeOne(object("#x"))).isEqualTo("k = #x\n");
     }
 
     @Test
@@ -166,9 +166,9 @@ class EscapedStringsTest {
                     digits /= alphabet.length;
                 }
                 RiffleObject document = object(text.toString());
-                String written = Riffle.write(document);
-                assertThat(Riffle.parse(written)).as("written = %s", written).isEqualTo(document);
-                assertThat(Riffle.write(Riffle.parse(written)))
+                String written = Riffle.writeOne(document);
+                assertThat(Riffle.parseOne(written)).as("written = %s", written).isEqualTo(document);
+                assertThat(Riffle.writeOne(Riffle.parseOne(written)))
                         .as("written = %s", written)
                         .isEqualTo(written);
             }

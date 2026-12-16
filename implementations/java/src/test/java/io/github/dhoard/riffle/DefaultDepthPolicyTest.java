@@ -36,44 +36,44 @@ class DefaultDepthPolicyTest {
     @Test
     void parsingEnforcesTheDefaultForEverySourceWithOrWithoutASchema() throws Exception {
         RiffleObject boundary = tree(100);
-        String accepted = Riffle.write(boundary, RiffleOptions.UNBOUNDED);
-        String rejected = Riffle.write(tree(101), RiffleOptions.UNBOUNDED);
+        String accepted = Riffle.writeOne(boundary, RiffleOptions.UNBOUNDED);
+        String rejected = Riffle.writeOne(tree(101), RiffleOptions.UNBOUNDED);
         Path file = directory.resolve("input.riffle");
         Files.writeString(file, accepted);
-        assertThat(Riffle.parse(accepted)).isEqualTo(boundary);
-        assertThat(Riffle.parse(new StringReader(accepted))).isEqualTo(boundary);
-        assertThat(Riffle.parse(file)).isEqualTo(boundary);
-        assertThat(Riffle.parse(accepted, OPEN)).isEqualTo(boundary);
-        assertThat(Riffle.parse(new StringReader(accepted), OPEN)).isEqualTo(boundary);
-        assertThat(Riffle.parse(file, OPEN)).isEqualTo(boundary);
+        assertThat(Riffle.parseOne(accepted)).isEqualTo(boundary);
+        assertThat(Riffle.parseOne(new StringReader(accepted))).isEqualTo(boundary);
+        assertThat(Riffle.parseOne(file)).isEqualTo(boundary);
+        assertThat(Riffle.parseOne(accepted, OPEN)).isEqualTo(boundary);
+        assertThat(Riffle.parseOne(new StringReader(accepted), OPEN)).isEqualTo(boundary);
+        assertThat(Riffle.parseOne(file, OPEN)).isEqualTo(boundary);
 
         Files.writeString(file, rejected);
-        assertThatThrownBy(() -> Riffle.parse(rejected)).isInstanceOf(RiffleParseException.class);
-        assertThatThrownBy(() -> Riffle.parse(new StringReader(rejected))).isInstanceOf(RiffleParseException.class);
-        assertThatThrownBy(() -> Riffle.parse(file)).isInstanceOfSatisfying(RiffleParseException.class, error -> {
+        assertThatThrownBy(() -> Riffle.parseOne(rejected)).isInstanceOf(RiffleParseException.class);
+        assertThatThrownBy(() -> Riffle.parseOne(new StringReader(rejected))).isInstanceOf(RiffleParseException.class);
+        assertThatThrownBy(() -> Riffle.parseOne(file)).isInstanceOfSatisfying(RiffleParseException.class, error -> {
             assertThat(error.category()).isEqualTo(RiffleError.RESOURCE_LIMIT_EXCEEDED);
             assertThat(error.reason()).contains("100");
         });
-        assertThatThrownBy(() -> Riffle.parse(rejected, OPEN)).isInstanceOf(RiffleParseException.class);
-        assertThatThrownBy(() -> Riffle.parse(new StringReader(rejected), OPEN))
+        assertThatThrownBy(() -> Riffle.parseOne(rejected, OPEN)).isInstanceOf(RiffleParseException.class);
+        assertThatThrownBy(() -> Riffle.parseOne(new StringReader(rejected), OPEN))
                 .isInstanceOf(RiffleParseException.class);
-        assertThatThrownBy(() -> Riffle.parse(file, OPEN)).isInstanceOf(RiffleParseException.class);
-        assertThat(Riffle.parse(rejected, RiffleOptions.UNBOUNDED)).isEqualTo(tree(101));
-        assertThat(Riffle.parse(file, OPEN, RiffleOptions.maxDepth(101))).isEqualTo(tree(101));
+        assertThatThrownBy(() -> Riffle.parseOne(file, OPEN)).isInstanceOf(RiffleParseException.class);
+        assertThat(Riffle.parseOne(rejected, RiffleOptions.UNBOUNDED)).isEqualTo(tree(101));
+        assertThat(Riffle.parseOne(file, OPEN, RiffleOptions.maxDepth(101))).isEqualTo(tree(101));
     }
 
     @Test
     void writingEnforcesTheDefaultBeforeTouchingTheDestination() throws Exception {
         Path file = directory.resolve("output.riffle");
         RiffleObject boundary = tree(100);
-        String text = Riffle.write(boundary);
-        Riffle.write(file, boundary);
+        String text = Riffle.writeOne(boundary);
+        Riffle.writeOne(file, boundary);
         assertThat(Files.readString(file)).isEqualTo(text);
-        assertThatThrownBy(() -> Riffle.write(tree(101))).isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> Riffle.write(file, tree(101))).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> Riffle.writeOne(tree(101))).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> Riffle.writeOne(file, tree(101))).isInstanceOf(IllegalArgumentException.class);
         assertThat(Files.readString(file)).isEqualTo(text);
-        Riffle.write(file, tree(101), RiffleOptions.UNBOUNDED);
-        assertThat(Riffle.parse(file, RiffleOptions.UNBOUNDED)).isEqualTo(tree(101));
+        Riffle.writeOne(file, tree(101), RiffleOptions.UNBOUNDED);
+        assertThat(Riffle.parseOne(file, RiffleOptions.UNBOUNDED)).isEqualTo(tree(101));
     }
 
     @Test
@@ -106,8 +106,9 @@ class DefaultDepthPolicyTest {
         assertThat(OPEN.applyDefaults(tree(101), RiffleOptions.UNBOUNDED)).isEqualTo(tree(101));
 
         RiffleSchema defaults = RiffleSchema.parse(schemaText(101), RiffleOptions.UNBOUNDED);
-        assertThatThrownBy(() -> defaults.applyDefaults(Riffle.parse(""))).isInstanceOf(IllegalArgumentException.class);
-        assertThat(defaults.applyDefaults(Riffle.parse(""), RiffleOptions.UNBOUNDED)
+        assertThatThrownBy(() -> defaults.applyDefaults(Riffle.parseOne("")))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThat(defaults.applyDefaults(Riffle.parseOne(""), RiffleOptions.UNBOUNDED)
                         .get("value"))
                 .isEqualTo(tree(101).get("value"));
     }
@@ -131,7 +132,7 @@ class DefaultDepthPolicyTest {
     }
 
     private static String schemaText(int defaultDepth) {
-        String document = Riffle.write(tree(defaultDepth), RiffleOptions.UNBOUNDED);
+        String document = Riffle.writeOne(tree(defaultDepth), RiffleOptions.UNBOUNDED);
         return "riffleSchema = 0.1.0\nroot {\ntype = map\nkeys {\nvalue {\ntype = any\noptional = true\n" + "default "
                 + document.substring("value ".length()) + "}\n}\n}\n";
     }

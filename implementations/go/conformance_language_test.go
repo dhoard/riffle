@@ -49,20 +49,28 @@ func loadLanguageManifest(t *testing.T, suiteRoot string) []langCase {
 		t.Fatal("language manifest has zero cases")
 	}
 	required := map[string][]string{
-		"valid":         {"id", "expectation", "input", "expectedCanonical", "semantics"},
-		"invalid":       {"id", "expectation", "input", "errorCategory", "errorLine"},
-		"write":         {"id", "expectation", "tree", "expectedCanonical"},
-		"write-invalid": {"id", "expectation", "tree"},
-		"path-valid":    {"id", "expectation", "path", "segments"},
-		"path-invalid":  {"id", "expectation", "path", "error"},
+		"valid":                {"id", "expectation", "input", "expectedCanonical", "semantics"},
+		"invalid":              {"id", "expectation", "input", "errorCategory", "errorLine"},
+		"write":                {"id", "expectation", "tree", "expectedCanonical"},
+		"write-invalid":        {"id", "expectation", "tree"},
+		"path-valid":           {"id", "expectation", "path", "segments"},
+		"path-invalid":         {"id", "expectation", "path", "error"},
+		"stream-valid":         {"id", "expectation", "input", "expectedCanonical", "documents"},
+		"stream-invalid":       {"id", "expectation", "input", "errorCategory", "errorLine"},
+		"stream-write":         {"id", "expectation", "trees", "expectedCanonical"},
+		"stream-write-invalid": {"id", "expectation", "trees"},
 	}
 	optional := map[string][]string{
-		"valid":         {"accessors", "options", "encoding"},
-		"invalid":       {"options", "encoding"},
-		"write":         {"options"},
-		"write-invalid": {"options"},
-		"path-valid":    {},
-		"path-invalid":  {},
+		"valid":                {"accessors", "options", "encoding"},
+		"invalid":              {"options", "encoding"},
+		"write":                {"options"},
+		"write-invalid":        {"options"},
+		"path-valid":           {},
+		"path-invalid":         {},
+		"stream-valid":         {"options", "encoding"},
+		"stream-invalid":       {"options", "encoding"},
+		"stream-write":         {"options"},
+		"stream-write-invalid": {"options"},
 	}
 	seen := map[string]bool{}
 	var cases []langCase
@@ -188,10 +196,14 @@ func runLanguageCase(suiteRoot string, tc langCase) error {
 		if err != nil {
 			return err
 		}
-		doc, err := Parse(input, opts)
+		docs, err := Parse(input, opts)
 		if err != nil {
 			return fmt.Errorf("parse failed: %w", err)
 		}
+		if len(docs) != 1 {
+			return fmt.Errorf("expected one document, got %d", len(docs))
+		}
+		doc := docs[0]
 		expectedRel, err := jsonString(tc.obj, "expectedCanonical", tc.context)
 		if err != nil {
 			return err
@@ -204,7 +216,7 @@ func runLanguageCase(suiteRoot string, tc langCase) error {
 		if err != nil {
 			return err
 		}
-		actual, err := Write(doc, opts)
+		actual, err := Write(docs, opts)
 		if err != nil {
 			return fmt.Errorf("write failed: %w", err)
 		}
@@ -215,7 +227,7 @@ func runLanguageCase(suiteRoot string, tc langCase) error {
 		if err != nil {
 			return fmt.Errorf("reparse failed: %w", err)
 		}
-		if !SemanticEqual(doc, reparsed) {
+		if len(reparsed) != 1 || !SemanticEqual(doc, reparsed[0]) {
 			return fmt.Errorf("reparsed value is not semantically equal")
 		}
 		rewritten, err := Write(reparsed, opts)
@@ -270,7 +282,7 @@ func runLanguageCase(suiteRoot string, tc langCase) error {
 		if err != nil {
 			return err
 		}
-		actual, err := Write(tree, opts)
+		actual, err := Write([]Value{tree}, opts)
 		if err != nil {
 			return fmt.Errorf("write failed: %w", err)
 		}
@@ -293,7 +305,7 @@ func runLanguageCase(suiteRoot string, tc langCase) error {
 		if err != nil {
 			return fmt.Errorf("written output does not parse: %w", err)
 		}
-		if !SemanticEqual(reparsed, tree) {
+		if len(reparsed) != 1 || !SemanticEqual(reparsed[0], tree) {
 			return fmt.Errorf("parsed written output does not equal the tree")
 		}
 		return nil
@@ -302,7 +314,181 @@ func runLanguageCase(suiteRoot string, tc langCase) error {
 		if err != nil {
 			return fmt.Errorf("manifest tree malformed: %w", err)
 		}
-		out, writeErr := Write(tree, opts)
+		out, writeErr := Write([]Value{tree}, opts)
+		if writeErr == nil {
+			return fmt.Errorf("expected refusal, wrote %q", out)
+		}
+		if len(out) != 0 {
+			return fmt.Errorf("refused write produced output")
+		}
+		var we *WriteError
+		if !errors.As(writeErr, &we) {
+			return fmt.Errorf("expected WriteError, got %T", writeErr)
+		}
+		return nil
+	case "stream-valid":
+		inputRel, err := jsonString(tc.obj, "input", tc.context)
+		if err != nil {
+			return err
+		}
+		input, err := readInput(tc.obj, suiteRoot, inputRel)
+		if err != nil {
+			return err
+		}
+		docs, err := Parse(input, opts)
+		if err != nil {
+			return fmt.Errorf("parse failed: %w", err)
+		}
+		expectedDocs, err := jsonArray(tc.obj, "documents", tc.context)
+		if err != nil {
+			return err
+		}
+		if len(docs) != len(expectedDocs) {
+			return fmt.Errorf("expected %d documents, got %d", len(expectedDocs), len(docs))
+		}
+		expectedRel, err := jsonString(tc.obj, "expectedCanonical", tc.context)
+		if err != nil {
+			return err
+		}
+		expectedPath, err := safeJoin(suiteRoot, expectedRel)
+		if err != nil {
+			return err
+		}
+		expected, err := os.ReadFile(expectedPath)
+		if err != nil {
+			return err
+		}
+		actual, err := Write(docs, opts)
+		if err != nil {
+			return fmt.Errorf("write failed: %w", err)
+		}
+		if !equalBytes(actual, expected) {
+			return fmt.Errorf("canonical bytes differ:\nexpected %q\ngot      %q", expected, actual)
+		}
+		reparsed, err := Parse(actual, opts)
+		if err != nil {
+			return fmt.Errorf("reparse failed: %w", err)
+		}
+		if len(reparsed) != len(docs) {
+			return fmt.Errorf("reparsed document count differs")
+		}
+		for i := range docs {
+			if !SemanticEqual(docs[i], reparsed[i]) {
+				return fmt.Errorf("reparsed document %d is not semantically equal", i)
+			}
+		}
+		rewritten, err := Write(reparsed, opts)
+		if err != nil {
+			return fmt.Errorf("rewrite failed: %w", err)
+		}
+		if !equalBytes(rewritten, actual) {
+			return fmt.Errorf("write is not byte-idempotent")
+		}
+		for i, raw := range expectedDocs {
+			obj, ok := raw.(map[string]any)
+			if !ok {
+				return fmt.Errorf("documents[%d] is not an object", i)
+			}
+			if rawSem, ok := obj["semantics"]; ok {
+				if err := checkSemantics(docs[i], rawSem, tc.context); err != nil {
+					return err
+				}
+			}
+			if rawAcc, ok := obj["accessors"]; ok {
+				if err := checkAccessors(docs[i], rawAcc, tc.context); err != nil {
+					return err
+				}
+			}
+		}
+		return nil
+	case "stream-invalid":
+		inputRel, err := jsonString(tc.obj, "input", tc.context)
+		if err != nil {
+			return err
+		}
+		input, err := readInput(tc.obj, suiteRoot, inputRel)
+		if err != nil {
+			return err
+		}
+		_, parseErr := Parse(input, opts)
+		if parseErr == nil {
+			return fmt.Errorf("expected parse failure, stream parsed")
+		}
+		var pe *ParseError
+		if !errors.As(parseErr, &pe) {
+			return fmt.Errorf("expected ParseError, got %T: %v", parseErr, parseErr)
+		}
+		expectedCategory, err := jsonString(tc.obj, "errorCategory", tc.context)
+		if err != nil {
+			return err
+		}
+		expectedLine, err := jsonInt(tc.obj["errorLine"], tc.context)
+		if err != nil {
+			return err
+		}
+		if pe.Category != expectedCategory || int64(pe.Line) != expectedLine {
+			return fmt.Errorf("expected %s at line %d, got %s at line %d", expectedCategory, expectedLine, pe.Category, pe.Line)
+		}
+		return nil
+	case "stream-write":
+		rawTrees, err := jsonArray(tc.obj, "trees", tc.context)
+		if err != nil {
+			return err
+		}
+		trees := make([]Value, len(rawTrees))
+		for i, raw := range rawTrees {
+			tree, err := buildTree(raw, tc.context)
+			if err != nil {
+				return err
+			}
+			trees[i] = tree
+		}
+		actual, err := Write(trees, opts)
+		if err != nil {
+			return fmt.Errorf("write failed: %w", err)
+		}
+		expectedRel, err := jsonString(tc.obj, "expectedCanonical", tc.context)
+		if err != nil {
+			return err
+		}
+		expectedPath, err := safeJoin(suiteRoot, expectedRel)
+		if err != nil {
+			return err
+		}
+		expected, err := os.ReadFile(expectedPath)
+		if err != nil {
+			return err
+		}
+		if !equalBytes(actual, expected) {
+			return fmt.Errorf("canonical bytes differ:\nexpected %q\ngot      %q", expected, actual)
+		}
+		reparsed, err := Parse(actual, opts)
+		if err != nil {
+			return fmt.Errorf("written output does not parse: %w", err)
+		}
+		if len(reparsed) != len(trees) {
+			return fmt.Errorf("parsed written document count differs")
+		}
+		for i := range trees {
+			if !SemanticEqual(reparsed[i], trees[i]) {
+				return fmt.Errorf("parsed written document %d does not equal the tree", i)
+			}
+		}
+		return nil
+	case "stream-write-invalid":
+		rawTrees, err := jsonArray(tc.obj, "trees", tc.context)
+		if err != nil {
+			return err
+		}
+		trees := make([]Value, len(rawTrees))
+		for i, raw := range rawTrees {
+			tree, err := buildTree(raw, tc.context)
+			if err != nil {
+				return fmt.Errorf("manifest tree malformed: %w", err)
+			}
+			trees[i] = tree
+		}
+		out, writeErr := Write(trees, opts)
 		if writeErr == nil {
 			return fmt.Errorf("expected refusal, wrote %q", out)
 		}

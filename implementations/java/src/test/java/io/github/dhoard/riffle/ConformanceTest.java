@@ -43,7 +43,11 @@ class ConformanceTest {
             "write", Set.of("id", "expectation", "tree", "expectedCanonical"),
             "write-invalid", Set.of("id", "expectation", "tree"),
             "path-valid", Set.of("id", "expectation", "path", "segments"),
-            "path-invalid", Set.of("id", "expectation", "path", "error"));
+            "path-invalid", Set.of("id", "expectation", "path", "error"),
+            "stream-valid", Set.of("id", "expectation", "input", "expectedCanonical", "documents"),
+            "stream-invalid", Set.of("id", "expectation", "input", "errorCategory", "errorLine"),
+            "stream-write", Set.of("id", "expectation", "trees", "expectedCanonical"),
+            "stream-write-invalid", Set.of("id", "expectation", "trees"));
 
     private static final Map<String, Set<String>> OPTIONAL = Map.of(
             "valid", Set.of("accessors", "options", "encoding"),
@@ -51,7 +55,11 @@ class ConformanceTest {
             "write", Set.of("options"),
             "write-invalid", Set.of("options"),
             "path-valid", Set.of(),
-            "path-invalid", Set.of());
+            "path-invalid", Set.of(),
+            "stream-valid", Set.of("options", "encoding"),
+            "stream-invalid", Set.of("options", "encoding"),
+            "stream-write", Set.of("options"),
+            "stream-write-invalid", Set.of("options"));
 
     private static final Set<String> ENCODINGS = Set.of("UTF-8 with BOM", "invalid UTF-8");
 
@@ -70,7 +78,7 @@ class ConformanceTest {
         Set<RiffleError> covered = EnumSet.noneOf(RiffleError.class);
         for (Object candidate : cases()) {
             Map<String, Object> testCase = object(candidate);
-            if (string(testCase.get("expectation")).equals("invalid")) {
+            if (Set.of("invalid", "stream-invalid").contains(string(testCase.get("expectation")))) {
                 covered.add(RiffleError.valueOf(string(testCase.get("errorCategory"))));
             }
         }
@@ -116,6 +124,10 @@ class ConformanceTest {
             case "write-invalid" -> runWriteInvalid(testCase);
             case "path-valid" -> runPathValid(testCase);
             case "path-invalid" -> runPathInvalid(testCase);
+            case "stream-valid" -> runStreamValid(testCase);
+            case "stream-invalid" -> runInvalid(testCase);
+            case "stream-write" -> runStreamWrite(testCase);
+            case "stream-write-invalid" -> runStreamWriteInvalid(testCase);
             default -> throw new AssertionError("unknown expectation: " + expectation);
         }
     }
@@ -123,26 +135,64 @@ class ConformanceTest {
     private static void runValid(Map<String, Object> testCase) throws Exception {
         Path input = inputPath(testCase);
         RiffleOptions options = options(testCase);
-        RiffleObject parsed = Riffle.parse(input, options);
+        List<RiffleObject> parsed = Riffle.parse(input, options);
+        assertThat(parsed).as("document count for %s", testCase.get("id")).hasSize(1);
         byte[] expected = Files.readAllBytes(ROOT.resolve(path(testCase.get("expectedCanonical"))));
         byte[] actual = Riffle.write(parsed, options).getBytes(StandardCharsets.UTF_8);
 
         assertThat(actual).as("canonical bytes for %s", testCase.get("id")).isEqualTo(expected);
 
-        RiffleObject reparsed = Riffle.parse(new String(actual, StandardCharsets.UTF_8), options);
+        List<RiffleObject> reparsed = Riffle.parse(new String(actual, StandardCharsets.UTF_8), options);
         assertThat(reparsed)
                 .as("semantic round trip for %s", testCase.get("id"))
-                .isEqualTo(parsed);
+                .hasSize(1)
+                .first()
+                .isEqualTo(parsed.get(0));
         assertThat(Riffle.write(reparsed, options).getBytes(StandardCharsets.UTF_8))
                 .as("canonical idempotence for %s", testCase.get("id"))
                 .isEqualTo(expected);
 
         for (Object candidate : array(testCase.get("semantics"))) {
-            checkSemantics(parsed, object(candidate));
+            checkSemantics(parsed.get(0), object(candidate));
         }
         if (testCase.containsKey("accessors")) {
             for (Object candidate : array(testCase.get("accessors"))) {
-                checkAccessor(parsed, object(candidate));
+                checkAccessor(parsed.get(0), object(candidate));
+            }
+        }
+    }
+
+    private static void runStreamValid(Map<String, Object> testCase) throws Exception {
+        Path input = inputPath(testCase);
+        RiffleOptions options = options(testCase);
+        List<RiffleObject> parsed = Riffle.parse(input, options);
+        List<Object> expectedDocuments = array(testCase.get("documents"));
+        assertThat(parsed).as("document count for %s", testCase.get("id")).hasSize(expectedDocuments.size());
+        byte[] expected = Files.readAllBytes(ROOT.resolve(path(testCase.get("expectedCanonical"))));
+        byte[] actual = Riffle.write(parsed, options).getBytes(StandardCharsets.UTF_8);
+        assertThat(actual).as("canonical bytes for %s", testCase.get("id")).isEqualTo(expected);
+        List<RiffleObject> reparsed = Riffle.parse(new String(actual, StandardCharsets.UTF_8), options);
+        assertThat(reparsed).as("reparsed count for %s", testCase.get("id")).hasSize(parsed.size());
+        for (int i = 0; i < parsed.size(); i++) {
+            assertThat(reparsed.get(i))
+                    .as("document %d of %s", i, testCase.get("id"))
+                    .isEqualTo(parsed.get(i));
+        }
+        assertThat(Riffle.write(reparsed, options).getBytes(StandardCharsets.UTF_8))
+                .as("canonical idempotence for %s", testCase.get("id"))
+                .isEqualTo(expected);
+        for (int i = 0; i < expectedDocuments.size(); i++) {
+            Map<String, Object> document = object(expectedDocuments.get(i));
+            assertThat(document.keySet()).as("documents[%d] fields", i).isSubsetOf(Set.of("semantics", "accessors"));
+            if (document.containsKey("semantics")) {
+                for (Object candidate : array(document.get("semantics"))) {
+                    checkSemantics(parsed.get(i), object(candidate));
+                }
+            }
+            if (document.containsKey("accessors")) {
+                for (Object candidate : array(document.get("accessors"))) {
+                    checkAccessor(parsed.get(i), object(candidate));
+                }
             }
         }
     }
@@ -169,13 +219,54 @@ class ConformanceTest {
         RiffleValue tree = tree(testCase.get("tree"));
         assertThat(tree).as("root of %s", testCase.get("id")).isInstanceOf(RiffleObject.class);
         byte[] expected = Files.readAllBytes(ROOT.resolve(path(testCase.get("expectedCanonical"))));
-        String written = Riffle.write((RiffleObject) tree, options);
+        String written = Riffle.write(List.of((RiffleObject) tree), options);
         assertThat(written.getBytes(StandardCharsets.UTF_8))
                 .as("canonical bytes for %s", testCase.get("id"))
                 .isEqualTo(expected);
-        assertThat(Riffle.parse(written, options))
+        List<RiffleObject> reparsed = Riffle.parse(written, options);
+        assertThat(reparsed)
+                .as("semantic round trip for %s", testCase.get("id"))
+                .hasSize(1);
+        assertThat(reparsed.get(0))
                 .as("semantic round trip for %s", testCase.get("id"))
                 .isEqualTo(tree);
+    }
+
+    private static void runStreamWrite(Map<String, Object> testCase) throws Exception {
+        RiffleOptions options = options(testCase);
+        List<RiffleContainer> trees = new ArrayList<>();
+        for (Object candidate : array(testCase.get("trees"))) {
+            RiffleValue tree = tree(candidate);
+            assertThat(tree).isInstanceOf(RiffleObject.class);
+            trees.add((RiffleObject) tree);
+        }
+        byte[] expected = Files.readAllBytes(ROOT.resolve(path(testCase.get("expectedCanonical"))));
+        String written = Riffle.write(trees, options);
+        assertThat(written.getBytes(StandardCharsets.UTF_8))
+                .as("canonical bytes for %s", testCase.get("id"))
+                .isEqualTo(expected);
+        List<RiffleObject> reparsed = Riffle.parse(written, options);
+        assertThat(reparsed).as("document count for %s", testCase.get("id")).hasSize(trees.size());
+        for (int i = 0; i < trees.size(); i++) {
+            assertThat(reparsed.get(i))
+                    .as("document %d of %s", i, testCase.get("id"))
+                    .isEqualTo(trees.get(i));
+        }
+    }
+
+    private static void runStreamWriteInvalid(Map<String, Object> testCase) {
+        RiffleOptions options = options(testCase);
+        assertThatThrownBy(() -> {
+                    List<RiffleContainer> trees = new ArrayList<>();
+                    for (Object candidate : array(testCase.get("trees"))) {
+                        RiffleValue tree = tree(candidate);
+                        assertThat(tree).isInstanceOf(RiffleContainer.class);
+                        trees.add((RiffleContainer) tree);
+                    }
+                    Riffle.write(trees, options);
+                })
+                .as("refusal of %s", testCase.get("id"))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 
     private static void runWriteInvalid(Map<String, Object> testCase) {
@@ -183,7 +274,7 @@ class ConformanceTest {
         assertThatThrownBy(() -> {
                     RiffleValue tree = tree(testCase.get("tree"));
                     assertThat(tree).isInstanceOf(RiffleContainer.class);
-                    Riffle.write((RiffleContainer) tree, options);
+                    Riffle.write(List.of((RiffleContainer) tree), options);
                 })
                 .as("refusal of %s", testCase.get("id"))
                 .isInstanceOf(IllegalArgumentException.class);

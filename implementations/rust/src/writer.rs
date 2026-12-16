@@ -146,13 +146,39 @@ enum WriteFrame {
     },
 }
 
-/// Serializes a root map to canonical text (§11).
-pub fn write_text(tree: &Value) -> Result<String, WriteError> {
-    write_text_with_options(tree, None)
+/// Serializes a non-empty sequence of root maps to canonical text (§11).
+pub fn write_text(documents: &[Value]) -> Result<String, WriteError> {
+    write_text_with_options(documents, None)
 }
 
-/// Serializes a root map with an optional nesting limit.
+/// Serializes a sequence of root maps with an optional nesting limit per document.
 pub fn write_text_with_options(
+    documents: &[Value],
+    max_depth: Option<usize>,
+) -> Result<String, WriteError> {
+    if documents.is_empty() {
+        return Err(write_error(
+            "INVALID_TREE",
+            "a stream has at least one document",
+        ));
+    }
+    if documents.len() == 1 {
+        return write_text_one_with_options(&documents[0], max_depth);
+    }
+    let mut out = String::new();
+    for document in documents {
+        out.push_str("---\n");
+        out.push_str(&write_text_one_with_options(document, max_depth)?);
+    }
+    Ok(out)
+}
+
+/// Serializes one root map to canonical text.
+pub fn write_one_text(tree: &Value) -> Result<String, WriteError> {
+    write_text_one_with_options(tree, None)
+}
+
+pub fn write_text_one_with_options(
     tree: &Value,
     max_depth: Option<usize>,
 ) -> Result<String, WriteError> {
@@ -277,14 +303,30 @@ fn write_value(
     Ok(())
 }
 
-/// Serializes a root map to canonical UTF-8 bytes (§11.1).
-pub fn write(tree: &Value) -> Result<Vec<u8>, WriteError> {
-    Ok(write_text(tree)?.into_bytes())
+/// Serializes a non-empty sequence of root maps to canonical UTF-8 bytes (§11.1).
+pub fn write(documents: &[Value]) -> Result<Vec<u8>, WriteError> {
+    Ok(write_text(documents)?.into_bytes())
 }
 
-/// Serializes a root map to canonical bytes with an optional nesting limit.
-pub fn write_with_options(tree: &Value, max_depth: Option<usize>) -> Result<Vec<u8>, WriteError> {
-    Ok(write_text_with_options(tree, max_depth)?.into_bytes())
+/// Serializes a sequence of root maps to canonical bytes with an optional nesting limit.
+pub fn write_with_options(
+    documents: &[Value],
+    max_depth: Option<usize>,
+) -> Result<Vec<u8>, WriteError> {
+    Ok(write_text_with_options(documents, max_depth)?.into_bytes())
+}
+
+/// Serializes one root map to canonical UTF-8 bytes.
+pub fn write_one(tree: &Value) -> Result<Vec<u8>, WriteError> {
+    Ok(write_one_text(tree)?.into_bytes())
+}
+
+/// Serializes one root map to canonical UTF-8 bytes with an optional nesting limit.
+pub fn write_one_with_options(
+    tree: &Value,
+    max_depth: Option<usize>,
+) -> Result<Vec<u8>, WriteError> {
+    Ok(write_text_one_with_options(tree, max_depth)?.into_bytes())
 }
 
 #[allow(dead_code)]

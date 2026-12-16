@@ -145,7 +145,7 @@ class ParserRejectionTest {
     @ParameterizedTest(name = "{0}")
     @MethodSource("rejected")
     void eachRejectedDocumentReportsItsCategory(String description, String document, RiffleError category, int line) {
-        assertThatThrownBy(() -> Riffle.parse(document)).isInstanceOfSatisfying(RiffleParseException.class, e -> {
+        assertThatThrownBy(() -> Riffle.parseOne(document)).isInstanceOfSatisfying(RiffleParseException.class, e -> {
             assertThat(e.category()).as(description).isEqualTo(category);
             assertThat(e.location().line()).as(description).isEqualTo(line);
         });
@@ -153,32 +153,33 @@ class ParserRejectionTest {
 
     @Test
     void inlineCollectionFormsReportTrailingTokens() {
-        assertThatThrownBy(() -> Riffle.parse("chatgpt-oauth { key = Test value }\n"))
+        assertThatThrownBy(() -> Riffle.parseOne("chatgpt-oauth { key = Test value }\n"))
                 .isInstanceOfSatisfying(RiffleParseException.class, e -> {
                     assertThat(e.category()).isEqualTo(RiffleError.TRAILING_TOKENS);
                     assertThat(e.reason()).contains("unexpected text");
                     assertThat(e.location().column()).isEqualTo(17);
                 });
-        assertThatThrownBy(() -> Riffle.parse("re [a-z]+\n")).isInstanceOfSatisfying(RiffleParseException.class, e -> {
-            assertThat(e.category()).isEqualTo(RiffleError.TRAILING_TOKENS);
-            assertThat(e.reason()).contains("unexpected text");
-            assertThat(e.getMessage()).doesNotContain("a-z");
-        });
+        assertThatThrownBy(() -> Riffle.parseOne("re [a-z]+\n"))
+                .isInstanceOfSatisfying(RiffleParseException.class, e -> {
+                    assertThat(e.category()).isEqualTo(RiffleError.TRAILING_TOKENS);
+                    assertThat(e.reason()).contains("unexpected text");
+                    assertThat(e.getMessage()).doesNotContain("a-z");
+                });
         for (String inline : new String[] {"x {}\n", "x []\n"}) {
-            assertThatThrownBy(() -> Riffle.parse(inline)).isInstanceOfSatisfying(RiffleParseException.class, e -> {
+            assertThatThrownBy(() -> Riffle.parseOne(inline)).isInstanceOfSatisfying(RiffleParseException.class, e -> {
                 assertThat(e.category()).isEqualTo(RiffleError.TRAILING_TOKENS);
                 assertThat(e.reason()).contains("unexpected text");
                 assertThat(e.location().column()).isEqualTo(4);
             });
         }
         for (String inline : new String[] {"x { }\n", "x [ ]\n"}) {
-            assertThatThrownBy(() -> Riffle.parse(inline)).isInstanceOfSatisfying(RiffleParseException.class, e -> {
+            assertThatThrownBy(() -> Riffle.parseOne(inline)).isInstanceOfSatisfying(RiffleParseException.class, e -> {
                 assertThat(e.category()).isEqualTo(RiffleError.TRAILING_TOKENS);
                 assertThat(e.reason()).contains("unexpected text");
                 assertThat(e.location().column()).isEqualTo(5);
             });
         }
-        assertThatThrownBy(() -> Riffle.parse("x []y\n")).isInstanceOfSatisfying(RiffleParseException.class, e -> {
+        assertThatThrownBy(() -> Riffle.parseOne("x []y\n")).isInstanceOfSatisfying(RiffleParseException.class, e -> {
             assertThat(e.category()).isEqualTo(RiffleError.TRAILING_TOKENS);
             assertThat(e.reason()).contains("unexpected text");
         });
@@ -187,26 +188,27 @@ class ParserRejectionTest {
     @Test
     void aLegacyColonBeforeACollectionIsRejectedWithoutEchoingTheFragment() {
         for (String line : new String[] {"k : {", "k : [", "k : {}", "k : []", "k : [a-z]+", "k : {secret}"}) {
-            assertThatThrownBy(() -> Riffle.parse(line + "\n"))
+            assertThatThrownBy(() -> Riffle.parseOne(line + "\n"))
                     .isInstanceOfSatisfying(RiffleParseException.class, e -> {
                         assertThat(e.category()).isEqualTo(RiffleError.INVALID_KEY);
                         assertThat(e.getMessage()).doesNotContain("[a-z]+").doesNotContain("secret");
                     });
         }
         // A line without a value introducer is still missing its delimiter.
-        assertThatThrownBy(() -> Riffle.parse("k : secret\n")).isInstanceOfSatisfying(RiffleParseException.class, e -> {
-            assertThat(e.category()).isEqualTo(RiffleError.MISSING_ENTRY_DELIMITER);
-            assertThat(e.getMessage()).doesNotContain("secret");
-        });
+        assertThatThrownBy(() -> Riffle.parseOne("k : secret\n"))
+                .isInstanceOfSatisfying(RiffleParseException.class, e -> {
+                    assertThat(e.category()).isEqualTo(RiffleError.MISSING_ENTRY_DELIMITER);
+                    assertThat(e.getMessage()).doesNotContain("secret");
+                });
         // After the equals and one separating space, those fragments are literal text.
-        assertThat(Riffle.parse("k = {\n").get("k").asString()).isEqualTo("{");
-        assertThat(Riffle.parse("k = [a-z]+\n").get("k").asString()).isEqualTo("[a-z]+");
+        assertThat(Riffle.parseOne("k = {\n").get("k").asString()).isEqualTo("{");
+        assertThat(Riffle.parseOne("k = [a-z]+\n").get("k").asString()).isEqualTo("[a-z]+");
     }
 
     @Test
     void aFormerReservedPrefixIsLiteralAfterTheSeparatingSpace() {
-        assertThat(Riffle.parse("pkg = @scope/name\n").get("pkg").asString()).isEqualTo("@scope/name");
-        assertThatThrownBy(() -> Riffle.parse("pkg =@scope/name\n"))
+        assertThat(Riffle.parseOne("pkg = @scope/name\n").get("pkg").asString()).isEqualTo("@scope/name");
+        assertThatThrownBy(() -> Riffle.parseOne("pkg =@scope/name\n"))
                 .isInstanceOfSatisfying(RiffleParseException.class, e -> {
                     assertThat(e.category()).isEqualTo(RiffleError.INVALID_VALUE);
                     assertThat(e.getMessage()).doesNotContain("scope");
@@ -215,7 +217,7 @@ class ParserRejectionTest {
 
     @Test
     void anInvalidKeyNamesTheKeyAlphabetAndNotTheKeyItself() {
-        assertThatThrownBy(() -> Riffle.parse("portKey = 1\n\"secret token\" = 2\n"))
+        assertThatThrownBy(() -> Riffle.parseOne("portKey = 1\n\"secret token\" = 2\n"))
                 .isInstanceOfSatisfying(RiffleParseException.class, e -> {
                     assertThat(e.category()).isEqualTo(RiffleError.INVALID_KEY);
                     assertThat(e.reason()).contains("[A-Za-z0-9_][A-Za-z0-9_.-]*");
@@ -227,7 +229,7 @@ class ParserRejectionTest {
 
     @Test
     void errorsCarryAColumnAndAMessage() {
-        assertThatThrownBy(() -> Riffle.parse("a {\n    port =@80\n}\n"))
+        assertThatThrownBy(() -> Riffle.parseOne("a {\n    port =@80\n}\n"))
                 .isInstanceOfSatisfying(RiffleParseException.class, e -> {
                     assertThat(e.location().line()).isEqualTo(2);
                     assertThat(e.location().column()).isEqualTo(11);
@@ -242,7 +244,7 @@ class ParserRejectionTest {
             document.append("k").append(i).append("  {\n");
         }
         document.append("}\n".repeat(129));
-        assertThatThrownBy(() -> Riffle.parse(document.toString(), RiffleOptions.maxDepth(128)))
+        assertThatThrownBy(() -> Riffle.parseOne(document.toString(), RiffleOptions.maxDepth(128)))
                 .isInstanceOfSatisfying(RiffleParseException.class, e -> {
                     assertThat(e.category()).isEqualTo(RiffleError.RESOURCE_LIMIT_EXCEEDED);
                     assertThat(e.location().line()).isEqualTo(129);
@@ -256,15 +258,15 @@ class ParserRejectionTest {
             document.append("k").append(i).append("  {\n");
         }
         document.append("}\n".repeat(128));
-        assertThat(Riffle.parse(document.toString(), RiffleOptions.maxDepth(128))
+        assertThat(Riffle.parseOne(document.toString(), RiffleOptions.maxDepth(128))
                         .entries())
                 .hasSize(1);
-        assertThat(Riffle.parse(document.toString(), RiffleOptions.UNBOUNDED).entries())
+        assertThat(Riffle.parseOne(document.toString(), RiffleOptions.UNBOUNDED).entries())
                 .hasSize(1);
     }
 
     @Test
     void parseExceptionsAreRiffleExceptions() {
-        assertThatThrownBy(() -> Riffle.parse("bad line\n")).isInstanceOf(RiffleException.class);
+        assertThatThrownBy(() -> Riffle.parseOne("bad line\n")).isInstanceOf(RiffleException.class);
     }
 }

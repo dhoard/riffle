@@ -1,7 +1,10 @@
 mod contract;
 
 use contract::*;
-use riffle::{parse, semantic_equal, tree_depth, write, ParseError, RiffleError, Schema, Value};
+use riffle::{
+    parse as stream_parse, parse_one as parse, semantic_equal, tree_depth, write as stream_write,
+    write_one as write, ParseError, RiffleError, Schema, Value,
+};
 
 #[test]
 fn unicode_escapes_bom_and_line_endings() {
@@ -366,22 +369,30 @@ fn parser_deterministic_fuzz_round_trip() {
                 }
             }
         }
-        match parse(&data) {
+        match stream_parse(&data) {
             Err(ParseError { category, line, .. }) => {
                 assert!(!category.is_empty());
                 assert!(line >= 1);
             }
-            Ok(doc) => {
-                let out =
-                    write(&doc).unwrap_or_else(|e| panic!("write failed for {:?}: {}", data, e));
-                let reparsed =
-                    parse(&out).unwrap_or_else(|e| panic!("reparse failed for {:?}: {}", data, e));
-                assert!(
-                    semantic_equal(&doc, &reparsed),
-                    "round trip failed for {:?}",
+            Ok(docs) => {
+                let out = stream_write(&docs)
+                    .unwrap_or_else(|e| panic!("write failed for {:?}: {}", data, e));
+                let reparsed = stream_parse(&out)
+                    .unwrap_or_else(|e| panic!("reparse failed for {:?}: {}", data, e));
+                assert_eq!(
+                    docs.len(),
+                    reparsed.len(),
+                    "document count changed for {:?}",
                     data
                 );
-                let again = write(&reparsed).unwrap();
+                for (doc, again) in docs.iter().zip(reparsed.iter()) {
+                    assert!(
+                        semantic_equal(doc, again),
+                        "round trip failed for {:?}",
+                        data
+                    );
+                }
+                let again = stream_write(&reparsed).unwrap();
                 assert_eq!(out, again, "write not idempotent for {:?}", data);
             }
         }

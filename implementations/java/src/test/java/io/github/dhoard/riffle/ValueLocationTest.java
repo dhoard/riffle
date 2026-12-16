@@ -13,7 +13,7 @@ class ValueLocationTest {
 
     @Test
     void eachValueIsLocatedAtItsIntroducerOrLiteralText() {
-        RiffleObject root = Riffle.parse(
+        RiffleObject root = Riffle.parseOne(
                 "lit =   text\nempty =\nesc \"x\"\nnil ~\nm {\n}\na [\n    ~\n]\nh < EOF\n" + "    body\n    EOF\n");
         assertThat(root.get("lit").location()).contains(at(1, 9));
         assertThat(root.get("empty").location()).contains(at(2, 8));
