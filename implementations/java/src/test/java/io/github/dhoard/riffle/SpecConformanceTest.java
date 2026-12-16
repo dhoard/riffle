@@ -66,7 +66,7 @@ class SpecConformanceTest {
 
     @Test
     void theSpecificationValidExampleParsesToTheDocumentedMeaning() {
-        RiffleObject root = Riffle.parse(VALID);
+        RiffleObject root = Riffle.parseOne(VALID);
         assertThat(root.get("empty").asString()).isEmpty();
         assertThat(root.get("stringTrue").asString()).isEqualTo("true");
         assertThat(root.get("stringTrue").asBoolean()).isTrue();
@@ -99,10 +99,10 @@ class SpecConformanceTest {
 
     @Test
     void theValidExampleIsCanonicalApartFromComments() {
-        String written = Riffle.write(Riffle.parse(VALID));
+        String written = Riffle.writeOne(Riffle.parseOne(VALID));
         assertThat(written).doesNotContain("blank string");
-        assertThat(Riffle.parse(written)).isEqualTo(Riffle.parse(VALID));
-        assertThat(Riffle.write(Riffle.parse(written))).isEqualTo(written);
+        assertThat(Riffle.parseOne(written)).isEqualTo(Riffle.parseOne(VALID));
+        assertThat(Riffle.writeOne(Riffle.parseOne(written))).isEqualTo(written);
     }
 
     static Stream<Arguments> invalid() {
@@ -210,7 +210,7 @@ class SpecConformanceTest {
     @ParameterizedTest(name = "{0}")
     @MethodSource("invalid")
     void theSpecificationInvalidExamplesFail(String document, RiffleError category) {
-        assertThatThrownBy(() -> Riffle.parse(document))
+        assertThatThrownBy(() -> Riffle.parseOne(document))
                 .isInstanceOfSatisfying(
                         RiffleParseException.class,
                         e -> assertThat(e.category()).isEqualTo(category));
@@ -218,7 +218,7 @@ class SpecConformanceTest {
 
     @Test
     void escapedStringExamplesFromSection5_2() {
-        RiffleObject root = Riffle.parse("""
+        RiffleObject root = Riffle.parseOne("""
                 normal = Hello world
                 quotedLiteral = "Hello world"
                 explicit "Hello world"
@@ -248,12 +248,12 @@ class SpecConformanceTest {
         assertThat(root.get("endsWithQuote").asString()).isEqualTo("hello\"");
         assertThat(root.get("endsWithBackslash").asString()).isEqualTo("hello\\");
         assertThat(root.get("bare").asString()).isEqualTo("He said \"hello\" # not a comment");
-        assertThat(Riffle.write(root)).isEqualTo(Riffle.write(Riffle.parse(Riffle.write(root))));
+        assertThat(Riffle.writeOne(root)).isEqualTo(Riffle.writeOne(Riffle.parseOne(Riffle.writeOne(root))));
     }
 
     @Test
     void textAfterACompleteValueIsRejectedBecauseCommentsAreWholeLines() {
-        assertThatThrownBy(() -> Riffle.parse("k \"a\" # comment"))
+        assertThatThrownBy(() -> Riffle.parseOne("k \"a\" # comment"))
                 .isInstanceOfSatisfying(
                         RiffleParseException.class,
                         e -> assertThat(e.category()).isEqualTo(RiffleError.TRAILING_TOKENS));
@@ -261,6 +261,6 @@ class SpecConformanceTest {
 
     @Test
     void twoEntriesOnOneLineAreOneStringValue() {
-        assertThat(Riffle.parse("x = 1 y : 2").get("x").asString()).isEqualTo("1 y : 2");
+        assertThat(Riffle.parseOne("x = 1 y : 2").get("x").asString()).isEqualTo("1 y : 2");
     }
 }

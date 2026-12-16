@@ -13,7 +13,7 @@ class NullAndHeredocTest {
 
     @Test
     void explicitNullIsAPresentValueOfItsOwnKind() {
-        RiffleObject root = Riffle.parse("present ~\nstring = null\nlist [\n    ~\n]\n");
+        RiffleObject root = Riffle.parseOne("present ~\nstring = null\nlist [\n    ~\n]\n");
         RiffleValue present = root.get("present");
 
         assertThat(present).isInstanceOf(RiffleNull.class);
@@ -39,7 +39,7 @@ class NullAndHeredocTest {
 
     @Test
     void accessAndNativeConversionTreatNullAsPresentNotMissing() {
-        RiffleObject root = Riffle.parse("n ~\ns = text\nm {\n    x = y\n}\n");
+        RiffleObject root = Riffle.parseOne("n ~\ns = text\nm {\n    x = y\n}\n");
         RiffleAccessor accessor = new RiffleAccessor(root);
 
         assertThat(accessor.getNull("/n")).isEqualTo(RiffleNull.of());
@@ -64,7 +64,7 @@ class NullAndHeredocTest {
 
         assertThat(RiffleJavaValues.fromJava((Object) null)).isEqualTo(RiffleNull.of());
         assertThat(RiffleJavaValues.toJava(RiffleNull.of())).isNull();
-        RiffleObject parsed = Riffle.parse("n ~\nmap {\n    n ~\n}\nlist [\n    ~\n    = text\n]\n");
+        RiffleObject parsed = Riffle.parseOne("n ~\nmap {\n    n ~\n}\nlist [\n    ~\n    = text\n]\n");
         Map<String, Object> nativeMap = RiffleJavaValues.toJava(parsed);
         assertThat(nativeMap).containsKey("n");
         assertThat(nativeMap.get("n")).isNull();
@@ -92,7 +92,7 @@ class NullAndHeredocTest {
         entries.put("trailing", RiffleString.of("end\n"));
         RiffleObject tree = RiffleObject.of(entries);
 
-        String written = Riffle.write(tree);
+        String written = Riffle.writeOne(tree);
         assertThat(written)
                 .isEqualTo("n ~\n"
                         + "empty =\n"
@@ -106,10 +106,11 @@ class NullAndHeredocTest {
                         + "    end\n"
                         + "\n"
                         + "    EOF\n");
-        assertThat(Riffle.parse(written)).isEqualTo(tree);
-        assertThat(Riffle.write(Riffle.parse(written))).isEqualTo(written);
+        assertThat(Riffle.parseOne(written)).isEqualTo(tree);
+        assertThat(Riffle.writeOne(Riffle.parseOne(written))).isEqualTo(written);
 
-        RiffleObject parsed = Riffle.parse("a < EOF\n    EOF1\n    body\n    EOF\nb <\tTab\n    text\n    Tab\nc ~\n");
+        RiffleObject parsed =
+                Riffle.parseOne("a < EOF\n    EOF1\n    body\n    EOF\nb <\tTab\n    text\n    Tab\nc ~\n");
         assertThat(parsed.get("a").asString()).isEqualTo("EOF1\nbody");
         assertThat(parsed.get("b").asString()).isEqualTo("text");
         assertThat(parsed.get("c").isNull()).isTrue();
@@ -174,22 +175,23 @@ class NullAndHeredocTest {
     void schemaNullAcceptsDefaultsPresenceAndDuplicateRules() {
         RiffleSchema schema = RiffleSchema.parse(NULL_SCHEMA);
 
-        assertThat(schema.validate(Riffle.parse("n ~\na ~\none = x\ns = hi\n"))).isEmpty();
-        assertThat(schema.validate(Riffle.parse("one ~\n"))).isEmpty();
-        assertThat(schema.validate(Riffle.parse("s ~\n"))).singleElement().satisfies(problem -> {
+        assertThat(schema.validate(Riffle.parseOne("n ~\na ~\none = x\ns = hi\n")))
+                .isEmpty();
+        assertThat(schema.validate(Riffle.parseOne("one ~\n"))).isEmpty();
+        assertThat(schema.validate(Riffle.parseOne("s ~\n"))).singleElement().satisfies(problem -> {
             assertThat(problem.category()).isEqualTo(RiffleValidationError.WRONG_KIND);
             assertThat(problem.path()).isEqualTo(RifflePath.root().key("s"));
         });
-        assertThat(schema.validate(Riffle.parse("list [\n    ~\n    ~\n]")))
+        assertThat(schema.validate(Riffle.parseOne("list [\n    ~\n    ~\n]")))
                 .singleElement()
                 .satisfies(problem -> {
                     assertThat(problem.category()).isEqualTo(RiffleValidationError.DUPLICATE);
                     assertThat(problem.path())
                             .isEqualTo(RifflePath.root().key("list").index(1));
                 });
-        assertThat(schema.validate(Riffle.parse("members [\n    {\n        id ~\n    }\n    {\n    }\n]")))
+        assertThat(schema.validate(Riffle.parseOne("members [\n    {\n        id ~\n    }\n    {\n    }\n]")))
                 .isEmpty();
-        assertThat(schema.validate(Riffle.parse(
+        assertThat(schema.validate(Riffle.parseOne(
                         "members [\n    {\n        id ~\n    }\n    {\n        id ~\n    }\n    {\n    }\n]")))
                 .singleElement()
                 .satisfies(problem -> {
@@ -198,20 +200,20 @@ class NullAndHeredocTest {
                             .isEqualTo(RifflePath.root().key("members").index(1));
                 });
 
-        RiffleObject withPresentNull = Riffle.parse("n ~\n");
+        RiffleObject withPresentNull = Riffle.parseOne("n ~\n");
         RiffleObject filled = schema.applyDefaults(withPresentNull);
         assertThat(filled.get("n").isNull()).isTrue();
         assertThat(filled.get("n").location()).isPresent();
         assertThat(filled.get("a").isNull()).isTrue();
         assertThat(filled.get("a").location()).isEmpty();
         assertThat(filled.get("a").path()).contains(RifflePath.root().key("a"));
-        assertThat(Riffle.write(filled)).isEqualTo("n ~\na ~\n");
+        assertThat(Riffle.writeOne(filled)).isEqualTo("n ~\na ~\n");
     }
 
     @Test
     void schemaKindUnionTaggedUnionAndMemberOfHandleNull() {
         RiffleSchema withNull = RiffleSchema.parse(NULL_SCHEMA);
-        assertThat(withNull.validate(Riffle.parse("one ~\n"))).isEmpty();
+        assertThat(withNull.validate(Riffle.parseOne("one ~\n"))).isEmpty();
 
         RiffleSchema withoutNull = RiffleSchema.parse("""
                         riffleSchema = 0.1.0
@@ -230,7 +232,7 @@ class NullAndHeredocTest {
                             }
                         }
                         """);
-        assertThat(withoutNull.validate(Riffle.parse("mode ~\n")))
+        assertThat(withoutNull.validate(Riffle.parseOne("mode ~\n")))
                 .singleElement()
                 .satisfies(problem -> {
                     assertThat(problem.category()).isEqualTo(RiffleValidationError.WRONG_KIND);
@@ -259,10 +261,12 @@ class NullAndHeredocTest {
                             }
                         }
                         """);
-        assertThat(tagged.validate(Riffle.parse("shape ~\n"))).singleElement().satisfies(problem -> {
-            assertThat(problem.category()).isEqualTo(RiffleValidationError.WRONG_KIND);
-            assertThat(problem.path()).isEqualTo(RifflePath.root().key("shape"));
-        });
+        assertThat(tagged.validate(Riffle.parseOne("shape ~\n")))
+                .singleElement()
+                .satisfies(problem -> {
+                    assertThat(problem.category()).isEqualTo(RiffleValidationError.WRONG_KIND);
+                    assertThat(problem.path()).isEqualTo(RifflePath.root().key("shape"));
+                });
 
         assertThatThrownBy(() -> RiffleSchema.parse("""
                                         riffleSchema = 0.1.0
@@ -326,10 +330,10 @@ class NullAndHeredocTest {
                             ]
                         }
                         """);
-        assertThat(memberOf.validate(Riffle.parse("k ~\narr [\n    = x\n]\n")))
+        assertThat(memberOf.validate(Riffle.parseOne("k ~\narr [\n    = x\n]\n")))
                 .extracting(RiffleProblem::category)
                 .containsExactly(RiffleValidationError.WRONG_KIND, RiffleValidationError.RULE_VIOLATION);
-        assertThat(memberOf.validate(Riffle.parse("k ~\narr [\n    ~\n]\n")))
+        assertThat(memberOf.validate(Riffle.parseOne("k ~\narr [\n    ~\n]\n")))
                 .extracting(RiffleProblem::category)
                 .containsExactly(RiffleValidationError.WRONG_KIND, RiffleValidationError.WRONG_KIND);
     }

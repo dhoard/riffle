@@ -73,7 +73,7 @@ class SchemaValidationTest {
                 """;
 
         RiffleValidationException failure =
-                catchThrowableOfType(RiffleValidationException.class, () -> Riffle.parse(document, schema));
+                catchThrowableOfType(RiffleValidationException.class, () -> Riffle.parseOne(document, schema));
 
         assertThat(failure.problems())
                 .extracting(RiffleProblem::category, SchemaValidationTest::pathText)
@@ -91,7 +91,7 @@ class SchemaValidationTest {
         String document = "early = not-a-number\n";
 
         RiffleValidationException failure =
-                catchThrowableOfType(RiffleValidationException.class, () -> Riffle.parse(document, schema));
+                catchThrowableOfType(RiffleValidationException.class, () -> Riffle.parseOne(document, schema));
 
         assertThat(failure.problems())
                 .extracting(RiffleProblem::category, SchemaValidationTest::pathText)
@@ -104,7 +104,7 @@ class SchemaValidationTest {
     void saysNothingAboutAnAbsentMemberThatIsOptional() {
         RiffleSchema schema = RiffleSchema.parse(MAP_SCHEMA);
 
-        assertThatCode(() -> Riffle.parse("port = 8080\nname = gateway\n", schema))
+        assertThatCode(() -> Riffle.parseOne("port = 8080\nname = gateway\n", schema))
                 .doesNotThrowAnyException();
     }
 
@@ -113,9 +113,9 @@ class SchemaValidationTest {
         RiffleSchema schema = RiffleSchema.parse(MAP_SCHEMA);
         String text = "port = 8080\nname = gateway\n";
 
-        RiffleObject validated = Riffle.parse(text, schema);
+        RiffleObject validated = Riffle.parseOne(text, schema);
 
-        assertThat(validated).isEqualTo(Riffle.parse(text));
+        assertThat(validated).isEqualTo(Riffle.parseOne(text));
         assertThat(validated.entries().keySet()).containsExactly("port", "name");
     }
 
@@ -126,7 +126,8 @@ class SchemaValidationTest {
                 + "                type = string\n            }\n        }\n    }\n}\n");
 
         RiffleValidationException failure = catchThrowableOfType(
-                RiffleValidationException.class, () -> Riffle.parse("codes [\n    = a\n    = b\n    = a\n]\n", schema));
+                RiffleValidationException.class,
+                () -> Riffle.parseOne("codes [\n    = a\n    = b\n    = a\n]\n", schema));
 
         assertThat(failure.problems()).singleElement().satisfies(problem -> {
             assertThat(problem.category()).isEqualTo(RiffleValidationError.DUPLICATE);
@@ -186,8 +187,8 @@ class SchemaValidationTest {
                 ]
                 """;
 
-        assertThat(schema.validate(Riffle.parse(distinct))).isEmpty();
-        assertThat(schema.validate(Riffle.parse(equal))).singleElement().satisfies(problem -> {
+        assertThat(schema.validate(Riffle.parseOne(distinct))).isEmpty();
+        assertThat(schema.validate(Riffle.parseOne(equal))).singleElement().satisfies(problem -> {
             assertThat(problem.category()).isEqualTo(RiffleValidationError.DUPLICATE);
             assertThat(problem.path().toString()).isEqualTo("/values[1]");
         });
@@ -203,7 +204,7 @@ class SchemaValidationTest {
         String document = "servers [\n    {\n        port = 8080\n    }\n    {\n        port = 80\n    }\n]\n";
 
         RiffleValidationException failure =
-                catchThrowableOfType(RiffleValidationException.class, () -> Riffle.parse(document, schema));
+                catchThrowableOfType(RiffleValidationException.class, () -> Riffle.parseOne(document, schema));
 
         assertThat(failure.problems()).singleElement().satisfies(problem -> {
             assertThat(problem.category()).isEqualTo(RiffleValidationError.OUT_OF_RANGE);
@@ -220,7 +221,7 @@ class SchemaValidationTest {
                 + "            }\n        }\n    }\n}\n");
 
         RiffleValidationException failure =
-                catchThrowableOfType(RiffleValidationException.class, () -> Riffle.parse("env = 1\n", schema));
+                catchThrowableOfType(RiffleValidationException.class, () -> Riffle.parseOne("env = 1\n", schema));
 
         assertThat(failure.problems()).singleElement().satisfies(problem -> {
             assertThat(problem.category()).isEqualTo(RiffleValidationError.WRONG_KIND);
@@ -245,7 +246,7 @@ class SchemaValidationTest {
 
         RiffleValidationException failure = catchThrowableOfType(
                 RiffleValidationException.class,
-                () -> Riffle.parse("shape {\n    kind = square\n    side = 0\n}\n", schema));
+                () -> Riffle.parseOne("shape {\n    kind = square\n    side = 0\n}\n", schema));
 
         assertThat(failure.problems()).singleElement().satisfies(problem -> {
             assertThat(problem.category()).isEqualTo(RiffleValidationError.OUT_OF_RANGE);
@@ -261,19 +262,19 @@ class SchemaValidationTest {
                 + "                otherKeys {\n                    type = any\n                }\n            }\n"
                 + "        }\n    }\n}\n");
 
-        assertThatCode(() -> Riffle.parse("label = plain\n", schema)).doesNotThrowAnyException();
-        assertThatCode(() -> Riffle.parse("label = 12\n", schema)).doesNotThrowAnyException();
-        assertThatCode(() -> Riffle.parse("label {\n    a = 1\n}\n", schema)).doesNotThrowAnyException();
+        assertThatCode(() -> Riffle.parseOne("label = plain\n", schema)).doesNotThrowAnyException();
+        assertThatCode(() -> Riffle.parseOne("label = 12\n", schema)).doesNotThrowAnyException();
+        assertThatCode(() -> Riffle.parseOne("label {\n    a = 1\n}\n", schema)).doesNotThrowAnyException();
 
         RiffleValidationException pattern =
-                catchThrowableOfType(RiffleValidationException.class, () -> Riffle.parse("label = 1 2\n", schema));
+                catchThrowableOfType(RiffleValidationException.class, () -> Riffle.parseOne("label = 1 2\n", schema));
         assertThat(pattern.problems())
                 .singleElement()
                 .extracting(RiffleProblem::category)
                 .isEqualTo(RiffleValidationError.PATTERN_MISMATCH);
 
         RiffleValidationException kind = catchThrowableOfType(
-                RiffleValidationException.class, () -> Riffle.parse("label [\n    = a\n]\n", schema));
+                RiffleValidationException.class, () -> Riffle.parseOne("label [\n    = a\n]\n", schema));
         assertThat(kind.problems())
                 .singleElement()
                 .extracting(RiffleProblem::category)
@@ -286,7 +287,7 @@ class SchemaValidationTest {
         String document = "port = 80\nname =\nmode = staging\na = x\nb = y\n";
 
         RiffleValidationException failure =
-                catchThrowableOfType(RiffleValidationException.class, () -> Riffle.parse(document, schema));
+                catchThrowableOfType(RiffleValidationException.class, () -> Riffle.parseOne(document, schema));
 
         assertThat(failure.problems())
                 .extracting(RiffleProblem::category, SchemaValidationTest::pathText)
@@ -301,7 +302,7 @@ class SchemaValidationTest {
     void handsTheHostAnImmutableListOfProblems() {
         RiffleSchema schema = RiffleSchema.parse(MAP_SCHEMA);
 
-        List<RiffleProblem> problems = schema.validate(Riffle.parse("port = 80\nname = gateway\n"));
+        List<RiffleProblem> problems = schema.validate(Riffle.parseOne("port = 80\nname = gateway\n"));
 
         assertThat(problems).hasSize(1);
         assertThat(catchThrowableOfType(
@@ -317,10 +318,10 @@ class SchemaValidationTest {
         String document = "port = 80\nname = gateway\n";
 
         List<RiffleProblem> first = catchThrowableOfType(
-                        RiffleValidationException.class, () -> Riffle.parse(document, schema))
+                        RiffleValidationException.class, () -> Riffle.parseOne(document, schema))
                 .problems();
         List<RiffleProblem> second = catchThrowableOfType(
-                        RiffleValidationException.class, () -> Riffle.parse(document, schema))
+                        RiffleValidationException.class, () -> Riffle.parseOne(document, schema))
                 .problems();
 
         assertThat(second).isEqualTo(first);

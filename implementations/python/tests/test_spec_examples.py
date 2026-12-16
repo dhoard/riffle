@@ -25,11 +25,11 @@ from riffle import (  # noqa: E402
     get,
     is_null,
     load_schema,
-    parse,
+    parse_one as parse,
     parse_path,
     render_path,
     semantic_equal,
-    write,
+    write_one as write,
     META_SCHEMA_TEXT,
 )
 

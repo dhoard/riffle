@@ -46,7 +46,7 @@ class DiagnosticsSecrecyTest {
     @ParameterizedTest
     @MethodSource("invalidDocuments")
     void parseErrorsNeverContainTheValue(String document) {
-        assertThatThrownBy(() -> Riffle.parse(document)).isInstanceOfSatisfying(RiffleParseException.class, e -> {
+        assertThatThrownBy(() -> Riffle.parseOne(document)).isInstanceOfSatisfying(RiffleParseException.class, e -> {
             assertThat(e.getMessage()).doesNotContain(SECRET);
             assertThat(e.reason()).doesNotContain(SECRET);
         });
@@ -139,7 +139,7 @@ class DiagnosticsSecrecyTest {
     @MethodSource("documentsHoldingARejectedValue")
     void validationProblemsNeverRepeatTheValue(String document) {
         RiffleSchema schema = RiffleSchema.parse(CONSTRAINTD_SCHEMA);
-        RiffleObject parsed = Riffle.parse(document);
+        RiffleObject parsed = Riffle.parseOne(document);
 
         List<RiffleProblem> problems = schema.validate(parsed);
 
@@ -149,7 +149,7 @@ class DiagnosticsSecrecyTest {
             assertThat(problem.path().toString()).doesNotContain(SECRET);
             assertThat(problem.toString()).doesNotContain(SECRET);
         }
-        assertThatThrownBy(() -> Riffle.parse(document, schema))
+        assertThatThrownBy(() -> Riffle.parseOne(document, schema))
                 .isInstanceOf(RiffleValidationException.class)
                 .hasMessageNotContaining(SECRET);
         assertThatThrownBy(() -> schema.applyDefaults(parsed))
@@ -160,7 +160,7 @@ class DiagnosticsSecrecyTest {
     @Test
     void accessErrorsNeverContainTheValue() {
         String tooLarge = "99999999999999999999";
-        RiffleObject root = Riffle.parse("k = " + SECRET + "\nbig = " + tooLarge + "\n");
+        RiffleObject root = Riffle.parseOne("k = " + SECRET + "\nbig = " + tooLarge + "\n");
         List<Function<RiffleValue, Object>> accessors = List.of(
                 RiffleValue::asInt,
                 RiffleValue::asLong,

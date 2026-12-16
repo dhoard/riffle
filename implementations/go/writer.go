@@ -143,14 +143,33 @@ type writeFrame struct {
 	isMap   bool
 }
 
-// WriteText serializes a root map to canonical text (§11).
-func WriteText(tree Value, opts ...Options) (string, error) {
+// WriteText serializes a non-empty sequence of root maps to canonical text (§11).
+func WriteText(documents []Value, opts ...Options) (string, error) {
 	var maxDepth int
 	for _, o := range opts {
 		if o.MaxDepth > 0 {
 			maxDepth = o.MaxDepth
 		}
 	}
+	if len(documents) == 0 {
+		return "", &WriteError{Category: "INVALID_TREE", Reason: "a stream has at least one document"}
+	}
+	if len(documents) == 1 {
+		return writeTextOne(documents[0], maxDepth)
+	}
+	var out strings.Builder
+	for _, tree := range documents {
+		out.WriteString("---\n")
+		part, err := writeTextOne(tree, maxDepth)
+		if err != nil {
+			return "", err
+		}
+		out.WriteString(part)
+	}
+	return out.String(), nil
+}
+
+func writeTextOne(tree Value, maxDepth int) (string, error) {
 	if tree.kind != KindMap {
 		return "", &WriteError{Category: "INVALID_TREE", Reason: "the root of a document must be a map"}
 	}
@@ -224,9 +243,29 @@ func WriteText(tree Value, opts ...Options) (string, error) {
 	return out.String(), nil
 }
 
-// Write serializes a root map to canonical UTF-8 bytes (§11.1).
-func Write(tree Value, opts ...Options) ([]byte, error) {
-	text, err := WriteText(tree, opts...)
+// Write serializes a non-empty sequence of root maps to canonical UTF-8 bytes (§11.1).
+func Write(documents []Value, opts ...Options) ([]byte, error) {
+	text, err := WriteText(documents, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return []byte(text), nil
+}
+
+// WriteOneText serializes one root map to canonical text.
+func WriteOneText(tree Value, opts ...Options) (string, error) {
+	var maxDepth int
+	for _, o := range opts {
+		if o.MaxDepth > 0 {
+			maxDepth = o.MaxDepth
+		}
+	}
+	return writeTextOne(tree, maxDepth)
+}
+
+// WriteOne serializes one root map to canonical UTF-8 bytes.
+func WriteOne(tree Value, opts ...Options) ([]byte, error) {
+	text, err := WriteOneText(tree, opts...)
 	if err != nil {
 		return nil, err
 	}

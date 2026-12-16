@@ -1,9 +1,9 @@
 #![allow(dead_code)]
 
-use riffle::{parse, AccessError, ParseError, Schema, Value};
+use riffle::{parse, parse_one, AccessError, ParseError, Schema, Value};
 
 pub fn must_parse(text: &str) -> Value {
-    parse(text.as_bytes()).expect("parse")
+    parse_one(text.as_bytes()).expect("parse")
 }
 
 pub fn expect_parse_error(input: &[u8], category: &str, line: usize) {

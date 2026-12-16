@@ -8,7 +8,7 @@ import (
 )
 
 func TestUnicodeEscapesBomAndLineEndings(t *testing.T) {
-	doc := mustParse(t, "quoted \"\\uD83D\\uDE00 \\uFEFF \\n\\r\\t\\b\\f\\\"\\\\\"\n")
+	doc := mustParseOne(t, "quoted \"\\uD83D\\uDE00 \\uFEFF \\n\\r\\t\\b\\f\\\"\\\\\"\n")
 	if got, want := mustString(t, doc, "/quoted"), "\U0001F600 \uFEFF \n\r\t\b\f\"\\"; got != want {
 		t.Fatalf("escaped text %q want %q", got, want)
 	}
@@ -18,8 +18,8 @@ func TestUnicodeEscapesBomAndLineEndings(t *testing.T) {
 	expectParseError(t, []byte("x \"a\ufeffb\"\n"), "INVALID_CHARACTER", 1)
 	expectParseError(t, []byte("x \"a\x01b\"\n"), "INVALID_CHARACTER", 1)
 	// Initial BOM ignored and CRLF normalized to LF.
-	crlf := mustParse(t, "\ufeffa = x\r\nb [\r\n    = y\r\n]\r\n")
-	lf := mustParse(t, "a = x\nb [\n    = y\n]\n")
+	crlf := mustParseOne(t, "\ufeffa = x\r\nb [\r\n    = y\r\n]\r\n")
+	lf := mustParseOne(t, "a = x\nb [\n    = y\n]\n")
 	if !SemanticEqual(crlf, lf) {
 		t.Fatal("CRLF + BOM document should equal LF document")
 	}
@@ -27,23 +27,23 @@ func TestUnicodeEscapesBomAndLineEndings(t *testing.T) {
 }
 
 func TestCommentsWhitespaceQuotedValuesAndHeredocIndent(t *testing.T) {
-	doc := mustParse(t, "/#\nouter\n/#\ninner\n#/\n#/ text after closer keeps it open\n#/\na = 1\n# a comment line\nb = x # data\nc = // not a comment\nd = /* not a comment */\n")
+	doc := mustParseOne(t, "/#\nouter\n/#\ninner\n#/\n#/ text after closer keeps it open\n#/\na = 1\n# a comment line\nb = x # data\nc = // not a comment\nd = /* not a comment */\n")
 	if mustString(t, doc, "/b") != "x # data" || mustString(t, doc, "/c") != "// not a comment" || mustString(t, doc, "/d") != "/* not a comment */" {
 		t.Fatal("comment-like data mismatch")
 	}
 	expectParseError(t, []byte("/#\n/#\n#/\n"), "UNCLOSED_COMMENT", 1)
 	expectParseError(t, []byte("a = x\tb\n"), "INVALID_CHARACTER", 1)
 	// An escaped string closes at its first unescaped quote; interior quotes are escaped.
-	if got := mustString(t, mustParse(t, "q \"He said \\\"hello\\\"\"\n"), "/q"); got != `He said "hello"` {
+	if got := mustString(t, mustParseOne(t, "q \"He said \\\"hello\\\"\"\n"), "/q"); got != `He said "hello"` {
 		t.Fatalf("escaped value %q", got)
 	}
 	expectParseError(t, []byte("q \"abc\" trailing\n"), "TRAILING_TOKENS", 1)
 	// Leading/trailing horizontal whitespace is stripped from literal text.
-	if got := mustString(t, mustParse(t, "spaced = \t  padded value\t \n"), "/spaced"); got != "padded value" {
+	if got := mustString(t, mustParseOne(t, "spaced = \t  padded value\t \n"), "/spaced"); got != "padded value" {
 		t.Fatalf("trimmed value %q", got)
 	}
 
-	heredocDoc := mustParse(t, "a < EOF\n    EOF1\n      deeper\n    EOF\nb <\tTab\n\ttabbed body\n\tTab\nc < EOF\n    line with trailing   \n\n    EOF\n")
+	heredocDoc := mustParseOne(t, "a < EOF\n    EOF1\n      deeper\n    EOF\nb <\tTab\n\ttabbed body\n\tTab\nc < EOF\n    line with trailing   \n\n    EOF\n")
 	if got := mustString(t, heredocDoc, "/a"); got != "EOF1\n  deeper" {
 		t.Fatalf("heredoc a %q", got)
 	}
@@ -78,7 +78,7 @@ func TestTreeDepthAndMapOrderSemantics(t *testing.T) {
 		{"a [\n    {\n        b [\n            = x\n        ]\n    }\n]\n", 3},
 	}
 	for _, tc := range cases {
-		if got := TreeDepth(mustParse(t, tc.text)); got != tc.depth {
+		if got := TreeDepth(mustParseOne(t, tc.text)); got != tc.depth {
 			t.Fatalf("depth of %q: got %d want %d", tc.text, got, tc.depth)
 		}
 	}
@@ -87,13 +87,13 @@ func TestTreeDepthAndMapOrderSemantics(t *testing.T) {
 	if !SemanticEqual(a, b) {
 		t.Fatal("map equality ignores insertion order")
 	}
-	outA, _ := Write(a)
-	outB, _ := Write(b)
+	outA, _ := WriteOne(a)
+	outB, _ := WriteOne(b)
 	if string(outA) == string(outB) {
 		t.Fatal("canonical output should preserve insertion order")
 	}
-	oa, _ := Parse(outA)
-	ob, _ := Parse(outB)
+	oa, _ := ParseOne(outA)
+	ob, _ := ParseOne(outB)
 	if !SemanticEqual(oa, ob) {
 		t.Fatal("round-tripped order-differing maps should be equal")
 	}
@@ -140,12 +140,12 @@ root {
 			t.Fatalf("rule schema load: %v", err)
 		}
 		for _, input := range tc.valid {
-			if p := s.Validate(mustParse(t, input)); len(p) != 0 {
+			if p := s.Validate(mustParseOne(t, input)); len(p) != 0 {
 				t.Fatalf("rule %q valid input %q got %v", tc.rule, input, p)
 			}
 		}
 		for _, input := range tc.invalid {
-			p := s.Validate(mustParse(t, input))
+			p := s.Validate(mustParseOne(t, input))
 			if len(p) != 1 || p[0].Category != "RULE_VIOLATION" || p[0].Path() != "/" {
 				t.Fatalf("rule %q invalid input %q got %v", tc.rule, input, p)
 			}
@@ -323,12 +323,12 @@ root {
     }
 }
 `)
-	input := mustParse(t, "choice ~\n")
+	input := mustParseOne(t, "choice ~\n")
 	filled, err := s.ApplyDefaults(input)
 	if err != nil {
 		t.Fatal(err)
 	}
-	out, err := Write(filled)
+	out, err := WriteOne(filled)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -340,7 +340,7 @@ root {
 		t.Fatal("input mutated")
 	}
 	// Invalid input yields problems and no filled tree.
-	invalidInput := mustParse(t, "item {\n    name = x\n    tags [\n        ~\n    ]\n}\n")
+	invalidInput := mustParseOne(t, "item {\n    name = x\n    tags [\n        ~\n    ]\n}\n")
 	if _, err := s.ApplyDefaults(invalidInput); err == nil {
 		t.Fatal("defaults should reject invalid input")
 	} else {
@@ -357,7 +357,7 @@ func TestEmptySchemaDefaultsCountTowardDepth(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	input := mustParse(t, "")
+	input := mustParseOne(t, "")
 	filled, err := schema.ApplyDefaults(input, Options{MaxDepth: 2})
 	if err != nil {
 		t.Fatalf("nested empty default at depth 2 should fill: %v", err)
@@ -407,7 +407,7 @@ func TestParserDeterministicFuzzRoundTrip(t *testing.T) {
 				}
 			}
 		}
-		doc, err := Parse(data)
+		doc, err := ParseOne(data)
 		if err != nil {
 			var pe *ParseError
 			if !errors.As(err, &pe) {
@@ -418,15 +418,15 @@ func TestParserDeterministicFuzzRoundTrip(t *testing.T) {
 			}
 			continue
 		}
-		out, err := Write(doc)
+		out, err := WriteOne(doc)
 		if err != nil {
 			t.Fatalf("parsed document failed to write: %v", err)
 		}
-		reparsed, err := Parse(out)
+		reparsed, err := ParseOne(out)
 		if err != nil || !SemanticEqual(doc, reparsed) {
 			t.Fatalf("round trip failed for generated input %q", data)
 		}
-		again, err := Write(reparsed)
+		again, err := WriteOne(reparsed)
 		if err != nil || !equalBytes(out, again) {
 			t.Fatalf("write not idempotent for %q", data)
 		}

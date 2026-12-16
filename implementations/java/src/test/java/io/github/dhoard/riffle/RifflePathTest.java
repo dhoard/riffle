@@ -191,7 +191,7 @@ class RifflePathTest {
     @ValueSource(strings = {"port", "a.b", "a-b", "_x", "1", "schema.version", "a.b.c"})
     void rendersAKeySoThatTheSameTextParsesBackToIt(String key) {
         RifflePath path = RifflePath.root().key(key);
-        RiffleObject document = Riffle.parse(key + " = value\n");
+        RiffleObject document = Riffle.parseOne(key + " = value\n");
 
         assertThat(document.entries().keySet()).containsExactly(key);
         assertThat(document.get(key).path()).contains(path);
@@ -200,7 +200,7 @@ class RifflePathTest {
 
     @Test
     void reportsThePathOfEveryParsedValue() {
-        RiffleObject document = Riffle.parse("servers [\n    {\n        port = 1\n    }\n]\n");
+        RiffleObject document = Riffle.parseOne("servers [\n    {\n        port = 1\n    }\n]\n");
 
         assertThat(document.path()).contains(RifflePath.root());
         assertThat(document.get("servers").path()).contains(RifflePath.root().key("servers"));

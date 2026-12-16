@@ -58,7 +58,7 @@ class RiffleAccessorTest {
             """;
 
     private static RiffleObject document() {
-        return Riffle.parse(DOCUMENT);
+        return Riffle.parseOne(DOCUMENT);
     }
 
     private static RiffleAccessor accessor() {
@@ -439,14 +439,14 @@ class RiffleAccessorTest {
     void doesNotMutateOrReplaceTheTree() {
         RiffleObject root = document();
         RiffleAccessor accessor = new RiffleAccessor(root);
-        String before = Riffle.write(root);
+        String before = Riffle.writeOne(root);
         int entries = root.entries().size();
 
         assertThat(accessor.getString("/servers[0]/host")).isEqualTo("server1.local");
         assertThat(accessor.get("/servers")).isSameAs(root.get("servers"));
         assertThat(accessor.getObject("/settings")).isSameAs(root.getObject("settings"));
         assertThat(root.entries()).hasSize(entries);
-        assertThat(Riffle.write(root)).isEqualTo(before);
+        assertThat(Riffle.writeOne(root)).isEqualTo(before);
     }
 
     @Test

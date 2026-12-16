@@ -6,9 +6,9 @@ import (
 	"testing"
 )
 
-func mustParse(t *testing.T, text string) Value {
+func mustParseOne(t *testing.T, text string) Value {
 	t.Helper()
-	doc, err := Parse([]byte(text))
+	doc, err := ParseOne([]byte(text))
 	if err != nil {
 		t.Fatalf("parse failed: %v", err)
 	}
@@ -17,7 +17,7 @@ func mustParse(t *testing.T, text string) Value {
 
 func expectParseError(t *testing.T, input []byte, category string, line int) {
 	t.Helper()
-	_, err := Parse(input)
+	_, err := ParseOne(input)
 	if err == nil {
 		t.Fatalf("expected %s at line %d, document parsed", category, line)
 	}
@@ -114,7 +114,7 @@ disabled = 1
 `
 
 func TestSpecSection151MeaningsAndRoundTrip(t *testing.T) {
-	doc := mustParse(t, valid151)
+	doc := mustParseOne(t, valid151)
 	if got := mustString(t, doc, "/stringTrue"); got != "true" {
 		t.Fatal(got)
 	}
@@ -182,18 +182,18 @@ func TestSpecSection151MeaningsAndRoundTrip(t *testing.T) {
 		t.Fatal(got)
 	}
 
-	out, err := Write(doc)
+	out, err := WriteOne(doc)
 	if err != nil {
 		t.Fatal(err)
 	}
-	again, err := Parse(out)
+	again, err := ParseOne(out)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !SemanticEqual(doc, again) {
 		t.Fatal("round trip not semantically equal")
 	}
-	out2, err := Write(again)
+	out2, err := WriteOne(again)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -240,7 +240,7 @@ options {
     }
 }
 `
-	out, err := Write(mustParse(t, text))
+	out, err := WriteOne(mustParseOne(t, text))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -250,7 +250,7 @@ options {
 }
 
 func TestDepthLimitExamples(t *testing.T) {
-	if _, err := Parse([]byte("a {\nb {\n}\n}\n"), Options{MaxDepth: 1}); err == nil {
+	if _, err := ParseOne([]byte("a {\nb {\n}\n}\n"), Options{MaxDepth: 1}); err == nil {
 		t.Fatal("expected depth limit rejection")
 	} else {
 		var pe *ParseError
@@ -258,16 +258,16 @@ func TestDepthLimitExamples(t *testing.T) {
 			t.Fatalf("unexpected depth error: %v", err)
 		}
 	}
-	if _, err := Parse([]byte("a {\nb {\n}\n}\n"), Options{MaxDepth: 1}); err == nil {
+	if _, err := ParseOne([]byte("a {\nb {\n}\n}\n"), Options{MaxDepth: 1}); err == nil {
 		t.Fatal("nested empty collection should consume depth")
 	}
-	if _, err := Parse([]byte("a {\nb = x\n}\n"), Options{MaxDepth: 1}); err != nil {
+	if _, err := ParseOne([]byte("a {\nb = x\n}\n"), Options{MaxDepth: 1}); err != nil {
 		t.Fatalf("nested scalar at depth limit should be valid: %v", err)
 	}
-	if _, err := Parse([]byte("a {\n}\n"), Options{MaxDepth: 1}); err != nil {
+	if _, err := ParseOne([]byte("a {\n}\n"), Options{MaxDepth: 1}); err != nil {
 		t.Fatalf("top-level empty collection at depth limit should be valid: %v", err)
 	}
-	if _, err := Parse([]byte("a [\n    {\n    }\n]\n"), Options{MaxDepth: 2}); err != nil {
+	if _, err := ParseOne([]byte("a [\n    {\n    }\n]\n"), Options{MaxDepth: 2}); err != nil {
 		t.Fatalf("nested empty collection at depth 2 should be valid: %v", err)
 	}
 }
@@ -332,7 +332,7 @@ func TestPathTableAndFaults(t *testing.T) {
 }
 
 func TestWrongKindSegmentAndDiagnosticPaths(t *testing.T) {
-	doc := mustParse(t, "servers [\n    = a\n]\n")
+	doc := mustParseOne(t, "servers [\n    = a\n]\n")
 	_, err := Get(doc, "/servers/0")
 	expectAccessError(t, err, "WRONG_KIND")
 	_, err = Get(doc, "/servers[1]")
@@ -441,14 +441,14 @@ func TestWriterFormsRefusalsAndEmptyDocument(t *testing.T) {
 		"m [\n    = #c\n    {\n    }\n    [\n    ]\n    = plain\n]\n" +
 		"n = \u2028\u0085\n" +
 		"o ~\n"
-	out, err := WriteText(tree)
+	out, err := WriteOneText(tree)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if out != expected {
 		t.Fatalf("writer output differs:\n%q\n%q", out, expected)
 	}
-	again, err := Parse([]byte(out))
+	again, err := ParseOne([]byte(out))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -456,37 +456,37 @@ func TestWriterFormsRefusalsAndEmptyDocument(t *testing.T) {
 		t.Fatal("parsed output does not equal tree")
 	}
 
-	if _, err := Write(NewArray(NewString("x"))); err == nil {
+	if _, err := WriteOne(NewArray(NewString("x"))); err == nil {
 		t.Fatal("array root should be refused")
 	}
-	if bad, _ := NewMap(Entry{"bad key", NewString("x")}); func() bool { _, e := Write(bad); return e == nil }() {
+	if bad, _ := NewMap(Entry{"bad key", NewString("x")}); func() bool { _, e := WriteOne(bad); return e == nil }() {
 		t.Fatal("invalid key should be refused")
 	}
-	if bad, _ := NewMap(Entry{"a", NewString("x\x00y")}); func() bool { _, e := Write(bad); return e == nil }() {
+	if bad, _ := NewMap(Entry{"a", NewString("x\x00y")}); func() bool { _, e := WriteOne(bad); return e == nil }() {
 		t.Fatal("NUL should be refused")
 	}
 	if _, err := NewMap(Entry{"a", NewString("1")}, Entry{"a", NewString("2")}); err == nil {
 		t.Fatal("duplicate key should be refused")
 	}
 	deep, _ := NewMap(Entry{"a", mustMap(t, []Entry{{"b", mustMap(t, []Entry{{"c", NewString("x")}})}})})
-	if _, err := Write(deep, Options{MaxDepth: 2}); err != nil {
+	if _, err := WriteOne(deep, Options{MaxDepth: 2}); err != nil {
 		t.Fatalf("depth 2 should be writable: %v", err)
 	}
-	if _, err := Write(deep, Options{MaxDepth: 1}); err == nil {
+	if _, err := WriteOne(deep, Options{MaxDepth: 1}); err == nil {
 		t.Fatal("depth 1 should refuse")
 	}
-	if _, err := Write(mustMap(t, []Entry{{"a", mustMap(t, nil)}}), Options{MaxDepth: 1}); err != nil {
+	if _, err := WriteOne(mustMap(t, []Entry{{"a", mustMap(t, nil)}}), Options{MaxDepth: 1}); err != nil {
 		t.Fatalf("top-level empty collection at depth limit should be writable: %v", err)
 	}
 	nestedEmpty, _ := NewMap(Entry{"a", mustMap(t, []Entry{{"b", mustMap(t, nil)}})})
-	if _, err := Write(nestedEmpty, Options{MaxDepth: 2}); err != nil {
+	if _, err := WriteOne(nestedEmpty, Options{MaxDepth: 2}); err != nil {
 		t.Fatalf("nested empty collection at depth 2 should be writable: %v", err)
 	}
-	if _, err := Write(nestedEmpty, Options{MaxDepth: 1}); err == nil {
+	if _, err := WriteOne(nestedEmpty, Options{MaxDepth: 1}); err == nil {
 		t.Fatal("nested empty collection should count toward writer depth")
 	}
 	for _, text := range []string{"", "# only a comment\n\n"} {
-		out, err := Write(mustParse(t, text))
+		out, err := WriteOne(mustParseOne(t, text))
 		if err != nil || len(out) != 0 {
 			t.Fatalf("empty doc should write zero bytes: %v %q", err, out)
 		}
@@ -620,10 +620,10 @@ func TestParserErrorContractTable(t *testing.T) {
 }
 
 func TestDiagnosticsDoNotEchoLegacyFragments(t *testing.T) {
-	if got := mustString(t, mustParse(t, `k = "{}"`), "/k"); got != `"{}"` {
+	if got := mustString(t, mustParseOne(t, `k = "{}"`), "/k"); got != `"{}"` {
 		t.Fatal(got)
 	}
-	if got := mustString(t, mustParse(t, `k "{}"`), "/k"); got != "{}" {
+	if got := mustString(t, mustParseOne(t, `k "{}"`), "/k"); got != "{}" {
 		t.Fatal(got)
 	}
 	for _, tc := range []struct {
@@ -640,7 +640,7 @@ func TestDiagnosticsDoNotEchoLegacyFragments(t *testing.T) {
 		{"k =< secret", "INVALID_VALUE"},
 		{"k = se\x01cret", "INVALID_CHARACTER"},
 	} {
-		_, err := Parse([]byte(tc.text))
+		_, err := ParseOne([]byte(tc.text))
 		var pe *ParseError
 		if !errors.As(err, &pe) || pe.Category != tc.category {
 			t.Fatalf("unexpected error: %v", err)
@@ -653,7 +653,7 @@ func TestDiagnosticsDoNotEchoLegacyFragments(t *testing.T) {
 
 func TestNamedCollectionsAndLocations(t *testing.T) {
 	text := "server {\n    host = localhost\n    tls {\n    }\n    protocols [\n        = http\n        = https\n    ]\n}\noptions {\n}\nplugins [\n]\nquoted.items [\n]\nvalues [\n    = name = value\n    = server {\n    = items []\n    = \"{}\"\n    \"{}\"\n    {\n    }\n]\n"
-	doc := mustParse(t, text)
+	doc := mustParseOne(t, text)
 	if got := mustString(t, doc, "/server/host"); got != "localhost" {
 		t.Fatal(got)
 	}
@@ -680,11 +680,11 @@ func TestNamedCollectionsAndLocations(t *testing.T) {
 	if len(mustGet(t, doc, "/values[5]").Entries()) != 0 {
 		t.Fatal("empty map element")
 	}
-	out, err := Write(doc)
+	out, err := WriteOne(doc)
 	if err != nil {
 		t.Fatal(err)
 	}
-	reparsed, err := Parse(out)
+	reparsed, err := ParseOne(out)
 	if err != nil || !SemanticEqual(reparsed, doc) {
 		t.Fatal("named collection round trip")
 	}
@@ -692,7 +692,7 @@ func TestNamedCollectionsAndLocations(t *testing.T) {
 		t.Fatal("legacy syntax emitted")
 	}
 
-	located := mustParse(t, "server {\n    host = localhost\n}\nitems [\n]\nscalar = prefix { x = y }\n")
+	located := mustParseOne(t, "server {\n    host = localhost\n}\nitems [\n]\nscalar = prefix { x = y }\n")
 	server := mustGet(t, located, "/server")
 	if server.Line() != 1 || server.Column() != 8 {
 		t.Fatalf("server location %d:%d", server.Line(), server.Column())
@@ -720,7 +720,7 @@ func TestWriterCanonicalNamedCollections(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	out, err := Write(tree)
+	out, err := WriteOne(tree)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -728,7 +728,7 @@ func TestWriterCanonicalNamedCollections(t *testing.T) {
 	if string(out) != want {
 		t.Fatalf("got %q want %q", out, want)
 	}
-	reparsed, err := Parse(out)
+	reparsed, err := ParseOne(out)
 	if err != nil || !SemanticEqual(reparsed, tree) {
 		t.Fatal("round trip")
 	}

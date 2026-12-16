@@ -42,9 +42,9 @@ class SchemaLoadTest {
         RiffleSchema fromFile = RiffleSchema.parse(write(Path.of("target", "schema-load-text.riffle"), SERVICE));
 
         for (RiffleSchema schema : List.of(fromText, fromReader, fromFile)) {
-            assertThatCode(() -> Riffle.parse("port = 8080\n", schema)).doesNotThrowAnyException();
+            assertThatCode(() -> Riffle.parseOne("port = 8080\n", schema)).doesNotThrowAnyException();
             RiffleValidationException failure =
-                    catchThrowableOfType(RiffleValidationException.class, () -> Riffle.parse("port = 80\n", schema));
+                    catchThrowableOfType(RiffleValidationException.class, () -> Riffle.parseOne("port = 80\n", schema));
             assertThat(failure.problems())
                     .singleElement()
                     .extracting(RiffleProblem::category)
@@ -346,8 +346,8 @@ class SchemaLoadTest {
                 + "        display.name {\n            type = string\n            notBlank = true\n        }\n"
                 + "    }\n}\n");
 
-        RiffleValidationException failure =
-                catchThrowableOfType(RiffleValidationException.class, () -> Riffle.parse("display.name =\n", schema));
+        RiffleValidationException failure = catchThrowableOfType(
+                RiffleValidationException.class, () -> Riffle.parseOne("display.name =\n", schema));
 
         assertThat(failure.problems()).singleElement().satisfies(problem -> {
             assertThat(problem.category()).isEqualTo(RiffleValidationError.BLANK);

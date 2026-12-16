@@ -21,7 +21,7 @@ class RiffleJavaValuesTest {
 
     @Test
     void toJavaMapsEveryKindAndKeepsInsertionOrder() {
-        RiffleObject root = Riffle.parse("""
+        RiffleObject root = Riffle.parseOne("""
                 s = text
                 n = 1
                 m {
@@ -78,7 +78,7 @@ class RiffleJavaValuesTest {
         assertThat(root.getBoolean("b")).isTrue();
         assertThat(root.getObject("m").getString("k")).isEqualTo("v");
         assertThat(root.getArray("a").getBoolean(1)).isFalse();
-        assertThat(Riffle.write(root)).isEqualTo("""
+        assertThat(Riffle.writeOne(root)).isEqualTo("""
                 s = text
                 i = -1
                 l = 9223372036854775807
@@ -131,7 +131,7 @@ class RiffleJavaValuesTest {
 
     @Test
     void roundTripsPreserveTextAndOrder() {
-        RiffleObject parsed = Riffle.parse("""
+        RiffleObject parsed = Riffle.parseOne("""
                 s = text
                 n = 1.50
                 m {
@@ -144,7 +144,7 @@ class RiffleJavaValuesTest {
                 """);
         RiffleObject roundTripped = RiffleJavaValues.fromJava(RiffleJavaValues.toJava(parsed));
         assertThat(roundTripped).isEqualTo(parsed);
-        assertThat(Riffle.write(roundTripped)).isEqualTo(Riffle.write(parsed));
+        assertThat(Riffle.writeOne(roundTripped)).isEqualTo(Riffle.writeOne(parsed));
         assertThat(roundTripped.getString("n")).isEqualTo("1.50");
         assertThat(roundTripped.location()).isEmpty();
     }
@@ -174,7 +174,7 @@ class RiffleJavaValuesTest {
         assertThat(nativeList.get(1)).isNull();
         assertThatThrownBy(() -> nativeList.add("y")).isInstanceOf(UnsupportedOperationException.class);
 
-        RiffleObject parsed = Riffle.parse("k ~\nlist [\n    ~\n    = x\n]\n");
+        RiffleObject parsed = Riffle.parseOne("k ~\nlist [\n    ~\n    = x\n]\n");
         assertThat(RiffleJavaValues.fromJava(RiffleJavaValues.toJava(parsed))).isEqualTo(parsed);
         assertThat(RiffleJavaValues.toJava(parsed).get("k")).isNull();
     }

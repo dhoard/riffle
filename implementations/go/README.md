@@ -22,7 +22,7 @@ import (
 )
 
 func main() {
-	doc, err := riffle.Parse([]byte("port = 8080\nnullable ~\n"))
+	doc, err := riffle.ParseOne([]byte("port = 8080\nnullable ~\n"))
 	if err != nil {
 		panic(err)
 	}
@@ -30,7 +30,7 @@ func main() {
 	n, _ := port.AsInt64()
 	nullable, _ := riffle.Get(doc, "/nullable")
 	fmt.Println(n, riffle.IsNull(nullable))
-	out, _ := riffle.Write(doc)
+	out, _ := riffle.WriteOne(doc)
 	fmt.Print(string(out))
 }
 ```
@@ -44,14 +44,15 @@ absent member; `Value.Lookup` reports presence separately.
 
 Key API:
 
-- `Parse`, `ParseString`, `Write`, `WriteText`, with optional `Options{MaxDepth: n}`.
+- `Parse`, `ParseString` return a non-empty `[]Value` of documents; `ParseOne`, `ParseOneString` require exactly one document. `Write`, `WriteText` take a non-empty `[]Value`; `WriteOne`, `WriteOneText` serialize one document. All accept optional `Options{MaxDepth: n}`, applied per document. A standalone `---` line separates documents at root depth; it is content inside heredocs and block comments.
 - `ParsePath`, `RenderPath`, `Get`, `Find`, `Exists`, `Resolve`.
 - `Value.Kind`, `AsString`, `AsInt32`, `AsInt64`, `AsDecimal`, `AsBoolean`, `AsNull`, `AsMap`,
   `AsArray`; `InterpretInt32`, `InterpretInt64`, `InterpretDecimal`, `InterpretBoolean`, and `Decimal`.
 - `CompilePattern` / `Pattern.FullMatch` for the strict I-Regexp profile (non-backtracking Thompson NFA).
 - `LoadSchema`, `LoadSchemaDocument`, `ParseWithSchema`, `Schema.Validate`, `Schema.ApplyDefaults`.
-- Structured errors: `*ParseError`, `*AccessError`, `*WriteError`, `*SchemaError`, `*ValidationError`,
-  plus `Problem` records with category, path, line, column, and reason. Reasons never echo data values.
+- Stream validation: `ValidateDocuments` (positional `[]*Schema`), `ValidateDocumentsWithSchema` (uniform), `ValidateDocumentsWithSelector` (`func(index int, document Value) *Schema`), and the matching `ApplyDefaultsDocuments*` functions; `DocumentProblem` carries the zero-based document index, and `StreamValidationError` reports document-indexed failures.
+- Structured errors: `*ParseError`, `*AccessError`, `*DocumentCountError`, `*ConfigurationError`,
+  `*WriteError`, `*SchemaError`, `*ValidationError`, `*StreamValidationError`, plus `Problem` records with category, path, line, column, and reason. Reasons never echo data values.
 
 `Schema` is immutable after loading and safe for concurrent validation; `ApplyDefaults` never
 mutates its input and inserted values carry no source metadata. The §15 meta-schema is embedded with
@@ -64,7 +65,8 @@ repository checkout.
   matcher states are rejected as `*PatternError`.
 - No nesting limit is imposed unless `Options.MaxDepth` is selected. A nonzero limit counts every
   explicit map or array block, including empty blocks; the implicit root map is depth zero, and
-  strings, nulls, heredocs, and comments do not count.
+  strings, nulls, heredocs, and comments do not count. In a stream the limit applies per document
+  and resets at each `---` separator.
 
 ## Build, test and conformance
 

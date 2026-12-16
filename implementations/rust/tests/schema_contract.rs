@@ -1,7 +1,7 @@
 mod contract;
 
 use contract::*;
-use riffle::{write, Kind, RiffleError, Schema, Value};
+use riffle::{write_one as write, Kind, RiffleError, Schema, Value};
 
 const SERVICE_SCHEMA: &str = r#"riffleSchema = 0.1.0
 root {
@@ -428,7 +428,10 @@ root {
         String::from_utf8(out.clone()).unwrap(),
         "list [\n    =\n    ~\n    = x\n]\n"
     );
-    assert!(riffle::semantic_equal(&riffle::parse(&out).unwrap(), &tree));
+    assert!(riffle::semantic_equal(
+        &riffle::parse_one(&out).unwrap(),
+        &tree
+    ));
 }
 
 #[test]

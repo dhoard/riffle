@@ -24,7 +24,7 @@ func nestedArrayInput(depth int) []byte {
 
 func TestDeepNestingParseAccessEqualityDrop(t *testing.T) {
 	depth := 10000
-	doc, err := Parse(nestedArrayInput(depth))
+	doc, err := ParseOne(nestedArrayInput(depth))
 	if err != nil {
 		t.Fatalf("parse deep document: %v", err)
 	}
@@ -49,14 +49,14 @@ func TestDeepNestingParseAccessEqualityDrop(t *testing.T) {
 	if !SemanticEqual(doc, doc) {
 		t.Fatal("document should equal itself")
 	}
-	reparsed, err := Parse(nestedArrayInput(depth))
+	reparsed, err := ParseOne(nestedArrayInput(depth))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !SemanticEqual(doc, reparsed) {
 		t.Fatal("deep documents should be semantically equal")
 	}
-	if _, err := Parse(nestedArrayInput(50), Options{MaxDepth: 10}); err == nil {
+	if _, err := ParseOne(nestedArrayInput(50), Options{MaxDepth: 10}); err == nil {
 		t.Fatal("max depth should reject deep input")
 	} else {
 		var pe *ParseError
@@ -68,14 +68,14 @@ func TestDeepNestingParseAccessEqualityDrop(t *testing.T) {
 
 func TestModerateDeepWriter(t *testing.T) {
 	depth := 300
-	doc, err := Parse(nestedArrayInput(depth))
+	doc, err := ParseOne(nestedArrayInput(depth))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := Write(doc); err != nil {
+	if _, err := WriteOne(doc); err != nil {
 		t.Fatalf("moderate deep write: %v", err)
 	}
-	if _, err := Write(doc, Options{MaxDepth: 10}); err == nil {
+	if _, err := WriteOne(doc, Options{MaxDepth: 10}); err == nil {
 		t.Fatal("writer depth limit should refuse")
 	} else {
 		var we *WriteError
@@ -160,7 +160,7 @@ func TestDecimalAndIntegerEdges(t *testing.T) {
 }
 
 func TestNullMissingAndTypedAccessors(t *testing.T) {
-	doc, err := Parse([]byte("present ~\nvalue = 42\n"))
+	doc, err := ParseOne([]byte("present ~\nvalue = 42\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -209,7 +209,7 @@ func TestDiagnosticsSecrecy(t *testing.T) {
 		t.Fatal(err)
 	}
 	secret := "SUPER_SECRET_VALUE_123"
-	doc, err := Parse([]byte("secret = " + secret + "\n"))
+	doc, err := ParseOne([]byte("secret = " + secret + "\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -228,7 +228,7 @@ func TestConcurrentValidationAndImmutableDefaults(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	input, err := Parse([]byte("port = 8080\n"))
+	input, err := ParseOne([]byte("port = 8080\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -259,7 +259,7 @@ func TestConcurrentValidationAndImmutableDefaults(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			bad, _ := Parse([]byte("port = 70000\n"))
+			bad, _ := ParseOne([]byte("port = 70000\n"))
 			for j := 0; j < 50; j++ {
 				if len(schema.Validate(bad)) != 1 {
 					errs <- fmt.Errorf("unexpected validation result")

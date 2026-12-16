@@ -11,14 +11,14 @@ Rust implementation of **Riffle 0.1.0** (`LANGUAGE_SPEC.md`) and **Riffle schema
 ## Quick example
 
 ```rust
-use riffle::{parse, write, Schema, parse_with_schema, Kind};
+use riffle::{parse_one, write_one, Schema, parse_with_schema, Kind};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let doc = parse(b"port = 8080\nnullable ~\n")?;
+    let doc = parse_one(b"port = 8080\nnullable ~\n")?;
     let port = doc.get("/port")?.as_i64()?;
     let nullable = doc.get("/nullable")?;
     assert_eq!(nullable.kind(), Kind::Null);
-    let out = write(&doc)?;
+    let out = write_one(&doc)?;
     assert_eq!(out, b"port = 8080\nnullable ~\n");
 
     let schema = Schema::load(br#"
@@ -40,7 +40,7 @@ root {
 }
 "#)?;
     let _validated = parse_with_schema(b"port = 8080\n", &schema)?;
-    let filled = schema.apply_defaults(&parse(b"port = 8080\n")?)?;
+    let filled = schema.apply_defaults(&parse_one(b"port = 8080\n")?)?;
     assert_eq!(filled.get_member("label").unwrap().as_str()?, "service");
     let _ = port;
     Ok(())
@@ -60,15 +60,20 @@ dropping deeply nested trees are iterative and do not recurse on the host stack.
 
 Key API:
 
-- `parse`, `parse_str`, `parse_with_options`, `write`, `write_text`, `write_with_options`.
+- `parse`, `parse_str`, `parse_with_options` return a non-empty `Vec<Value>` of documents; `parse_one`, `parse_one_str`, `parse_one_with_options` require exactly one. `write`, `write_text`, `write_with_options` take a non-empty document slice; `write_one`, `write_one_text`, `write_one_with_options` serialize one document. A standalone `---` line separates documents at root depth; it is content inside heredocs and block comments.
 - `Path::parse`, `Path::render`, `Value::get`, `get_path`, `find`, `exists`.
 - `Value::kind`, `as_str`, `as_i32`, `as_i64`, `as_decimal`, `as_bool`, `as_null`, `as_map`,
   `as_array`; exact `Decimal` type and `interpret_*` functions.
 - `compile_pattern` / `Pattern::full_match` for the strict I-Regexp profile (non-backtracking NFA).
 - `Schema::load`, `load_str`, `load_document`, `parse_with_schema`, `Schema::validate`,
   `Schema::apply_defaults`, `Schema::apply_defaults_with_limit`.
-- Typed errors: `ParseError`, `AccessError`, `WriteError`, `SchemaError`, `ValidationError`,
-  `Problem`, and the umbrella `RiffleError`. Reasons never include data values.
+- Stream schema helpers: `validate_documents` (positional schemas), `validate_documents_with_schema`
+  (uniform), `validate_documents_with` (selector closure), and the matching
+  `apply_defaults_documents*` functions; `DocumentProblem` carries the zero-based document index,
+  and `StreamValidationError` reports document-indexed failures.
+- Typed errors: `ParseError`, `AccessError`, `DocumentCountError`, `WriteError`, `SchemaError`,
+  `ValidationError`, `StreamValidationError`, `DocumentProblem`, `Problem`, and the umbrella
+  `RiffleError`. Reasons never include data values.
 
 `Schema` is immutable and `Send + Sync`; concurrent validation and defaults across threads are safe.
 The §15 meta-schema is embedded with `include_str!` (`META_SCHEMA_TEXT` / `meta_schema_text()`).
@@ -80,7 +85,8 @@ The §15 meta-schema is embedded with `include_str!` (`META_SCHEMA_TEXT` / `meta
 - No nesting limit is imposed unless `parse_with_options` / `write_with_options` /
   `apply_defaults_with_limit` receive one. A supplied limit counts every explicit map or array
   block, including empty blocks; the implicit root map is depth zero, and strings, nulls, heredocs,
-  and comments do not count.
+  and comments do not count. In a stream the limit applies per document and resets at each `---`
+  separator.
 
 ## Build, test and conformance
 

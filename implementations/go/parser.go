@@ -382,25 +382,49 @@ func readValue(raw string, at, lineno int, path *PathCell, lines []string, nextI
 	return Value{}, 0, nil, &ParseError{Category: "INVALID_VALUE", Line: lineno, Column: at + 1, Reason: "a value starts with '=', '\"', '~', '{', '[', or '<'"}
 }
 
-// Parse parses a Riffle document from bytes into a root map.
-func Parse(data []byte, opts ...Options) (Value, error) {
+// Parse parses a Riffle stream from bytes into a non-empty list of root maps.
+func Parse(data []byte, opts ...Options) ([]Value, error) {
 	text, err := decodeDocument(data)
 	if err != nil {
-		return Value{}, err
+		return nil, err
 	}
 	return parseText(text, opts...)
 }
 
-// ParseString parses a Riffle document from a string.
-func ParseString(text string, opts ...Options) (Value, error) {
+// ParseString parses a Riffle stream from a string.
+func ParseString(text string, opts ...Options) ([]Value, error) {
 	decoded, err := decodeDocument([]byte(text))
 	if err != nil {
-		return Value{}, err
+		return nil, err
 	}
 	return parseText(decoded, opts...)
 }
 
-func parseText(text string, opts ...Options) (Value, error) {
+// ParseOne parses a stream and returns its only document; it fails unless there is exactly one.
+func ParseOne(data []byte, opts ...Options) (Value, error) {
+	documents, err := Parse(data, opts...)
+	if err != nil {
+		return Value{}, err
+	}
+	if len(documents) != 1 {
+		return Value{}, &DocumentCountError{Actual: len(documents), Expected: 1}
+	}
+	return documents[0], nil
+}
+
+// ParseOneString parses a stream from text and returns its only document.
+func ParseOneString(text string, opts ...Options) (Value, error) {
+	documents, err := ParseString(text, opts...)
+	if err != nil {
+		return Value{}, err
+	}
+	if len(documents) != 1 {
+		return Value{}, &DocumentCountError{Actual: len(documents), Expected: 1}
+	}
+	return documents[0], nil
+}
+
+func parseText(text string, opts ...Options) ([]Value, error) {
 	var maxDepth int
 	for _, o := range opts {
 		if o.MaxDepth > 0 {
@@ -420,6 +444,8 @@ func parseText(text string, opts ...Options) (Value, error) {
 	}
 	root := Value{kind: KindMap, index: map[string]int{}, line: 1, column: 1}
 	stack := []frame{{kind: "map", value: &root, line: 1}}
+	documents := make([]Value, 0, 1)
+	explicitDocument := false
 	nlines := len(lines)
 	i := 0
 	commentDepth := 0
@@ -450,18 +476,30 @@ func parseText(text string, opts ...Options) (Value, error) {
 			commentLine = lineno
 			continue
 		}
+		if strings.Trim(raw, " \t") == "---" {
+			if len(stack) != 1 {
+				return nil, &ParseError{Category: "UNEXPECTED_SEPARATOR", Line: lineno, Column: col0, Reason: "a document separator cannot appear inside a collection"}
+			}
+			if explicitDocument || len(root.entries) > 0 {
+				documents = append(documents, root)
+			}
+			root = Value{kind: KindMap, index: map[string]int{}, line: lineno, column: 1}
+			stack = []frame{{kind: "map", value: &root, line: lineno}}
+			explicitDocument = true
+			continue
+		}
 		top := &stack[len(stack)-1]
 		first := raw[lead]
 		if first == '}' || first == ']' {
 			if len(stack) == 1 {
-				return Value{}, &ParseError{Category: "UNEXPECTED_CLOSER", Line: lineno, Column: col0, Reason: "closing delimiter with no open collection"}
+				return nil, &ParseError{Category: "UNEXPECTED_CLOSER", Line: lineno, Column: col0, Reason: "closing delimiter with no open collection"}
 			}
 			if (first == '}') != (top.kind == "map") {
-				return Value{}, &ParseError{Category: "MISMATCHED_CLOSER", Line: lineno, Column: col0, Reason: "closing delimiter does not match the open collection"}
+				return nil, &ParseError{Category: "MISMATCHED_CLOSER", Line: lineno, Column: col0, Reason: "closing delimiter does not match the open collection"}
 			}
 			trailing := firstNonWS(raw, lead+1)
 			if trailing < len(raw) {
-				return Value{}, &ParseError{Category: "TRAILING_TOKENS", Line: lineno, Column: trailing + 1, Reason: "text after a closing delimiter"}
+				return nil, &ParseError{Category: "TRAILING_TOKENS", Line: lineno, Column: trailing + 1, Reason: "text after a closing delimiter"}
 			}
 			stack = stack[:len(stack)-1]
 			continue
@@ -471,12 +509,12 @@ func parseText(text string, opts ...Options) (Value, error) {
 		if top.kind == "map" {
 			key, intro, err := readKey(raw, lead, lineno, top.value)
 			if err != nil {
-				return Value{}, err
+				return nil, err
 			}
 			path := childPath(top.value.path, key)
 			value, i, child, err = readValue(raw, intro, lineno, path, lines, i)
 			if err != nil {
-				return Value{}, err
+				return nil, err
 			}
 			top.value.index[key] = len(top.value.entries)
 			top.value.entries = append(top.value.entries, Entry{Key: key, Value: value})
@@ -486,7 +524,7 @@ func parseText(text string, opts ...Options) (Value, error) {
 			var err error
 			value, i, child, err = readValue(raw, lead, lineno, path, lines, i)
 			if err != nil {
-				return Value{}, err
+				return nil, err
 			}
 			top.value.items = append(top.value.items, value)
 			value = top.value.items[len(top.value.items)-1]
@@ -497,7 +535,7 @@ func parseText(text string, opts ...Options) (Value, error) {
 				if col == 0 {
 					col = 1
 				}
-				return Value{}, &ParseError{Category: "RESOURCE_LIMIT_EXCEEDED", Line: lineno, Column: col, Reason: fmt.Sprintf("nesting exceeds the limit of %d", maxDepth)}
+				return nil, &ParseError{Category: "RESOURCE_LIMIT_EXCEEDED", Line: lineno, Column: col, Reason: fmt.Sprintf("nesting exceeds the limit of %d", maxDepth)}
 			}
 			if top.kind == "map" {
 				child.value = &top.value.entries[len(top.value.entries)-1].Value
@@ -508,7 +546,7 @@ func parseText(text string, opts ...Options) (Value, error) {
 		}
 	}
 	if commentDepth > 0 {
-		return Value{}, &ParseError{Category: "UNCLOSED_COMMENT", Line: commentLine, Column: 1, Reason: "block comment is not closed"}
+		return nil, &ParseError{Category: "UNCLOSED_COMMENT", Line: commentLine, Column: 1, Reason: "block comment is not closed"}
 	}
 	if len(stack) > 1 {
 		inner := stack[len(stack)-1]
@@ -516,7 +554,8 @@ func parseText(text string, opts ...Options) (Value, error) {
 		if col == 0 {
 			col = 1
 		}
-		return Value{}, &ParseError{Category: "UNCLOSED_COLLECTION", Line: inner.line, Column: col, Reason: "collection is not closed"}
+		return nil, &ParseError{Category: "UNCLOSED_COLLECTION", Line: inner.line, Column: col, Reason: "collection is not closed"}
 	}
-	return *stack[0].value, nil
+	documents = append(documents, root)
+	return documents, nil
 }

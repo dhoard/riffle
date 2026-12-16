@@ -17,6 +17,47 @@ func (e *ParseError) Error() string {
 	return fmt.Sprintf("%s at line %d, column %d: %s", e.Category, e.Line, e.Column, e.Reason)
 }
 
+// DocumentCountError reports a single-document convenience given a stream of another length.
+type DocumentCountError struct {
+	Actual   int
+	Expected int
+}
+
+func (e *DocumentCountError) Error() string {
+	return fmt.Sprintf("expected %d document, found %d", e.Expected, e.Actual)
+}
+
+// ConfigurationError reports invalid host stream configuration.
+type ConfigurationError struct{ Reason string }
+
+func (e *ConfigurationError) Error() string { return e.Reason }
+
+// StreamValidationError reports document-indexed schema problems across a stream.
+type StreamValidationError struct {
+	Problems []DocumentProblem
+}
+
+func (e *StreamValidationError) Error() string {
+	if len(e.Problems) == 0 {
+		return "invalid document stream"
+	}
+	msg := e.Problems[0].String()
+	if len(e.Problems) > 1 {
+		msg += fmt.Sprintf(" (and %d more problems)", len(e.Problems)-1)
+	}
+	return msg
+}
+
+// DocumentProblem wraps a schema problem with its zero-based document index.
+type DocumentProblem struct {
+	Document int
+	Problem  Problem
+}
+
+func (p DocumentProblem) String() string {
+	return fmt.Sprintf("document %d: %s", p.Document, p.Problem.String())
+}
+
 // AccessError reports a failed path read or value interpretation (LANGUAGE_SPEC §13.3).
 type AccessError struct {
 	Category string

@@ -81,12 +81,12 @@ func problemTriples(problems []Problem) []string {
 
 func validationProblemsOf(t *testing.T, s *Schema, text string) []Problem {
 	t.Helper()
-	return s.Validate(mustParse(t, text))
+	return s.Validate(mustParseOne(t, text))
 }
 
 func TestSchemaServiceExamplesAndDefaults(t *testing.T) {
 	s := mustSchema(t, serviceSchema)
-	doc := mustParse(t, "name = gateway\nport = 8443\nurl = https://example.org/gateway\nenv {\n    STAGE = prod\n}\n")
+	doc := mustParseOne(t, "name = gateway\nport = 8443\nurl = https://example.org/gateway\nenv {\n    STAGE = prod\n}\n")
 	if problems := s.Validate(doc); len(problems) != 0 {
 		t.Fatalf("valid service should validate: %v", problems)
 	}
@@ -117,22 +117,22 @@ func TestSchemaServiceExamplesAndDefaults(t *testing.T) {
 	if p := validationProblemsOf(t, s, "name ="); len(p) != 1 || p[0].Category != "BLANK" || p[0].Path() != "/name" {
 		t.Fatal("blank name")
 	}
-	filled, err := s.ApplyDefaults(mustParse(t, "name = gateway\n"))
+	filled, err := s.ApplyDefaults(mustParseOne(t, "name = gateway\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	out, err := Write(filled)
+	out, err := WriteOne(filled)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if string(out) != "name = gateway\nport = 8080\n" {
 		t.Fatalf("defaults output: %q", out)
 	}
-	filled2, err := s.ApplyDefaults(mustParse(t, "port = 1\nname = gateway\n"))
+	filled2, err := s.ApplyDefaults(mustParseOne(t, "port = 1\nname = gateway\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	out2, _ := Write(filled2)
+	out2, _ := WriteOne(filled2)
 	if string(out2) != "port = 1\nname = gateway\n" {
 		t.Fatalf("defaults should not reorder: %q", out2)
 	}
@@ -290,7 +290,7 @@ root {
 	if p := validationProblemsOf(t, s, "members [\n    {\n        id ~\n    }\n    {\n        id ~\n    }\n    {\n    }\n]"); len(p) != 1 || p[0].Category != "DUPLICATE" || p[0].Path() != "/members[1]" {
 		t.Fatal(p)
 	}
-	present := mustParse(t, "n ~\n")
+	present := mustParseOne(t, "n ~\n")
 	filled, err := s.ApplyDefaults(present)
 	if err != nil {
 		t.Fatal(err)
@@ -307,7 +307,7 @@ root {
 	if mustGet(t, filled, "/a").Line() != 0 {
 		t.Fatal("inserted default should have no location")
 	}
-	out, _ := Write(filled)
+	out, _ := WriteOne(filled)
 	if string(out) != "n ~\na ~\n" {
 		t.Fatalf("defaults output %q", out)
 	}
@@ -443,14 +443,14 @@ root {
 	if err != nil {
 		t.Fatal(err)
 	}
-	out, err := Write(tree)
+	out, err := WriteOne(tree)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if string(out) != "list [\n    =\n    ~\n    = x\n]\n" {
 		t.Fatalf("output %q", out)
 	}
-	if !SemanticEqual(mustParse(t, string(out)), tree) {
+	if !SemanticEqual(mustParseOne(t, string(out)), tree) {
 		t.Fatal("round trip")
 	}
 }
@@ -496,7 +496,7 @@ root {
 		b.WriteString("]\n}\n")
 	}
 	b.WriteString("]\n")
-	doc := mustParse(t, b.String())
+	doc := mustParseOne(t, b.String())
 	if problems := s.Validate(doc); len(problems) != 0 {
 		t.Fatalf("deep tree validation: %v", problems)
 	}
@@ -517,7 +517,7 @@ root {
 		}
 		node = items[0]
 	}
-	bad := mustParse(t, b.String()+"extra = 1\n")
+	bad := mustParseOne(t, b.String()+"extra = 1\n")
 	problems := s.Validate(bad)
 	if len(problems) != 1 || problems[0].Category != "UNKNOWN_KEY" {
 		t.Fatalf("deep extra: %v", problems)
@@ -535,7 +535,7 @@ func mustStringValue(t *testing.T, v Value) string {
 
 func TestSchemaDefaultsOnlyByExplicitOperation(t *testing.T) {
 	s := mustSchema(t, serviceSchema)
-	doc := mustParse(t, "name = gateway\n")
+	doc := mustParseOne(t, "name = gateway\n")
 	if p := s.Validate(doc); len(p) != 0 {
 		t.Fatal(p)
 	}
@@ -549,7 +549,7 @@ func TestSchemaDefaultsOnlyByExplicitOperation(t *testing.T) {
 	if _, ok := doc.Lookup("port"); ok {
 		t.Fatal("input unchanged")
 	}
-	out, _ := Write(filled)
+	out, _ := WriteOne(filled)
 	if string(out) != "name = gateway\nport = 8080\n" {
 		t.Fatalf("output %q", out)
 	}
@@ -558,7 +558,7 @@ func TestSchemaDefaultsOnlyByExplicitOperation(t *testing.T) {
 func TestSchemaDiagnosticsSecrecyService(t *testing.T) {
 	s := mustSchema(t, serviceSchema)
 	secret := "s3cr3t-value"
-	doc := mustParse(t, "name = "+secret+"\nport = "+secret+"\nurl = "+secret+"\nenv {\n    lower"+strings.ReplaceAll(secret, "-", "_")+" = "+secret+"\n}\n")
+	doc := mustParseOne(t, "name = "+secret+"\nport = "+secret+"\nurl = "+secret+"\nenv {\n    lower"+strings.ReplaceAll(secret, "-", "_")+" = "+secret+"\n}\n")
 	problems := s.Validate(doc)
 	if len(problems) == 0 {
 		t.Fatal("expected problems")

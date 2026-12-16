@@ -1710,16 +1710,20 @@ not define Riffle schemas.
 | --- | --- |
 | schema | `RiffleSchema`, immutable and thread-safe |
 | loading | `RiffleSchema.parse(String)`, `parse(Reader)`, `parse(Path)`; a syntax error is `RiffleParseException`, an invalid schema is `RiffleSchemaException` |
-| validating | `RiffleSchema.validate(RiffleObject)`, returning an immutable `List<RiffleProblem>` that is empty exactly when the document is valid; and `Riffle.parse(text, schema)`, which is `Riffle.parse(text)` followed by validation and throws `RiffleValidationException` when the document is invalid |
+| validating | `RiffleSchema.validate(RiffleObject)`, returning an immutable `List<RiffleProblem>` that is empty exactly when the document is valid; and `Riffle.parseOne(text, schema)`, which is `Riffle.parseOne(text)` followed by validation and throws `RiffleValidationException` when the document is invalid |
 | defaults | `RiffleSchema.applyDefaults(RiffleObject)` |
+| stream validating | `Riffle.validateDocuments(List<RiffleObject>, RiffleSchema)` or a positional `List<RiffleSchema>`, returning `List<RiffleDocumentProblem>` with zero-based document indexes; `Riffle.applyDefaultsDocuments` applies per-document defaults atomically and throws `RiffleStreamValidationException` |
+| stream parsing | `Riffle.parse(...)` returns a non-empty `List<RiffleObject>`; `Riffle.write(List<...>)` writes the canonical stream, and `parseOne`/`writeOne` are the single-document conveniences |
 | explicit null | `RiffleNull`, immutable and metadata-free with `RiffleNull.of()`, returned by `RiffleValue.asNull()`; `RiffleJavaValues.toJava` maps it to Java `null` and `fromJava(null)` maps back to explicit `RiffleNull` while preserving it inside maps and lists |
 | problem | `RiffleProblem`: `category()`, `path()`, `location()`, `reason()`, value equality |
 | category | `RiffleValidationError`, one constant per category of §10 |
 | path | `RifflePath`, which renders the absolute syntax of §10.1 of `LANGUAGE_SPEC.md`; `RiffleValue.path()` and `RiffleAccessException.path()` return it, and `RiffleAccessor` resolves one against a root |
 
-All three `parse` forms exist for both a schema and a document, so a caller can hold both in memory
-and need never touch a file. `parse(Reader)` does not close the reader; `parse(Path)` decodes
-strict UTF-8 and names the file in locations.
+All three `parseOne` forms exist for both a schema and a document, so a caller can hold both in
+memory and need never touch a file. `parse(Reader)` does not close the reader; `parse(Path)` decodes
+strict UTF-8 and names the file in locations. Stream forms of `parse` and the stream validation
+helpers accept multiple documents and preserve the same per-document paths and stream-global line
+numbers in diagnostics.
 
 `RiffleSchemaException` and `RiffleValidationException` are final subclasses of the sealed
 `RiffleException`, so a caller can tell a broken schema, which is a programming error, from invalid

@@ -13,13 +13,23 @@ from __future__ import annotations
 import os
 
 from .access import RDecimal, decimal_compare, interpret_decimal, interpret_int64
-from .errors import RiffleAccessError, RiffleSchemaError, RiffleValidationError, RiffleWriteError
+from .errors import (
+    RiffleAccessError,
+    RiffleConfigurationError,
+    RiffleSchemaError,
+    RiffleStreamValidationError,
+    RiffleValidationError,
+    RiffleWriteError,
+)
 from .model import Arr, Map, Null, SemanticInterner, Str, Value, kind_of, tree_depth
-from .parser import parse
+from .parser import parse_one
 from .path import ROOT, render_path
 from .pattern import PatternError, compile_pattern
 
-__all__ = ["Problem", "Schema", "load_schema", "load_schema_document", "parse_with_schema", "META_SCHEMA_TEXT"]
+__all__ = [
+    "Problem", "DocumentProblem", "Schema", "load_schema", "load_schema_document",
+    "parse_with_schema", "validate_documents", "apply_defaults_documents", "META_SCHEMA_TEXT",
+]
 
 SCALARS = ("string", "integer", "decimal", "boolean")
 _CONSTRAINTS = {
@@ -719,6 +729,30 @@ class _Filler:
 # Schema
 
 
+class DocumentProblem:
+    """A schema problem wrapped with the zero-based index of the document in a stream."""
+
+    __slots__ = ("document", "problem")
+
+    def __init__(self, document: int, problem: Problem) -> None:
+        self.document = document
+        self.problem = problem
+
+    def key(self) -> tuple:
+        return (self.document, self.problem.key())
+
+    def __eq__(self, other) -> bool:
+        return isinstance(other, DocumentProblem) and self.key() == other.key()
+
+    def __hash__(self) -> int:
+        return hash(self.key())
+
+    def __str__(self) -> str:
+        return f"document {self.document}: {self.problem}"
+
+    __repr__ = __str__
+
+
 class Schema:
     """A loaded schema: immutable after loading, safe to share between threads."""
 
@@ -1094,7 +1128,7 @@ def _meta_schema() -> Schema:
     """The meta-schema of §15, bootstrapped without validating it against itself."""
     global _META
     if _META is None:
-        doc = parse(META_SCHEMA_BYTES)
+        doc = parse_one(META_SCHEMA_BYTES)
         root, defs = _build_nodes(doc)
         _META = Schema(root, defs)
     return _META
@@ -1127,13 +1161,65 @@ def load_schema_document(doc: Map) -> Schema:
 
 def load_schema(data, max_depth=None) -> Schema:
     """Parse schema text (``bytes`` or ``str``) and load it."""
-    return load_schema_document(parse(data, max_depth))
+    return load_schema_document(parse_one(data, max_depth))
 
 
 def parse_with_schema(data, schema: Schema, max_depth=None) -> Map:
-    """Parse a data document and validate it; raises :class:`RiffleValidationError` on problems."""
-    doc = parse(data, max_depth)
+    """Parse one data document and validate it; raises :class:`RiffleValidationError` on problems."""
+    doc = parse_one(data, max_depth)
     problems = schema.validate(doc)
     if problems:
         raise RiffleValidationError(problems)
     return doc
+
+
+def _resolve_schema_policy(documents, schemas):
+    """Return one Schema per document from a uniform schema, sequence, or callback."""
+    docs = list(documents)
+    if not docs:
+        raise RiffleConfigurationError("a stream has at least one document")
+    if isinstance(schemas, Schema):
+        return docs, [schemas] * len(docs)
+    if callable(schemas):
+        resolved = []
+        for index, doc in enumerate(docs):
+            schema = schemas(index, doc)
+            if not isinstance(schema, Schema):
+                raise RiffleConfigurationError(
+                    f"the schema selector for document {index} did not return a Schema"
+                )
+            resolved.append(schema)
+        return docs, resolved
+    try:
+        resolved = list(schemas)
+    except TypeError:
+        raise RiffleConfigurationError("schemas must be a Schema, a sequence of schemas, or a selector") from None
+    if len(resolved) != len(docs):
+        raise RiffleConfigurationError(
+            f"the schema sequence has {len(resolved)} entries for {len(docs)} documents"
+        )
+    if any(not isinstance(schema, Schema) for schema in resolved):
+        raise RiffleConfigurationError("every schema-list entry must be a Schema")
+    return docs, resolved
+
+
+def validate_documents(documents, schemas) -> list:
+    """Validate every document against its schema; returns document-indexed problems in order."""
+    docs, policies = _resolve_schema_policy(documents, schemas)
+    problems = []
+    for index, (doc, schema) in enumerate(zip(docs, policies)):
+        for problem in schema.validate(doc):
+            problems.append(DocumentProblem(index, problem))
+    return problems
+
+
+def apply_defaults_documents(documents, schemas, max_depth=None) -> list:
+    """Validate every document against its schema, then insert defaults atomically per document."""
+    docs, policies = _resolve_schema_policy(documents, schemas)
+    problems = []
+    for index, (doc, schema) in enumerate(zip(docs, policies)):
+        for problem in schema.validate(doc):
+            problems.append(DocumentProblem(index, problem))
+    if problems:
+        raise RiffleStreamValidationError(problems)
+    return [schema.apply_defaults(doc, max_depth) for doc, schema in zip(docs, policies)]

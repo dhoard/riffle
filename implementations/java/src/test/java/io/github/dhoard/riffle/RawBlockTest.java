@@ -16,7 +16,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 class RawBlockTest {
 
     private static String text(String document) {
-        return Riffle.parse(document).get("k").asString();
+        return Riffle.parseOne(document).get("k").asString();
     }
 
     private static String block(String... lines) {
@@ -24,7 +24,7 @@ class RawBlockTest {
     }
 
     private static void rejects(String document, RiffleError category, int line) {
-        assertThatThrownBy(() -> Riffle.parse(document)).isInstanceOfSatisfying(RiffleParseException.class, e -> {
+        assertThatThrownBy(() -> Riffle.parseOne(document)).isInstanceOfSatisfying(RiffleParseException.class, e -> {
             assertThat(e.category()).isEqualTo(category);
             assertThat(e.location().line()).isEqualTo(line);
         });
@@ -35,7 +35,7 @@ class RawBlockTest {
     }
 
     private static String written(String value) {
-        return Riffle.write(document(value));
+        return Riffle.writeOne(document(value));
     }
 
     @Test
@@ -80,14 +80,14 @@ class RawBlockTest {
 
     @Test
     void arrayElementsMayBeHeredocs() {
-        RiffleArray array = Riffle.parse("k [\n    < EOF\n    a\n    b\n    EOF\n    = c\n]\n")
+        RiffleArray array = Riffle.parseOne("k [\n    < EOF\n    a\n    b\n    EOF\n    = c\n]\n")
                 .getArray("k");
         assertThat(array.values()).extracting(RiffleValue::asString).containsExactly("a\nb", "c");
     }
 
     @Test
     void theFirstLineThatTrimsToTheDelimiterCloses() {
-        RiffleObject root = Riffle.parse(block("  \ta", "  \tEOF \t", "after = 1"));
+        RiffleObject root = Riffle.parseOne(block("  \ta", "  \tEOF \t", "after = 1"));
         assertThat(root.getString("k")).isEqualTo("a");
         assertThat(root.getInt("after")).isEqualTo(1);
     }
@@ -180,7 +180,7 @@ class RawBlockTest {
         String source = block("    \u00a0EOF", "    EOF\u00a0", "    EOF\"x", "    EOF\u3000", "    EOF");
 
         assertThat(text(source)).isEqualTo(content);
-        assertThat(Riffle.parse(written(content)).getString("k")).isEqualTo(content);
+        assertThat(Riffle.parseOne(written(content)).getString("k")).isEqualTo(content);
     }
 
     @Test
@@ -219,23 +219,24 @@ class RawBlockTest {
         }
         document.append("k < EOF\na\nEOF\n");
         document.append("}\n".repeat(128));
-        assertThat(Riffle.parse(document.toString(), RiffleOptions.maxDepth(128))
+        assertThat(Riffle.parseOne(document.toString(), RiffleOptions.maxDepth(128))
                         .entries())
                 .hasSize(1);
     }
 
     @Test
     void anOpenerInsideABlockCommentIsCommentedOutText() {
-        RiffleObject root = Riffle.parse("/#\nk < EOF\n#/\nafter = value\n");
+        RiffleObject root = Riffle.parseOne("/#\nk < EOF\n#/\nafter = value\n");
         assertThat(root.entries()).containsOnlyKeys("after");
-        assertThat(Riffle.parse("/#\nEOF\n/#\nEOF\n#/\n#/\nafter = 1\n").entries())
+        assertThat(Riffle.parseOne("/#\nEOF\n/#\nEOF\n#/\n#/\nafter = 1\n").entries())
                 .containsOnlyKeys("after");
     }
 
     @Test
     void blockCommentDelimitersInsideAHeredocAreContent() {
         assertThat(text(block("    /#", "    #/", "    /# open", "    EOF"))).isEqualTo("/#\n#/\n/# open");
-        assertThat(Riffle.parse(block("/#", "EOF") + "after = 1\n").entries()).containsOnlyKeys("k", "after");
+        assertThat(Riffle.parseOne(block("/#", "EOF") + "after = 1\n").entries())
+                .containsOnlyKeys("k", "after");
     }
 
     @Test
@@ -251,10 +252,10 @@ class RawBlockTest {
                 RiffleObject.of(Map.of("k", RiffleString.of("a\nb"))),
                 "l",
                 RiffleArray.of(List.of(RiffleString.of("c\nd")))));
-        String written = Riffle.write(value);
+        String written = Riffle.writeOne(value);
         assertThat(written).contains("    k < EOF\n        a\n        b\n        EOF\n");
         assertThat(written).contains("    < EOF\n        c\n        d\n        EOF\n");
-        assertThat(Riffle.parse(written)).isEqualTo(value);
+        assertThat(Riffle.parseOne(written)).isEqualTo(value);
     }
 
     @Test
@@ -273,7 +274,7 @@ class RawBlockTest {
         }
         String text = lines.toString();
         assertThat(written(text)).startsWith("k < EOF200\n");
-        assertThat(Riffle.parse(written(text))).isEqualTo(document(text));
+        assertThat(Riffle.parseOne(written(text))).isEqualTo(document(text));
     }
 
     @ParameterizedTest
@@ -281,7 +282,7 @@ class RawBlockTest {
     void unrepresentableMultilineStringsAreQuotedOnOneLine(String value) {
         String written = written(value);
         assertThat(written.lines()).hasSize(1);
-        assertThat(Riffle.parse(written)).isEqualTo(document(value));
+        assertThat(Riffle.parseOne(written)).isEqualTo(document(value));
     }
 
     @ParameterizedTest
@@ -303,8 +304,8 @@ class RawBlockTest {
     void multilineStringsRoundTrip(String value) {
         String written = written(value);
         assertThat(written).startsWith("k < ");
-        assertThat(Riffle.parse(written)).as(written).isEqualTo(document(value));
-        assertThat(Riffle.write(Riffle.parse(written))).isEqualTo(written);
+        assertThat(Riffle.parseOne(written)).as(written).isEqualTo(document(value));
+        assertThat(Riffle.writeOne(Riffle.parseOne(written))).isEqualTo(written);
     }
 
     static IntStream seeds() {
@@ -316,9 +317,9 @@ class RawBlockTest {
     void shiftingAWholeDocumentByOneIndentNeverChangesTheValue(int seed) {
         RiffleObject value = new RiffleRandom(new Random(seed)).object();
         StringBuilder shifted = new StringBuilder();
-        for (String line : Riffle.write(value).split("\n", -1)) {
+        for (String line : Riffle.writeOne(value).split("\n", -1)) {
             shifted.append(line.isEmpty() ? "" : "\t ").append(line).append('\n');
         }
-        assertThat(Riffle.parse(shifted.toString())).as(shifted.toString()).isEqualTo(value);
+        assertThat(Riffle.parseOne(shifted.toString())).as(shifted.toString()).isEqualTo(value);
     }
 }

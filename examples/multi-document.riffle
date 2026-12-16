@@ -1,0 +1,6 @@
+# A Riffle stream holds one or more documents separated by ---.
+name = gateway
+port = 8080
+---
+name = worker
+concurrency = 4

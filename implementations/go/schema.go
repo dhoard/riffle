@@ -1634,7 +1634,7 @@ var (
 
 func metaSchemaInstance() (*Schema, error) {
 	metaOnce.Do(func() {
-		doc, err := Parse(metaSchemaBytes)
+		doc, err := ParseOne(metaSchemaBytes)
 		if err != nil {
 			metaErr = err
 			return
@@ -1682,7 +1682,7 @@ func LoadSchemaDocument(doc Value) (*Schema, error) {
 
 // LoadSchema parses and loads a schema document.
 func LoadSchema(data []byte, opts ...Options) (*Schema, error) {
-	doc, err := Parse(data, opts...)
+	doc, err := ParseOne(data, opts...)
 	if err != nil {
 		return nil, err
 	}
@@ -1691,7 +1691,7 @@ func LoadSchema(data []byte, opts ...Options) (*Schema, error) {
 
 // ParseWithSchema parses a data document and validates it; never inserts defaults.
 func ParseWithSchema(data []byte, schema *Schema, opts ...Options) (Value, error) {
-	doc, err := Parse(data, opts...)
+	doc, err := ParseOne(data, opts...)
 	if err != nil {
 		return Value{}, err
 	}
@@ -1699,4 +1699,108 @@ func ParseWithSchema(data []byte, schema *Schema, opts ...Options) (Value, error
 		return Value{}, &ValidationError{Problems: problems}
 	}
 	return doc, nil
+}
+
+// ValidateDocuments validates each document against its corresponding positional schema.
+func ValidateDocuments(documents []Value, schemas []*Schema) ([]DocumentProblem, error) {
+	if len(documents) == 0 {
+		return nil, &ConfigurationError{Reason: "a stream has at least one document"}
+	}
+	if len(schemas) != len(documents) {
+		return nil, &ConfigurationError{Reason: fmt.Sprintf("the schema sequence has %d entries for %d documents", len(schemas), len(documents))}
+	}
+	var problems []DocumentProblem
+	for i, doc := range documents {
+		if schemas[i] == nil {
+			return nil, &ConfigurationError{Reason: fmt.Sprintf("document %d has no schema", i)}
+		}
+		for _, problem := range schemas[i].Validate(doc) {
+			problems = append(problems, DocumentProblem{Document: i, Problem: problem})
+		}
+	}
+	return problems, nil
+}
+
+// ValidateDocumentsWithSchema validates every document against one schema.
+func ValidateDocumentsWithSchema(documents []Value, schema *Schema) ([]DocumentProblem, error) {
+	if len(documents) == 0 {
+		return nil, &ConfigurationError{Reason: "a stream has at least one document"}
+	}
+	schemas := make([]*Schema, len(documents))
+	for i := range schemas {
+		schemas[i] = schema
+	}
+	return ValidateDocuments(documents, schemas)
+}
+
+// ApplyDefaultsDocuments validates every document against its positional schema and applies
+// defaults atomically across the stream.
+func ApplyDefaultsDocuments(documents []Value, schemas []*Schema, opts ...Options) ([]Value, error) {
+	problems, err := ValidateDocuments(documents, schemas)
+	if err != nil {
+		return nil, err
+	}
+	if len(problems) > 0 {
+		return nil, &StreamValidationError{Problems: problems}
+	}
+	out := make([]Value, len(documents))
+	for i, doc := range documents {
+		filled, err := schemas[i].ApplyDefaults(doc, opts...)
+		if err != nil {
+			return nil, err
+		}
+		out[i] = filled
+	}
+	return out, nil
+}
+
+// ApplyDefaultsDocumentsWithSchema validates every document against one schema and applies defaults.
+func ApplyDefaultsDocumentsWithSchema(documents []Value, schema *Schema, opts ...Options) ([]Value, error) {
+	if len(documents) == 0 {
+		return nil, &ConfigurationError{Reason: "a stream has at least one document"}
+	}
+	schemas := make([]*Schema, len(documents))
+	for i := range schemas {
+		schemas[i] = schema
+	}
+	return ApplyDefaultsDocuments(documents, schemas, opts...)
+}
+
+// SchemaSelector selects the schema for document index before validation.
+type SchemaSelector func(index int, document Value) *Schema
+
+func resolveSelectedSchemas(documents []Value, selector SchemaSelector) ([]*Schema, error) {
+	if len(documents) == 0 {
+		return nil, &ConfigurationError{Reason: "a stream has at least one document"}
+	}
+	if selector == nil {
+		return nil, &ConfigurationError{Reason: "a schema selector is required"}
+	}
+	schemas := make([]*Schema, len(documents))
+	for i, doc := range documents {
+		schema := selector(i, doc)
+		if schema == nil {
+			return nil, &ConfigurationError{Reason: fmt.Sprintf("document %d has no schema", i)}
+		}
+		schemas[i] = schema
+	}
+	return schemas, nil
+}
+
+// ValidateDocumentsWithSelector selects one schema per document and validates every document.
+func ValidateDocumentsWithSelector(documents []Value, selector SchemaSelector) ([]DocumentProblem, error) {
+	schemas, err := resolveSelectedSchemas(documents, selector)
+	if err != nil {
+		return nil, err
+	}
+	return ValidateDocuments(documents, schemas)
+}
+
+// ApplyDefaultsDocumentsWithSelector selects one schema per document and applies defaults atomically.
+func ApplyDefaultsDocumentsWithSelector(documents []Value, selector SchemaSelector, opts ...Options) ([]Value, error) {
+	schemas, err := resolveSelectedSchemas(documents, selector)
+	if err != nil {
+		return nil, err
+	}
+	return ApplyDefaultsDocuments(documents, schemas, opts...)
 }

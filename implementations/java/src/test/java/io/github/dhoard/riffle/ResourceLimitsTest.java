@@ -37,33 +37,33 @@ class ResourceLimitsTest {
     void aDeepTreeRoundTripsWithoutAConfiguredCap() {
         RiffleObject value = mapChain(10_000, RiffleString.of("leaf"));
 
-        String written = Riffle.write(value, RiffleOptions.UNBOUNDED);
-        RiffleObject parsed = Riffle.parse(written, RiffleOptions.UNBOUNDED);
+        String written = Riffle.writeOne(value, RiffleOptions.UNBOUNDED);
+        RiffleObject parsed = Riffle.parseOne(written, RiffleOptions.UNBOUNDED);
 
         assertThat(parsed).isEqualTo(value);
         assertThat(parsed.hashCode()).isEqualTo(value.hashCode());
         assertThat(parsed.toString()).isEqualTo(value.toString());
-        assertThat(Riffle.write(parsed, RiffleOptions.UNBOUNDED)).isEqualTo(written);
+        assertThat(Riffle.writeOne(parsed, RiffleOptions.UNBOUNDED)).isEqualTo(written);
     }
 
     @Test
     void mixedMapsAndArraysRoundTripWithoutACap() {
         RiffleObject value = mixedChain(2_000);
-        assertThat(Riffle.parse(Riffle.write(value, RiffleOptions.UNBOUNDED), RiffleOptions.UNBOUNDED))
+        assertThat(Riffle.parseOne(Riffle.writeOne(value, RiffleOptions.UNBOUNDED), RiffleOptions.UNBOUNDED))
                 .isEqualTo(value);
     }
 
     @Test
     void aConfiguredCapIsEnforcedByTheParserAndTheWriter() {
         RiffleObject value = mapChain(128, RiffleString.of("leaf"));
-        String written = Riffle.write(value, RiffleOptions.UNBOUNDED);
+        String written = Riffle.writeOne(value, RiffleOptions.UNBOUNDED);
 
-        assertThat(Riffle.parse(written, RiffleOptions.maxDepth(128))).isEqualTo(value);
-        assertThatThrownBy(() -> Riffle.write(mapChain(129, RiffleString.of("leaf")), RiffleOptions.maxDepth(128)))
+        assertThat(Riffle.parseOne(written, RiffleOptions.maxDepth(128))).isEqualTo(value);
+        assertThatThrownBy(() -> Riffle.writeOne(mapChain(129, RiffleString.of("leaf")), RiffleOptions.maxDepth(128)))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("128");
-        assertThatThrownBy(() -> Riffle.parse(
-                        Riffle.write(mapChain(129, RiffleString.of("leaf")), RiffleOptions.UNBOUNDED),
+        assertThatThrownBy(() -> Riffle.parseOne(
+                        Riffle.writeOne(mapChain(129, RiffleString.of("leaf")), RiffleOptions.UNBOUNDED),
                         RiffleOptions.maxDepth(128)))
                 .isInstanceOfSatisfying(RiffleParseException.class, e -> {
                     assertThat(e.category()).isEqualTo(RiffleError.RESOURCE_LIMIT_EXCEEDED);
@@ -74,12 +74,12 @@ class ResourceLimitsTest {
     @Test
     void anEmptyCollectionCountsTowardACap() {
         RiffleObject value = mapChain(128, RiffleObject.of(Map.of()));
-        String written = Riffle.write(value, RiffleOptions.maxDepth(129));
+        String written = Riffle.writeOne(value, RiffleOptions.maxDepth(129));
         assertThat(written).contains("k0 {\n");
-        assertThat(Riffle.parse(written, RiffleOptions.maxDepth(129))).isEqualTo(value);
-        assertThatThrownBy(() -> Riffle.write(value, RiffleOptions.maxDepth(128)))
+        assertThat(Riffle.parseOne(written, RiffleOptions.maxDepth(129))).isEqualTo(value);
+        assertThatThrownBy(() -> Riffle.writeOne(value, RiffleOptions.maxDepth(128)))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> Riffle.parse(written, RiffleOptions.maxDepth(128)))
+        assertThatThrownBy(() -> Riffle.parseOne(written, RiffleOptions.maxDepth(128)))
                 .isInstanceOf(RiffleParseException.class);
     }
 
@@ -89,15 +89,15 @@ class ResourceLimitsTest {
         for (int i = 0; i < 20_000; i++) {
             document.append('k').append(i).append(" = ").append(i).append('\n');
         }
-        assertThat(Riffle.parse(document.toString()).entries()).hasSize(20_000);
+        assertThat(Riffle.parseOne(document.toString()).entries()).hasSize(20_000);
     }
 
     @Test
     void longLinesAreAccepted() {
         String text = "x".repeat(100_000);
-        RiffleObject parsed = Riffle.parse("long = " + text + "\n");
+        RiffleObject parsed = Riffle.parseOne("long = " + text + "\n");
         assertThat(parsed.get("long").asString()).isEqualTo(text);
-        assertThat(Riffle.write(parsed)).isEqualTo("long = " + text + "\n");
+        assertThat(Riffle.writeOne(parsed)).isEqualTo("long = " + text + "\n");
     }
 
     @Test
@@ -107,6 +107,7 @@ class ResourceLimitsTest {
             document.append("    = ").append(i).append('\n');
         }
         document.append("]\n");
-        assertThat(Riffle.parse(document.toString()).get("a").asArray().size()).isEqualTo(20_000);
+        assertThat(Riffle.parseOne(document.toString()).get("a").asArray().size())
+                .isEqualTo(20_000);
     }
 }

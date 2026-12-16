@@ -249,7 +249,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 
-RiffleObject profile = Riffle.parse(Path.of("profile.riffle"));
+RiffleObject profile = Riffle.parseOne(Path.of("profile.riffle"));
 
 String provider = profile.getString("provider");
 RiffleObject capabilities = profile.getObject("capabilities");
@@ -262,7 +262,7 @@ List<String> reasoning = capabilities.getArray("reasoning").values().stream()
 
 int retries = profile.find("retries").map(RiffleValue::asInt).orElse(3);
 
-String canonical = Riffle.write(profile);
+String canonical = Riffle.writeOne(profile);
 ```
 
 ### Values
@@ -271,8 +271,8 @@ String canonical = Riffle.write(profile);
 - Equality includes the kind and ignores source locations; map order does not affect equality, array order does. All `RiffleNull` values are equal to one another and distinct from every string, map, array, and absent member. String equality is exact, so `1.0` and `1.00` are different strings. They compare equal only after `asDecimal()`.
 
 ### Parsing and writing
-- `Riffle.parse` accepts a `String`, a `Reader` (which it does not close), or a UTF-8 `Path`, and returns the root map.
-- `Riffle.write` returns the canonical document; parsing it yields an equal value. An array cannot be a root, so writing one is an `IllegalArgumentException`.
+- `Riffle.parse` accepts a `String`, a `Reader` (which it does not close), or a UTF-8 `Path`, and returns a non-empty `List<RiffleObject>` of documents; `Riffle.parseOne` requires exactly one. A standalone `---` line separates documents at root depth; it is content inside heredocs and block comments.
+- `Riffle.write` takes a non-empty `List<? extends RiffleContainer>` and returns canonical stream text; `Riffle.writeOne` serializes one root map. Parsing the output yields equal documents. An array cannot be a root, and an empty document list is refused, both with `IllegalArgumentException`.
 - Canonical output is UTF-8 without a BOM, uses LF and four-space indentation, and drops comments and blank lines. It is byte-exact; see the [conformance suite](../../conformance/README.md).
 - The writer picks the first form that fits each string: literal text (`= text`), then a heredoc for representable multiline text (choosing the first noncolliding delimiter from `EOF`, `EOF1`, `EOF2`, …), then an escaped string (`"text"`, with `"` written `\"`). Explicit null is written `~`, maps and arrays `{` and `[`, and empty strings `=` alone.
 
@@ -429,19 +429,19 @@ RiffleSchema schema = RiffleSchema.parse(Path.of("examples/service.schema.riffle
 
 // override the default Java nesting cap of 100
 RiffleOptions options = RiffleOptions.maxDepth(128);
-RiffleObject bounded = Riffle.parse(text, schema, options);
+RiffleObject bounded = Riffle.parseOne(text, schema, options);
 
 // parse and validate in one step; an invalid document throws
-RiffleObject service = Riffle.parse(Path.of("service.riffle"), schema);
+RiffleObject service = Riffle.parseOne(Path.of("service.riffle"), schema);
 
 // or validate a document you already hold and read every problem
-List<RiffleProblem> problems = schema.validate(Riffle.parse(Path.of("examples/service.riffle")));
+List<RiffleProblem> problems = schema.validate(Riffle.parseOne(Path.of("examples/service.riffle")));
 for (RiffleProblem problem : problems) {
     System.err.println(problem);
 }
 
 // defaults are a separate operation, because validation never inserts anything
-RiffleObject filled = schema.applyDefaults(Riffle.parse("name = gateway\nurl = https://example.org/x\n"));
+RiffleObject filled = schema.applyDefaults(Riffle.parseOne("name = gateway\nurl = https://example.org/x\n"));
 ```
 
 `examples/service.riffle` is invalid against that schema, and the loop above prints:
@@ -538,8 +538,13 @@ instructions and lines, 95% of branches, 99% of methods, and 100% of classes.
 - Comments, blank lines and original quoting are not preserved by the canonical writer.
 - Native conversions drop source metadata and do not provide POJO/record binding, reflection mapping, or
   application object construction.
-- `Riffle.write(Path, …)` truncates the file and then writes it, so an interrupted write can
+- `Riffle.write(Path, …)` / `writeOne(Path, …)` truncate the file and then write it, so an interrupted write can
   leave a partial document; write a temporary file and move it if that matters.
+- For a stream with different schemas per document, use `Riffle.validateDocuments` and
+  `Riffle.applyDefaultsDocuments` with a positional `List<RiffleSchema>`, a single schema for all
+  documents, or a `RiffleSchemaSelector` choosing from `(documentIndex, document)`. Problems are
+  `RiffleDocumentProblem` values carrying the zero-based document index;
+  `RiffleStreamValidationException` reports all document-indexed failures atomically.
 - A schema constrains the four value kinds: strings, explicit null, maps, and arrays. It has no dates,
   durations, or enum kind, it cannot reach across documents, and it never coerces a value into another kind.
   Schema version 0.1.0 has no extension mechanism, and an unknown keyword is a problem rather than a thing to

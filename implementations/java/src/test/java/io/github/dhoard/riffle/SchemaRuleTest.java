@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 class SchemaRuleTest {
 
     private static List<RiffleProblem> problems(String schema, String document) {
-        return RiffleSchema.parse(schema).validate(Riffle.parse(document));
+        return RiffleSchema.parse(schema).validate(Riffle.parseOne(document));
     }
 
     /** A root map declaring {@code keys} and the {@code rules} list {@code rules}. */
@@ -231,7 +231,7 @@ class SchemaRuleTest {
                 }
                 """);
 
-        assertThat(schema.validate(Riffle.parse("value = nope\n")))
+        assertThat(schema.validate(Riffle.parseOne("value = nope\n")))
                 .singleElement()
                 .extracting(RiffleProblem::reason)
                 .isEqualTo("expected a map, an array");
@@ -278,10 +278,10 @@ class SchemaRuleTest {
                 }
                 """);
 
-        assertThat(schema.validate(Riffle.parse("value = 7\n"))).isEmpty();
-        assertThat(schema.validate(Riffle.parse("value {\n    kind = one\n}\n")))
+        assertThat(schema.validate(Riffle.parseOne("value = 7\n"))).isEmpty();
+        assertThat(schema.validate(Riffle.parseOne("value {\n    kind = one\n}\n")))
                 .isEmpty();
-        assertThat(schema.validate(Riffle.parse("value [\n    = a\n]\n"))).isEmpty();
+        assertThat(schema.validate(Riffle.parseOne("value [\n    = a\n]\n"))).isEmpty();
     }
 
     @Test
@@ -308,7 +308,7 @@ class SchemaRuleTest {
                 """);
 
         assertThat(schema).hasToString("RiffleSchema[root=taggedUnion]");
-        assertThat(schema.validate(Riffle.parse("kind = one\n"))).isEmpty();
+        assertThat(schema.validate(Riffle.parseOne("kind = one\n"))).isEmpty();
     }
 
     @Test

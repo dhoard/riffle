@@ -9,10 +9,10 @@ is bounded only by memory unless the caller passes ``max_depth``.
 
 from __future__ import annotations
 
-from .errors import RiffleParseError
+from .errors import RiffleDocumentCountError, RiffleParseError
 from .model import Arr, Map, Null, Str, is_valid_key
 
-__all__ = ["parse", "decode_document"]
+__all__ = ["parse", "parse_one", "decode_document"]
 
 _HWS = " \t"
 _HEX = frozenset("0123456789abcdefABCDEF")
@@ -341,12 +341,13 @@ def _read_value(raw: str, at: int, lineno: int, path, top, stack, lines, next_i:
     )
 
 
-def parse(data, max_depth=None) -> Map:
-    """Parse a Riffle document (``bytes`` or ``str``) into a root :class:`Map`.
+def parse(data, max_depth=None) -> list:
+    """Parse a Riffle stream (``bytes`` or ``str``) into a non-empty list of root maps.
 
-    ``max_depth`` is the optional host nesting limit (``None`` means no limit). It counts every
-    explicit map or array block, including empty blocks; the implicit root map is depth zero.
-    Raises :class:`RiffleParseError` with the category and line that §9.2 and §10 require.
+    A stream without a ``---`` marker is one document. A ``---`` line trimmed to exactly three
+    hyphens starts a new document at root collection depth; see LANGUAGE_SPEC §9.2.
+    ``max_depth`` is the optional host nesting limit applied to each document
+    (``None`` means no limit).
     """
     text = decode_document(data)
     lines = text.split("\n")
@@ -359,69 +360,90 @@ def parse(data, max_depth=None) -> Map:
 
     root = Map(line=1, column=1, path=())
     stack = [_Frame("map", root, 1)]
+    documents = []
+    explicit_document = False
     nlines = len(lines)
     i = 0
     comment_depth = 0
     comment_line = 0
-    if True:
-        while i < nlines:
-            raw = lines[i]
-            lineno = i + 1
-            lead = len(raw) - len(raw.lstrip(_HWS))
-            col0 = lead + 1
-            i += 1
-            if comment_depth:
-                content = raw.strip(_HWS)
-                if content.startswith("/#"):
-                    comment_depth += 1
-                elif content == "#/":
-                    comment_depth -= 1
-                continue
-            if lead >= len(raw) or raw[lead] == "#":
-                continue
-            if raw.startswith("/#", lead):
-                comment_depth = 1
-                comment_line = lineno
-                continue
-            top = stack[-1]
-            first = raw[lead]
-            if first == "}" or first == "]":
-                if len(stack) == 1:
-                    raise RiffleParseError("UNEXPECTED_CLOSER", lineno, col0, "closing delimiter with no open collection")
-                if (first == "}") != (top.kind == "map"):
-                    raise RiffleParseError(
-                        "MISMATCHED_CLOSER", lineno, col0, "closing delimiter does not match the open collection"
-                    )
-                trailing = _first_non_ws(raw, lead + 1)
-                if trailing < len(raw):
-                    raise RiffleParseError(
-                        "TRAILING_TOKENS", lineno, trailing + 1, "text after a closing delimiter"
-                    )
-                stack.pop()
-                continue
-
-            if top.kind == "map":
-                key, intro = _read_key(raw, lead, lineno, top)
-                path = (top.value.path, key)
-                value, i, child = _read_value(raw, intro, lineno, path, top, stack, lines, i)
-                top.value.entries[key] = value
-            else:
-                path = (top.value.path, len(top.value.items))
-                value, i, child = _read_value(raw, lead, lineno, path, top, stack, lines, i)
-                top.value.items.append(value)
-            if child is not None:
-                if max_depth is not None and len(stack) > max_depth:
-                    raise RiffleParseError(
-                        "RESOURCE_LIMIT_EXCEEDED",
-                        lineno,
-                        child.value.column or 1,
-                        f"nesting exceeds the limit of {max_depth}",
-                    )
-                stack.append(child)
-
+    while i < nlines:
+        raw = lines[i]
+        lineno = i + 1
+        lead = len(raw) - len(raw.lstrip(_HWS))
+        col0 = lead + 1
+        i += 1
         if comment_depth:
-            raise RiffleParseError("UNCLOSED_COMMENT", comment_line, 1, "block comment is not closed")
-        if len(stack) > 1:
-            inner = stack[-1]
-            raise RiffleParseError("UNCLOSED_COLLECTION", inner.line, inner.value.column or 1, "collection is not closed")
-        return root
+            content = raw.strip(_HWS)
+            if content.startswith("/#"):
+                comment_depth += 1
+            elif content == "#/":
+                comment_depth -= 1
+            continue
+        if lead >= len(raw) or raw[lead] == "#":
+            continue
+        if raw.startswith("/#", lead):
+            comment_depth = 1
+            comment_line = lineno
+            continue
+        if raw.strip(_HWS) == "---":
+            if len(stack) != 1:
+                raise RiffleParseError(
+                    "UNEXPECTED_SEPARATOR", lineno, col0, "a document separator cannot appear inside a collection"
+                )
+            if explicit_document or root.entries:
+                documents.append(root)
+            root = Map(line=lineno, column=1, path=())
+            stack = [_Frame("map", root, lineno)]
+            explicit_document = True
+            continue
+        top = stack[-1]
+        first = raw[lead]
+        if first == "}" or first == "]":
+            if len(stack) == 1:
+                raise RiffleParseError("UNEXPECTED_CLOSER", lineno, col0, "closing delimiter with no open collection")
+            if (first == "}") != (top.kind == "map"):
+                raise RiffleParseError(
+                    "MISMATCHED_CLOSER", lineno, col0, "closing delimiter does not match the open collection"
+                )
+            trailing = _first_non_ws(raw, lead + 1)
+            if trailing < len(raw):
+                raise RiffleParseError(
+                    "TRAILING_TOKENS", lineno, trailing + 1, "text after a closing delimiter"
+                )
+            stack.pop()
+            continue
+
+        if top.kind == "map":
+            key, intro = _read_key(raw, lead, lineno, top)
+            path = (top.value.path, key)
+            value, i, child = _read_value(raw, intro, lineno, path, top, stack, lines, i)
+            top.value.entries[key] = value
+        else:
+            path = (top.value.path, len(top.value.items))
+            value, i, child = _read_value(raw, lead, lineno, path, top, stack, lines, i)
+            top.value.items.append(value)
+        if child is not None:
+            if max_depth is not None and len(stack) > max_depth:
+                raise RiffleParseError(
+                    "RESOURCE_LIMIT_EXCEEDED",
+                    lineno,
+                    child.value.column or 1,
+                    f"nesting exceeds the limit of {max_depth}",
+                )
+            stack.append(child)
+
+    if comment_depth:
+        raise RiffleParseError("UNCLOSED_COMMENT", comment_line, 1, "block comment is not closed")
+    if len(stack) > 1:
+        inner = stack[-1]
+        raise RiffleParseError("UNCLOSED_COLLECTION", inner.line, inner.value.column or 1, "collection is not closed")
+    documents.append(root)
+    return documents
+
+
+def parse_one(data, max_depth=None) -> Map:
+    """Parse a stream and return its only document; raises when the count is not one."""
+    documents = parse(data, max_depth)
+    if len(documents) != 1:
+        raise RiffleDocumentCountError(len(documents), 1)
+    return documents[0]

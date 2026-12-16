@@ -15,7 +15,7 @@ sys.path.insert(0, os.path.join(HERE, ".."))
 
 import run_conformance  # noqa: E402
 import run_schema_conformance  # noqa: E402
-from riffle import load_schema, parse, write  # noqa: E402
+from riffle import load_schema, parse_one as parse, write_one as write  # noqa: E402
 from test_spec_examples import BAD_SERVICE, SERVICE_SCHEMA  # noqa: E402
 
 MINI = os.path.join(HERE, "mini")

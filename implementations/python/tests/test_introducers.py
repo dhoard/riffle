@@ -4,7 +4,7 @@ import random
 
 import pytest
 
-from riffle import Arr, Map, Null, RiffleParseError, Str, get, parse, semantic_equal, write
+from riffle import Arr, Map, Null, RiffleParseError, Str, get, parse_one as parse, semantic_equal, write_one as write
 
 
 def test_value_locations_follow_the_introducer():

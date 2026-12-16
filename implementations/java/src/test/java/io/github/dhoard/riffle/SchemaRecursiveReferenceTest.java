@@ -22,7 +22,7 @@ class SchemaRecursiveReferenceTest {
         String root = array ? "type = map\nkeys {\nvalue {\n" + reference + "}\n}\n" : reference;
         RiffleSchema schema = RiffleSchema.parse(
                 "riffleSchema = 0.1.0\ndefinitions {\nnode {\n" + body + "}\n}\nroot {\n" + root + "}\n");
-        RiffleObject document = Riffle.parse(array ? "value [\n[\n= leaf\n]\n]\n" : "next {\nnext = leaf\n}\n");
+        RiffleObject document = Riffle.parseOne(array ? "value [\n[\n= leaf\n]\n]\n" : "next {\nnext = leaf\n}\n");
 
         assertThat(schema.validate(document)).isEmpty();
         assertThat(schema.applyDefaults(document)).isEqualTo(document);

@@ -42,12 +42,12 @@ class IndentationTest {
 
     @Test
     void leadingWhitespaceIsIgnoredOnEveryKindOfLine() {
-        RiffleObject canonical = Riffle.parse(CANONICAL);
-        assertThat(Riffle.parse(reindent(CANONICAL, " ", "\n"))).isEqualTo(canonical);
-        assertThat(Riffle.parse(reindent(CANONICAL, "        ", "\n"))).isEqualTo(canonical);
-        assertThat(Riffle.parse(reindent(CANONICAL, "\t\t", "\r\n"))).isEqualTo(canonical);
-        assertThat(Riffle.parse(reindent(CANONICAL, " \t \t", "\r\n"))).isEqualTo(canonical);
-        assertThat(Riffle.parse(CANONICAL.replace("\n    ", "\n"))).isEqualTo(canonical);
+        RiffleObject canonical = Riffle.parseOne(CANONICAL);
+        assertThat(Riffle.parseOne(reindent(CANONICAL, " ", "\n"))).isEqualTo(canonical);
+        assertThat(Riffle.parseOne(reindent(CANONICAL, "        ", "\n"))).isEqualTo(canonical);
+        assertThat(Riffle.parseOne(reindent(CANONICAL, "\t\t", "\r\n"))).isEqualTo(canonical);
+        assertThat(Riffle.parseOne(reindent(CANONICAL, " \t \t", "\r\n"))).isEqualTo(canonical);
+        assertThat(Riffle.parseOne(CANONICAL.replace("\n    ", "\n"))).isEqualTo(canonical);
     }
 
     @Test
@@ -58,14 +58,17 @@ class IndentationTest {
             out.append(line.isBlank() ? "" : " \t".repeat(random.nextInt(4)));
             out.append(line).append('\n');
         }
-        assertThat(Riffle.parse(out.toString())).isEqualTo(Riffle.parse(CANONICAL));
+        assertThat(Riffle.parseOne(out.toString())).isEqualTo(Riffle.parseOne(CANONICAL));
     }
 
     @Test
     void indentationDoesNotChangeLineNumbersOrPaths() {
-        RiffleValue flat = Riffle.parse("a {\nb = 1\n}\n").get("a").asObject().get("b");
-        RiffleValue indented =
-                Riffle.parse("a {\n            b = 1\n}\n").get("a").asObject().get("b");
+        RiffleValue flat =
+                Riffle.parseOne("a {\nb = 1\n}\n").get("a").asObject().get("b");
+        RiffleValue indented = Riffle.parseOne("a {\n            b = 1\n}\n")
+                .get("a")
+                .asObject()
+                .get("b");
         assertThat(indented.path()).isEqualTo(flat.path());
         assertThat(indented.location().orElseThrow().line())
                 .isEqualTo(flat.location().orElseThrow().line());
@@ -78,7 +81,7 @@ class IndentationTest {
     void reindentingAFixtureDoesNotChangeItsValue(String resource) throws Exception {
         Path path = Path.of(getClass().getClassLoader().getResource(resource).toURI());
         String document = Files.readString(path, StandardCharsets.UTF_8);
-        RiffleObject expected = Riffle.parse(document);
+        RiffleObject expected = Riffle.parseOne(document);
         Random random = new Random(resource.hashCode());
         for (int attempt = 0; attempt < 20; attempt++) {
             StringBuilder out = new StringBuilder();
@@ -92,7 +95,7 @@ class IndentationTest {
                 }
                 out.append(line).append(random.nextBoolean() ? "\n" : "\r\n");
             }
-            assertThat(Riffle.parse(out.toString())).isEqualTo(expected);
+            assertThat(Riffle.parseOne(out.toString())).isEqualTo(expected);
         }
     }
 
@@ -105,7 +108,7 @@ class IndentationTest {
     void randomIndentationNeverChangesTheValue(int seed) {
         Random random = new Random(seed);
         RiffleObject value = new RiffleRandom(random).singleLineObject();
-        String canonical = Riffle.write(value);
+        String canonical = Riffle.writeOne(value);
         StringBuilder out = new StringBuilder();
         for (String line : canonical.split("\n", -1)) {
             StringBuilder indent = new StringBuilder();
@@ -114,17 +117,17 @@ class IndentationTest {
             }
             out.append(indent).append(line).append(random.nextBoolean() ? "\n" : "\r\n");
         }
-        assertThat(Riffle.parse(out.toString())).as(out.toString()).isEqualTo(value);
+        assertThat(Riffle.parseOne(out.toString())).as(out.toString()).isEqualTo(value);
     }
 
     @Test
     void reindentedDocumentsStillWriteTheCanonicalForm() {
-        assertThat(Riffle.write(Riffle.parse(reindent(CANONICAL, "\t", "\r\n"))))
-                .isEqualTo(Riffle.write(Riffle.parse(CANONICAL)));
+        assertThat(Riffle.writeOne(Riffle.parseOne(reindent(CANONICAL, "\t", "\r\n"))))
+                .isEqualTo(Riffle.writeOne(Riffle.parseOne(CANONICAL)));
     }
 
     @Test
     void indentationInsideACommentIsIrrelevant() {
-        assertThat(Riffle.parse("  # a\n\t# b\n\nk = v\n")).isEqualTo(Riffle.parse("k = v\n"));
+        assertThat(Riffle.parseOne("  # a\n\t# b\n\nk = v\n")).isEqualTo(Riffle.parseOne("k = v\n"));
     }
 }

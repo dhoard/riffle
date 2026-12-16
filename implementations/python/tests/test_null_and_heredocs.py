@@ -18,9 +18,9 @@ from riffle import (
     get,
     is_null,
     load_schema,
-    parse,
+    parse_one as parse,
     semantic_equal,
-    write,
+    write_one as write,
 )
 
 

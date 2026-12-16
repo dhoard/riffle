@@ -19,7 +19,8 @@ Schema validation is specified separately by [`SCHEMA_SPEC.md`](SCHEMA_SPEC.md),
 
 Core properties:
 
-- The document root is an **implicit, insertion-ordered map** of string keys to values.
+- A **stream** is one or more documents. A line whose content is exactly `---`, in normal mode at root collection depth, starts a new document (§9.2). A stream with no such line is one document; empty input is one empty document.
+- The root of every document is an **implicit, insertion-ordered map** of string keys to values.
 - Every value starts with one of six **value introducers**, and that first character alone selects how the rest of the value is read: `=` literal text, `"` an explicit escaped string, `~` explicit null, `{` a map, `[` an array, and `<` a literal heredoc. A map entry is a key, a required space or tab, and a value. An array element is a value alone at the start of its line. Map entries and array elements share one value grammar.
 - A map member occupies **one logical line**, except that a collection or heredoc value spans its own block of subsequent lines. An array holds one value per logical line, except that a collection or heredoc element spans its own block.
 - `{` and `[` open map and array blocks, closed on separate lines by `}` and `]`. Every collection, empty or nonempty, uses these block openers; there are no inline collection forms. Indentation and trailing horizontal whitespace have no syntactic significance outside heredocs (§4).
@@ -330,7 +331,7 @@ Because the closer decides how content lines are read, a parser locates the clos
 
 ### 6.1 Map form
 
-A root document consists of zero or more map entries. A nested map is opened with `{` and closed with `}`. Every entry is a key followed by the required separating horizontal whitespace and a value that starts with a value introducer:
+A document root consists of zero or more map entries. A nested map is opened with `{` and closed with `}`. Every entry is a key followed by the required separating horizontal whitespace and a value that starts with a value introducer:
 
 ```riffle
 name = value
@@ -497,6 +498,8 @@ Important: `name = hello #world` has the string value `hello #world`, because a 
 This grammar describes the syntactic structure of the physical lines that remain after the scanner of §9.1 has consumed comments. It is intentionally line-oriented rather than pretending the language is whitespace-delimited. `EOL` is LF, CRLF, or end-of-file, as appropriate. `HWS1` is one or more spaces/tabs and `HWS0` is zero or more. `ASCII_LETTER` is an ASCII letter, `ASCII_DIGIT` an ASCII digit, `DQUOTE` the quotation mark `"`, and `TAB` the horizontal tab. Additional lexical and semantic constraints in §§3–8 are normative.
 
 ```ebnf
+Stream         = [ Separator ], Document, { Separator, Document } ;
+Separator      = "---" ;
 Document       = MapBody ;
 MapBody        = { MapEntry } ;
 ArrayBody      = { ArrayElement } ;
@@ -518,7 +521,7 @@ HWS1           = ( " " | TAB ), HWS0 ;
 HWS0           = { " " | TAB } ;
 ```
 
-`AssociatedBody` is present only for a map, an array, or a heredoc, and consumes the matching physical lines including the closer, even when a collection has zero children; a map body is a `MapBody` and an array body is an `ArrayBody`. Literal text, escaped strings, and null have no associated body, and the implicit root has no closer. `LiteralFragment` is the literal text of §5.1 and `QuotedInterior` the escaped-string interior of §5.2. Blank and comment lines are handled in normal mode and are not entries; comments are not tokens in the value grammar. Trailing horizontal whitespace is permitted after every complete production; `=` followed only by horizontal whitespace is the empty string, not an empty fragment. The heredoc body lines are read by the heredoc scanner (§5.3, §9.2.3), not by this grammar. `Key` is the key alphabet of §6.2, which excludes every value introducer, so a quoted spelling is never a key. The document root is an implicit map, not an explicit root entry. The scanner, context, and heredoc body rules below are normative.
+`AssociatedBody` is present only for a map, an array, or a heredoc, and consumes the matching physical lines including the closer, even when a collection has zero children; a map body is a `MapBody` and an array body is an `ArrayBody`. Literal text, escaped strings, and null have no associated body, and the implicit root has no closer. `LiteralFragment` is the literal text of §5.1 and `QuotedInterior` the escaped-string interior of §5.2. Blank and comment lines are handled in normal mode and are not entries; comments are not tokens in the value grammar. Trailing horizontal whitespace is permitted after every complete production; `=` followed only by horizontal whitespace is the empty string, not an empty fragment. The heredoc body lines are read by the heredoc scanner (§5.3, §9.2.3), not by this grammar. `Key` is the key alphabet of §6.2, which excludes every value introducer, so a quoted spelling is never a key. The document root is an implicit map, not an explicit root entry. A `Separator` is recognized only in normal mode at root collection depth, with leading and trailing horizontal whitespace stripped; the scanner, context, and heredoc body rules below are normative and define its exact effect on document boundaries.
 
 ### 9.1 Parser algorithm (normative behavior)
 
@@ -530,52 +533,59 @@ A conforming parser can be implemented as a single line scanner plus a stack. Th
 
 A heredoc opener inside a block comment is commented-out text, and a `/#` line inside a heredoc is content. Block comments therefore cannot be removed in a separate pass before parsing.
 
-1. Decode UTF-8 and check the whole document against the document-level rules of §4 item 10 (§9.2). Then split physical lines, removing the CR of CRLF, and track original line/column positions.
-2. Start in normal mode with a root map context.
-3. For each line in normal mode, skip blank and line-comment lines; a comment line is one whose first non-whitespace character is `#` (§8.1). On a line whose first non-whitespace characters are `/#`, enter block-comment mode until the nesting depth returns to zero; a document that ends first fails with `UNCLOSED_COMMENT`.
-4. In a map context, locate the first value introducer on the line, validate the key before it and check for a duplicate, and then require the separating horizontal whitespace. In an array context, do not scan for a key: the line must begin with a value introducer or be a collection closer. Then invoke the same value classifier at that introducer.
-5. If the value is a heredoc opener, validate the delimiter, scan for the closer, read the body, and complete the entry or element. A document that ends first fails with `UNTERMINATED_STRING`.
-6. If the value starts a collection block (`{` or `[`), validate that its opener ends the line, insert its collection node at that position, and push its map/array context, whether the block is empty or will hold entries. Do not complete the parent entry a second time when closing the block.
-7. On a standalone matching closer, pop the current context. Reject mismatched and root-level closers.
-8. At EOF, require the stack to contain only the root map context.
-9. Every character of a line must be consumed by its entry, element, closer, or comment. A key alphabet fault fails before its value is parsed, because step 4 reads the key first.
+1. Decode UTF-8 and check the whole stream against the document-level rules of §4 item 10 (§9.2). Then split physical lines, removing the CR of CRLF, and track original line/column positions.
+2. Start in normal mode with a root map document context and an empty document list.
+3. For each line in normal mode, skip blank and line-comment lines; a comment line is one whose first non-whitespace character is `#` (§8.1). On a line whose first non-whitespace characters are `/#`, enter block-comment mode until the nesting depth returns to zero; a stream that ends first fails with `UNCLOSED_COMMENT`.
+4. If the line content is exactly `---`, apply the document-separator rule of §9.2: at root depth it completes the current document when required and starts a new root map document; inside a collection it reports `UNEXPECTED_SEPARATOR`.
+5. In a map context, locate the first value introducer on the line, validate the key before it and check for a duplicate, and then require the separating horizontal whitespace. In an array context, do not scan for a key: the line must begin with a value introducer or be a collection closer. Then invoke the same value classifier at that introducer.
+6. If the value is a heredoc opener, validate the delimiter, scan for the closer, read the body, and complete the entry or element. A stream that ends first fails with `UNTERMINATED_STRING`.
+7. If the value starts a collection block (`{` or `[`), validate that its opener ends the line, insert its collection node at that position, and push its map/array context, whether the block is empty or will hold entries. Do not complete the parent entry a second time when closing the block.
+8. On a standalone matching closer, pop the current context. Reject mismatched and root-level closers.
+9. At EOF, require the stack to contain only the root map context, complete the current document, and finish the stream.
+10. Every character of a line must be consumed by its entry, element, closer, separator, or comment. A key alphabet fault fails before its value is parsed, because step 5 reads the key first.
 
 These steps describe the shape of a parser. §9.2 states the exact procedure that decides which fault a parser reports.
 
 ### 9.2 Line processing and fault order (normative)
 
-A document can hold several faults at once. A parser MUST report the fault that the procedure below meets first, with the category it names and the line that §10 gives for that category. An implementation MAY use any internal design, such as decoding or splitting the whole document first, as long as it reports the same category and line as this procedure.
+A stream can hold several faults at once. A parser MUST report the fault that the procedure below meets first, with the category it names and the line that §10 gives for that category. An implementation MAY use any internal design, such as decoding or splitting the whole stream first, as long as it reports the same category and line as this procedure.
 
 **Terms.**
 
 - A **line** is the text of one physical line without its terminator (§4 items 2 and 9).
 - The **content** of a line is the line with its leading and trailing horizontal whitespace removed.
+- A **document separator** is a normal-mode line whose content is exactly `---`. It is recognized at root collection depth only.
 
-**Document check.** Before any line is read, the whole document is checked against the document-level rules of §4 item 10 in three passes. Each pass looks for one kind of fault in the whole document, and the first pass that finds one reports the first such fault in the document:
+**Stream check.** Before any line is read, the whole stream is checked against the document-level rules of §4 item 10 in three passes. Each pass looks for one kind of fault in the whole stream, and the first pass that finds one reports the first such fault in the stream:
 
 1. `INVALID_UTF8`: a malformed UTF-8 sequence, an encoded surrogate code point, or an unpaired surrogate in host-language text.
 2. `INVALID_LINE_ENDING`: a CR that is not immediately followed by LF.
-3. `INVALID_CHARACTER`: a `U+FEFF` that is not the first character of the document.
+3. `INVALID_CHARACTER`: a `U+FEFF` that is not the first character of the stream.
 
-A document-level fault is therefore reported before every other fault, wherever each one is: a document whose line 1 is `}` and whose line 2 holds malformed UTF-8 is `INVALID_UTF8` at line 2. Among document-level faults the pass decides, not the position: a stray `U+FEFF` on line 1 and malformed UTF-8 on line 3 is `INVALID_UTF8` at line 3. The passes match what a strict decoder, a line splitter, and a character search do when run in that order. The rest of this procedure never meets a document-level fault.
+A document-level fault is therefore reported before every other fault, wherever each one is: a stream whose line 1 is `}` and whose line 2 holds malformed UTF-8 is `INVALID_UTF8` at line 2. Among document-level faults the pass decides, not the position: a stray `U+FEFF` on line 1 and malformed UTF-8 on line 3 is `INVALID_UTF8` at line 3. The passes match what a strict decoder, a line splitter, and a character search do when run in that order. The rest of this procedure never meets a document-level fault.
 
-**Document start.** A `U+FEFF` that is the first character of the document is removed before line 1 is read. It changes no line number.
+**Stream start.** A `U+FEFF` that is the first character of the stream is removed before line 1 is read. It changes no line number.
 
 **Normal mode.** Each line is processed in order:
 
 1. An empty content is a blank line and is skipped.
 2. A content that starts with `#` is a line comment, including one that starts with `#/`. It is skipped.
 3. A content that starts with `/#` opens a block comment. Enter block-comment mode at depth 1. This line is the outermost opener.
-4. A content that starts with `}` or `]` is a **closer line**, in a map, an array, or at the root alike. A line whose content starts with one of these characters is never an entry or an element. In order:
+4. A content that is exactly `---` is a **document separator**. It is recognized before any entry or closer scan. If a collection is open (the innermost context is not the root map), report `UNEXPECTED_SEPARATOR` at this line. Otherwise:
+   - Before the first separator of the stream, the current root map is the first document. If it has any entries, it is completed; if it is empty because only blank and comment lines preceded the separator, it is discarded as preamble. The separator starts a new explicit document.
+   - After a document has been started explicitly, the separator always completes the current document, even when it is empty, and starts a new document with a fresh root map, duplicate-key state, and depth zero.
+   - A leading separator therefore does not create an empty document before it; consecutive separators produce empty documents between them; and a trailing separator starts an empty final document.
+   - Every document root, duplicate-key set, and nesting-depth counter is independent. The stream always contains at least one completed document.
+5. A content that starts with `}` or `]` is a **closer line**, in a map, an array, or at the root alike. A line whose content starts with one of these characters is never an entry or an element. In order:
    1. With no open collection, report `UNEXPECTED_CLOSER`.
    2. If the delimiter does not close the innermost open collection, report `MISMATCHED_CLOSER`.
    3. If the content holds anything after the delimiter, report `TRAILING_TOKENS`.
    4. Otherwise close the innermost collection. It becomes the value of the entry or element that opened it.
-5. Any other content is an entry in a map context (the root or a nested map) and an element in an array context. An entry is a key and its value introducer (§9.2.1), with the value classifier applied at that introducer. An element is the whole content, classified by the same procedure from its first character (§9.2.2).
+6. Any other content is an entry in a map context (the root or a nested map) and an element in an array context. An entry is a key and its value introducer (§9.2.1), with the value classifier applied at that introducer. An element is the whole content, classified by the same procedure from its first character (§9.2.2).
 
-When the document ends in normal mode with a collection still open, report `UNCLOSED_COLLECTION`.
+When the stream ends in normal mode with a collection still open, report `UNCLOSED_COLLECTION`. Otherwise the current root map completes the final document. `---` inside a heredoc body or block comment is not a separator, because those modes do not run the normal-mode separator rule.
 
-**Block-comment mode.** Each line is processed in order. If its content starts with `/#`, the depth increases by one. Otherwise, if its content is exactly `#/`, the depth decreases by one. When the depth reaches zero, normal mode resumes on the next line. When the document ends in this mode, report `UNCLOSED_COMMENT`.
+**Block-comment mode.** Each line is processed in order. If its content starts with `/#`, the depth increases by one. Otherwise, if its content is exactly `#/`, the depth decreases by one. When the depth reaches zero, normal mode resumes on the next line. When the stream ends in this mode, report `UNCLOSED_COMMENT`.
 
 #### 9.2.1 Keys and entry delimiters
 
@@ -653,7 +663,7 @@ Normal mode then resumes on the line after the closer.
 
 ## 10. Error contract
 
-A parser MUST fail the whole document on invalid syntax. It MUST NOT silently ignore malformed lines, normalize invalid values into strings, or accept only a prefix of a line.
+A parser MUST fail the whole stream on invalid syntax. It MUST NOT silently ignore malformed lines, normalize invalid values into strings, or accept only a prefix of a line.
 
 Every parse error MUST report a stable category from the table below, and a 1-based line and column. The **category** and the **line** are normative: for a given document, every conforming parser reports the same category (§9.2) and the same line (the table below). When a key or element is involved, the diagnostic SHOULD include its path. Column values MUST be deterministic for a given implementation and input, and SHOULD point at the first character of the offending token or the expected position. The column counting unit, the exact message wording, and the source-name format are implementation-specific. Diagnostic messages MUST NOT contain scalar values, because configuration files can hold secrets. They MAY name keys, paths, categories, expected forms, and locations.
 
@@ -663,7 +673,7 @@ The following categories, triggering conditions, and reported lines are normativ
 | --- | --- | --- |
 | `INVALID_UTF8` | Malformed UTF-8, an encoded surrogate code point, or an unpaired surrogate in decoded text | The line holding the offending bytes or code unit |
 | `INVALID_LINE_ENDING` | A carriage return not followed by a line feed | The line holding the CR |
-| `INVALID_CHARACTER` | A control character where §5 forbids one, or a literal `U+FEFF` outside the document start | The line holding the character |
+| `INVALID_CHARACTER` | A control character where §5 forbids one, or a literal `U+FEFF` outside the stream start | The line holding the character |
 | `INVALID_ESCAPE` | An unsupported escape in an escaped string, a malformed `\uXXXX`, an isolated surrogate escape, or `\u0000` | The line of the escaped string |
 | `UNTERMINATED_STRING` | An escaped string has no unescaped closing quote on its line, or a heredoc has no closer | The line of the opening quote; for a heredoc, the line of its opener |
 | `INVALID_INDENTATION` | A heredoc content line does not begin with the closer's indentation | The content line |
@@ -672,10 +682,11 @@ The following categories, triggering conditions, and reported lines are normativ
 | `TRAILING_TOKENS` | Characters remain after a complete null, escaped string, collection opener, heredoc delimiter, or closer, other than horizontal whitespace | The line holding them |
 | `INVALID_VALUE` | An array element does not start with a value introducer; `=` is followed by a character other than a space or tab (including every retired operator such as `=~`, `={`, `=[`, and `=<`); or a heredoc opener lacks its separator or a valid delimiter (including `<<`) | The line of the value |
 | `DUPLICATE_KEY` | The same key appears twice in one map | The line of the later key |
+| `UNEXPECTED_SEPARATOR` | A line whose content is exactly `---` appears while a collection is open | The separator line |
 | `UNEXPECTED_CLOSER` | A closing delimiter has no open collection | The closer line |
 | `MISMATCHED_CLOSER` | A closing delimiter does not match the open collection | The closer line |
-| `UNCLOSED_COLLECTION` | The document ended inside a collection | The line of the opener of the **innermost** open collection |
-| `UNCLOSED_COMMENT` | The document ended inside a block comment | The line of the **outermost** open `/#` |
+| `UNCLOSED_COLLECTION` | The stream ended inside a collection | The line of the opener of the **innermost** open collection |
+| `UNCLOSED_COMMENT` | The stream ended inside a block comment | The line of the **outermost** open `/#` |
 | `RESOURCE_LIMIT_EXCEEDED` | A host-configured nesting limit in §12 was exceeded | The line of the opener of the first collection that exceeds the limit |
 
 **Fault precedence.** §9.2 decides which fault is reported. These consequences of it are stated here because they are easy to get wrong:
@@ -686,8 +697,9 @@ The following categories, triggering conditions, and reported lines are normativ
 4. **Escaped-string boundary, then interior, then trailing text.** Within one escaped string the closing quote is located first, so a missing closer is `UNTERMINATED_STRING` even when the interior also holds an invalid escape. The interior is then validated before what follows the closing quote, so `INVALID_ESCAPE` or `INVALID_CHARACTER` is reported before `TRAILING_TOKENS`.
 5. **Closer kind before trailing text.** On a closer line, `UNEXPECTED_CLOSER` and `MISMATCHED_CLOSER` precede `TRAILING_TOKENS`, so `} x` at the root is `UNEXPECTED_CLOSER`, and `} x` inside an array is `MISMATCHED_CLOSER`.
 6. **Heredoc content.** An unterminated heredoc is reported before any token-level fault on its content lines. Within one content line, `INVALID_CHARACTER` precedes `INVALID_INDENTATION` (§5.3).
+7. **Separator recognition.** A separator is recognized before any entry, key, or closer scan on that line. A `---` content inside an open collection reports `UNEXPECTED_SEPARATOR` at its line rather than being parsed as an entry; a malformed line before a later separator is still reported first in scan order.
 
-These rules fix only which category is reported. A parser still fails the whole document whenever any of them applies.
+These rules fix only which category is reported. A parser still fails the whole stream whenever any of them applies.
 
 ### 10.1 Path syntax
 
@@ -749,6 +761,7 @@ Canonical output bytes MUST be:
 - Indented with exactly four spaces (`U+0020`) per collection nesting level.
 - A final LF after the last nonempty line; an empty document serializes to zero bytes.
 - Free of comments, and of blank lines other than those inside a heredoc; neither is part of the value.
+- A stream of one document is exactly that document's canonical bytes, with no separator. A stream of two or more documents emits a `---` line and LF before every document, including the first. A stream with zero documents is not representable and a serializer MUST reject an empty document list.
 
 ### 11.2 Value rendering
 
@@ -815,14 +828,14 @@ Canonical output bytes MUST be:
 - Every literal `U+FEFF` in a string is emitted as `\uFEFF` in an escaped string; a key cannot hold one (§6.2).
 - A serializer MUST reject a value tree that no conforming document can hold. This includes a key outside the alphabet of §6.2, and a string or key that holds `U+0000` or an unpaired surrogate. An implementation MAY instead make such a tree impossible to construct. Either way, it MUST NOT emit output for that tree.
 - Canonical output MUST reparse to an equal semantic value tree, MUST be byte-idempotent, and MUST be identical in every conforming implementation. Serialization MUST NOT change kind, order, or text. Map equality ignoring entry order does not permit a serializer to sort entries.
-- The root is a map; a serializer MUST reject an array root rather than emit a document that cannot be reparsed.
+- The root of every document is a map; a serializer MUST reject an array root rather than emit a document that cannot be reparsed.
 - A serializer MUST accept any value tree that fits available memory. When a caller supplies a nesting limit, the serializer MUST reject a tree deeper than that limit, counting every explicit map or array block including empty blocks (§12).
 
 ## 12. Resource limits
 
 Riffle 0.1.0 has no portable nesting limit. A parser and a canonical serializer MUST accept collections nested as deeply as available memory permits, and MUST traverse them without recursion that can exhaust the host stack.
 
-A host MAY supply an optional maximum nesting depth. The limit counts **every explicit map or array block** between the implicit root map and a value, including empty blocks and blocks whose bodies hold only comments or blank lines. The implicit root map itself is depth zero; a string, null, heredoc, comment, or blank line does not increment collection depth. A document that exceeds a configured limit MUST be rejected with `RESOURCE_LIMIT_EXCEEDED`, and a serializer given the same limit MUST reject a deeper value tree. The same counting rule applies in depth helpers, native conversions, and schema/default-materialization paths wherever the configured depth contract applies. The way a host supplies and enforces that limit is outside the portable syntax contract.
+A host MAY supply an optional maximum nesting depth. The limit applies independently to each document in a stream and resets at every `---` separator. It counts **every explicit map or array block** between the implicit root map and a value, including empty blocks and blocks whose bodies hold only comments or blank lines. The implicit root map itself is depth zero; a string, null, heredoc, comment, blank line, or separator does not increment collection depth. A document that exceeds a configured limit MUST be rejected with `RESOURCE_LIMIT_EXCEEDED`, and a serializer given the same limit MUST reject a deeper value tree. The same counting rule applies in depth helpers, native conversions, and schema/default-materialization paths wherever the configured depth contract applies. The way a host supplies and enforces that limit is outside the portable syntax contract.
 
 A parser checks the limit at each collection opener (`{` or `[` that ends its line), including an empty or comment-only block, and validates opener-line syntax before the depth check. A serializer counts and rejects the same blocks, including an in-memory empty collection, so parser and writer agree. With a limit of 1, a top-level empty map or array is allowed, while `a {` + `b {` + `}` + `}` and the same block with a comment-only body are rejected at line 2; a nested scalar or null at that depth is still valid. With a limit of 2, the nested empty block is valid. The error is reported at the opener of the first collection whose depth exceeds the limit (§10).
 
@@ -1020,6 +1033,12 @@ In the inputs, `\n` separates lines. Each row gives the required category and th
 | `x = a\nx =@bad` | `DUPLICATE_KEY` | 2 | The key is read before the value (§10) |
 | `# a<U+FEFF>b` | `INVALID_CHARACTER` | 1 | Document-level rules apply inside comments (§4 item 10) |
 | `}\n<malformed UTF-8>` | `INVALID_UTF8` | 2 | Document-level faults precede every other fault (§9.2) |
+| `a = 1\n---\nb = 2` | — | — | Valid stream of two documents |
+| `---\na = 1`, `a = 1\n---` | — | — | Valid: a leading marker does not add an empty document; a trailing marker yields an empty final document |
+| `x < EOF\n---\nEOF\n---\ny = 1` | — | — | Valid: `---` in heredoc content is data; the later `---` separates documents |
+| `m {\n    ---\n}` | `UNEXPECTED_SEPARATOR` | 2 | A separator cannot appear inside an open collection |
+| `--- # note\na = 1` | `MISSING_ENTRY_DELIMITER` | 1 | Trailing text means the line is not a separator |
+| `---\n<U+FEFF>a = 1` | `INVALID_CHARACTER` | 2 | A BOM is legal only at the start of the stream |
 | `a = x<U+FEFF>\nb = <malformed UTF-8>` | `INVALID_UTF8` | 2 | Malformed UTF-8 precedes a stray `U+FEFF`, wherever each is (§9.2) |
 | `// comment` or `/* comment */` | `MISSING_ENTRY_DELIMITER` | 1 | `//` and `/* */` are not comment syntax |
 
@@ -1053,7 +1072,7 @@ A 0.1.0 implementation is conformant when it:
 3. Preserves exact string text, explicit null kind and presence, map insertion order, and array order.
 4. Accepts exactly the forms of §13 for every interpretation it offers, and reports the categories of §13.3.
 5. Reports, for every invalid document, the category that §9.2 selects and the line that §10 gives for it; produces deterministic columns; and never includes scalar values in a diagnostic.
-6. Implements literal heredocs exactly as specified in §5.3, and the three scanner modes and the line processing of §9.1 and §9.2.
+6. Implements literal heredocs exactly as specified in §5.3, document separators and streams of one or more documents, and the three scanner modes and line processing of §9.1 and §9.2.
 7. Passes every case of the conformance suite in `conformance/`, which is part of this contract.
 8. Can serialize any supported semantic value tree into the exact bytes of §11, rejects a tree that no document can hold, and parses its output into an equal tree.
 9. Honors host-configured resource limits as described in §12.

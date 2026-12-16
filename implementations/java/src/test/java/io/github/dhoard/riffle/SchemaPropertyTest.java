@@ -176,7 +176,7 @@ class SchemaPropertyTest {
 
             for (RiffleProblem problem : problems) {
                 assertThat(resolves(document, problem.path()))
-                        .as("path %s of %s", problem.path(), Riffle.write(document))
+                        .as("path %s of %s", problem.path(), Riffle.writeOne(document))
                         .isTrue();
                 assertThat(problem.reason()).isNotBlank();
             }
@@ -192,7 +192,7 @@ class SchemaPropertyTest {
             RiffleObject document = new RiffleRandom(random).object();
 
             assertThat(schema.validate(document))
-                    .as("document %s", Riffle.write(document))
+                    .as("document %s", Riffle.writeOne(document))
                     .isEmpty();
             assertThat(schema.applyDefaults(document)).isEqualTo(document);
         }
@@ -211,14 +211,14 @@ class SchemaPropertyTest {
                     catchThrowableOfType(RiffleValidationException.class, () -> schema.applyDefaults(document));
             if (failure != null) {
                 assertThat(failure.problems())
-                        .as("rejected %s", Riffle.write(document))
+                        .as("rejected %s", Riffle.writeOne(document))
                         .isNotEmpty();
                 continue;
             }
             RiffleObject once = schema.applyDefaults(document);
 
             assertThat(schema.validate(once))
-                    .as("filled %s", Riffle.write(once))
+                    .as("filled %s", Riffle.writeOne(once))
                     .isEmpty();
             assertThat(schema.applyDefaults(once)).isEqualTo(once);
             if (!once.equals(document)) {
@@ -244,7 +244,8 @@ class SchemaPropertyTest {
                 continue;
             }
             checked++;
-            assertThat(schema.validate(Riffle.parse(Riffle.write(document)))).isEmpty();
+            assertThat(schema.validate(Riffle.parseOne(Riffle.writeOne(document))))
+                    .isEmpty();
         }
 
         assertThat(checked).as("documents that satisfied the schema").isPositive();
@@ -294,7 +295,7 @@ class SchemaPropertyTest {
         }
         document.append("    = 1\n]\n");
 
-        List<RiffleProblem> problems = schema.validate(Riffle.parse(document.toString()));
+        List<RiffleProblem> problems = schema.validate(Riffle.parseOne(document.toString()));
 
         // `1` is the same decimal as the `1.0` at element 1 (line 3), and nothing else repeats
         assertThat(problems)

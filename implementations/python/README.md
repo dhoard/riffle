@@ -16,10 +16,10 @@ implementations in this repository (Java, Python, Go, Rust) and implements the s
 ```python
 import riffle
 
-doc = riffle.parse(b"port = 8080\nnullable ~\n")
+doc = riffle.parse_one(b"port = 8080\nnullable ~\n")
 riffle.as_int64(riffle.get(doc, "/port"))      # 8080
 riffle.is_null(riffle.get(doc, "/nullable"))   # True
-riffle.write(doc)                              # b"port = 8080\nnullable ~\n"
+riffle.write_one(doc)                          # b"port = 8080\nnullable ~\n"
 
 schema = riffle.load_schema(b"""
 riffleSchema = 0.1.0
@@ -40,7 +40,7 @@ root {
 }
 """)
 schema.validate(doc)                           # [] when valid
-schema.apply_defaults(riffle.parse(b"port = 8080\n"))
+schema.apply_defaults(riffle.parse_one(b"port = 8080\n"))
 ```
 
 ## Value model and API
@@ -52,15 +52,18 @@ which is ignored by `semantic_equal`.
 
 Public exports include:
 
-- Parsing and writing: `parse(data, max_depth=None)` (bytes or text), `write(tree)`, `write_text(tree)`.
+- Parsing and writing: `parse(data, max_depth=None)` returns a non-empty list of documents (bytes or text); `parse_one` requires exactly one; `write(documents)`, `write_text(documents)` take a non-empty list; `write_one`/`write_one_text` serialize one document. A standalone `---` line separates documents at root depth; it is content inside heredocs and block comments.
 - Paths: `parse_path`, `render_path`, `resolve`, `get`, `find`, `exists`.
 - Typed interpretations: `interpret_int32`, `interpret_int64`, `interpret_decimal`,
   `interpret_boolean`, `as_string`, `as_int32`, `as_int64`, `as_decimal`, `as_boolean`, `as_map`,
   `as_array`, `is_null`, `as_null`, and the normalized exact `RDecimal`.
-- Schemas: `load_schema`, `load_schema_document`, `parse_with_schema`, `Schema`, `Problem`, and the
-  embedded `META_SCHEMA_TEXT`.
-- Errors: `RiffleError`, `RiffleParseError`, `RiffleAccessError`, `RiffleWriteError`,
-  `RiffleSchemaError`, `RiffleValidationError`, `PatternError`.
+- Schemas: `load_schema`, `load_schema_document`, `parse_with_schema`, `Schema`, `Problem`,
+  `DocumentProblem`, `validate_documents`, `apply_defaults_documents`, and the embedded
+  `META_SCHEMA_TEXT`. Stream helpers accept one schema, a positional schema list, or a
+  `(index, document)` selector; problems carry the zero-based document index.
+- Errors: `RiffleError`, `RiffleParseError`, `RiffleAccessError`, `RiffleDocumentCountError`,
+  `RiffleConfigurationError`, `RiffleWriteError`, `RiffleSchemaError`, `RiffleValidationError`,
+  `RiffleStreamValidationError`, `PatternError`.
 
 Validation never inserts defaults and never mutates the input; `Schema.apply_defaults` validates
 first, then returns a new tree with absent optional members filled in declaration order. A loaded
@@ -73,7 +76,7 @@ first, then returns a new tree with absent optional members filled in declaratio
 - There is no nesting limit unless the caller passes `max_depth` to `parse`, `write`, or
   `apply_defaults`. A supplied limit counts every explicit map or array block, including empty
   blocks; the implicit root map is depth zero, and strings, nulls, heredocs, and comments do not
-  count.
+  count. In a stream the limit applies per document and resets at each `---` separator.
 
 ## Build, test and conformance
 

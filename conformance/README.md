@@ -51,6 +51,10 @@ fields:
 | `write-invalid` | A value tree that no document can hold is refused (spec §11.2, §12) | `tree` | `options` |
 | `path-valid` | A path parses to these segments and renders back to the same text (spec §10.1) | `path`, `segments` | |
 | `path-invalid` | A path is refused with this access category (spec §10.1, §13.3) | `path`, `error` | |
+| `stream-valid` | A stream parses to the listed documents, writes canonical bytes, and reads back | `input`, `expectedCanonical`, `documents` | `options`, `encoding` |
+| `stream-invalid` | A stream is rejected with one category at one line | `input`, `errorCategory`, `errorLine` | `options`, `encoding` |
+| `stream-write` | A list of document trees serializes to exact bytes | `trees`, `expectedCanonical` | `options` |
+| `stream-write-invalid` | A document stream that cannot be serialized is refused | `trees` | `options` |
 
 | Field | Meaning |
 | --- | --- |
@@ -63,6 +67,8 @@ fields:
 | `semantics` | Leaf assertions on the parsed tree; `[]` means no assertions beyond canonical bytes |
 | `accessors` | Value-interpretation and path-resolution assertions (spec §10.1, §13) |
 | `tree` | A value tree in the notation below |
+| `trees` | A JSON array of value trees, one per document; an empty array is an unrepresentable stream |
+| `documents` | For `stream-valid`, a non-empty array of objects with optional `semantics` and `accessors` arrays, one per document in order |
 | `segments` | The segments of a parsed path, in order: `{"key": "<text>"}` or `{"index": "<decimal>"}` |
 | `error` | For `path-invalid`, `INVALID_PATH` or `OUT_OF_RANGE` |
 
@@ -152,9 +158,9 @@ endings, strip a BOM, or trim whitespace in this directory.
 
 The Java runner passes fixture paths to `Riffle.parse(Path, options)`, which performs strict UTF-8
 decoding. Implementations that parse from strings or readers must also reject unpaired
-surrogates as specified in §3.1. Spec §9.2 checks the whole document for malformed UTF-8, a lone
+surrogates as specified in §3.1. Spec §9.2 checks the whole stream for malformed UTF-8, a lone
 CR, and a misplaced BOM, in that order, before any line is read, so any of these faults wins
-over every other fault in the document.
+over every other fault in the stream.
 
 ## Required implementation behavior
 
@@ -178,6 +184,20 @@ with `expectedCanonical`, then parse the output and compare it with the tree. Fo
 
 For every `path-valid` case, parse the path, compare its segments, and render it back to the same
 text. For every `path-invalid` case, refuse the path with the exact `error` category.
+
+For every `stream-valid` case, parse the input into a non-empty list of root maps, require the
+document count to equal the `documents` array length, write the list with the stream serializer,
+compare bytes exactly with `expectedCanonical`, reparse and compare each document semantically,
+write the reparsed list again for byte idempotence, and check each document's `semantics` and
+`accessors`. For every `stream-invalid` case, the whole stream is rejected with the exact
+`errorCategory` at the stream-global `errorLine`. For every `stream-write` case, build the `trees`,
+serialize the list, compare bytes exactly, and reparse to compare each document. For every
+`stream-write-invalid` case, refuse the list; an empty `trees` array is the canonical example.
+
+A single-document `valid` or `write` case is still exactly one document. The stream expectations
+use `---` document separators as specified in LANGUAGE_SPEC.md §9.2 and §11.1. Line numbers in
+stream cases are stream-global: the separators count as physical lines, and a `U+FEFF` is a BOM
+only at the first character of the stream, not of each document.
 
 Every implementation should also demonstrate:
 

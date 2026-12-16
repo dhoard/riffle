@@ -218,7 +218,7 @@ func buildTree(node any, context string) (Value, error) {
 
 func writeTreeTo(t *testing.T, tree Value, opts []Options) ([]byte, error) {
 	t.Helper()
-	return Write(tree, opts...)
+	return WriteOne(tree, opts...)
 }
 
 func equalBytes(a, b []byte) bool {

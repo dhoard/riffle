@@ -221,16 +221,18 @@ note ~
 3. Check that every value's first character is one of `=`, `"`, `~`, `{`, `[`, `<`, with a space
    before it, and that every heredoc has a space after `<`.
 4. Parse the file, and validate it if it has a schema. Parsing alone misses the silent mistakes above.
+5. Remember that `riffle.parse` returns a list of documents. A file with `---` lines holds several documents; use `parse_one` only when exactly one is expected. A `---` line is content inside a heredoc or block comment.
 
 With the Python library installed, or with `PYTHONPATH=implementations/python` from the repository root:
 
 ```python
 import pathlib, riffle
 
-doc = riffle.parse(pathlib.Path("config.riffle").read_bytes())
+documents = riffle.parse(pathlib.Path("config.riffle").read_bytes())
 schema = riffle.load_schema(pathlib.Path("config.schema.riffle").read_bytes())
-for problem in schema.validate(doc):
-    print(problem)
+for document in documents:
+    for problem in schema.validate(document):
+        print(problem)
 ```
 
 Parse errors include a code and a line. Common ones:
@@ -239,6 +241,7 @@ Parse errors include a code and a line. Common ones:
 | --- | --- |
 | `MISSING_ENTRY_DELIMITER` | No value form on the line (`key: value`), or no space between the key and its value (`key=x`, `key{`) |
 | `UNEXPECTED_CLOSER` | A `}` or `]` with nothing open, often after writing `key = {` for a map |
+| `UNEXPECTED_SEPARATOR` | A standalone `---` line inside an open map or array |
 | `INVALID_KEY` | Illegal character in a key, a quoted key, or a value with no key at the root |
 | `INVALID_VALUE` | Old `=~`, `={`, `=[` or `=<`; no space after `=` or `<`; an array element without a value form |
 | `TRAILING_TOKENS` | Text after `~`, an escaped string, a heredoc word, or a collection opener such as `{}` or `[]` |

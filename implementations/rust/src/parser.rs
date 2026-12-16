@@ -1,7 +1,6 @@
 use crate::errors::ParseError;
 use crate::path::Segment;
 use crate::value::{Doc, NodeId, NodeKind, Value};
-use std::sync::Arc;
 
 fn parse_error(category: &str, line: usize, column: usize, reason: &str) -> ParseError {
     ParseError {
@@ -585,24 +584,50 @@ fn read_value(
     }
 }
 
-/// Parses a Riffle document from raw bytes into a root map.
-pub fn parse(data: &[u8]) -> Result<Value, ParseError> {
+/// Parses a Riffle stream from raw bytes into a non-empty list of root maps.
+pub fn parse(data: &[u8]) -> Result<Vec<Value>, ParseError> {
     parse_with_options(data, None)
 }
 
-/// Parses a Riffle document with an optional host nesting limit. The limit counts every explicit map
-/// or array block, including empty blocks; the implicit root map is depth zero.
-pub fn parse_with_options(data: &[u8], max_depth: Option<usize>) -> Result<Value, ParseError> {
+/// Parses a Riffle stream with an optional host nesting limit applied to each document.
+pub fn parse_with_options(data: &[u8], max_depth: Option<usize>) -> Result<Vec<Value>, ParseError> {
     let text = decode_document(data)?;
     parse_text(&text, max_depth)
 }
 
-/// Parses a Riffle document from text (which must be valid UTF-8).
-pub fn parse_str(text: &str) -> Result<Value, ParseError> {
+/// Parses a Riffle stream from text (which must be valid UTF-8).
+pub fn parse_str(text: &str) -> Result<Vec<Value>, ParseError> {
     parse(text.as_bytes())
 }
 
-fn parse_text(text: &str, max_depth: Option<usize>) -> Result<Value, ParseError> {
+/// Parses a stream and returns its only document; fails unless there is exactly one.
+pub fn parse_one(data: &[u8]) -> Result<Value, crate::errors::RiffleError> {
+    parse_one_with_options(data, None)
+}
+
+/// Parses a stream with an optional nesting limit and returns its only document.
+pub fn parse_one_with_options(
+    data: &[u8],
+    max_depth: Option<usize>,
+) -> Result<Value, crate::errors::RiffleError> {
+    let mut documents = parse_with_options(data, max_depth)?;
+    if documents.len() != 1 {
+        return Err(crate::errors::RiffleError::DocumentCount(
+            crate::errors::DocumentCountError {
+                actual: documents.len(),
+                expected: 1,
+            },
+        ));
+    }
+    Ok(documents.remove(0))
+}
+
+/// Parses a stream from text and returns its only document.
+pub fn parse_one_str(text: &str) -> Result<Value, crate::errors::RiffleError> {
+    parse_one(text.as_bytes())
+}
+
+fn parse_text(text: &str, max_depth: Option<usize>) -> Result<Vec<Value>, ParseError> {
     let mut lines: Vec<&str> = if text.is_empty() {
         Vec::new()
     } else {
@@ -616,12 +641,14 @@ fn parse_text(text: &str, max_depth: Option<usize>) -> Result<Value, ParseError>
         .map(|l| l.strip_suffix('\r').unwrap_or(l))
         .collect();
     let mut doc = Doc::default();
-    let root = doc.push_node(NodeKind::Map(Vec::new()), 1, 1, None);
+    let mut root = doc.push_node(NodeKind::Map(Vec::new()), 1, 1, None);
     let mut stack: Vec<Frame> = vec![Frame {
         kind: CollectionKind::Map,
         node: root,
         line: 1,
     }];
+    let mut document_roots: Vec<NodeId> = Vec::new();
+    let mut explicit_document = false;
     let nlines = lines.len();
     let mut i = 0usize;
     let mut comment_depth = 0usize;
@@ -651,6 +678,31 @@ fn parse_text(text: &str, max_depth: Option<usize>) -> Result<Value, ParseError>
         if raw[lead..].starts_with("/#") {
             comment_depth = 1;
             comment_line = lineno;
+            continue;
+        }
+        if raw.trim_matches(|c| c == ' ' || c == '\t') == "---" {
+            if stack.len() != 1 {
+                return Err(parse_error(
+                    "UNEXPECTED_SEPARATOR",
+                    lineno,
+                    col0,
+                    "a document separator cannot appear inside a collection",
+                ));
+            }
+            let has_entries = match &doc.nodes[root].kind {
+                NodeKind::Map(entries) => !entries.is_empty(),
+                _ => false,
+            };
+            if explicit_document || has_entries {
+                document_roots.push(root);
+            }
+            root = doc.push_node(NodeKind::Map(Vec::new()), lineno, 1, None);
+            stack = vec![Frame {
+                kind: CollectionKind::Map,
+                node: root,
+                line: lineno,
+            }];
+            explicit_document = true;
             continue;
         }
         let top_kind = stack.last().unwrap().kind;
@@ -743,9 +795,13 @@ fn parse_text(text: &str, max_depth: Option<usize>) -> Result<Value, ParseError>
             "collection is not closed",
         ));
     }
-    let id = stack[0].node;
-    Ok(Value {
-        doc: Arc::new(doc),
-        id,
-    })
+    document_roots.push(root);
+    let shared = std::sync::Arc::new(doc);
+    Ok(document_roots
+        .into_iter()
+        .map(|id| Value {
+            doc: std::sync::Arc::clone(&shared),
+            id,
+        })
+        .collect())
 }

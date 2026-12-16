@@ -25,29 +25,44 @@ from .access import (
 )
 from .errors import (
     RiffleAccessError,
+    RiffleDocumentCountError,
+    RiffleConfigurationError,
     RiffleError,
     RiffleParseError,
     RiffleSchemaError,
+    RiffleStreamValidationError,
     RiffleValidationError,
     RiffleWriteError,
 )
 from .model import Arr, Map, Null, Str, Value, is_valid_key, semantic_equal
-from .parser import parse
+from .parser import parse, parse_one
 from .path import parse_path, render_path
 from .pattern import PatternError, compile_pattern
-from .schema import META_SCHEMA_TEXT, Problem, Schema, load_schema, load_schema_document, parse_with_schema
-from .writer import write, write_text
+from .schema import (
+    META_SCHEMA_TEXT,
+    DocumentProblem,
+    Problem,
+    Schema,
+    apply_defaults_documents,
+    load_schema,
+    load_schema_document,
+    parse_with_schema,
+    validate_documents,
+)
+from .writer import write, write_text, write_one, write_one_text
 
 __version__ = "0.1.0"
 
 __all__ = [
-    "Arr", "Map", "Null", "Str", "Value", "RDecimal", "Problem", "Schema",
-    "RiffleError", "RiffleParseError", "RiffleAccessError", "RiffleWriteError",
+    "Arr", "Map", "Null", "Str", "Value", "RDecimal", "Problem", "DocumentProblem", "Schema",
+    "RiffleError", "RiffleParseError", "RiffleAccessError", "RiffleDocumentCountError",
+    "RiffleConfigurationError", "RiffleStreamValidationError", "RiffleWriteError",
     "RiffleSchemaError", "RiffleValidationError", "PatternError",
-    "parse", "write", "write_text", "parse_path", "render_path", "is_valid_key", "semantic_equal",
+    "parse", "parse_one", "write", "write_text", "write_one", "write_one_text", "parse_path", "render_path", "is_valid_key", "semantic_equal",
     "resolve", "get", "find", "exists",
     "as_string", "as_int32", "as_int64", "as_decimal", "as_boolean", "as_map", "as_array",
     "is_null", "as_null",
     "interpret_int32", "interpret_int64", "interpret_decimal", "interpret_boolean",
-    "compile_pattern", "load_schema", "load_schema_document", "parse_with_schema", "META_SCHEMA_TEXT",
+    "compile_pattern", "load_schema", "load_schema_document", "parse_with_schema",
+    "validate_documents", "apply_defaults_documents", "META_SCHEMA_TEXT",
 ]
