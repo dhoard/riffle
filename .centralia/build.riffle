@@ -10,6 +10,10 @@
 #
 # The Python job installs pytest and build into the centralia-tool Python after
 # setup so the repository's build orchestrator can run its package smoke test.
+# Python is pinned to the 24.04 archive: the 26.04 archive is built for
+# x86-64-v3 and fails with "CPU ISA level is lower than required" on runners
+# whose CPUs lack that ISA level, while the 24.04 archive is x86-64 baseline
+# and still runs on a 26.04 base image.
 #
 # Validate with:
 #   centralia validate .centralia/build.riffle
@@ -92,7 +96,7 @@ jobs {
             LD_LIBRARY_PATH = /tools/python/3.12/lib
         }
         commands [
-            = centralia-tool setup python --version 3.12 --link /tools/python/3.12
+            = centralia-tool setup python --version 3.12 --os 24.04 --link /tools/python/3.12
             = /tools/python/3.12/bin/python3 -m pip install --quiet --disable-pip-version-check pytest build setuptools wheel
             = ./build.sh --python-only
         ]
