@@ -1,113 +1,143 @@
 # Build configuration for riffle: verification of each implementation.
 #
-# The Java jobs use the preinstalled JDKs under /opt/java/<N>, as before: each job
-# runs in its runner's VM as the SSH user, and "paths" puts its bin directory in
-# front of PATH. The Python, Go and Rust jobs call the same root orchestrator and
-# require the corresponding toolchains to be provisioned on the build VMs:
-#   python3 with pytest and build, Go 1.23+ with gofmt/vet, Rust 1.74+ with
-#   rustfmt and clippy.
-# Centralia does not install or discover tools. Each implementation is its own
-# job, so each reports its own commit status. The Python/Go/Rust job execution is
-# unverified from the local checkout; verify provisioning before relying on them.
+# The Java, Python and Go jobs install their toolchains into the transient root
+# with centralia-tool: Java uses Eclipse Temurin 17/21/25, Python uses 3.12,
+# and Go uses 1.23. "paths" and JAVA_HOME point at the stable /tools links.
+# The Rust job installs a checksum-verified rustup-init under /tools/rust and
+# uses rustup for Rust 1.100.1 (the current stable release) with rustfmt and
+# clippy; there is no GitHub actions/*-versions archive for Rust. Each
+# implementation is its own job, so each reports its own commit status.
+#
+# The Python job installs pytest and build into the centralia-tool Python after
+# setup so the repository's build orchestrator can run its package smoke test.
 #
 # Validate with:
 #   centralia validate .centralia/build.riffle
 
-jobs : {
-    build-java-17 : {
-        triggers : [
-            push
-            pull-request
+jobs {
+    build-java-17 {
+        triggers [
+            = push
+            = pull-request
         ]
-        labels : [
-            linux
+        labels [
+            = linux
         ]
-        timeout : 20m
-        paths : [
-            /opt/java/17/bin
+        timeout = 20m
+        paths [
+            = /tools/java/17/bin
         ]
-        environment : {
-            JAVA_HOME : /opt/java/17
+        environment {
+            JAVA_HOME = /tools/java/17
         }
-        commands : [
-            ./build.sh --java-only
+        commands [
+            = centralia-tool setup java --distribution temurin --version 17 --link /tools/java/17
+            = ./build.sh --java-only
         ]
     }
-    build-java-21 : {
-        triggers : [
-            push
-            pull-request
+    build-java-21 {
+        triggers [
+            = push
+            = pull-request
         ]
-        labels : [
-            linux
+        labels [
+            = linux
         ]
-        timeout : 20m
-        paths : [
-            /opt/java/21/bin
+        timeout = 20m
+        paths [
+            = /tools/java/21/bin
         ]
-        environment : {
-            JAVA_HOME : /opt/java/21
+        environment {
+            JAVA_HOME = /tools/java/21
         }
-        commands : [
-            ./build.sh --java-only
+        commands [
+            = centralia-tool setup java --distribution temurin --version 21 --link /tools/java/21
+            = ./build.sh --java-only
         ]
     }
-    build-java-25 : {
-        triggers : [
-            push
-            pull-request
+    build-java-25 {
+        triggers [
+            = push
+            = pull-request
         ]
-        labels : [
-            linux
+        labels [
+            = linux
         ]
-        timeout : 20m
-        paths : [
-            /opt/java/25/bin
+        timeout = 20m
+        paths [
+            = /tools/java/25/bin
         ]
-        environment : {
-            JAVA_HOME : /opt/java/25
+        environment {
+            JAVA_HOME = /tools/java/25
         }
-        commands : [
-            ./build.sh --java-only
+        commands [
+            = centralia-tool setup java --distribution temurin --version 25 --link /tools/java/25
+            = ./build.sh --java-only
         ]
     }
-    build-python : {
-        triggers : [
-            push
-            pull-request
+    build-python {
+        triggers [
+            = push
+            = pull-request
         ]
-        labels : [
-            linux
+        labels [
+            = linux
         ]
-        timeout : 20m
-        commands : [
-            ./build.sh --python-only
+        timeout = 20m
+        paths [
+            = /tools/python/3.12/bin
         ]
-    }
-    build-go : {
-        triggers : [
-            push
-            pull-request
-        ]
-        labels : [
-            linux
-        ]
-        timeout : 20m
-        commands : [
-            ./build.sh --go-only
+        environment {
+            PYTHON = /tools/python/3.12/bin/python3
+            LD_LIBRARY_PATH = /tools/python/3.12/lib
+        }
+        commands [
+            = centralia-tool setup python --version 3.12 --link /tools/python/3.12
+            = /tools/python/3.12/bin/python3 -m pip install --quiet --disable-pip-version-check pytest build setuptools wheel
+            = ./build.sh --python-only
         ]
     }
-    build-rust : {
-        triggers : [
-            push
-            pull-request
+    build-go {
+        triggers [
+            = push
+            = pull-request
         ]
-        labels : [
-            linux
+        labels [
+            = linux
         ]
-        timeout : 20m
-        commands : [
-            ./build.sh --rust-only
+        timeout = 20m
+        paths [
+            = /tools/go/1.23/bin
+        ]
+        commands [
+            = centralia-tool setup go --version 1.23 --link /tools/go/1.23
+            = ./build.sh --go-only
+        ]
+    }
+    build-rust {
+        triggers [
+            = push
+            = pull-request
+        ]
+        labels [
+            = linux
+        ]
+        timeout = 20m
+        paths [
+            = /tools/rust/cargo/bin
+        ]
+        environment {
+            RUSTUP_HOME = /tools/rust/rustup
+            CARGO_HOME = /tools/rust/cargo
+        }
+        commands [
+            = curl -fsSL -o /tmp/rustup-init https://static.rust-lang.org/rustup/dist/x86_64-unknown-linux-gnu/rustup-init
+            = echo "dd881cd289f588cae10e098b675fe77e2dc66cba7246a2ef2381f33a0f363c13  /tmp/rustup-init" | sha256sum -c -
+            = chmod +x /tmp/rustup-init
+            = /tmp/rustup-init -y --no-modify-path --profile minimal --default-toolchain 1.100.1
+            = rustup component add rustfmt clippy
+            = rm -f /tmp/rustup-init
+            = ./build.sh --rust-only
         ]
     }
 }
