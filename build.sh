@@ -57,6 +57,18 @@ while (($#)); do
     shift
 done
 
+# Every step writes shared build outputs under the checkout (Maven target/,
+# Python build/, Go coverage.out, Cargo target/), so serialize concurrent
+# invocations of the same build script instead of letting them corrupt each
+# other's state. flock releases automatically if the process exits.
+if command -v flock >/dev/null 2>&1; then
+    exec 9<"${BASH_SOURCE[0]}" || exit 1
+    if ! flock -n 9; then
+        echo "build.sh: waiting for another build of this checkout to finish..." >&2
+        flock 9 || exit 1
+    fi
+fi
+
 cd "$(dirname "${BASH_SOURCE[0]}")" || exit 1
 root=$PWD
 python=${PYTHON:-python3}
@@ -99,19 +111,26 @@ run_step() {
     fi
 }
 
-# run_step_captured NAME LOGFILE COMMAND... runs COMMAND with output shown and captures
+# run_step_captured NAME COMMAND... runs COMMAND with output shown and captures
 # conformance summary lines in the record detail.
 run_step_captured() {
-    local name=$1 log=$2
-    shift 2
+    local name=$1
+    shift
     printf '\n==> %s\n' "$name"
     local start=$SECONDS
+    local log
+    log=$(mktemp "${TMPDIR:-/tmp}/riffle-build-captured.XXXXXX") || {
+        echo "build.sh: could not create a temporary log file" >&2
+        record false "$name" "could not create a temporary log file"
+        return
+    }
     local ok=true
     "$@" >"$log" 2>&1 || ok=false
     cat "$log"
     local detail="$((SECONDS - start))s"
     local counts
     counts=$(grep -oE '(language|schema) conformance: [0-9]+/[0-9]+ passed' "$log" | paste -sd ';' - || true)
+    rm -f "$log"
     if [[ -n $counts ]]; then
         detail="$counts; $detail"
     fi
@@ -428,9 +447,9 @@ PY
 
 if $run_python; then
     run_step "python: unit tests (pytest)" python_unit_tests
-    run_step_captured "python: language conformance suite" "/tmp/riffle-build-python-language.log" \
+    run_step_captured "python: language conformance suite" \
         python_run run_conformance.py
-    run_step_captured "python: schema conformance suite" "/tmp/riffle-build-python-schema.log" \
+    run_step_captured "python: schema conformance suite" \
         python_run run_schema_conformance.py
     if $offline; then
         printf '\n==> python: package smoke skipped in offline mode (no package installation)\n'
@@ -555,9 +574,9 @@ if $run_go; then
     run_step "go: go vet ./..." go_run go vet ./...
     run_step "go: go build ./..." go_run go build ./...
     run_step "go: unit and runner tests" go_run go test -count=1 -skip '^(TestLanguageConformance|TestSchemaConformance)$' ./...
-    run_step_captured "go: language conformance suite" "/tmp/riffle-build-go-language.log" \
+    run_step_captured "go: language conformance suite" \
         go_run go test -count=1 -v -run '^TestLanguageConformance$' ./...
-    run_step_captured "go: schema conformance suite" "/tmp/riffle-build-go-schema.log" \
+    run_step_captured "go: schema conformance suite" \
         go_run go test -count=1 -v -run '^TestSchemaConformance$' ./...
     run_step "go: race tests (go test -race ./...)" go_run go test -count=1 -race ./...
     run_step "go: coverage report" go_coverage
@@ -618,7 +637,7 @@ RS
 }
 
 rust_package_check() {
-    local crate="implementations/rust/target/package/riffle-0.1.0.crate"
+    local crate="implementations/rust/target/package-verify/package/riffle-0.1.0.crate"
     if [[ ! -f $crate ]]; then
         echo "build.sh: missing packaged crate $crate" >&2
         return 1
@@ -646,16 +665,17 @@ if $run_rust; then
     run_step "rust: unit tests (cargo test --locked --lib)" rust_run test --locked --lib
     run_step "rust: doctests (cargo test --locked --doc)" rust_run test --locked --doc
     run_step "rust: unit and contract tests" \
-        rust_run test --locked --test implementation --test runner_self_tests \
-            --test spec_contract --test pattern_contract --test schema_contract --test extra_contract
-    run_step_captured "rust: language conformance suite" "/tmp/riffle-build-rust-language.log" \
+        rust_run test --locked --test implementation --test introducers --test streams \
+            --test runner_self_tests --test spec_contract --test pattern_contract \
+            --test schema_contract --test extra_contract
+    run_step_captured "rust: language conformance suite" \
         rust_run test --locked --test language_conformance -- --nocapture
-    run_step_captured "rust: schema conformance suite" "/tmp/riffle-build-rust-schema.log" \
+    run_step_captured "rust: schema conformance suite" \
         rust_run test --locked --test schema_conformance -- --nocapture
     run_step "rust: rustdoc with warnings denied" \
         env RUSTDOCFLAGS="-D warnings" cargo "${cargo_flags[@]}" doc --locked --no-deps --manifest-path implementations/rust/Cargo.toml
     run_step "rust: cargo package --locked (verification build)" \
-        rust_run package --locked --allow-dirty --quiet
+        rust_run package --locked --allow-dirty --quiet --target-dir target/package-verify
     run_step "rust: packaged crate contents" rust_package_check
     run_step "rust: standalone consumer smoke test" rust_consumer_smoke
 fi
