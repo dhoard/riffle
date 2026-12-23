@@ -6,7 +6,8 @@ Rust implementation of **Riffle 0.1.0** (`LANGUAGE_SPEC.md`) and **Riffle schema
 ## Requirements
 
 - Rust 1.74 or newer, edition 2021 (tested with Rust 1.98).
-- `cargo fmt` and `cargo clippy` for the development gates.
+- `cargo fmt` and `cargo clippy` for the development gates, and `cargo llvm-cov` (with the
+  `llvm-tools-preview` component) for the root gate's line-coverage floor.
 
 ## Quick example
 

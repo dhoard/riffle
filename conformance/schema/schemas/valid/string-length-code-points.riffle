@@ -1,0 +1,11 @@
+riffleSchema = 0.1.0
+root {
+    type = map
+    keys {
+        v {
+            type = string
+            minLength = 2
+            maxLength = 2
+        }
+    }
+}

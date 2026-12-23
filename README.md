@@ -5,7 +5,7 @@ human and AI authoring. Its main idea is that ordinary text is written directly:
 value is literal text to the end of the line, with no quoting or escaping, whatever punctuation it
 holds. Structure is requested explicitly by the first character of a value, so one example is
 enough to read any document. The language and schema specifications define a single contract
-shared by independent Java, Python, Go and Rust implementations.
+shared by independent Java, Python, Go, Rust and TypeScript implementations.
 
 **Language version:** 0.1.0 · **Schema version:** 0.1.0 · **Manifest format:** 1 · **License:** MIT
 
@@ -155,7 +155,7 @@ pattern profile, diagnostics, defaults, and limits.
 
 ## Implementations
 
-All four implementations are independent, first-class libraries. They read the same
+All five implementations are independent, first-class libraries. They read the same
 specifications and the same conformance manifests, and none is the reference or a port of another.
 
 | Implementation | Version | Requirements | Language & schema support | Guide |
@@ -164,9 +164,10 @@ specifications and the same conformance manifests, and none is the reference or 
 | Python | 0.1.0 (`riffle` package) | Python 3.9+; standard library runtime | Full language + schema 0.1.0 | [Python guide](implementations/python/README.md) |
 | Go | 0.1.0 (`github.com/dhoard/riffle/implementations/go`) | Go 1.23+; standard library runtime | Full language + schema 0.1.0 | [Go guide](implementations/go/README.md) |
 | Rust | 0.1.0 (`riffle` crate) | Rust 1.74+ (edition 2021) | Full language + schema 0.1.0 | [Rust guide](implementations/rust/README.md) |
+| TypeScript | 0.1.0 (`riffle` npm package) | Node.js 18+ (ES2022); no runtime dependencies | Full language + schema 0.1.0 | [TypeScript guide](implementations/typescript/README.md) |
 
-Each guide contains idiomatic usage examples, the value model, errors, paths, sessions for schemas
-and defaults, documented limits, and exact build/test commands. No implementation is published from
+Each guide contains idiomatic usage examples, the value model, errors, paths, schema validation and
+defaults, documented limits, and exact build/test commands. No implementation is published from
 this repository; all local builds and tests run from a checkout.
 
 ## Specifications and conformance
@@ -174,16 +175,17 @@ this repository; all local builds and tests run from a checkout.
 - [`LANGUAGE_SPEC.md`](LANGUAGE_SPEC.md) — Riffle 0.1.0 language contract.
 - [`SCHEMA_SPEC.md`](SCHEMA_SPEC.md) — Riffle schema version 0.1.0 contract, including the normative
   §15 meta-schema and the strict I-Regexp profile.
-- [`conformance/manifest.json`](conformance/manifest.json) — 377 language cases: valid documents with
+- [`conformance/manifest.json`](conformance/manifest.json) — 469 language cases: valid documents with
   exact canonical bytes and assertions, invalid documents with exact error categories/lines, write
-  and write-invalid trees, and path cases.
-- [`conformance/schema/manifest.json`](conformance/schema/manifest.json) — 295 schema cases:
-  schema loading, document validation with ordered problems, defaults, and pattern cases.
-- The meta-schema fence in `SCHEMA_SPEC.md` §15 and its five live copies (the shared corpus copy and
+  and write-invalid trees, path cases, and multi-document stream cases.
+- [`conformance/schema/manifest.json`](conformance/schema/manifest.json) — 379 schema cases:
+  schema loading, document validation with ordered problems, defaults, pattern cases, and stream
+  validation and defaults.
+- The meta-schema fence in `SCHEMA_SPEC.md` §15 and its six live copies (the shared corpus copy and
   one package-local copy per implementation) must be byte-identical; each library embeds its local
   copy and self-validates it.
 
-All four implementations read and write the same canonical language: every canonical document
+All five implementations read and write the same canonical language: every canonical document
 produced by one library is valid input to the others, and valid inputs serialize to byte-identical
 canonical output. Invalid grammar reports the same stable error category and line in every
 implementation (columns and diagnostic wording are implementation-defined).
@@ -212,7 +214,8 @@ riffle/
     python/               Python library, pytest tests, runners, pyproject.toml
     go/                   Go module, tests, embedded meta-schema
     rust/                 Rust crate, tests, embedded meta-schema
-  scripts/                repository checks (meta-schema synchronization)
+    typescript/           TypeScript package, node:test tests, runners, embedded meta-schema
+  scripts/                repository checks (meta-schema copies, Unicode category tables)
 ```
 
 ## Build and test
@@ -222,31 +225,35 @@ It continues through failing steps, prints separate outcomes, and exits nonzero 
 check fails.
 
 ```shell
-./build.sh                 # all four implementations plus shared checks
+./build.sh                 # all five implementations plus shared checks
 ./build.sh --java-only     # one implementation at a time
 ./build.sh --python-only
 ./build.sh --go-only
 ./build.sh --rust-only
+./build.sh --typescript-only
 ./build.sh --offline       # use only locally cached tools/dependencies
 ./build.sh --help
 ```
 
-Environment overrides: `JAVA_HOME` selects the JDK, `PYTHON` the Python interpreter; standard Go
-and Rust toolchain environment conventions are honored. The Java build runs Maven `clean verify`
-(unit tests, both conformance suites, Spotless, Javadoc, JaCoCo coverage floors). Python runs pytest,
-both conformance runners, and an isolated package smoke test. Go runs formatting, vet, build, unit
-and conformance suites, race tests, coverage, and a standalone module consumer check. Rust runs
-`cargo fmt --check`, clippy with warnings denied, unit/integration/conformance tests, docs with
-warnings denied, `cargo package` inspection, and a standalone consumer crate check. The all-build
-also runs `scripts/check-meta-schema.py --self-test` and verifies the live meta-schema and license
-copies.
+Environment overrides: `JAVA_HOME` selects the JDK, `PYTHON` the Python interpreter, `NODE` the
+Node.js executable; standard Go and Rust toolchain environment conventions are honored. Every
+implementation enforces a coverage floor.
 
-> **External CI configuration note:** `.centralia/build.riffle` is consumed by an external
-> Centralia installation and deliberately remains in the older colon-prefixed configuration dialect
-> understood by that parser; it is not a Riffle document parsed by this repository. Do not run it
-> through the current Riffle parser or convert it blindly. Its Java jobs call
-> `./build.sh --java-only`; Python, Go, and Rust jobs call the corresponding selectors and require
-> those toolchains to be provisioned on the Centralia VMs. External CI execution is not verified
+| Implementation | Gate |
+| --- | --- |
+| Java | Maven `clean verify`: unit tests, both conformance suites, Spotless, Javadoc, JaCoCo coverage floors |
+| Python | pytest, both conformance runners, a 94% `coverage` floor over the tests and runners together, and an isolated package smoke test. The selected `PYTHON` needs `pytest`, `coverage`, and `build`. |
+| Go | Formatting, vet, build, unit and conformance suites, race tests, a 90% statement-coverage floor, and a standalone module consumer check |
+| Rust | `cargo fmt --check`, clippy with warnings denied, unit/integration/conformance tests, a 90% line-coverage floor through `cargo llvm-cov` (install it with `rustup component add llvm-tools-preview` and `cargo install cargo-llvm-cov --locked`), docs with warnings denied, `cargo package` inspection, and a standalone consumer crate check |
+| TypeScript | `npm ci` with pinned dev tools, a strict `tsc` build, unit tests with line/branch/function coverage floors, both conformance runners, and an `npm pack` tarball inspection with an isolated consumer smoke test | The all-build also runs
+`scripts/check-meta-schema.py` (and its `--self-test`), `scripts/generate-unicode-categories.py
+--check`, and verifies the package license copies.
+
+> **External CI configuration note:** `.centralia/build.riffle` is a Riffle document consumed by an
+> external Centralia installation, which defines one job per implementation. Its Java jobs (JDK 17,
+> 21, and 25) call `./build.sh --java-only`; the Python, Go, Rust, and TypeScript jobs call the
+> corresponding selectors after provisioning those toolchains on the Centralia VMs (the TypeScript
+> job installs a checksum-verified Node.js 26 LTS tarball). External CI execution is not verified
 > from this checkout.
 
 ## Contributing

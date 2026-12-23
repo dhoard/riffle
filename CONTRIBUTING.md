@@ -2,11 +2,11 @@
 
 Thanks for helping improve Riffle. Riffle is a specification-first project: the normative
 behavior lives in [`LANGUAGE_SPEC.md`](LANGUAGE_SPEC.md) and [`SCHEMA_SPEC.md`](SCHEMA_SPEC.md),
-and the Java, Python, Go, and Rust implementations are independent libraries that consume the same
+and the Java, Python, Go, Rust, and TypeScript implementations are independent libraries that consume the same
 specifications and the same shared conformance corpus under [`conformance/`](conformance/README.md).
 
 Contributions are welcome in any of these areas: the normative specifications, the shared
-conformance corpus, the four implementations, the shared examples, editor support, and the
+conformance corpus, the five implementations, the shared examples, editor support, and the
 documentation. Coding agents working in this repository should also read [`AGENTS.md`](AGENTS.md).
 
 ## Ground rules
@@ -14,7 +14,7 @@ documentation. Coding agents working in this repository should also read [`AGENT
 - **Specifications are the source of truth.** Every implementation depends on the same contract;
   do not invent a dialect in one host language. If the specification text is ambiguous, report the
   ambiguity rather than silently changing fixtures to match one implementation.
-- **No implementation is the reference.** None of the four libraries is a port of another, and a
+- **No implementation is the reference.** None of the five libraries is a port of another, and a
   change must not introduce cross-language FFI, subprocess calls, generated translation, or
   runtime services.
 - **Preserve the observable contract.** Keep APIs idiomatic per language, preserve existing public
@@ -38,7 +38,7 @@ contributing are:
 | [`SCHEMA_SPEC.md`](SCHEMA_SPEC.md) | Normative schema version 0.1.0 contract, including the §15 meta-schema |
 | [`conformance/`](conformance/README.md) | Shared language fixtures and manifest |
 | [`conformance/schema/`](conformance/schema/README.md) | Shared schema fixtures, manifest, and meta-schema copy |
-| [`implementations/`](implementations/) | Independent Java, Python, Go, and Rust libraries |
+| [`implementations/`](implementations/) | Independent Java, Python, Go, Rust, and TypeScript libraries |
 | [`examples/`](examples/README.md) | Shared documents, schema pair, and complete language and schema syntax references |
 | [`editors/sublime/`](editors/sublime/README.md) | Sublime Text 4 syntax definition and syntax tests |
 | [`scripts/check-meta-schema.py`](scripts/check-meta-schema.py) | Check/synchronize the live §15 meta-schema copies |
@@ -49,15 +49,16 @@ contributing are:
 | Implementation | Requirements | Module | Guide |
 | --- | --- | --- | --- |
 | Java | JDK 17+ (the Maven wrapper pins Maven 3.9.9) | `implementations/java` | [Java guide](implementations/java/README.md) |
-| Python | Python 3.9+; standard-library runtime; `pytest` optional for unit tests and `build` for local wheel/sdist packaging | `implementations/python` | [Python guide](implementations/python/README.md) |
+| Python | Python 3.9+; standard-library runtime; `pytest` and `coverage` for unit tests and the coverage floor, `build` for local wheel/sdist packaging | `implementations/python` | [Python guide](implementations/python/README.md) |
 | Go | Go 1.23+; standard library only | `implementations/go` | [Go guide](implementations/go/README.md) |
-| Rust | Rust 1.74+ (edition 2021) with `rustfmt` and `clippy` | `implementations/rust` | [Rust guide](implementations/rust/README.md) |
-| Shared checks | `python3` (standard library only) for `scripts/check-meta-schema.py` | repository root | — |
+| Rust | Rust 1.74+ (edition 2021) with `rustfmt`, `clippy`, and `cargo-llvm-cov` (with `llvm-tools-preview`) for the coverage floor | `implementations/rust` | [Rust guide](implementations/rust/README.md) |
+| TypeScript | Node.js 18+ at runtime; the build uses Node.js 22.8+ (for coverage floors) with npm, and pinned `typescript`/`@types/node` dev dependencies; no runtime dependencies | `implementations/typescript` | [TypeScript guide](implementations/typescript/README.md) |
+| Shared checks | `python3` (standard library only) for `scripts/check-meta-schema.py` and `scripts/generate-unicode-categories.py` | repository root | — |
 
-Each implementation guide documents its idiomatic API, error model, paths, sessions, limits, and
+Each implementation guide documents its idiomatic API, error model, paths, schemas, limits, and
 exact build and test commands. `./build.sh --help` lists the root orchestrator options; `JAVA_HOME`
-selects the JDK and `PYTHON` selects the Python interpreter, while Go and Rust honor their standard
-toolchain environment conventions.
+selects the JDK, `PYTHON` selects the Python interpreter, and `NODE` selects the Node.js executable,
+while Go and Rust honor their standard toolchain environment conventions.
 
 ## Workflow
 
@@ -69,8 +70,8 @@ toolchain environment conventions.
    blindly recording one implementation's output; review them against the specification. Keep
    fixture bytes untouched by formatters, editors, or broad text replacement — the corpus contains
    intentional CRLF, BOM, lone CR, control bytes, invalid UTF-8, and trailing whitespace.
-3. **Update all four implementations.** Behavior defined by the shared contract must pass every
-   applicable conformance case independently in Java, Python, Go, and Rust. Keep APIs idiomatic per
+3. **Update all five implementations.** Behavior defined by the shared contract must pass every
+   applicable conformance case independently in Java, Python, Go, Rust, and TypeScript. Keep APIs idiomatic per
    language while preserving the observable contract. Do not add cross-language FFI, subprocess
    calls, generated translation, or runtime services.
 4. **Add focused tests beyond fixtures** where required by the specifications: error precedence,
@@ -100,12 +101,14 @@ Individual implementations and options:
 ./build.sh --python-only
 ./build.sh --go-only
 ./build.sh --rust-only
+./build.sh --typescript-only
 ./build.sh --offline     # use only locally cached tools and dependencies
 ./build.sh --help
 ```
 
 The full run executes each module's verification, package-consumer smoke tests, and the shared
-checks: meta-schema copy verification and self-test, and package `LICENSE` copy verification. The
+checks: meta-schema copy verification and self-test, Unicode category table verification, and
+package `LICENSE` copy verification. The
 `--offline` mode skips steps that would require downloading or installing packages.
 
 ### Module-local commands
@@ -135,8 +138,11 @@ python3 run_schema_conformance.py --suite ../../conformance/schema
 
 The runners default to those suite paths; `--json OUT` writes a summary and `-v` prints failure
 details. Exit status is 0 on success, 1 when a case fails, and 2 when the manifest is rejected.
-Local wheel and sdist builds use `python3 -m build`; `pytest` and `build` are development
-dependencies, not runtime dependencies.
+Local wheel and sdist builds use `python3 -m build`; `pytest`, `coverage`, and `build` are
+development dependencies, not runtime dependencies. The root gate measures coverage over the unit
+tests and both runners together and fails below its floor (`python_coverage_floor` in `build.sh`).
+On a system Python that refuses `pip install` (PEP 668), use a virtual environment and point
+`PYTHON` at it.
 
 **Go** (from `implementations/go`):
 
@@ -158,6 +164,7 @@ go test -coverprofile=coverage.out ./...
 cargo fmt --all -- --check
 cargo clippy --locked --all-targets -- -D warnings
 cargo test --locked
+cargo llvm-cov --locked --summary-only --fail-under-lines 90
 cargo test --locked --test language_conformance -- --nocapture
 cargo test --locked --test schema_conformance -- --nocapture
 cargo build --locked
@@ -167,9 +174,23 @@ RUSTDOCFLAGS='-D warnings' cargo doc --locked --no-deps
 Formatting, clippy with warnings denied, doctests, and rustdoc with warnings denied are all part
 of the Rust gate.
 
+**TypeScript** (from `implementations/typescript`):
+
+```shell
+npm ci
+npm run build
+npm run coverage
+node dist/test/run-conformance.js
+node dist/test/run-schema-conformance.js
+```
+
+`npm run build` type-checks in strict mode; `npm run coverage` runs the unit tests with line,
+branch, and function coverage floors. The root gate also packs the library with `npm pack` and
+installs the tarball into an isolated consumer project.
+
 ### Shared checks
 
-The meta-schema fence in `SCHEMA_SPEC.md` §15 and its five live copies (the shared corpus copy in
+The meta-schema fence in `SCHEMA_SPEC.md` §15 and its six live copies (the shared corpus copy in
 `conformance/schema/meta-schema.riffle` and one package-local copy in each implementation) must be
 byte-identical:
 
@@ -181,6 +202,14 @@ python3 scripts/check-meta-schema.py --sync      # update live copies from the n
 
 After editing the §15 meta-schema, run `--sync`, review the resulting diff, and run the check and
 the full gate. Package resources must not depend on the repository checkout at runtime.
+
+The `\p{…}` general-category tables of every implementation are generated from
+`conformance/schema/unicode/general-category-17.0.0.txt`:
+
+```shell
+python3 scripts/generate-unicode-categories.py         # verify the generated tables (default)
+python3 scripts/generate-unicode-categories.py --sync  # regenerate them after changing the data file
+```
 
 ### Editor syntax tests
 
@@ -208,7 +237,7 @@ rules that apply to every new case:
   malformed metadata, and must pass every applicable case independently.
 - Never get a failing implementation to pass by weakening an expectation or deleting a case.
 
-After adding a case, run the applicable conformance command in all four modules (above), then the
+After adding a case, run the applicable conformance command in all five modules (above), then the
 root gate.
 
 ## Code and documentation conventions
@@ -229,9 +258,9 @@ root gate.
 - Do not publish packages, push branches, create release tags, or reconfigure external services
   without explicit authorization.
 
-> **External CI configuration note:** `.centralia/build.riffle` uses an older configuration dialect
-> understood by the external Centralia CI parser; it is not a Riffle document parsed by this
-> repository. Preserve that dialect unless the external parser is migrated and verified.
+> **External CI configuration note:** `.centralia/build.riffle` is a Riffle document read by the
+> external Centralia CI, with one job per implementation that calls the matching `./build.sh`
+> selector. When you add an implementation or change a toolchain, update its job there too.
 
 ## Reporting issues and asking questions
 
@@ -270,7 +299,7 @@ A conforming implementation must:
 - [ ] The normative specifications are updated, or the change does not alter defined behavior.
 - [ ] Shared conformance cases were added or updated where needed, with bytes and expectations
       reviewed against the specification.
-- [ ] All four implementations pass every applicable case, plus focused tests for the new behavior.
+- [ ] All five implementations pass every applicable case, plus focused tests for the new behavior.
 - [ ] Affected documentation (module guides, READMEs, conformance docs) is updated.
 - [ ] The §15 meta-schema copies are synchronized if the meta-schema changed.
 - [ ] The applicable gates were run and their actual results are reported, including any check that

@@ -1,0 +1,16 @@
+riffleSchema = 0.1.0
+definitions {
+    self {
+        type = kindUnion
+        string {
+            type = string
+        }
+        map {
+            type = ref
+            definition = self
+        }
+    }
+}
+root {
+    type = map
+}

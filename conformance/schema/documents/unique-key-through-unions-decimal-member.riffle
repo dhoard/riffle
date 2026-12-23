@@ -1,0 +1,15 @@
+v [
+    {
+        kind = num
+        id = 1
+    }
+    {
+        kind = num
+        id = 1.0
+    }
+    {
+        kind = text
+        id = 1
+    }
+    = plain
+]

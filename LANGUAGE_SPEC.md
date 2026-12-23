@@ -3,7 +3,7 @@
 **Version:** 0.1.0
 **Status:** Normative language specification
 **Applies to:** All Riffle 0.1.0 implementations, independent of host language
-**Implementations:** Java, Python, Go, and Rust (independent implementations; see the repository [README](README.md))
+**Implementations:** Java, Python, Go, Rust, and TypeScript (independent implementations; see the repository [README](README.md))
 
 ## 1. Scope and terminology
 

@@ -2549,6 +2549,344 @@
       ]
     },
     {
+      "id": "pattern.valid.literal-concatenation",
+      "expectation": "pattern-valid",
+      "pattern": "abc",
+      "matches": [
+        "abc"
+      ],
+      "nonMatches": [
+        "ab",
+        "abcd",
+        "xabc",
+        ""
+      ]
+    },
+    {
+      "id": "pattern.valid.alternation-with-empty-last-branch",
+      "expectation": "pattern-valid",
+      "pattern": "a|b|",
+      "matches": [
+        "a",
+        "b",
+        ""
+      ],
+      "nonMatches": [
+        "ab"
+      ]
+    },
+    {
+      "id": "pattern.valid.group-of-empty-branches",
+      "expectation": "pattern-valid",
+      "pattern": "(|)",
+      "matches": [
+        ""
+      ],
+      "nonMatches": [
+        "a"
+      ]
+    },
+    {
+      "id": "pattern.valid.star-on-literal",
+      "expectation": "pattern-valid",
+      "pattern": "a*",
+      "matches": [
+        "",
+        "a",
+        "aaaa"
+      ],
+      "nonMatches": [
+        "b"
+      ]
+    },
+    {
+      "id": "pattern.valid.plus-on-literal",
+      "expectation": "pattern-valid",
+      "pattern": "a+",
+      "matches": [
+        "a",
+        "aa"
+      ],
+      "nonMatches": [
+        ""
+      ]
+    },
+    {
+      "id": "pattern.valid.optional-literal",
+      "expectation": "pattern-valid",
+      "pattern": "a?",
+      "matches": [
+        "",
+        "a"
+      ],
+      "nonMatches": [
+        "aa"
+      ]
+    },
+    {
+      "id": "pattern.valid.exactly-three",
+      "expectation": "pattern-valid",
+      "pattern": "a{3}",
+      "matches": [
+        "aaa"
+      ],
+      "nonMatches": [
+        "aa",
+        "aaaa"
+      ]
+    },
+    {
+      "id": "pattern.valid.at-least-two",
+      "expectation": "pattern-valid",
+      "pattern": "a{2,}",
+      "matches": [
+        "aa",
+        "aaaaa"
+      ],
+      "nonMatches": [
+        "a"
+      ]
+    },
+    {
+      "id": "pattern.valid.range-one-to-three",
+      "expectation": "pattern-valid",
+      "pattern": "a{1,3}",
+      "matches": [
+        "a",
+        "aaa"
+      ],
+      "nonMatches": [
+        "",
+        "aaaa"
+      ]
+    },
+    {
+      "id": "pattern.valid.range-zero-to-zero",
+      "expectation": "pattern-valid",
+      "pattern": "a{0,0}b",
+      "matches": [
+        "b"
+      ],
+      "nonMatches": [
+        "ab"
+      ]
+    },
+    {
+      "id": "pattern.valid.class-range-and-literal",
+      "expectation": "pattern-valid",
+      "pattern": "[a-cx]",
+      "matches": [
+        "a",
+        "b",
+        "c",
+        "x"
+      ],
+      "nonMatches": [
+        "d",
+        "-"
+      ]
+    },
+    {
+      "id": "pattern.valid.negated-dash",
+      "expectation": "pattern-valid",
+      "pattern": "[^-]",
+      "matches": [
+        "a"
+      ],
+      "nonMatches": [
+        "-"
+      ]
+    },
+    {
+      "id": "pattern.valid.class-of-escaped-specials",
+      "expectation": "pattern-valid",
+      "pattern": "[\\-\\[\\]\\\\]",
+      "matches": [
+        "-",
+        "[",
+        "]",
+        "\\"
+      ],
+      "nonMatches": [
+        "a"
+      ]
+    },
+    {
+      "id": "pattern.valid.class-of-control-escapes",
+      "expectation": "pattern-valid",
+      "pattern": "[\\n\\t]",
+      "matches": [
+        "\n",
+        "\t"
+      ],
+      "nonMatches": [
+        "n",
+        "t"
+      ]
+    },
+    {
+      "id": "pattern.valid.all-single-character-escapes-in-sequence",
+      "expectation": "pattern-valid",
+      "pattern": "\\(\\)\\*\\+\\-\\.\\?\\[\\]\\\\\\^\\{\\|\\}\\$",
+      "matches": [
+        "()*+-.?[]\\^{|}$"
+      ],
+      "nonMatches": [
+        "x"
+      ]
+    },
+    {
+      "id": "pattern.valid.control-escapes-in-sequence",
+      "expectation": "pattern-valid",
+      "pattern": "\\n\\r\\t",
+      "matches": [
+        "\n\r\t"
+      ],
+      "nonMatches": [
+        "nrt"
+      ]
+    },
+    {
+      "id": "pattern.valid.anchors-around-literal",
+      "expectation": "pattern-valid",
+      "pattern": "^a$",
+      "matches": [
+        "a"
+      ],
+      "nonMatches": [
+        "^a$",
+        ""
+      ]
+    },
+    {
+      "id": "pattern.valid.counted-caret",
+      "expectation": "pattern-valid",
+      "pattern": "^{2}a",
+      "matches": [
+        "a"
+      ],
+      "nonMatches": [
+        "aa"
+      ]
+    },
+    {
+      "id": "pattern.valid.letters-repeated",
+      "expectation": "pattern-valid",
+      "pattern": "\\p{L}+",
+      "matches": [
+        "abcÉ",
+        "日本"
+      ],
+      "nonMatches": [
+        "a1",
+        ""
+      ]
+    },
+    {
+      "id": "pattern.valid.class-with-number-property",
+      "expectation": "pattern-valid",
+      "pattern": "[\\p{N}_]+",
+      "matches": [
+        "12_٣"
+      ],
+      "nonMatches": [
+        "a"
+      ]
+    },
+    {
+      "id": "pattern.valid.negated-class-of-space-separators",
+      "expectation": "pattern-valid",
+      "pattern": "[^\\p{Zs}]",
+      "matches": [
+        "a"
+      ],
+      "nonMatches": [
+        " ",
+        "　"
+      ]
+    },
+    {
+      "id": "pattern.valid.other-category",
+      "expectation": "pattern-valid",
+      "pattern": "\\p{C}",
+      "matches": [
+        "­",
+        "",
+        "͸"
+      ],
+      "nonMatches": [
+        "a"
+      ]
+    },
+    {
+      "id": "pattern.valid.two-decimal-digits",
+      "expectation": "pattern-valid",
+      "pattern": "\\p{Nd}{2}",
+      "matches": [
+        "12",
+        "٣٤"
+      ],
+      "nonMatches": [
+        "1"
+      ]
+    },
+    {
+      "id": "pattern.valid.url-like",
+      "expectation": "pattern-valid",
+      "pattern": "https?://.+",
+      "matches": [
+        "https://example.org",
+        "http://x"
+      ],
+      "nonMatches": [
+        "ftp://x",
+        "https://"
+      ]
+    },
+    {
+      "id": "pattern.valid.overlapping-alternatives",
+      "expectation": "pattern-valid",
+      "pattern": "(a|ab)(c|bcd)(d*)",
+      "matches": [
+        "abcd",
+        "acd"
+      ],
+      "nonMatches": [
+        "ab"
+      ]
+    },
+    {
+      "id": "pattern.valid.nested-groups-repeated",
+      "expectation": "pattern-valid",
+      "pattern": "((a)|b)+",
+      "matches": [
+        "abab"
+      ],
+      "nonMatches": [
+        "c"
+      ]
+    },
+    {
+      "id": "pattern.valid.supplementary-literal-repeated",
+      "expectation": "pattern-valid",
+      "pattern": "😀+",
+      "matches": [
+        "😀😀"
+      ],
+      "nonMatches": []
+    },
+    {
+      "id": "pattern.valid.comma-and-dash-literals",
+      "expectation": "pattern-valid",
+      "pattern": "a,b-c",
+      "matches": [
+        "a,b-c"
+      ],
+      "nonMatches": [
+        "abc"
+      ]
+    },
+    {
       "id": "pattern.invalid.empty-class",
       "expectation": "pattern-invalid",
       "pattern": "[]"
@@ -2919,6 +3257,121 @@
       "pattern": "(((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((a)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))"
     },
     {
+      "id": "pattern.invalid.open-group-alone",
+      "expectation": "pattern-invalid",
+      "pattern": "("
+    },
+    {
+      "id": "pattern.invalid.open-class-alone",
+      "expectation": "pattern-invalid",
+      "pattern": "["
+    },
+    {
+      "id": "pattern.invalid.range-unclosed-after-minimum",
+      "expectation": "pattern-invalid",
+      "pattern": "a{1"
+    },
+    {
+      "id": "pattern.invalid.range-missing-minimum-with-maximum",
+      "expectation": "pattern-invalid",
+      "pattern": "a{,1}"
+    },
+    {
+      "id": "pattern.invalid.range-unclosed-after-maximum",
+      "expectation": "pattern-invalid",
+      "pattern": "a{1,2"
+    },
+    {
+      "id": "pattern.invalid.range-non-digit-count",
+      "expectation": "pattern-invalid",
+      "pattern": "a{x}"
+    },
+    {
+      "id": "pattern.invalid.star-alone",
+      "expectation": "pattern-invalid",
+      "pattern": "*"
+    },
+    {
+      "id": "pattern.invalid.plus-without-atom",
+      "expectation": "pattern-invalid",
+      "pattern": "+a"
+    },
+    {
+      "id": "pattern.invalid.star-after-optional",
+      "expectation": "pattern-invalid",
+      "pattern": "a?*"
+    },
+    {
+      "id": "pattern.invalid.range-two-to-one",
+      "expectation": "pattern-invalid",
+      "pattern": "a{2,1}"
+    },
+    {
+      "id": "pattern.invalid.lone-backslash",
+      "expectation": "pattern-invalid",
+      "pattern": "\\"
+    },
+    {
+      "id": "pattern.invalid.property-letter-alone",
+      "expectation": "pattern-invalid",
+      "pattern": "\\p"
+    },
+    {
+      "id": "pattern.invalid.property-open-brace-only",
+      "expectation": "pattern-invalid",
+      "pattern": "\\p{"
+    },
+    {
+      "id": "pattern.invalid.property-is-prefix",
+      "expectation": "pattern-invalid",
+      "pattern": "\\p{IsLatin}"
+    },
+    {
+      "id": "pattern.invalid.negated-property-empty",
+      "expectation": "pattern-invalid",
+      "pattern": "\\P{}"
+    },
+    {
+      "id": "pattern.invalid.open-bracket-after-class-item",
+      "expectation": "pattern-invalid",
+      "pattern": "[a[]"
+    },
+    {
+      "id": "pattern.invalid.inline-flag",
+      "expectation": "pattern-invalid",
+      "pattern": "(?i)a"
+    },
+    {
+      "id": "pattern.invalid.star-starting-branch",
+      "expectation": "pattern-invalid",
+      "pattern": "a|*"
+    },
+    {
+      "id": "pattern.invalid.star-starting-group",
+      "expectation": "pattern-invalid",
+      "pattern": "(*)"
+    },
+    {
+      "id": "pattern.invalid.range-maximum-one-over-limit",
+      "expectation": "pattern-invalid",
+      "pattern": "a{0,1001}"
+    },
+    {
+      "id": "pattern.invalid.range-maximum-far-over-limit",
+      "expectation": "pattern-invalid",
+      "pattern": "x{1,99999}"
+    },
+    {
+      "id": "pattern.invalid.double-dash-at-class-start",
+      "expectation": "pattern-invalid",
+      "pattern": "[--a]"
+    },
+    {
+      "id": "pattern.invalid.double-dash-at-class-end",
+      "expectation": "pattern-invalid",
+      "pattern": "[a--]"
+    },
+    {
       "id": "schema-valid.null-types",
       "expectation": "schema-valid",
       "schema": "schemas/valid/null-types.riffle"
@@ -3182,9 +3635,127 @@
       ]
     },
     {
+      "id": "schema.invalid.null-root",
+      "expectation": "schema-invalid",
+      "schema": "schemas/invalid/null-root.riffle",
+      "problems": [
+        {
+          "category": "INVALID_ROOT",
+          "path": "/root",
+          "line": 2
+        }
+      ]
+    },
+    {
+      "id": "schema.invalid.kind-union-self-reference",
+      "expectation": "schema-invalid",
+      "schema": "schemas/invalid/kind-union-self-reference.riffle",
+      "problems": [
+        {
+          "category": "INVALID_CONSTRAINT",
+          "path": "/definitions/self/map",
+          "line": 8
+        },
+        {
+          "category": "UNUSED_DEFINITION",
+          "path": "/definitions/self",
+          "line": 3
+        },
+        {
+          "category": "CIRCULAR_DEFINITION",
+          "path": "/definitions/self/map/type",
+          "line": 9
+        }
+      ]
+    },
+    {
+      "id": "schema.invalid.rule-shapes",
+      "expectation": "schema-invalid",
+      "schema": "schemas/invalid/rule-shapes.riffle",
+      "problems": [
+        {
+          "category": "INVALID_RULE",
+          "path": "/root/keys/m0/rules[0]",
+          "line": 37
+        },
+        {
+          "category": "INVALID_RULE",
+          "path": "/root/keys/m1/rules[0]",
+          "line": 77
+        },
+        {
+          "category": "INVALID_RULE",
+          "path": "/root/keys/m2/rules[0]",
+          "line": 118
+        },
+        {
+          "category": "INVALID_RULE",
+          "path": "/root/keys/m3/rules[0]",
+          "line": 159
+        },
+        {
+          "category": "INVALID_RULE",
+          "path": "/root/keys/m4/rules[0]",
+          "line": 200
+        },
+        {
+          "category": "INVALID_RULE",
+          "path": "/root/keys/m5/rules[0]",
+          "line": 241
+        },
+        {
+          "category": "INVALID_RULE",
+          "path": "/root/keys/m6/rules[0]",
+          "line": 282
+        },
+        {
+          "category": "INVALID_RULE",
+          "path": "/root/keys/m7/rules[0]",
+          "line": 321
+        },
+        {
+          "category": "INVALID_RULE",
+          "path": "/root/keys/m8/rules[0]",
+          "line": 360
+        }
+      ]
+    },
+    {
+      "id": "schema.invalid.decimal-exclusive-equal-bounds",
+      "expectation": "schema-invalid",
+      "schema": "schemas/invalid/decimal-exclusive-equal-bounds.riffle",
+      "problems": [
+        {
+          "category": "INVALID_CONSTRAINT",
+          "path": "/root/keys/v",
+          "line": 5
+        }
+      ]
+    },
+    {
       "id": "schema.valid.introducer-spellings",
       "expectation": "schema-valid",
       "schema": "schemas/valid/introducer-spellings.riffle"
+    },
+    {
+      "id": "schema.valid.unique-key-through-unions",
+      "expectation": "schema-valid",
+      "schema": "schemas/valid/unique-key-through-unions.riffle"
+    },
+    {
+      "id": "schema.valid.unique-collections",
+      "expectation": "schema-valid",
+      "schema": "schemas/valid/unique-collections.riffle"
+    },
+    {
+      "id": "schema.valid.string-length-code-points",
+      "expectation": "schema-valid",
+      "schema": "schemas/valid/string-length-code-points.riffle"
+    },
+    {
+      "id": "schema.valid.decimal-exclusive-bounds",
+      "expectation": "schema-valid",
+      "schema": "schemas/valid/decimal-exclusive-bounds.riffle"
     },
     {
       "id": "document.introducer-spellings-valid",
@@ -3218,6 +3789,136 @@
           "category": "PATTERN_MISMATCH",
           "path": "/quoteLed",
           "line": 4
+        }
+      ]
+    },
+    {
+      "id": "document.unique-key-through-unions-decimal-member",
+      "expectation": "document",
+      "schema": "schemas/valid/unique-key-through-unions.riffle",
+      "input": "documents/unique-key-through-unions-decimal-member.riffle",
+      "problems": [
+        {
+          "category": "DUPLICATE",
+          "path": "/v[1]",
+          "line": 6
+        }
+      ]
+    },
+    {
+      "id": "document.unique-key-through-unions-no-case",
+      "expectation": "document",
+      "schema": "schemas/valid/unique-key-through-unions.riffle",
+      "input": "documents/unique-key-through-unions-no-case.riffle",
+      "problems": [
+        {
+          "category": "NOT_ALLOWED",
+          "path": "/v[0]/kind",
+          "line": 3
+        },
+        {
+          "category": "NOT_ALLOWED",
+          "path": "/v[1]/kind",
+          "line": 7
+        },
+        {
+          "category": "DUPLICATE",
+          "path": "/v[1]",
+          "line": 6
+        }
+      ]
+    },
+    {
+      "id": "document.unique-collections-arrays-and-maps",
+      "expectation": "document",
+      "schema": "schemas/valid/unique-collections.riffle",
+      "input": "documents/unique-collections-arrays-and-maps.riffle",
+      "problems": [
+        {
+          "category": "DUPLICATE",
+          "path": "/v[1]",
+          "line": 5
+        },
+        {
+          "category": "DUPLICATE",
+          "path": "/v[3]",
+          "line": 12
+        },
+        {
+          "category": "DUPLICATE",
+          "path": "/v[5]",
+          "line": 17
+        },
+        {
+          "category": "DUPLICATE",
+          "path": "/v[7]",
+          "line": 19
+        }
+      ]
+    },
+    {
+      "id": "document.string-length-code-points-supplementary",
+      "expectation": "document",
+      "schema": "schemas/valid/string-length-code-points.riffle",
+      "input": "documents/string-length-code-points-supplementary.riffle",
+      "problems": []
+    },
+    {
+      "id": "document.string-length-code-points-too-long",
+      "expectation": "document",
+      "schema": "schemas/valid/string-length-code-points.riffle",
+      "input": "documents/string-length-code-points-too-long.riffle",
+      "problems": [
+        {
+          "category": "INVALID_LENGTH",
+          "path": "/v",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "id": "document.string-length-code-points-too-short",
+      "expectation": "document",
+      "schema": "schemas/valid/string-length-code-points.riffle",
+      "input": "documents/string-length-code-points-too-short.riffle",
+      "problems": [
+        {
+          "category": "INVALID_LENGTH",
+          "path": "/v",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "id": "document.decimal-exclusive-bounds-at-exclusive-min",
+      "expectation": "document",
+      "schema": "schemas/valid/decimal-exclusive-bounds.riffle",
+      "input": "documents/decimal-exclusive-bounds-at-exclusive-min.riffle",
+      "problems": [
+        {
+          "category": "OUT_OF_RANGE",
+          "path": "/v",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "id": "document.decimal-exclusive-bounds-at-inclusive-max",
+      "expectation": "document",
+      "schema": "schemas/valid/decimal-exclusive-bounds.riffle",
+      "input": "documents/decimal-exclusive-bounds-at-inclusive-max.riffle",
+      "problems": []
+    },
+    {
+      "id": "document.decimal-exclusive-bounds-above-max",
+      "expectation": "document",
+      "schema": "schemas/valid/decimal-exclusive-bounds.riffle",
+      "input": "documents/decimal-exclusive-bounds-above-max.riffle",
+      "problems": [
+        {
+          "category": "OUT_OF_RANGE",
+          "path": "/v",
+          "line": 1
         }
       ]
     },

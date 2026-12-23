@@ -9,7 +9,8 @@ implementations in this repository (Java, Python, Go, Rust) and implements the s
 
 - Python 3.9 or newer (tested with Python 3.14).
 - No runtime dependencies.
-- `pytest` (optional) for the unit tests, and `build` for wheel/sdist packaging.
+- `pytest` for the unit tests, `coverage` for the root gate's coverage floor, and `build` for
+  wheel/sdist packaging (development only).
 
 ## Quick example
 

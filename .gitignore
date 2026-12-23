@@ -27,3 +27,9 @@ implementations/go/*.test
 
 # Rust
 implementations/rust/target/
+
+# TypeScript
+implementations/typescript/node_modules/
+implementations/typescript/dist/
+implementations/typescript/src/generated/
+implementations/typescript/*.tgz

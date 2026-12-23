@@ -8,6 +8,7 @@
 #   JAVA_HOME  the JDK the Maven wrapper uses in implementations/java (default: java on PATH)
 #   PYTHON     the Python interpreter for the Python module and shared checks (default: python3)
 #   Go and Rust honor their standard toolchain environment conventions.
+#   NODE       the Node.js executable for the TypeScript module (default: node); npm is taken from PATH
 #
 # Shared checks and packaging inspection use python3 (standard library) even when
 # a selector other than --python-only is chosen; document this as common tooling.
@@ -16,18 +17,21 @@ set -uo pipefail
 
 usage() {
     cat <<'USAGE'
-Usage: ./build.sh [--offline] [--java-only | --python-only | --go-only | --rust-only] [-h | --help]
+Usage: ./build.sh [--offline] [--java-only | --python-only | --go-only | --rust-only | --typescript-only] [-h | --help]
 
-  (no selector)   build and test all four implementations plus shared checks
+  (no selector)   build and test all five implementations plus shared checks
   --java-only     build and test only the Java implementation
   --python-only   test only the Python implementation
   --go-only       build and test only the Go implementation
   --rust-only     build and test only the Rust implementation
+  --typescript-only
+                  build and test only the TypeScript implementation
   --offline       use only locally available tools and cached dependencies
   -h, --help      show this help
 
 Environment: JAVA_HOME selects the JDK; PYTHON selects the Python interpreter
-(default python3). Shared checks and package inspection use python3.
+(default python3); NODE selects the Node.js executable (default node). Shared
+checks and package inspection use python3.
 USAGE
 }
 
@@ -36,7 +40,7 @@ selector=""
 while (($#)); do
     case "$1" in
         --offline) offline=true ;;
-        --java-only | --python-only | --go-only | --rust-only)
+        --java-only | --python-only | --go-only | --rust-only | --typescript-only)
             if [[ -n $selector && $selector != "$1" ]]; then
                 echo "build.sh: only one --*-only selector may be given" >&2
                 usage >&2
@@ -58,7 +62,7 @@ while (($#)); do
 done
 
 # Every step writes shared build outputs under the checkout (Maven target/,
-# Python build/, Go coverage.out, Cargo target/), so serialize concurrent
+# Python build/, Go coverage.out, Cargo target/, TypeScript dist/), so serialize concurrent
 # invocations of the same build script instead of letting them corrupt each
 # other's state. flock releases automatically if the process exits.
 if command -v flock >/dev/null 2>&1; then
@@ -78,13 +82,15 @@ run_java=false
 run_python=false
 run_go=false
 run_rust=false
+run_typescript=false
 run_shared=false
 case "$selector" in
-    "") run_java=true; run_python=true; run_go=true; run_rust=true; run_shared=true ;;
+    "") run_java=true; run_python=true; run_go=true; run_rust=true; run_typescript=true; run_shared=true ;;
     --java-only) run_java=true ;;
     --python-only) run_python=true ;;
     --go-only) run_go=true ;;
     --rust-only) run_rust=true ;;
+    --typescript-only) run_typescript=true ;;
 esac
 
 results=()
@@ -160,6 +166,7 @@ paths = [
     "implementations/python/LICENSE",
     "implementations/go/LICENSE",
     "implementations/rust/LICENSE",
+    "implementations/typescript/LICENSE",
 ]
 for rel in paths[1:]:
     path = os.path.join(root, rel)
@@ -375,6 +382,36 @@ python_unit_tests() {
     (cd implementations/python && "$python" -m pytest -q -p no:cacheprovider tests)
 }
 
+# The Python coverage floor (statements and branches combined, unit tests plus both conformance
+# runners); the module measured 96% when the floor was set.
+python_coverage_floor=94
+
+python_coverage() {
+    if ! command -v "$python" >/dev/null 2>&1; then
+        echo "build.sh: Python interpreter not found: $python" >&2
+        return 1
+    fi
+    if ! "$python" -c 'import coverage, pytest' >/dev/null 2>&1; then
+        echo "build.sh: coverage and pytest are needed for $python; install them, for example: $python -m pip install coverage pytest" >&2
+        return 1
+    fi
+    local tmp
+    tmp=$(mktemp -d) || return 1
+    (
+        set -e
+        cd implementations/python
+        export COVERAGE_FILE="$tmp/.coverage"
+        "$python" -m coverage run --branch --source=riffle -m pytest -q -p no:cacheprovider tests >/dev/null
+        "$python" -m coverage run --branch --source=riffle -a run_conformance.py >/dev/null
+        "$python" -m coverage run --branch --source=riffle -a run_schema_conformance.py >/dev/null
+        "$python" -m coverage report --fail-under="$python_coverage_floor" | tail -n 1
+        echo "python: coverage floor ${python_coverage_floor}% (statements and branches)"
+    )
+    local rc=$?
+    rm -rf "$tmp"
+    return $rc
+}
+
 python_package_smoke() {
     if ! command -v "$python" >/dev/null 2>&1; then
         echo "build.sh: Python interpreter not found: $python" >&2
@@ -453,6 +490,7 @@ if $run_python; then
         python_run run_conformance.py
     run_step_captured "python: schema conformance suite" \
         python_run run_schema_conformance.py
+    run_step "python: coverage with floor (unit tests and both runners)" python_coverage
     if $offline; then
         printf '\n==> python: package smoke skipped in offline mode (no package installation)\n'
     else
@@ -491,6 +529,9 @@ go_format_check() {
     echo "gofmt: clean"
 }
 
+# The Go statement-coverage floor; the module measured 92.8% when the floor was set.
+go_coverage_floor=90
+
 go_coverage() {
     if ! command -v go >/dev/null 2>&1; then
         echo "build.sh: Go toolchain not found" >&2
@@ -500,7 +541,15 @@ go_coverage() {
     (
         cd implementations/go &&
             env "${go_env[@]}" go test -count=1 -coverprofile=coverage.out ./... &&
-            go tool cover -func=coverage.out | tail -n 1
+            go tool cover -func=coverage.out | tail -n 1 | awk -v floor="$go_coverage_floor" '{
+                total = $NF
+                sub(/%$/, "", total)
+                printf "go: statement coverage %s%% (floor %s%%)\n", total, floor
+                if (total + 0 < floor + 0) {
+                    print "go: statement coverage is below the floor" > "/dev/stderr"
+                    exit 1
+                }
+            }'
     )
     local rc=$?
     rm -f implementations/go/coverage.out
@@ -581,7 +630,7 @@ if $run_go; then
     run_step_captured "go: schema conformance suite" \
         go_run go test -count=1 -v -run '^TestSchemaConformance$' ./...
     run_step "go: race tests (go test -race ./...)" go_run go test -count=1 -race ./...
-    run_step "go: coverage report" go_coverage
+    run_step "go: coverage report with floor" go_coverage
     run_step "go: standalone consumer smoke test" go_consumer_smoke
 fi
 
@@ -599,6 +648,29 @@ rust_run() {
         return 1
     fi
     (cd implementations/rust && cargo "${cargo_flags[@]}" "$@")
+}
+
+# The Rust line-coverage floor (library, unit, integration, and conformance tests, measured with
+# cargo-llvm-cov); the crate measured 92.9% when the floor was set.
+rust_coverage_floor=90
+
+rust_coverage() {
+    if ! command -v cargo >/dev/null 2>&1; then
+        echo "build.sh: Rust toolchain not found (cargo)" >&2
+        return 1
+    fi
+    if ! cargo llvm-cov --version >/dev/null 2>&1; then
+        echo "build.sh: cargo-llvm-cov is not installed; install it with: rustup component add llvm-tools-preview && cargo install cargo-llvm-cov --locked" >&2
+        return 1
+    fi
+    local out rc=0
+    out=$(rust_run llvm-cov --locked --summary-only --fail-under-lines "$rust_coverage_floor" 2>&1) || rc=$?
+    grep -E '^TOTAL|^error[:[]' <<<"$out"
+    echo "rust: line coverage floor ${rust_coverage_floor}%"
+    if ((rc != 0)); then
+        echo "rust: coverage failed or is below the floor" >&2
+    fi
+    return "$rc"
 }
 
 rust_consumer_smoke() {
@@ -674,12 +746,101 @@ if $run_rust; then
         rust_run test --locked --test language_conformance -- --nocapture
     run_step_captured "rust: schema conformance suite" \
         rust_run test --locked --test schema_conformance -- --nocapture
+    run_step "rust: coverage with floor (cargo llvm-cov)" rust_coverage
     run_step "rust: rustdoc with warnings denied" \
         env RUSTDOCFLAGS="-D warnings" cargo "${cargo_flags[@]}" doc --locked --no-deps --manifest-path implementations/rust/Cargo.toml
     run_step "rust: cargo package --locked (verification build)" \
         rust_run package --locked --allow-dirty --quiet --target-dir target/package-verify
     run_step "rust: packaged crate contents" rust_package_check
     run_step "rust: standalone consumer smoke test" rust_consumer_smoke
+fi
+
+# ------------------------------------------------------------------------------------------------
+# TypeScript
+
+node=${NODE:-node}
+
+ts_run() {
+    if ! command -v "$node" >/dev/null 2>&1; then
+        echo "build.sh: Node.js not found: $node (set NODE to choose another)" >&2
+        return 1
+    fi
+    if ! command -v npm >/dev/null 2>&1; then
+        echo "build.sh: npm not found" >&2
+        return 1
+    fi
+    (cd implementations/typescript && "$@")
+}
+
+ts_install() {
+    local args=(ci --no-audit --no-fund)
+    if $offline; then
+        args+=(--offline)
+    fi
+    ts_run npm "${args[@]}"
+}
+
+ts_consumer_smoke() {
+    if ! command -v npm >/dev/null 2>&1; then
+        echo "build.sh: npm not found" >&2
+        return 1
+    fi
+    local tmp
+    tmp=$(mktemp -d) || return 1
+    (
+        set -e
+        cd implementations/typescript
+        npm pack --silent --ignore-scripts --pack-destination "$tmp" >/dev/null
+        cd "$tmp"
+        tarball=$(ls riffle-*.tgz)
+        listing=$(tar -tzf "$tarball")
+        for required in package/package.json package/LICENSE package/README.md package/src/meta-schema.riffle \
+            package/dist/src/index.js package/dist/src/index.d.ts package/dist/src/generated/meta-schema-text.js; do
+            if ! grep -qx "$required" <<<"$listing"; then
+                echo "build.sh: packed tarball is missing $required" >&2
+                exit 1
+            fi
+        done
+        if grep -qE '^package/(dist/test|test|node_modules|scripts)/' <<<"$listing"; then
+            echo "build.sh: packed tarball includes repository-only files" >&2
+            exit 1
+        fi
+        mkdir consumer
+        cd consumer
+        printf '{"name":"riffle-consumer","version":"0.0.0","private":true,"type":"module"}\n' >package.json
+        npm install --silent --no-audit --no-fund --offline "../$tarball" >/dev/null
+        cat >check.mjs <<'JS'
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { META_SCHEMA_TEXT, RiffleSchema, parseOne, writeOne } from "riffle";
+
+const doc = parseOne("port = 8080\nnullable ~\n");
+if (writeOne(doc) !== "port = 8080\nnullable ~\n") throw new Error("canonical write mismatch");
+if (doc.get("/port").asInt64() !== 8080n) throw new Error("integer interpretation failed");
+if (!doc.get("/nullable").isNull()) throw new Error("explicit null mismatch");
+const published = readFileSync(createRequire(import.meta.url).resolve("riffle/meta-schema.riffle"), "utf-8");
+if (published !== META_SCHEMA_TEXT) throw new Error("embedded meta-schema differs from the packaged copy");
+const schema = RiffleSchema.load(META_SCHEMA_TEXT);
+const problems = schema.validate(parseOne(META_SCHEMA_TEXT));
+if (problems.length !== 0) throw new Error(`meta-schema self-validation failed: ${problems.join("; ")}`);
+console.log("typescript: packed tarball consumer smoke test passed");
+JS
+        "$node" check.mjs
+    )
+    local rc=$?
+    rm -rf "$tmp"
+    return $rc
+}
+
+if $run_typescript; then
+    run_step "typescript: npm ci (pinned dev tools, no runtime dependencies)" ts_install
+    run_step "typescript: build (tsc strict, embedded meta-schema)" ts_run npm run --silent build
+    run_step "typescript: unit tests with coverage floors (node --test)" ts_run npm run --silent coverage
+    run_step_captured "typescript: language conformance suite" \
+        ts_run "$node" dist/test/run-conformance.js
+    run_step_captured "typescript: schema conformance suite" \
+        ts_run "$node" dist/test/run-schema-conformance.js
+    run_step "typescript: packed tarball contents and consumer smoke test" ts_consumer_smoke
 fi
 
 printf '\n==> Summary\n'

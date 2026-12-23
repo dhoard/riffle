@@ -1,8 +1,8 @@
 # Riffle 0.1.0 conformance suite
 
 This directory is a language-independent test contract for Riffle 0.1.0. It is derived from
-[`LANGUAGE_SPEC.md`](../LANGUAGE_SPEC.md), not from any implementation. The Java, Python, Go, and
-Rust implementations all execute these fixtures directly, and any other implementation can use
+[`LANGUAGE_SPEC.md`](../LANGUAGE_SPEC.md), not from any implementation. The Java, Python, Go, Rust,
+and TypeScript implementations all execute these fixtures directly, and any other implementation can use
 them without reading implementation source.
 
 The live fixtures use the six value introducers of LANGUAGE_SPEC.md §5 and §9.2: `key = text` for
@@ -222,7 +222,8 @@ Every implementation should also demonstrate:
    `cd implementations/java && ./mvnw test -Dtest=ConformanceTest`; the Python runner is
    `cd implementations/python && python3 run_conformance.py`; Go runs
    `cd implementations/go && go test -run '^TestLanguageConformance$' ./...`; Rust runs
-   `cd implementations/rust && cargo test --test language_conformance`.
+   `cd implementations/rust && cargo test --test language_conformance`; TypeScript runs
+   `cd implementations/typescript && npm run build && node dist/test/run-conformance.js`.
 
 Every runner reads the manifest at runtime. Adding a manifest entry and its files is sufficient;
 no per-language fixture list needs to be edited.

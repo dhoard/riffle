@@ -4,7 +4,7 @@
 **Status:** Normative schema specification
 **Applies to:** Riffle implementations that offer schema validation, independent of host language
 **Requires:** Riffle Language Specification 0.1.0
-**Implementations:** Java, Python, Go, and Rust (independent implementations; see the repository [README](README.md))
+**Implementations:** Java, Python, Go, Rust, and TypeScript (independent implementations; see the repository [README](README.md))
 
 ## 1. Scope and terminology
 
@@ -1796,8 +1796,9 @@ These notes are guidance for other implementations, not requirements.
 **Meta-schema copies.** This repository keeps byte-identical copies of the §15 meta-schema in
 `conformance/schema/meta-schema.riffle` and in each implementation's package
 (`implementations/java/src/main/resources/io/github/dhoard/riffle/meta-schema.riffle`,
-`implementations/python/riffle/meta-schema.riffle`, `implementations/go/meta-schema.riffle`, and
-`implementations/rust/src/meta-schema.riffle`); `scripts/check-meta-schema.py` checks them against
+`implementations/python/riffle/meta-schema.riffle`, `implementations/go/meta-schema.riffle`,
+`implementations/rust/src/meta-schema.riffle`, and
+`implementations/typescript/src/meta-schema.riffle`); `scripts/check-meta-schema.py` checks them against
 §15.
 
 **Pattern engines.** RFC 9485 §5 maps an I-Regexp onto other dialects: replace every unescaped `.`

@@ -2,7 +2,7 @@
 
 This directory is a language-independent test contract for **Riffle schema version 0.1.0**. It is
 derived from [`SCHEMA_SPEC.md`](../../SCHEMA_SPEC.md), not from any implementation. The Java, Python,
-Go, and Rust implementations all execute these fixtures directly, and any other implementation can
+Go, Rust, and TypeScript implementations all execute these fixtures directly, and any other implementation can
 use them without reading implementation source.
 
 Schema documents, data documents, defaults and the meta-schema use Riffle's value introducers
@@ -170,7 +170,8 @@ Implementations should also demonstrate, with their own tests rather than with t
    `cd implementations/java && ./mvnw test -Dtest=SchemaConformanceTest`; the Python runner is
    `cd implementations/python && python3 run_schema_conformance.py`; Go runs
    `cd implementations/go && go test -run '^TestSchemaConformance$' ./...`; Rust runs
-   `cd implementations/rust && cargo test --test schema_conformance`.
+   `cd implementations/rust && cargo test --test schema_conformance`; TypeScript runs
+   `cd implementations/typescript && npm run build && node dist/test/run-schema-conformance.js`.
 
-The runner reads the manifest at runtime. Adding a manifest entry and its files is sufficient; no
-Java fixture list needs to be edited.
+Every runner reads the manifest at runtime. Adding a manifest entry and its files is sufficient; no
+per-language fixture list needs to be edited.

@@ -3122,6 +3122,52 @@
       ]
     },
     {
+      "id": "path.valid.array-itself",
+      "expectation": "path-valid",
+      "path": "/servers",
+      "segments": [
+        {
+          "key": "servers"
+        }
+      ]
+    },
+    {
+      "id": "path.valid.digit-key-under-key",
+      "expectation": "path-valid",
+      "path": "/settings/0",
+      "segments": [
+        {
+          "key": "settings"
+        },
+        {
+          "key": "0"
+        }
+      ]
+    },
+    {
+      "id": "path.valid.index-under-key",
+      "expectation": "path-valid",
+      "path": "/settings[0]",
+      "segments": [
+        {
+          "key": "settings"
+        },
+        {
+          "index": "0"
+        }
+      ]
+    },
+    {
+      "id": "path.valid.underscore-digit-dot-key",
+      "expectation": "path-valid",
+      "path": "/_x-1.y",
+      "segments": [
+        {
+          "key": "_x-1.y"
+        }
+      ]
+    },
+    {
       "id": "path.invalid.empty",
       "expectation": "path-invalid",
       "path": "",
@@ -3336,6 +3382,30 @@
       "expectation": "path-invalid",
       "path": "/a[2147483648]/b[01]",
       "error": "OUT_OF_RANGE"
+    },
+    {
+      "id": "path.invalid.spec-example-percent-encoding",
+      "expectation": "path-invalid",
+      "path": "/server%20host",
+      "error": "INVALID_PATH"
+    },
+    {
+      "id": "path.invalid.spec-example-query",
+      "expectation": "path-invalid",
+      "path": "/server/host?x=1",
+      "error": "INVALID_PATH"
+    },
+    {
+      "id": "path.invalid.spec-example-fragment",
+      "expectation": "path-invalid",
+      "path": "/server/host#top",
+      "error": "INVALID_PATH"
+    },
+    {
+      "id": "path.invalid.spec-example-wildcard",
+      "expectation": "path-invalid",
+      "path": "/servers/*",
+      "error": "INVALID_PATH"
     },
     {
       "id": "valid.collection-declarations",
@@ -5510,6 +5580,731 @@
       ]
     },
     {
+      "id": "valid.interpretation-edges",
+      "expectation": "valid",
+      "input": "valid/interpretation-edges.riffle",
+      "expectedCanonical": "canonical/interpretation-edges-expected.riffle",
+      "semantics": [
+        {
+          "path": "/int64Max",
+          "kind": "string",
+          "value": "9223372036854775807"
+        },
+        {
+          "path": "/int64Min",
+          "kind": "string",
+          "value": "-9223372036854775808"
+        },
+        {
+          "path": "/int64AboveMax",
+          "kind": "string",
+          "value": "9223372036854775808"
+        },
+        {
+          "path": "/int64BelowMin",
+          "kind": "string",
+          "value": "-9223372036854775809"
+        },
+        {
+          "path": "/int64Huge",
+          "kind": "string",
+          "value": "10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "path": "/negativeZero",
+          "kind": "string",
+          "value": "-0"
+        },
+        {
+          "path": "/int32Max",
+          "kind": "string",
+          "value": "2147483647"
+        },
+        {
+          "path": "/int32Min",
+          "kind": "string",
+          "value": "-2147483648"
+        },
+        {
+          "path": "/int32AboveMax",
+          "kind": "string",
+          "value": "2147483648"
+        },
+        {
+          "path": "/int32BelowMin",
+          "kind": "string",
+          "value": "-2147483649"
+        },
+        {
+          "path": "/badInteger0",
+          "kind": "string",
+          "value": "-"
+        },
+        {
+          "path": "/badInteger1",
+          "kind": "string",
+          "value": "+5"
+        },
+        {
+          "path": "/badInteger2",
+          "kind": "string",
+          "value": "01"
+        },
+        {
+          "path": "/badInteger3",
+          "kind": "string",
+          "value": "-01"
+        },
+        {
+          "path": "/badInteger4",
+          "kind": "string",
+          "value": "1_000"
+        },
+        {
+          "path": "/badInteger5",
+          "kind": "string",
+          "value": "0x10"
+        },
+        {
+          "path": "/badInteger6",
+          "kind": "string",
+          "value": "1e3"
+        },
+        {
+          "path": "/badInteger7",
+          "kind": "string",
+          "value": " 1"
+        },
+        {
+          "path": "/badInteger8",
+          "kind": "string",
+          "value": "1 "
+        },
+        {
+          "path": "/badInteger9",
+          "kind": "string",
+          "value": "١"
+        },
+        {
+          "path": "/badInteger10",
+          "kind": "string",
+          "value": "Infinity"
+        },
+        {
+          "path": "/badInteger11",
+          "kind": "string",
+          "value": "NaN"
+        },
+        {
+          "path": "/badInteger12",
+          "kind": "string",
+          "value": "--1"
+        },
+        {
+          "path": "/badInteger13",
+          "kind": "string",
+          "value": "1-"
+        },
+        {
+          "path": "/badInteger14",
+          "kind": "string",
+          "value": ""
+        },
+        {
+          "path": "/badBoolean0",
+          "kind": "string",
+          "value": "True"
+        },
+        {
+          "path": "/badBoolean1",
+          "kind": "string",
+          "value": "FALSE"
+        },
+        {
+          "path": "/badBoolean2",
+          "kind": "string",
+          "value": "yes"
+        },
+        {
+          "path": "/badBoolean3",
+          "kind": "string",
+          "value": "1"
+        },
+        {
+          "path": "/badBoolean4",
+          "kind": "string",
+          "value": " true"
+        },
+        {
+          "path": "/badBoolean5",
+          "kind": "string",
+          "value": "true "
+        },
+        {
+          "path": "/booleanFalse",
+          "kind": "string",
+          "value": "false"
+        },
+        {
+          "path": "/decimal0",
+          "kind": "string",
+          "value": "0.000"
+        },
+        {
+          "path": "/decimal1",
+          "kind": "string",
+          "value": "-0.0e-99999999999"
+        },
+        {
+          "path": "/decimal2",
+          "kind": "string",
+          "value": "1.00"
+        },
+        {
+          "path": "/decimal3",
+          "kind": "string",
+          "value": "1E+3"
+        },
+        {
+          "path": "/decimal4",
+          "kind": "string",
+          "value": "-12.340e-2"
+        },
+        {
+          "path": "/decimal5",
+          "kind": "string",
+          "value": "0.001"
+        },
+        {
+          "path": "/decimal6",
+          "kind": "string",
+          "value": "100"
+        },
+        {
+          "path": "/decimal7",
+          "kind": "string",
+          "value": "12"
+        },
+        {
+          "path": "/decimal8",
+          "kind": "string",
+          "value": "1e2147483648"
+        },
+        {
+          "path": "/decimal9",
+          "kind": "string",
+          "value": "1e-2147483647"
+        },
+        {
+          "path": "/decimal10",
+          "kind": "string",
+          "value": "10e2147483647"
+        },
+        {
+          "path": "/decimal11",
+          "kind": "string",
+          "value": "0.1e-2147483646"
+        },
+        {
+          "path": "/decimal12",
+          "kind": "string",
+          "value": "123456789012345678901234567890.5"
+        },
+        {
+          "path": "/decimalRange0",
+          "kind": "string",
+          "value": "1e2147483649"
+        },
+        {
+          "path": "/decimalRange1",
+          "kind": "string",
+          "value": "1e-2147483648"
+        },
+        {
+          "path": "/decimalRange2",
+          "kind": "string",
+          "value": "100e2147483647"
+        },
+        {
+          "path": "/badDecimal0",
+          "kind": "string",
+          "value": ".5"
+        },
+        {
+          "path": "/badDecimal1",
+          "kind": "string",
+          "value": "1."
+        },
+        {
+          "path": "/badDecimal2",
+          "kind": "string",
+          "value": "+1"
+        },
+        {
+          "path": "/badDecimal3",
+          "kind": "string",
+          "value": "01"
+        },
+        {
+          "path": "/badDecimal4",
+          "kind": "string",
+          "value": "1e"
+        },
+        {
+          "path": "/badDecimal5",
+          "kind": "string",
+          "value": "1e+"
+        },
+        {
+          "path": "/badDecimal6",
+          "kind": "string",
+          "value": "1.5.5"
+        },
+        {
+          "path": "/badDecimal7",
+          "kind": "string",
+          "value": "1,5"
+        },
+        {
+          "path": "/badDecimal8",
+          "kind": "string",
+          "value": "-Infinity"
+        },
+        {
+          "path": "/badDecimal9",
+          "kind": "string",
+          "value": "1_0"
+        },
+        {
+          "path": "/badDecimal10",
+          "kind": "string",
+          "value": " 1"
+        },
+        {
+          "path": "/badDecimal11",
+          "kind": "string",
+          "value": "0x1"
+        },
+        {
+          "path": "/badDecimal12",
+          "kind": "string",
+          "value": "1d"
+        }
+      ],
+      "accessors": [
+        {
+          "path": "/int64Max",
+          "as": "integer64",
+          "value": "9223372036854775807"
+        },
+        {
+          "path": "/int64Max",
+          "as": "integer32",
+          "error": "OUT_OF_RANGE"
+        },
+        {
+          "path": "/int64Min",
+          "as": "integer64",
+          "value": "-9223372036854775808"
+        },
+        {
+          "path": "/int64AboveMax",
+          "as": "integer64",
+          "error": "OUT_OF_RANGE"
+        },
+        {
+          "path": "/int64AboveMax",
+          "as": "decimal",
+          "value": "9223372036854775808E0"
+        },
+        {
+          "path": "/int64BelowMin",
+          "as": "integer64",
+          "error": "OUT_OF_RANGE"
+        },
+        {
+          "path": "/int64Huge",
+          "as": "integer64",
+          "error": "OUT_OF_RANGE"
+        },
+        {
+          "path": "/int64Huge",
+          "as": "decimal",
+          "value": "1E400"
+        },
+        {
+          "path": "/negativeZero",
+          "as": "integer64",
+          "value": "0"
+        },
+        {
+          "path": "/negativeZero",
+          "as": "integer32",
+          "value": "0"
+        },
+        {
+          "path": "/negativeZero",
+          "as": "decimal",
+          "value": "0E0"
+        },
+        {
+          "path": "/int32Max",
+          "as": "integer32",
+          "value": "2147483647"
+        },
+        {
+          "path": "/int32Min",
+          "as": "integer32",
+          "value": "-2147483648"
+        },
+        {
+          "path": "/int32AboveMax",
+          "as": "integer32",
+          "error": "OUT_OF_RANGE"
+        },
+        {
+          "path": "/int32AboveMax",
+          "as": "integer64",
+          "value": "2147483648"
+        },
+        {
+          "path": "/int32BelowMin",
+          "as": "integer32",
+          "error": "OUT_OF_RANGE"
+        },
+        {
+          "path": "/badInteger0",
+          "as": "integer64",
+          "error": "INVALID_FORMAT"
+        },
+        {
+          "path": "/badInteger0",
+          "as": "integer32",
+          "error": "INVALID_FORMAT"
+        },
+        {
+          "path": "/badInteger1",
+          "as": "integer64",
+          "error": "INVALID_FORMAT"
+        },
+        {
+          "path": "/badInteger1",
+          "as": "integer32",
+          "error": "INVALID_FORMAT"
+        },
+        {
+          "path": "/badInteger2",
+          "as": "integer64",
+          "error": "INVALID_FORMAT"
+        },
+        {
+          "path": "/badInteger2",
+          "as": "integer32",
+          "error": "INVALID_FORMAT"
+        },
+        {
+          "path": "/badInteger3",
+          "as": "integer64",
+          "error": "INVALID_FORMAT"
+        },
+        {
+          "path": "/badInteger3",
+          "as": "integer32",
+          "error": "INVALID_FORMAT"
+        },
+        {
+          "path": "/badInteger4",
+          "as": "integer64",
+          "error": "INVALID_FORMAT"
+        },
+        {
+          "path": "/badInteger4",
+          "as": "integer32",
+          "error": "INVALID_FORMAT"
+        },
+        {
+          "path": "/badInteger5",
+          "as": "integer64",
+          "error": "INVALID_FORMAT"
+        },
+        {
+          "path": "/badInteger5",
+          "as": "integer32",
+          "error": "INVALID_FORMAT"
+        },
+        {
+          "path": "/badInteger6",
+          "as": "integer64",
+          "error": "INVALID_FORMAT"
+        },
+        {
+          "path": "/badInteger6",
+          "as": "integer32",
+          "error": "INVALID_FORMAT"
+        },
+        {
+          "path": "/badInteger7",
+          "as": "integer64",
+          "error": "INVALID_FORMAT"
+        },
+        {
+          "path": "/badInteger7",
+          "as": "integer32",
+          "error": "INVALID_FORMAT"
+        },
+        {
+          "path": "/badInteger8",
+          "as": "integer64",
+          "error": "INVALID_FORMAT"
+        },
+        {
+          "path": "/badInteger8",
+          "as": "integer32",
+          "error": "INVALID_FORMAT"
+        },
+        {
+          "path": "/badInteger9",
+          "as": "integer64",
+          "error": "INVALID_FORMAT"
+        },
+        {
+          "path": "/badInteger9",
+          "as": "integer32",
+          "error": "INVALID_FORMAT"
+        },
+        {
+          "path": "/badInteger10",
+          "as": "integer64",
+          "error": "INVALID_FORMAT"
+        },
+        {
+          "path": "/badInteger10",
+          "as": "integer32",
+          "error": "INVALID_FORMAT"
+        },
+        {
+          "path": "/badInteger11",
+          "as": "integer64",
+          "error": "INVALID_FORMAT"
+        },
+        {
+          "path": "/badInteger11",
+          "as": "integer32",
+          "error": "INVALID_FORMAT"
+        },
+        {
+          "path": "/badInteger12",
+          "as": "integer64",
+          "error": "INVALID_FORMAT"
+        },
+        {
+          "path": "/badInteger12",
+          "as": "integer32",
+          "error": "INVALID_FORMAT"
+        },
+        {
+          "path": "/badInteger13",
+          "as": "integer64",
+          "error": "INVALID_FORMAT"
+        },
+        {
+          "path": "/badInteger13",
+          "as": "integer32",
+          "error": "INVALID_FORMAT"
+        },
+        {
+          "path": "/badInteger14",
+          "as": "integer64",
+          "error": "INVALID_FORMAT"
+        },
+        {
+          "path": "/badInteger14",
+          "as": "integer32",
+          "error": "INVALID_FORMAT"
+        },
+        {
+          "path": "/badBoolean0",
+          "as": "boolean",
+          "error": "INVALID_FORMAT"
+        },
+        {
+          "path": "/badBoolean1",
+          "as": "boolean",
+          "error": "INVALID_FORMAT"
+        },
+        {
+          "path": "/badBoolean2",
+          "as": "boolean",
+          "error": "INVALID_FORMAT"
+        },
+        {
+          "path": "/badBoolean3",
+          "as": "boolean",
+          "error": "INVALID_FORMAT"
+        },
+        {
+          "path": "/badBoolean4",
+          "as": "boolean",
+          "error": "INVALID_FORMAT"
+        },
+        {
+          "path": "/badBoolean5",
+          "as": "boolean",
+          "error": "INVALID_FORMAT"
+        },
+        {
+          "path": "/booleanFalse",
+          "as": "boolean",
+          "value": "false"
+        },
+        {
+          "path": "/decimal0",
+          "as": "decimal",
+          "value": "0E0"
+        },
+        {
+          "path": "/decimal1",
+          "as": "decimal",
+          "value": "0E0"
+        },
+        {
+          "path": "/decimal2",
+          "as": "decimal",
+          "value": "1E0"
+        },
+        {
+          "path": "/decimal3",
+          "as": "decimal",
+          "value": "1E3"
+        },
+        {
+          "path": "/decimal4",
+          "as": "decimal",
+          "value": "-1234E-4"
+        },
+        {
+          "path": "/decimal5",
+          "as": "decimal",
+          "value": "1E-3"
+        },
+        {
+          "path": "/decimal6",
+          "as": "decimal",
+          "value": "1E2"
+        },
+        {
+          "path": "/decimal7",
+          "as": "decimal",
+          "value": "12E0"
+        },
+        {
+          "path": "/decimal8",
+          "as": "decimal",
+          "value": "1E2147483648"
+        },
+        {
+          "path": "/decimal9",
+          "as": "decimal",
+          "value": "1E-2147483647"
+        },
+        {
+          "path": "/decimal10",
+          "as": "decimal",
+          "value": "1E2147483648"
+        },
+        {
+          "path": "/decimal11",
+          "as": "decimal",
+          "value": "1E-2147483647"
+        },
+        {
+          "path": "/decimal12",
+          "as": "decimal",
+          "value": "1234567890123456789012345678905E-1"
+        },
+        {
+          "path": "/decimalRange0",
+          "as": "decimal",
+          "error": "OUT_OF_RANGE"
+        },
+        {
+          "path": "/decimalRange1",
+          "as": "decimal",
+          "error": "OUT_OF_RANGE"
+        },
+        {
+          "path": "/decimalRange2",
+          "as": "decimal",
+          "error": "OUT_OF_RANGE"
+        },
+        {
+          "path": "/badDecimal0",
+          "as": "decimal",
+          "error": "INVALID_FORMAT"
+        },
+        {
+          "path": "/badDecimal1",
+          "as": "decimal",
+          "error": "INVALID_FORMAT"
+        },
+        {
+          "path": "/badDecimal2",
+          "as": "decimal",
+          "error": "INVALID_FORMAT"
+        },
+        {
+          "path": "/badDecimal3",
+          "as": "decimal",
+          "error": "INVALID_FORMAT"
+        },
+        {
+          "path": "/badDecimal4",
+          "as": "decimal",
+          "error": "INVALID_FORMAT"
+        },
+        {
+          "path": "/badDecimal5",
+          "as": "decimal",
+          "error": "INVALID_FORMAT"
+        },
+        {
+          "path": "/badDecimal6",
+          "as": "decimal",
+          "error": "INVALID_FORMAT"
+        },
+        {
+          "path": "/badDecimal7",
+          "as": "decimal",
+          "error": "INVALID_FORMAT"
+        },
+        {
+          "path": "/badDecimal8",
+          "as": "decimal",
+          "error": "INVALID_FORMAT"
+        },
+        {
+          "path": "/badDecimal9",
+          "as": "decimal",
+          "error": "INVALID_FORMAT"
+        },
+        {
+          "path": "/badDecimal10",
+          "as": "decimal",
+          "error": "INVALID_FORMAT"
+        },
+        {
+          "path": "/badDecimal11",
+          "as": "decimal",
+          "error": "INVALID_FORMAT"
+        },
+        {
+          "path": "/badDecimal12",
+          "as": "decimal",
+          "error": "INVALID_FORMAT"
+        }
+      ]
+    },
+    {
       "id": "invalid.missing-separator-heredoc",
       "expectation": "invalid",
       "input": "invalid/missing-separator-heredoc.riffle",
@@ -5899,6 +6694,559 @@
       "expectation": "invalid",
       "input": "invalid/escape-low-surrogate-split-multibyte.riffle",
       "errorCategory": "INVALID_ESCAPE",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.inline-empty-map-then-entry",
+      "expectation": "invalid",
+      "input": "invalid/inline-empty-map-then-entry.riffle",
+      "errorCategory": "TRAILING_TOKENS",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.inline-empty-map-then-comment",
+      "expectation": "invalid",
+      "input": "invalid/inline-empty-map-then-comment.riffle",
+      "errorCategory": "TRAILING_TOKENS",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.null-then-comment",
+      "expectation": "invalid",
+      "input": "invalid/null-then-comment.riffle",
+      "errorCategory": "TRAILING_TOKENS",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.null-then-text",
+      "expectation": "invalid",
+      "input": "invalid/null-then-text.riffle",
+      "errorCategory": "TRAILING_TOKENS",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.null-doubled",
+      "expectation": "invalid",
+      "input": "invalid/null-doubled.riffle",
+      "errorCategory": "TRAILING_TOKENS",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.equals-without-separator-text",
+      "expectation": "invalid",
+      "input": "invalid/equals-without-separator-text.riffle",
+      "errorCategory": "INVALID_VALUE",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.equals-without-separator-plus",
+      "expectation": "invalid",
+      "input": "invalid/equals-without-separator-plus.riffle",
+      "errorCategory": "INVALID_VALUE",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.equals-doubled",
+      "expectation": "invalid",
+      "input": "invalid/equals-doubled.riffle",
+      "errorCategory": "INVALID_VALUE",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.retired-null-operator",
+      "expectation": "invalid",
+      "input": "invalid/retired-null-operator.riffle",
+      "errorCategory": "INVALID_VALUE",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.retired-map-operator",
+      "expectation": "invalid",
+      "input": "invalid/retired-map-operator.riffle",
+      "errorCategory": "INVALID_VALUE",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.retired-array-operator",
+      "expectation": "invalid",
+      "input": "invalid/retired-array-operator.riffle",
+      "errorCategory": "INVALID_VALUE",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.retired-heredoc-operator",
+      "expectation": "invalid",
+      "input": "invalid/retired-heredoc-operator.riffle",
+      "errorCategory": "INVALID_VALUE",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.retired-null-operator-element",
+      "expectation": "invalid",
+      "input": "invalid/retired-null-operator-element.riffle",
+      "errorCategory": "INVALID_VALUE",
+      "errorLine": 2
+    },
+    {
+      "id": "invalid.bare-word-element",
+      "expectation": "invalid",
+      "input": "invalid/bare-word-element.riffle",
+      "errorCategory": "INVALID_VALUE",
+      "errorLine": 2
+    },
+    {
+      "id": "invalid.dash-element",
+      "expectation": "invalid",
+      "input": "invalid/dash-element.riffle",
+      "errorCategory": "INVALID_VALUE",
+      "errorLine": 2
+    },
+    {
+      "id": "invalid.entry-like-element",
+      "expectation": "invalid",
+      "input": "invalid/entry-like-element.riffle",
+      "errorCategory": "INVALID_VALUE",
+      "errorLine": 2
+    },
+    {
+      "id": "invalid.inline-map-content",
+      "expectation": "invalid",
+      "input": "invalid/inline-map-content.riffle",
+      "errorCategory": "TRAILING_TOKENS",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.inline-array-content",
+      "expectation": "invalid",
+      "input": "invalid/inline-array-content.riffle",
+      "errorCategory": "TRAILING_TOKENS",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.spaced-inline-empty-array",
+      "expectation": "invalid",
+      "input": "invalid/spaced-inline-empty-array.riffle",
+      "errorCategory": "TRAILING_TOKENS",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.inline-empty-map-then-text",
+      "expectation": "invalid",
+      "input": "invalid/inline-empty-map-then-text.riffle",
+      "errorCategory": "TRAILING_TOKENS",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.inline-empty-map-element",
+      "expectation": "invalid",
+      "input": "invalid/inline-empty-map-element.riffle",
+      "errorCategory": "TRAILING_TOKENS",
+      "errorLine": 2
+    },
+    {
+      "id": "invalid.heredoc-missing-delimiter-spec-example",
+      "expectation": "invalid",
+      "input": "invalid/heredoc-missing-delimiter-spec-example.riffle",
+      "errorCategory": "INVALID_VALUE",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.heredoc-delimiter-leading-digit",
+      "expectation": "invalid",
+      "input": "invalid/heredoc-delimiter-leading-digit.riffle",
+      "errorCategory": "INVALID_VALUE",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.heredoc-delimiter-hyphen-spec-example",
+      "expectation": "invalid",
+      "input": "invalid/heredoc-delimiter-hyphen-spec-example.riffle",
+      "errorCategory": "INVALID_VALUE",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.heredoc-delimiter-leading-hyphen",
+      "expectation": "invalid",
+      "input": "invalid/heredoc-delimiter-leading-hyphen.riffle",
+      "errorCategory": "INVALID_VALUE",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.heredoc-missing-separator",
+      "expectation": "invalid",
+      "input": "invalid/heredoc-missing-separator.riffle",
+      "errorCategory": "INVALID_VALUE",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.heredoc-shell-spelling",
+      "expectation": "invalid",
+      "input": "invalid/heredoc-shell-spelling.riffle",
+      "errorCategory": "INVALID_VALUE",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.heredoc-delimiter-then-text",
+      "expectation": "invalid",
+      "input": "invalid/heredoc-delimiter-then-text.riffle",
+      "errorCategory": "TRAILING_TOKENS",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.heredoc-delimiter-then-comment",
+      "expectation": "invalid",
+      "input": "invalid/heredoc-delimiter-then-comment.riffle",
+      "errorCategory": "TRAILING_TOKENS",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.heredoc-unterminated-at-eof",
+      "expectation": "invalid",
+      "input": "invalid/heredoc-unterminated-at-eof.riffle",
+      "errorCategory": "UNTERMINATED_STRING",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.heredoc-content-missing-indentation",
+      "expectation": "invalid",
+      "input": "invalid/heredoc-content-missing-indentation.riffle",
+      "errorCategory": "INVALID_INDENTATION",
+      "errorLine": 2
+    },
+    {
+      "id": "invalid.heredoc-closer-nbsp-is-content",
+      "expectation": "invalid",
+      "input": "invalid/heredoc-closer-nbsp-is-content.riffle",
+      "errorCategory": "UNTERMINATED_STRING",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.heredoc-first-closer-wins",
+      "expectation": "invalid",
+      "input": "invalid/heredoc-first-closer-wins.riffle",
+      "errorCategory": "MISSING_ENTRY_DELIMITER",
+      "errorLine": 3
+    },
+    {
+      "id": "invalid.colon-without-introducer",
+      "expectation": "invalid",
+      "input": "invalid/colon-without-introducer.riffle",
+      "errorCategory": "MISSING_ENTRY_DELIMITER",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.colon-before-map-opener",
+      "expectation": "invalid",
+      "input": "invalid/colon-before-map-opener.riffle",
+      "errorCategory": "INVALID_KEY",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.colon-before-array-opener",
+      "expectation": "invalid",
+      "input": "invalid/colon-before-array-opener.riffle",
+      "errorCategory": "INVALID_KEY",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.colon-before-inline-empty-map",
+      "expectation": "invalid",
+      "input": "invalid/colon-before-inline-empty-map.riffle",
+      "errorCategory": "INVALID_KEY",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.colon-before-inline-empty-array",
+      "expectation": "invalid",
+      "input": "invalid/colon-before-inline-empty-array.riffle",
+      "errorCategory": "INVALID_KEY",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.map-opener-without-separator",
+      "expectation": "invalid",
+      "input": "invalid/map-opener-without-separator.riffle",
+      "errorCategory": "MISSING_ENTRY_DELIMITER",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.array-opener-without-separator",
+      "expectation": "invalid",
+      "input": "invalid/array-opener-without-separator.riffle",
+      "errorCategory": "MISSING_ENTRY_DELIMITER",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.null-without-separator",
+      "expectation": "invalid",
+      "input": "invalid/null-without-separator.riffle",
+      "errorCategory": "MISSING_ENTRY_DELIMITER",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.heredoc-opener-without-separator",
+      "expectation": "invalid",
+      "input": "invalid/heredoc-opener-without-separator.riffle",
+      "errorCategory": "MISSING_ENTRY_DELIMITER",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.colon-key-span-before-equals",
+      "expectation": "invalid",
+      "input": "invalid/colon-key-span-before-equals.riffle",
+      "errorCategory": "INVALID_KEY",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.array-closed-by-brace",
+      "expectation": "invalid",
+      "input": "invalid/array-closed-by-brace.riffle",
+      "errorCategory": "MISMATCHED_CLOSER",
+      "errorLine": 3
+    },
+    {
+      "id": "invalid.closer-brace-at-root",
+      "expectation": "invalid",
+      "input": "invalid/closer-brace-at-root.riffle",
+      "errorCategory": "UNEXPECTED_CLOSER",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.brace-closer-line-in-array",
+      "expectation": "invalid",
+      "input": "invalid/brace-closer-line-in-array.riffle",
+      "errorCategory": "MISMATCHED_CLOSER",
+      "errorLine": 2
+    },
+    {
+      "id": "invalid.array-closer-then-text",
+      "expectation": "invalid",
+      "input": "invalid/array-closer-then-text.riffle",
+      "errorCategory": "TRAILING_TOKENS",
+      "errorLine": 2
+    },
+    {
+      "id": "invalid.unclosed-innermost-opener-line",
+      "expectation": "invalid",
+      "input": "invalid/unclosed-innermost-opener-line.riffle",
+      "errorCategory": "UNCLOSED_COLLECTION",
+      "errorLine": 2
+    },
+    {
+      "id": "invalid.unclosed-map-at-eof",
+      "expectation": "invalid",
+      "input": "invalid/unclosed-map-at-eof.riffle",
+      "errorCategory": "UNCLOSED_COLLECTION",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.duplicate-literal-entries",
+      "expectation": "invalid",
+      "input": "invalid/duplicate-literal-entries.riffle",
+      "errorCategory": "DUPLICATE_KEY",
+      "errorLine": 2
+    },
+    {
+      "id": "invalid.duplicate-before-map-opener",
+      "expectation": "invalid",
+      "input": "invalid/duplicate-before-map-opener.riffle",
+      "errorCategory": "DUPLICATE_KEY",
+      "errorLine": 2
+    },
+    {
+      "id": "invalid.duplicate-before-missing-separator-spec-example",
+      "expectation": "invalid",
+      "input": "invalid/duplicate-before-missing-separator-spec-example.riffle",
+      "errorCategory": "DUPLICATE_KEY",
+      "errorLine": 2
+    },
+    {
+      "id": "invalid.duplicate-before-unterminated-heredoc",
+      "expectation": "invalid",
+      "input": "invalid/duplicate-before-unterminated-heredoc.riffle",
+      "errorCategory": "DUPLICATE_KEY",
+      "errorLine": 2
+    },
+    {
+      "id": "invalid.at-sign-key-with-space",
+      "expectation": "invalid",
+      "input": "invalid/at-sign-key-with-space.riffle",
+      "errorCategory": "INVALID_KEY",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.bare-key-only",
+      "expectation": "invalid",
+      "input": "invalid/bare-key-only.riffle",
+      "errorCategory": "MISSING_ENTRY_DELIMITER",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.key-equals-without-separator",
+      "expectation": "invalid",
+      "input": "invalid/key-equals-without-separator.riffle",
+      "errorCategory": "MISSING_ENTRY_DELIMITER",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.key-retired-null-without-separator",
+      "expectation": "invalid",
+      "input": "invalid/key-retired-null-without-separator.riffle",
+      "errorCategory": "MISSING_ENTRY_DELIMITER",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.array-opener-at-root",
+      "expectation": "invalid",
+      "input": "invalid/array-opener-at-root.riffle",
+      "errorCategory": "INVALID_KEY",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.heredoc-opener-at-root",
+      "expectation": "invalid",
+      "input": "invalid/heredoc-opener-at-root.riffle",
+      "errorCategory": "INVALID_KEY",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.unclosed-map-with-entry",
+      "expectation": "invalid",
+      "input": "invalid/unclosed-map-with-entry.riffle",
+      "errorCategory": "UNCLOSED_COLLECTION",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.unclosed-block-comment-with-entry",
+      "expectation": "invalid",
+      "input": "invalid/unclosed-block-comment-with-entry.riffle",
+      "errorCategory": "UNCLOSED_COMMENT",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.literal-text-tab",
+      "expectation": "invalid",
+      "input": "invalid/literal-text-tab.riffle",
+      "errorCategory": "INVALID_CHARACTER",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.duplicate-before-invalid-value",
+      "expectation": "invalid",
+      "input": "invalid/duplicate-before-invalid-value.riffle",
+      "errorCategory": "DUPLICATE_KEY",
+      "errorLine": 2
+    },
+    {
+      "id": "invalid.line-comment-stray-bom",
+      "expectation": "invalid",
+      "input": "invalid/line-comment-stray-bom.riffle",
+      "errorCategory": "INVALID_CHARACTER",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.separator-inside-map",
+      "expectation": "invalid",
+      "input": "invalid/separator-inside-map.riffle",
+      "errorCategory": "UNEXPECTED_SEPARATOR",
+      "errorLine": 2
+    },
+    {
+      "id": "invalid.spaced-colon-without-introducer",
+      "expectation": "invalid",
+      "input": "invalid/spaced-colon-without-introducer.riffle",
+      "errorCategory": "MISSING_ENTRY_DELIMITER",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.space-in-key-before-map",
+      "expectation": "invalid",
+      "input": "invalid/space-in-key-before-map.riffle",
+      "errorCategory": "INVALID_KEY",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.short-key-equals-without-separator",
+      "expectation": "invalid",
+      "input": "invalid/short-key-equals-without-separator.riffle",
+      "errorCategory": "MISSING_ENTRY_DELIMITER",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.equals-text-without-separator",
+      "expectation": "invalid",
+      "input": "invalid/equals-text-without-separator.riffle",
+      "errorCategory": "INVALID_VALUE",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.equals-closer-without-separator",
+      "expectation": "invalid",
+      "input": "invalid/equals-closer-without-separator.riffle",
+      "errorCategory": "INVALID_VALUE",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.equals-shell-heredoc",
+      "expectation": "invalid",
+      "input": "invalid/equals-shell-heredoc.riffle",
+      "errorCategory": "INVALID_VALUE",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.inline-empty-map",
+      "expectation": "invalid",
+      "input": "invalid/inline-empty-map.riffle",
+      "errorCategory": "TRAILING_TOKENS",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.spaced-inline-empty-array-short-key",
+      "expectation": "invalid",
+      "input": "invalid/spaced-inline-empty-array-short-key.riffle",
+      "errorCategory": "TRAILING_TOKENS",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.inline-array-element-content",
+      "expectation": "invalid",
+      "input": "invalid/inline-array-element-content.riffle",
+      "errorCategory": "TRAILING_TOKENS",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.heredoc-missing-separator-short",
+      "expectation": "invalid",
+      "input": "invalid/heredoc-missing-separator-short.riffle",
+      "errorCategory": "INVALID_VALUE",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.heredoc-shell-spelling-short",
+      "expectation": "invalid",
+      "input": "invalid/heredoc-shell-spelling-short.riffle",
+      "errorCategory": "INVALID_VALUE",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.unclosed-map-short-key",
+      "expectation": "invalid",
+      "input": "invalid/unclosed-map-short-key.riffle",
+      "errorCategory": "UNCLOSED_COLLECTION",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.heredoc-unterminated-short",
+      "expectation": "invalid",
+      "input": "invalid/heredoc-unterminated-short.riffle",
+      "errorCategory": "UNTERMINATED_STRING",
+      "errorLine": 1
+    },
+    {
+      "id": "invalid.control-character-in-key",
+      "expectation": "invalid",
+      "input": "invalid/control-character-in-key.riffle",
+      "errorCategory": "INVALID_KEY",
       "errorLine": 1
     },
     {

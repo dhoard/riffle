@@ -1,0 +1,41 @@
+{
+  "name": "riffle",
+  "version": "0.1.0",
+  "description": "TypeScript implementation of the Riffle 0.1.0 language and Riffle schema 0.1.0",
+  "license": "MIT",
+  "author": "Douglas Hoard",
+  "type": "module",
+  "main": "./dist/src/index.js",
+  "types": "./dist/src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/src/index.d.ts",
+      "default": "./dist/src/index.js"
+    },
+    "./meta-schema.riffle": "./src/meta-schema.riffle"
+  },
+  "files": [
+    "dist/src/",
+    "src/meta-schema.riffle",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "sideEffects": false,
+  "scripts": {
+    "clean": "node scripts/clean.mjs",
+    "embed": "node scripts/embed-meta-schema.mjs",
+    "build": "node scripts/clean.mjs && node scripts/embed-meta-schema.mjs && tsc -p tsconfig.json",
+    "test": "node --test \"dist/test/unit/*.test.js\"",
+    "coverage": "node --test --experimental-test-coverage --test-coverage-include=\"dist/src/**\" --test-coverage-exclude=\"dist/src/unicode-categories.js\" --test-coverage-lines=98 --test-coverage-branches=96 --test-coverage-functions=98 \"dist/test/unit/*.test.js\"",
+    "conformance": "node dist/test/run-conformance.js",
+    "schema-conformance": "node dist/test/run-schema-conformance.js",
+    "prepack": "npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "typescript": "7.1.2"
+  }
+}

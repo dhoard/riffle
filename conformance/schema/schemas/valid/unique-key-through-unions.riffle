@@ -1,0 +1,44 @@
+riffleSchema = 0.1.0
+root {
+    type = map
+    keys {
+        v {
+            type = array
+            uniqueKey = id
+            items {
+                type = kindUnion
+                string {
+                    type = string
+                }
+                map {
+                    type = taggedUnion
+                    discriminator = kind
+                    cases {
+                        num {
+                            type = map
+                            keys {
+                                kind {
+                                    type = string
+                                }
+                                id {
+                                    type = decimal
+                                }
+                            }
+                        }
+                        text {
+                            type = map
+                            keys {
+                                kind {
+                                    type = string
+                                }
+                                id {
+                                    type = string
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

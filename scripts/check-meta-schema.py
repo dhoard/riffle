@@ -23,6 +23,7 @@ TARGETS = [
     "implementations/python/riffle/meta-schema.riffle",
     "implementations/go/meta-schema.riffle",
     "implementations/rust/src/meta-schema.riffle",
+    "implementations/typescript/src/meta-schema.riffle",
 ]
 HEADING = "## 15. Meta-schema"
 

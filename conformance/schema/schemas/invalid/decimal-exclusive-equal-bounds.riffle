@@ -1,0 +1,12 @@
+riffleSchema = 0.1.0
+root {
+    type = map
+    keys {
+        v {
+            type = decimal
+            min = 1
+            max = 1.0
+            maxExclusive = true
+        }
+    }
+}

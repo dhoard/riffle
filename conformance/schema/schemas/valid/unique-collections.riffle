@@ -1,0 +1,13 @@
+riffleSchema = 0.1.0
+root {
+    type = map
+    keys {
+        v {
+            type = array
+            unique = true
+            items {
+                type = any
+            }
+        }
+    }
+}

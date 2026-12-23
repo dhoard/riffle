@@ -1,0 +1,368 @@
+riffleSchema = 0.1.0
+root {
+    type = map
+    keys {
+        m0 {
+            type = map
+            optional = true
+            keys {
+                a {
+                    type = string
+                    optional = true
+                }
+                b {
+                    type = string
+                    optional = true
+                }
+                c {
+                    type = string
+                    optional = true
+                }
+                list {
+                    type = array
+                    optional = true
+                    items {
+                        type = string
+                    }
+                }
+                n {
+                    type = integer
+                    optional = true
+                }
+                req {
+                    type = string
+                }
+            }
+            rules [
+                {
+                    rule = exactlyOne
+                    keys [
+                        = a
+                    ]
+                }
+            ]
+        }
+        m1 {
+            type = map
+            optional = true
+            keys {
+                a {
+                    type = string
+                    optional = true
+                }
+                b {
+                    type = string
+                    optional = true
+                }
+                c {
+                    type = string
+                    optional = true
+                }
+                list {
+                    type = array
+                    optional = true
+                    items {
+                        type = string
+                    }
+                }
+                n {
+                    type = integer
+                    optional = true
+                }
+                req {
+                    type = string
+                }
+            }
+            rules [
+                {
+                    rule = exactlyOne
+                    keys [
+                        = a
+                        = a
+                    ]
+                }
+            ]
+        }
+        m2 {
+            type = map
+            optional = true
+            keys {
+                a {
+                    type = string
+                    optional = true
+                }
+                b {
+                    type = string
+                    optional = true
+                }
+                c {
+                    type = string
+                    optional = true
+                }
+                list {
+                    type = array
+                    optional = true
+                    items {
+                        type = string
+                    }
+                }
+                n {
+                    type = integer
+                    optional = true
+                }
+                req {
+                    type = string
+                }
+            }
+            rules [
+                {
+                    rule = atMostOne
+                    keys [
+                        = a
+                        = zz
+                    ]
+                }
+            ]
+        }
+        m3 {
+            type = map
+            optional = true
+            keys {
+                a {
+                    type = string
+                    optional = true
+                }
+                b {
+                    type = string
+                    optional = true
+                }
+                c {
+                    type = string
+                    optional = true
+                }
+                list {
+                    type = array
+                    optional = true
+                    items {
+                        type = string
+                    }
+                }
+                n {
+                    type = integer
+                    optional = true
+                }
+                req {
+                    type = string
+                }
+            }
+            rules [
+                {
+                    rule = allOrNone
+                    keys [
+                        = a
+                        = req
+                    ]
+                }
+            ]
+        }
+        m4 {
+            type = map
+            optional = true
+            keys {
+                a {
+                    type = string
+                    optional = true
+                }
+                b {
+                    type = string
+                    optional = true
+                }
+                c {
+                    type = string
+                    optional = true
+                }
+                list {
+                    type = array
+                    optional = true
+                    items {
+                        type = string
+                    }
+                }
+                n {
+                    type = integer
+                    optional = true
+                }
+                req {
+                    type = string
+                }
+            }
+            rules [
+                {
+                    rule = requires
+                    key = zz
+                    keys [
+                        = a
+                    ]
+                }
+            ]
+        }
+        m5 {
+            type = map
+            optional = true
+            keys {
+                a {
+                    type = string
+                    optional = true
+                }
+                b {
+                    type = string
+                    optional = true
+                }
+                c {
+                    type = string
+                    optional = true
+                }
+                list {
+                    type = array
+                    optional = true
+                    items {
+                        type = string
+                    }
+                }
+                n {
+                    type = integer
+                    optional = true
+                }
+                req {
+                    type = string
+                }
+            }
+            rules [
+                {
+                    rule = requires
+                    key = a
+                    keys [
+                        = req
+                    ]
+                }
+            ]
+        }
+        m6 {
+            type = map
+            optional = true
+            keys {
+                a {
+                    type = string
+                    optional = true
+                }
+                b {
+                    type = string
+                    optional = true
+                }
+                c {
+                    type = string
+                    optional = true
+                }
+                list {
+                    type = array
+                    optional = true
+                    items {
+                        type = string
+                    }
+                }
+                n {
+                    type = integer
+                    optional = true
+                }
+                req {
+                    type = string
+                }
+            }
+            rules [
+                {
+                    rule = memberOf
+                    key = n
+                    array = list
+                }
+            ]
+        }
+        m7 {
+            type = map
+            optional = true
+            keys {
+                a {
+                    type = string
+                    optional = true
+                }
+                b {
+                    type = string
+                    optional = true
+                }
+                c {
+                    type = string
+                    optional = true
+                }
+                list {
+                    type = array
+                    optional = true
+                    items {
+                        type = string
+                    }
+                }
+                n {
+                    type = integer
+                    optional = true
+                }
+                req {
+                    type = string
+                }
+            }
+            rules [
+                {
+                    rule = memberOf
+                    key = a
+                    array = b
+                }
+            ]
+        }
+        m8 {
+            type = map
+            optional = true
+            keys {
+                a {
+                    type = string
+                    optional = true
+                }
+                b {
+                    type = string
+                    optional = true
+                }
+                c {
+                    type = string
+                    optional = true
+                }
+                list {
+                    type = array
+                    optional = true
+                    items {
+                        type = string
+                    }
+                }
+                n {
+                    type = integer
+                    optional = true
+                }
+                req {
+                    type = string
+                }
+            }
+            rules [
+                {
+                    rule = memberOf
+                    key = list
+                    array = list
+                }
+            ]
+        }
+    }
+}
