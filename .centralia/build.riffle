@@ -174,4 +174,31 @@ jobs {
             = ./build.sh --typescript-only
         ]
     }
+
+    build-csharp {
+        triggers [
+            = push
+            = pull-request
+        ]
+        labels [
+            = linux
+        ]
+        timeout = 30m
+        paths [
+            = /tools/dotnet/10
+        ]
+        environment {
+            DOTNET = /tools/dotnet/10/dotnet
+            DOTNET_ROOT = /tools/dotnet/10
+            DOTNET_CLI_TELEMETRY_OPTOUT = 1
+        }
+        commands [
+            = curl -fsSL -o /tmp/dotnet.tar.gz https://builds.dotnet.microsoft.com/dotnet/Sdk/10.0.116/dotnet-sdk-10.0.116-linux-x64.tar.gz
+            = echo "8b338a75393d4e3d1b0fbd9030dacfe6a4c6701c923f9734b92e8716bd44ca95dcf8c0e9278a4950b4295d51d2d1ce09009e9fbfdc5cbb3236f1e2a76b8f4e12  /tmp/dotnet.tar.gz" | sha512sum -c -
+            = mkdir -p /tools/dotnet/10
+            = tar -xzf /tmp/dotnet.tar.gz -C /tools/dotnet/10
+            = rm -f /tmp/dotnet.tar.gz
+            = ./build.sh --csharp-only
+        ]
+    }
 }

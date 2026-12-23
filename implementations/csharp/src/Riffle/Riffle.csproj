@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>Riffle</AssemblyName>
+    <RootNamespace>Riffle</RootNamespace>
+    <PackageId>Dhoard.Riffle</PackageId>
+    <Version>0.1.0</Version>
+    <Authors>Douglas Hoard</Authors>
+    <Description>Riffle 0.1.0 language and Riffle schema 0.1.0 implementation with no runtime dependencies.</Description>
+    <PackageTags>riffle;configuration;schema</PackageTags>
+    <PackageLicenseFile>LICENSE</PackageLicenseFile>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <RepositoryUrl>https://github.com/dhoard/riffle</RepositoryUrl>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <AnalysisMode>Recommended</AnalysisMode>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <IsPackable>true</IsPackable>
+    <IncludeSymbols>false</IncludeSymbols>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Resources/meta-schema.riffle" LogicalName="Riffle.Resources.meta-schema.riffle" />
+    <None Include="../../README.md" Pack="true" PackagePath="/" />
+    <None Include="../../LICENSE" Pack="true" PackagePath="/" />
+    <None Include="Resources/meta-schema.riffle" Pack="true" PackagePath="/" Link="meta-schema.riffle" />
+  </ItemGroup>
+</Project>

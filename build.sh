@@ -9,6 +9,8 @@
 #   PYTHON     the Python interpreter for the Python module and shared checks (default: python3)
 #   Go and Rust honor their standard toolchain environment conventions.
 #   NODE       the Node.js executable for the TypeScript module (default: node); npm is taken from PATH
+#   DOTNET     the .NET SDK executable for the C# module (default: dotnet)
+#   NUGET_OFFLINE_FEED  local NuGet feed for --offline C# restore (default: $HOME/.nuget/packages)
 #
 # Shared checks and packaging inspection use python3 (standard library) even when
 # a selector other than --python-only is chosen; document this as common tooling.
@@ -17,21 +19,24 @@ set -uo pipefail
 
 usage() {
     cat <<'USAGE'
-Usage: ./build.sh [--offline] [--java-only | --python-only | --go-only | --rust-only | --typescript-only] [-h | --help]
+Usage: ./build.sh [--offline] [--java-only | --python-only | --go-only | --rust-only | --typescript-only | --csharp-only] [-h | --help]
 
-  (no selector)   build and test all five implementations plus shared checks
+  (no selector)   build and test all six implementations plus shared checks
   --java-only     build and test only the Java implementation
   --python-only   test only the Python implementation
   --go-only       build and test only the Go implementation
   --rust-only     build and test only the Rust implementation
   --typescript-only
                   build and test only the TypeScript implementation
+  --csharp-only   build and test only the C# implementation
   --offline       use only locally available tools and cached dependencies
   -h, --help      show this help
 
 Environment: JAVA_HOME selects the JDK; PYTHON selects the Python interpreter
-(default python3); NODE selects the Node.js executable (default node). Shared
-checks and package inspection use python3.
+(default python3); NODE selects the Node.js executable (default node); DOTNET
+selects the .NET SDK executable (default dotnet); NUGET_OFFLINE_FEED selects the
+local NuGet feed used by --offline for C#. Shared checks and package inspection
+use python3.
 USAGE
 }
 
@@ -40,7 +45,7 @@ selector=""
 while (($#)); do
     case "$1" in
         --offline) offline=true ;;
-        --java-only | --python-only | --go-only | --rust-only | --typescript-only)
+        --java-only | --python-only | --go-only | --rust-only | --typescript-only | --csharp-only)
             if [[ -n $selector && $selector != "$1" ]]; then
                 echo "build.sh: only one --*-only selector may be given" >&2
                 usage >&2
@@ -83,14 +88,16 @@ run_python=false
 run_go=false
 run_rust=false
 run_typescript=false
+run_csharp=false
 run_shared=false
 case "$selector" in
-    "") run_java=true; run_python=true; run_go=true; run_rust=true; run_typescript=true; run_shared=true ;;
+    "") run_java=true; run_python=true; run_go=true; run_rust=true; run_typescript=true; run_csharp=true; run_shared=true ;;
     --java-only) run_java=true ;;
     --python-only) run_python=true ;;
     --go-only) run_go=true ;;
     --rust-only) run_rust=true ;;
     --typescript-only) run_typescript=true ;;
+    --csharp-only) run_csharp=true ;;
 esac
 
 results=()
@@ -167,6 +174,7 @@ paths = [
     "implementations/go/LICENSE",
     "implementations/rust/LICENSE",
     "implementations/typescript/LICENSE",
+    "implementations/csharp/LICENSE",
 ]
 for rel in paths[1:]:
     path = os.path.join(root, rel)
@@ -841,6 +849,255 @@ if $run_typescript; then
     run_step_captured "typescript: schema conformance suite" \
         ts_run "$node" dist/test/run-schema-conformance.js
     run_step "typescript: packed tarball contents and consumer smoke test" ts_consumer_smoke
+fi
+
+
+# ------------------------------------------------------------------------------------------------
+# C#
+
+dotnet_bin=${DOTNET:-dotnet}
+
+cs_run() {
+    if ! command -v "$dotnet_bin" >/dev/null 2>&1; then
+        echo "build.sh: .NET SDK not found: $dotnet_bin (set DOTNET to choose another)" >&2
+        return 1
+    fi
+    (cd implementations/csharp && env DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 \
+        DOTNET_CLI_DO_NOT_USE_MSBUILD_SERVER=1 MSBUILDDISABLENODEREUSE=1 UseSharedCompilation=false \
+        "$dotnet_bin" "$@" 9>&-)
+}
+
+cs_restore() {
+    if ! command -v "$dotnet_bin" >/dev/null 2>&1; then
+        echo "build.sh: .NET SDK not found: $dotnet_bin (set DOTNET to choose another)" >&2
+        return 1
+    fi
+    if $offline; then
+        local feed="${NUGET_OFFLINE_FEED:-$HOME/.nuget/packages}"
+        if [[ ! -d $feed ]]; then
+            echo "build.sh: offline NuGet feed not found: $feed (pre-populate it or set NUGET_OFFLINE_FEED)" >&2
+            return 1
+        fi
+        local config
+        config=$(mktemp "${TMPDIR:-/tmp}/riffle-nuget-offline.XXXXXX") || return 1
+        cat >"$config" <<XML
+<?xml version="1.0" encoding="utf-8"?>
+<configuration>
+  <packageSources>
+    <clear />
+    <add key="riffle-offline" value="$feed" />
+  </packageSources>
+</configuration>
+XML
+        local rc=0
+        cs_run restore Riffle.sln --locked-mode --configfile "$config" -p:NuGetAudit=false || rc=$?
+        rm -f "$config"
+        return "$rc"
+    fi
+    cs_run restore Riffle.sln --locked-mode
+}
+
+# The C# line-coverage floor for the handwritten Riffle library, excluding the generated Unicode
+# table; the library measured 97.7% when the floor was set. Both runners run in-process from the
+# test project, and the separate runner commands verify the command-line output and exit codes.
+csharp_coverage_floor=90
+
+cs_test() {
+    cs_run test tests/Riffle.Tests/Riffle.Tests.csproj -c Release --no-build --no-restore \
+        -p:CollectCoverage=true \
+        -p:Threshold="$csharp_coverage_floor" \
+        -p:ThresholdType=line \
+        '-p:Include=[Riffle]*' \
+        '-p:ExcludeByFile=**/Generated/UnicodeCategories.g.cs'
+}
+
+cs_package_check() {
+    "$python" - "$root" <<'PY'
+import os
+import sys
+import xml.etree.ElementTree as ET
+import zipfile
+
+root = sys.argv[1]
+package = os.path.join(root, "implementations/csharp/artifacts/packages/Dhoard.Riffle.0.1.0.nupkg")
+if not os.path.isfile(package):
+    print(f"missing package: {package}", file=sys.stderr)
+    sys.exit(1)
+with open(os.path.join(root, "LICENSE"), "rb") as fh:
+    license_bytes = fh.read()
+with open(os.path.join(root, "conformance/schema/meta-schema.riffle"), "rb") as fh:
+    meta_bytes = fh.read()
+required = [
+    "lib/net10.0/Riffle.dll",
+    "lib/net10.0/Riffle.xml",
+    "README.md",
+    "LICENSE",
+    "meta-schema.riffle",
+    "Dhoard.Riffle.nuspec",
+]
+with zipfile.ZipFile(package) as zf:
+    names = set(zf.namelist())
+    for name in required:
+        if name not in names:
+            print(f"package is missing {name}", file=sys.stderr)
+            sys.exit(1)
+    if zf.read("LICENSE") != license_bytes:
+        print("package LICENSE differs from root LICENSE", file=sys.stderr)
+        sys.exit(1)
+    if zf.read("meta-schema.riffle") != meta_bytes:
+        print("package meta-schema differs from the shared corpus", file=sys.stderr)
+        sys.exit(1)
+    for name in names:
+        if (
+            name.startswith(("tests/", "test/", "conformance/", "obj/", "bin/", "artifacts/"))
+            or name.endswith((".cs", ".pdb", ".csproj"))
+            or "/obj/" in name
+            or "/bin/" in name
+        ):
+            print(f"package includes repository-only or intermediate file: {name}", file=sys.stderr)
+            sys.exit(1)
+    nuspec = ET.fromstring(zf.read("Dhoard.Riffle.nuspec"))
+
+    def local(element):
+        return element.tag.rsplit("}", 1)[-1]
+
+    metadata = next((child for child in nuspec if local(child) == "metadata"), None)
+    if metadata is None:
+        print("package nuspec has no metadata", file=sys.stderr)
+        sys.exit(1)
+    values = {local(child): (child.text or "") for child in metadata}
+    package_id = values.get("id")
+    version = values.get("version")
+    if package_id != "Dhoard.Riffle" or version != "0.1.0":
+        print(f"unexpected package identity {package_id} {version}", file=sys.stderr)
+        sys.exit(1)
+    if any(local(element) == "dependency" for element in nuspec.iter()):
+        print("package declares runtime or test dependencies", file=sys.stderr)
+        sys.exit(1)
+print("csharp: package contains the DLL, API XML, README, MIT license, and published meta-schema")
+PY
+}
+
+cs_consumer_smoke() {
+    if ! command -v "$dotnet_bin" >/dev/null 2>&1; then
+        echo "build.sh: .NET SDK not found: $dotnet_bin" >&2
+        return 1
+    fi
+    local tmp
+    tmp=$(mktemp -d) || return 1
+    (
+        set -e
+        cd implementations/csharp
+        rm -rf artifacts/packages
+        env DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 \
+            DOTNET_CLI_DO_NOT_USE_MSBUILD_SERVER=1 MSBUILDDISABLENODEREUSE=1 UseSharedCompilation=false \
+            "$dotnet_bin" pack src/Riffle/Riffle.csproj -c Release --no-build --no-restore \
+            -o artifacts/packages >/dev/null 9>&-
+        mkdir -p "$tmp/consumer"
+        cat >"$tmp/consumer/NuGet.config" <<XML
+<?xml version="1.0" encoding="utf-8"?>
+<configuration>
+  <packageSources>
+    <clear />
+    <add key="riffle-package" value="$root/implementations/csharp/artifacts/packages" />
+  </packageSources>
+</configuration>
+XML
+        cat >"$tmp/consumer/consumer.csproj" <<'CSPROJ'
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Dhoard.Riffle" Version="0.1.0" />
+  </ItemGroup>
+</Project>
+CSPROJ
+        cat >"$tmp/consumer/Program.cs" <<'CS'
+using System.Text;
+using Riffle;
+
+RiffleMap document = RiffleCodec.ParseOne(Encoding.UTF8.GetBytes("port = 8080\nnullable ~\n"));
+if (RiffleCodec.WriteOne(document) != "port = 8080\nnullable ~\n")
+{
+    throw new InvalidOperationException("canonical write mismatch");
+}
+if (document.Get("/port").AsInt64() != 8080)
+{
+    throw new InvalidOperationException("integer access mismatch");
+}
+if (!document.Get("/nullable").IsNull())
+{
+    throw new InvalidOperationException("explicit null mismatch");
+}
+RiffleSchema schema = RiffleSchema.Load("""
+    riffleSchema = 0.1.0
+    root {
+        type = map
+        keys {
+            port {
+                type = integer
+                min = 1
+                max = 65535
+            }
+            nullable {
+                type = null
+            }
+            label {
+                type = string
+                optional = true
+                default = service
+            }
+        }
+    }
+    """);
+RiffleMap filled = schema.ApplyDefaults(document);
+if (RiffleCodec.WriteOne(filled) != "port = 8080\nnullable ~\nlabel = service\n")
+{
+    throw new InvalidOperationException("defaults mismatch");
+}
+RiffleSchema meta = RiffleSchema.Load(RiffleSchema.MetaSchemaText);
+RiffleMap metaDocument = RiffleCodec.ParseOne(RiffleSchema.MetaSchemaText);
+if (meta.Validate(metaDocument).Count != 0)
+{
+    throw new InvalidOperationException("meta-schema self-validation failed");
+}
+Console.WriteLine("csharp: package consumer smoke test passed");
+CS
+        local cache="$tmp/packages"
+        mkdir -p "$cache"
+        env DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 NUGET_PACKAGES="$cache" \
+            DOTNET_CLI_DO_NOT_USE_MSBUILD_SERVER=1 MSBUILDDISABLENODEREUSE=1 UseSharedCompilation=false \
+            "$dotnet_bin" restore "$tmp/consumer/consumer.csproj" \
+            --configfile "$tmp/consumer/NuGet.config" -p:NuGetAudit=false >/dev/null 9>&-
+        env DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 NUGET_PACKAGES="$cache" \
+            DOTNET_CLI_DO_NOT_USE_MSBUILD_SERVER=1 MSBUILDDISABLENODEREUSE=1 UseSharedCompilation=false \
+            "$dotnet_bin" run --project "$tmp/consumer/consumer.csproj" -c Release --no-restore 9>&-
+    )
+    local rc=$?
+    rm -rf "$tmp"
+    return $rc
+}
+
+if $run_csharp; then
+    run_step "csharp: dotnet --version (module global.json)" cs_run --version
+    run_step "csharp: restore Riffle.sln --locked-mode" cs_restore
+    run_step "csharp: build Riffle.sln -c Release (warnings as errors)" \
+        cs_run build Riffle.sln -c Release --no-restore -warnaserror
+    run_step "csharp: dotnet format --verify-no-changes" \
+        cs_run format Riffle.sln --verify-no-changes --no-restore
+    run_step "csharp: unit tests with coverage floor (90% line, handwritten library)" cs_test
+    run_step_captured "csharp: language conformance suite" \
+        cs_run run --project tests/Riffle.Conformance -c Release --no-build --no-restore -- language ../../conformance
+    run_step_captured "csharp: schema conformance suite" \
+        cs_run run --project tests/Riffle.Conformance -c Release --no-build --no-restore -- schema ../../conformance/schema
+    run_step "csharp: conformance runner self-test (exit 0, 1, 2)" \
+        cs_run run --project tests/Riffle.Conformance -c Release --no-build --no-restore -- selftest
+    run_step "csharp: package contents and isolated NuGet consumer smoke test" cs_consumer_smoke
+    run_step "csharp: package contents (DLL, XML docs, README, license, meta-schema)" cs_package_check
 fi
 
 printf '\n==> Summary\n'

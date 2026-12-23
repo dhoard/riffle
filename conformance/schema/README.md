@@ -2,8 +2,8 @@
 
 This directory is a language-independent test contract for **Riffle schema version 0.1.0**. It is
 derived from [`SCHEMA_SPEC.md`](../../SCHEMA_SPEC.md), not from any implementation. The Java, Python,
-Go, Rust, and TypeScript implementations all execute these fixtures directly, and any other implementation can
-use them without reading implementation source.
+Go, Rust, TypeScript, and C# implementations all execute these fixtures directly, and any other
+implementation can use them without reading implementation source.
 
 Schema documents, data documents, defaults and the meta-schema use Riffle's value introducers
 (`key = text`, `key "text"`, `key ~`, heredocs `key < EOF`, and block collections `key {` / `key [`

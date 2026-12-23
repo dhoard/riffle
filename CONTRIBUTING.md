@@ -2,11 +2,11 @@
 
 Thanks for helping improve Riffle. Riffle is a specification-first project: the normative
 behavior lives in [`LANGUAGE_SPEC.md`](LANGUAGE_SPEC.md) and [`SCHEMA_SPEC.md`](SCHEMA_SPEC.md),
-and the Java, Python, Go, Rust, and TypeScript implementations are independent libraries that consume the same
+and the Java, Python, Go, Rust, TypeScript, and C# implementations are independent libraries that consume the same
 specifications and the same shared conformance corpus under [`conformance/`](conformance/README.md).
 
 Contributions are welcome in any of these areas: the normative specifications, the shared
-conformance corpus, the five implementations, the shared examples, editor support, and the
+conformance corpus, the six implementations, the shared examples, editor support, and the
 documentation. Coding agents working in this repository should also read [`AGENTS.md`](AGENTS.md).
 
 ## Ground rules
@@ -14,7 +14,7 @@ documentation. Coding agents working in this repository should also read [`AGENT
 - **Specifications are the source of truth.** Every implementation depends on the same contract;
   do not invent a dialect in one host language. If the specification text is ambiguous, report the
   ambiguity rather than silently changing fixtures to match one implementation.
-- **No implementation is the reference.** None of the five libraries is a port of another, and a
+- **No implementation is the reference.** None of the six libraries is a port of another, and a
   change must not introduce cross-language FFI, subprocess calls, generated translation, or
   runtime services.
 - **Preserve the observable contract.** Keep APIs idiomatic per language, preserve existing public
@@ -38,7 +38,7 @@ contributing are:
 | [`SCHEMA_SPEC.md`](SCHEMA_SPEC.md) | Normative schema version 0.1.0 contract, including the §15 meta-schema |
 | [`conformance/`](conformance/README.md) | Shared language fixtures and manifest |
 | [`conformance/schema/`](conformance/schema/README.md) | Shared schema fixtures, manifest, and meta-schema copy |
-| [`implementations/`](implementations/) | Independent Java, Python, Go, Rust, and TypeScript libraries |
+| [`implementations/`](implementations/) | Independent Java, Python, Go, Rust, TypeScript, and C# libraries |
 | [`examples/`](examples/README.md) | Shared documents, schema pair, and complete language and schema syntax references |
 | [`editors/sublime/`](editors/sublime/README.md) | Sublime Text 4 syntax definition and syntax tests |
 | [`scripts/check-meta-schema.py`](scripts/check-meta-schema.py) | Check/synchronize the live §15 meta-schema copies |
@@ -53,6 +53,7 @@ contributing are:
 | Go | Go 1.23+; standard library only | `implementations/go` | [Go guide](implementations/go/README.md) |
 | Rust | Rust 1.74+ (edition 2021) with `rustfmt`, `clippy`, and `cargo-llvm-cov` (with `llvm-tools-preview`) for the coverage floor | `implementations/rust` | [Rust guide](implementations/rust/README.md) |
 | TypeScript | Node.js 18+ at runtime; the build uses Node.js 22.8+ (for coverage floors) with npm, and pinned `typescript`/`@types/node` dev dependencies; no runtime dependencies | `implementations/typescript` | [TypeScript guide](implementations/typescript/README.md) |
+| C# | .NET 10 LTS runtime (`net10.0`) and SDK 10.0.116 (module-local `global.json`); standard library runtime; pinned xUnit, test SDK, and Coverlet test packages; no runtime dependencies | `implementations/csharp` | [C# guide](implementations/csharp/README.md) |
 | Shared checks | `python3` (standard library only) for `scripts/check-meta-schema.py` and `scripts/generate-unicode-categories.py` | repository root | — |
 
 Each implementation guide documents its idiomatic API, error model, paths, schemas, limits, and
@@ -70,8 +71,8 @@ while Go and Rust honor their standard toolchain environment conventions.
    blindly recording one implementation's output; review them against the specification. Keep
    fixture bytes untouched by formatters, editors, or broad text replacement — the corpus contains
    intentional CRLF, BOM, lone CR, control bytes, invalid UTF-8, and trailing whitespace.
-3. **Update all five implementations.** Behavior defined by the shared contract must pass every
-   applicable conformance case independently in Java, Python, Go, Rust, and TypeScript. Keep APIs idiomatic per
+3. **Update all six implementations.** Behavior defined by the shared contract must pass every
+   applicable conformance case independently in Java, Python, Go, Rust, TypeScript, and C#. Keep APIs idiomatic per
    language while preserving the observable contract. Do not add cross-language FFI, subprocess
    calls, generated translation, or runtime services.
 4. **Add focused tests beyond fixtures** where required by the specifications: error precedence,
@@ -188,9 +189,31 @@ node dist/test/run-schema-conformance.js
 branch, and function coverage floors. The root gate also packs the library with `npm pack` and
 installs the tarball into an isolated consumer project.
 
+**C#** (from `implementations/csharp`):
+
+```shell
+dotnet restore Riffle.sln --locked-mode
+dotnet build Riffle.sln -c Release --no-restore -warnaserror
+dotnet format Riffle.sln --verify-no-changes --no-restore
+dotnet test tests/Riffle.Tests/Riffle.Tests.csproj -c Release --no-build --no-restore \
+    -p:CollectCoverage=true -p:Threshold=90 -p:ThresholdType=line \
+    '-p:Include=[Riffle]*' '-p:ExcludeByFile=**/Generated/UnicodeCategories.g.cs'
+dotnet run --project tests/Riffle.Conformance -c Release --no-build --no-restore -- language ../../conformance
+dotnet run --project tests/Riffle.Conformance -c Release --no-build --no-restore -- schema ../../conformance/schema
+dotnet run --project tests/Riffle.Conformance -c Release --no-build --no-restore -- selftest
+dotnet pack src/Riffle/Riffle.csproj -c Release --no-build --no-restore -o artifacts/packages
+```
+
+The conformance executable exits 0 on complete success, 1 on case failures, and 2 on a rejected
+manifest or bad invocation. The root gate measures line coverage over the handwritten `Riffle`
+library (the generated Unicode table is excluded by file) and also packs the package and restores
+an isolated consumer from a local feed. With `--offline`, C# restore uses a local-only NuGet
+configuration sourced from `NUGET_OFFLINE_FEED` (default `$HOME/.nuget/packages`) with audit
+metadata fetching disabled; the other C# commands use `--no-restore`.
+
 ### Shared checks
 
-The meta-schema fence in `SCHEMA_SPEC.md` §15 and its six live copies (the shared corpus copy in
+The meta-schema fence in `SCHEMA_SPEC.md` §15 and its seven live copies (the shared corpus copy in
 `conformance/schema/meta-schema.riffle` and one package-local copy in each implementation) must be
 byte-identical:
 
@@ -237,7 +260,7 @@ rules that apply to every new case:
   malformed metadata, and must pass every applicable case independently.
 - Never get a failing implementation to pass by weakening an expectation or deleting a case.
 
-After adding a case, run the applicable conformance command in all five modules (above), then the
+After adding a case, run the applicable conformance command in all six modules (above), then the
 root gate.
 
 ## Code and documentation conventions
@@ -299,7 +322,7 @@ A conforming implementation must:
 - [ ] The normative specifications are updated, or the change does not alter defined behavior.
 - [ ] Shared conformance cases were added or updated where needed, with bytes and expectations
       reviewed against the specification.
-- [ ] All five implementations pass every applicable case, plus focused tests for the new behavior.
+- [ ] All six implementations pass every applicable case, plus focused tests for the new behavior.
 - [ ] Affected documentation (module guides, READMEs, conformance docs) is updated.
 - [ ] The §15 meta-schema copies are synchronized if the meta-schema changed.
 - [ ] The applicable gates were run and their actual results are reported, including any check that

@@ -24,6 +24,7 @@ TARGETS = [
     "implementations/go/meta-schema.riffle",
     "implementations/rust/src/meta-schema.riffle",
     "implementations/typescript/src/meta-schema.riffle",
+    "implementations/csharp/src/Riffle/Resources/meta-schema.riffle",
 ]
 HEADING = "## 15. Meta-schema"
 

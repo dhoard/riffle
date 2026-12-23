@@ -1,8 +1,8 @@
 # Riffle for TypeScript
 
 TypeScript implementation of **Riffle 0.1.0** (`LANGUAGE_SPEC.md`) and **Riffle schema version
-0.1.0** (`SCHEMA_SPEC.md`), with no runtime dependencies. It is one of five independent
-implementations in this repository (Java, Python, Go, Rust, TypeScript). All five implement the same
+0.1.0** (`SCHEMA_SPEC.md`), with no runtime dependencies. It is one of six independent
+implementations in this repository (Java, Python, Go, Rust, TypeScript, C#). All six implement the same
 contract and the same [shared conformance corpus](../../conformance/README.md); none is a port of
 another.
 

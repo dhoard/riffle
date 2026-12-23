@@ -4,7 +4,7 @@
 **Status:** Normative schema specification
 **Applies to:** Riffle implementations that offer schema validation, independent of host language
 **Requires:** Riffle Language Specification 0.1.0
-**Implementations:** Java, Python, Go, Rust, and TypeScript (independent implementations; see the repository [README](README.md))
+**Implementations:** Java, Python, Go, Rust, TypeScript, and C# (independent implementations; see the repository [README](README.md))
 
 ## 1. Scope and terminology
 
@@ -1807,7 +1807,7 @@ ECMAScript, or `\A(?:` … `)\z` for PCRE, RE2 and Ruby. That mapping is enough 
 I-Regexp, but two parts of this specification need care:
 
 - An engine that backtracks can take exponential time on a pattern such as `(a+)+b` (§6, §14),
-  which the ECMAScript and PCRE mappings do not prevent. A mapping onto a guaranteed
+  which the ECMAScript, PCRE, and .NET `Regex` mappings do not prevent. A mapping onto a guaranteed
   linear-time engine — RE2, Go `regexp`, Rust `regex`, or a Thompson construction of your own —
   satisfies §6 and §14 directly.
 - The RFC 9485 grammar is narrower than the dialects it maps to. Checking that a pattern conforms
@@ -1815,30 +1815,34 @@ I-Regexp, but two parts of this specification need care:
   parser over the grammar of Appendix C.
 
 `\p{…}` needs the Unicode 17.0.0 general categories (§6). Host tables such as `Character.getType`
-in Java, `unicodedata` in Python, or Go's `unicode` package follow the runtime's own Unicode
-version, which changes from release to release, so they are not a substitute. This repository
+in Java, `unicodedata` in Python, Go's `unicode` package, or .NET `CharUnicodeInfo` follow the
+runtime's own Unicode version, which changes from release to release, so they are not a substitute. This repository
 derives one table from `UnicodeData.txt` into
 `conformance/schema/unicode/general-category-17.0.0.txt` (merged `first;last;category` ranges,
 surrogates omitted) and generates every implementation's table from it with
 `scripts/generate-unicode-categories.py`, which `./build.sh` also runs as a check.
 
 **String length.** §5 counts code points: `String.length` in Java counts UTF-16 units,
-`String.length` in JavaScript counts UTF-16 units, `len()` in Python counts code points, and a
-Rust `str` gives both through `chars().count()` and `len()`. Use code points.
+`String.length` in JavaScript counts UTF-16 units, C# `string.Length` counts UTF-16 code units
+(surrogate pairs count as two), `len()` in Python counts code points, and a Rust `str` gives both
+through `chars().count()` and `len()`. Use code points.
 
 **Decimal equality.** §5 needs mathematical equality: `BigDecimal.compareTo` in Java, `a == b` on
 `decimal.Decimal` in Python, `==` on a decimal or rational type in Rust, and a comparison of the
 normalized coefficient and exponent in any language that keeps the text and an exponent directly.
 Scale-sensitive equality — `BigDecimal.equals` in Java, or comparing two digit strings — is wrong.
+In C#, keep sign, normalized coefficient digits, and a `long` exponent and compare those directly;
+`decimal` has a fixed 96-bit mantissa and cannot represent every valid Riffle decimal.
 
 **Ordered maps.** Riffle maps preserve insertion order (Appendix B of `LANGUAGE_SPEC.md`), and a
 `keys` map, a `cases` map, and a `definitions` map in a schema document are read in that order,
-because §11 and §12 walk them in document order.
+because §11 and §12 walk them in document order. In C#, `Dictionary` does not preserve insertion
+order; keep an ordered entry sequence alongside any lookup index.
 
 **Explicit null.** Riffle explicit null is a present value of its own kind, distinct from an
 absent key and from an empty string. In a host language where the same null or `None` value means
 both absence and explicit null, keep a presence flag alongside it (as the Python implementation does), or
-use a distinct null wrapper. Never let explicit null satisfy a check for absence, and never let it
+use a distinct null wrapper (as the C# implementation does with `RiffleNull`). Never let explicit null satisfy a check for absence, and never let it
 be converted to text.
 
 > **Guidance for an AI implementer:** Load a schema in the three phases of §11 and stop as soon as

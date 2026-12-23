@@ -3,7 +3,7 @@
 **Version:** 0.1.0
 **Status:** Normative language specification
 **Applies to:** All Riffle 0.1.0 implementations, independent of host language
-**Implementations:** Java, Python, Go, Rust, and TypeScript (independent implementations; see the repository [README](README.md))
+**Implementations:** Java, Python, Go, Rust, TypeScript, and C# (independent implementations; see the repository [README](README.md))
 
 ## 1. Scope and terminology
 
@@ -1109,31 +1109,33 @@ The optional `RiffleJavaValues` adapter maps strings, explicit null, maps, and a
 
 These mappings are examples for future implementations, not requirements of the language.
 
-| Riffle kind or interpretation | Java | Go | Rust | Python | JavaScript / TypeScript | C++ |
-| --- | --- | --- | --- | --- | --- | --- |
-| `string` | `String` | `string` | `String` | `str` | `string` | `std::string` |
-| `null` | `RiffleNull`/`null` | `nil` with presence flag | `Option<()>` | `Null` (not `None` as missing) | `null` | explicit null wrapper |
-| `map` | ordered map | ordered slice of pairs | `IndexMap` or vec of pairs | `dict` preserving insertion order | `Map` | vector of pairs |
-| `array` | ordered list | `[]T` | `Vec<T>` | `list` | `Array` | `std::vector<T>` |
-| integer (32-bit) | `int` | `int32` | `i32` | `int` with range check | `number` | `std::int32_t` |
-| integer (64-bit) | `long` | `int64` | `i64` | `int` with range check | `BigInt` | `std::int64_t` |
-| decimal | `BigDecimal` | digit string plus exponent, or `math/big` | `bigdecimal` crate | `decimal.Decimal` | digit string plus exponent, or a decimal library | digit string plus exponent, or a decimal library |
-| boolean | `boolean` | `bool` | `bool` | `bool` | `boolean` | `bool` |
+| Riffle kind or interpretation | Java | Go | Rust | Python | JavaScript / TypeScript | C# | C++ |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `string` | `String` | `string` | `String` | `str` | `string` | `string` | `std::string` |
+| `null` | `RiffleNull`/`null` | `nil` with presence flag | `Option<()>` | `Null` (not `None` as missing) | `null` | `RiffleNull` (CLR `null` is not a stored value) | explicit null wrapper |
+| `map` | ordered map | ordered slice of pairs | `IndexMap` or vec of pairs | `dict` preserving insertion order | `Map` | ordered entries with an index | vector of pairs |
+| `array` | ordered list | `[]T` | `Vec<T>` | `list` | `Array` | `IReadOnlyList<T>` | `std::vector<T>` |
+| integer (32-bit) | `int` | `int32` | `i32` | `int` with range check | `number` | `int` | `std::int32_t` |
+| integer (64-bit) | `long` | `int64` | `i64` | `int` with range check | `BigInt` | `long` | `std::int64_t` |
+| decimal | `BigDecimal` | digit string plus exponent, or `math/big` | `bigdecimal` crate | `decimal.Decimal` | digit string plus exponent, or a decimal library | sign, coefficient digits, and `long` exponent | digit string plus exponent, or a decimal library |
+| boolean | `boolean` | `bool` | `bool` | `bool` | `boolean` | `bool` | `bool` |
 
 Host-language notes:
 
 - **Decimals:** a parser never does decimal arithmetic. A digit string plus an exponent is a sufficient internal representation, so a bignum library is optional.
 - **Rust:** use an arbitrary-precision type such as `bigdecimal`. Fixed-precision crates such as `rust_decimal` (about 28 digits) cannot represent every valid decimal.
 - **JavaScript and TypeScript:** 64-bit integers require `BigInt`, because `Number` loses precision above 2^53. A plain object reorders integer-like keys, so use `Map` for Riffle maps.
+- **C#:** 64-bit integers use `long` with explicit overflow checks after grammar validation, and decimals use sign, normalized coefficient digits, and a `long` exponent. CLR `null` is never a stored map or array value; explicit Riffle null is `RiffleNull`. `Dictionary` does not preserve insertion order, so maps keep an ordered entry list. `string.Length` and `StringBuilder.Length` count UTF-16 code units, not Unicode scalar values.
 - **Go and C++:** built-in maps do not preserve insertion order. `std::map` sorts its keys, and `std::unordered_map` and Go's `map` have no defined order, so use an ordered slice or vector of pairs.
 - **C:** `U+0000` is banned from strings and keys, so NUL-terminated UTF-8 strings are safe.
-- **Python and JavaScript:** their strings can contain lone surrogates, so writers MUST reject them.
+- **Python, JavaScript, and C#:** their strings can contain lone surrogates, so writers MUST reject them.
 - **Line splitting and trimming:** §4 items 3 and 9 define lines and whitespace narrowly, and general-purpose host functions do not match them:
   - Python `str.splitlines()` also splits at a lone CR, `\v`, `\f`, `\x1c`–`\x1e`, `\x85`, `U+2028`, and `U+2029`. `str.strip()` with no argument, `str.split()`, and `str.isspace()` treat every Unicode space as whitespace.
   - JavaScript `String.prototype.trim()` and the regular-expression class `\s` include `U+00A0`, `U+FEFF`, `U+2028`, and the other Unicode spaces. A pattern `.` excludes `U+2028` and `U+2029` unless the `s` flag is used, and `^` and `$` match at those characters under the `m` flag.
   - Java `String.strip()` and `Character.isWhitespace()` use Unicode whitespace. `String.trim()` removes every character up to `U+0020`, including control characters, which would hide an `INVALID_CHARACTER`. `String.lines()` and `BufferedReader.readLine()` treat a lone CR as a line end, which would hide an `INVALID_LINE_ENDING`.
   - Go `strings.TrimSpace()`, `strings.Fields()`, and `unicode.IsSpace()` use Unicode whitespace, and `bufio.Scanner` with `ScanLines` drops a CR before LF but keeps a lone CR inside a line.
   - Rust `str::trim()` uses Unicode whitespace. `str::lines()` splits at LF and CRLF but keeps a lone CR inside a line, which must still be reported.
+  - C# `string.Trim()`, `char.IsWhiteSpace()`, and `string.Split()` with default separators use Unicode whitespace or a broad newline set. Split only on LF and accept only `U+0020` and `U+0009`, and check lone CRs explicitly.
 
   Split only at LF, remove one CR that immediately precedes the LF, report any other CR, and trim only `U+0020` and `U+0009`.
 - **Decoding:** a lenient decoder replaces malformed UTF-8 with `U+FFFD`, which would turn `INVALID_UTF8` into an ordinary character. Use a strict decoder that reports where the first malformed sequence is, so the document check of §9.2 can report its line.
