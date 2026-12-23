@@ -96,7 +96,7 @@ The root scope is `source.riffle`. Theme authors can rely on:
 Highlighting is a lexical pass, not a parser. These are deliberately not
 reported, because they are semantic or runtime errors:
 
-- duplicate keys, host-configured nesting limits, and heredoc indentation errors;
+- duplicate keys, the nesting limit, and heredoc indentation errors;
 - malformed UTF-8, a lone carriage return, and a BOM inside the document (the
   editor normalizes line endings and strips the BOM before highlighting);
 - an unterminated escaped string: the string simply ends with its line,

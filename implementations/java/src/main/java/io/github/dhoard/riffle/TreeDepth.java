@@ -14,7 +14,7 @@ final class TreeDepth {
      * Public caps exclude the root via {@link #checkContents}.
      */
     static int of(RiffleValue value) {
-        return measure(value, RiffleOptions.UNBOUNDED);
+        return measure(value, RiffleOptions.UNLIMITED);
     }
 
     /** Throws when {@code value} is deeper than the option permits. */

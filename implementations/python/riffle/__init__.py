@@ -34,7 +34,7 @@ from .errors import (
     RiffleValidationError,
     RiffleWriteError,
 )
-from .model import Arr, Map, Null, Str, Value, is_valid_key, semantic_equal
+from .model import MAX_DEPTH, Arr, Map, Null, Str, Value, is_valid_key, semantic_equal
 from .parser import parse, parse_one
 from .path import parse_path, render_path
 from .pattern import PatternError, compile_pattern
@@ -58,7 +58,7 @@ __all__ = [
     "RiffleError", "RiffleParseError", "RiffleAccessError", "RiffleDocumentCountError",
     "RiffleConfigurationError", "RiffleStreamValidationError", "RiffleWriteError",
     "RiffleSchemaError", "RiffleValidationError", "PatternError",
-    "parse", "parse_one", "write", "write_text", "write_one", "write_one_text", "parse_path", "render_path", "is_valid_key", "semantic_equal",
+    "parse", "parse_one", "write", "write_text", "write_one", "write_one_text", "parse_path", "render_path", "is_valid_key", "semantic_equal", "MAX_DEPTH",
     "resolve", "get", "find", "exists",
     "as_string", "as_int32", "as_int64", "as_decimal", "as_boolean", "as_map", "as_array",
     "is_null", "as_null",

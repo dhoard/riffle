@@ -323,7 +323,7 @@ In this example `certificate`, `script`, and `spaced` are heredocs: the separato
 6. **Line joining.** Content lines are joined with LF, whatever the source line endings. There is no newline after the last content line. An opener immediately followed by a closer and a heredoc with one blank line both represent the empty string. A final empty content line represents a final LF: content `a` followed by an empty line yields `a\n`. `\n` written as two characters remains two characters. No delimiter metadata exists in semantic equality.
 7. **Characters.** Horizontal tab (`U+0009`) is allowed literally in content. Other control characters (`U+0000`–`U+001F` except tab, and `U+007F`) and a literal `U+FEFF` are `INVALID_CHARACTER`. A lone CR is `INVALID_LINE_ENDING`.
 8. **Unterminated.** End of document inside a heredoc is `UNTERMINATED_STRING`, reported at the opener. This outranks any content-level invalid-character or indentation fault.
-9. **Nesting.** A heredoc does not count toward a host-configured nesting limit (§12).
+9. **Nesting.** A heredoc does not count toward the nesting limit (§12).
 
 Because the closer decides how content lines are read, a parser locates the closer first. An unterminated heredoc is therefore reported as `UNTERMINATED_STRING` even when its content has other faults, except a document-level fault (§4 item 10), which is reported before any line is read (§9.2). Content faults are then reported in line order, and within one line `INVALID_CHARACTER` takes precedence over `INVALID_INDENTATION`. This ordering governs faults inside the heredoc only: a fault in the entry that holds the opener is reported first, because the key is read before the value (§9). A duplicate key therefore precedes an unterminated heredoc written as its value (§10).
 
@@ -437,7 +437,7 @@ The first four elements are the literal strings `name : value`, `server {`, `ite
 
 ### 7.3 Collection boundaries
 
-Every opener MUST have a matching closer of the same kind. The parser MUST reject mismatched, missing, unexpected, and extra closing delimiters. A closer of the wrong kind is not a value: to store a closer character, write literal text (`= }`, `= ]`) or an escaped string. Nesting is bounded only by available memory unless a host supplies the optional limit in §12.
+Every opener MUST have a matching closer of the same kind. The parser MUST reject mismatched, missing, unexpected, and extra closing delimiters. A closer of the wrong kind is not a value: to store a closer character, write literal text (`= }`, `= ]`) or an escaped string. Nesting is bounded by the portable limit of §12.
 
 ## 8. Comments
 
@@ -650,7 +650,7 @@ The parser classifies a value by the **one character** at which it starts: in a 
 
 A parser MUST NOT retry a malformed value as another branch, MUST NOT read a second character after `=` as selecting a value kind, and MUST NOT treat a closer of the wrong kind as a value.
 
-A collection opener is evaluated only after all key checks of §9.2.1. Opener-line syntax is validated before the depth check, so a malformed inline form never pushes a frame or consumes following lines. If a host-configured depth limit is set and the new collection block exceeds it, report `RESOURCE_LIMIT_EXCEEDED` at that opener.
+A collection opener is evaluated only after all key checks of §9.2.1. Opener-line syntax is validated before the depth check, so a malformed inline form never pushes a frame or consumes following lines. If the new collection block exceeds the nesting limit in effect (§12), report `RESOURCE_LIMIT_EXCEEDED` at that opener.
 
 #### 9.2.3 Heredocs
 
@@ -687,7 +687,7 @@ The following categories, triggering conditions, and reported lines are normativ
 | `MISMATCHED_CLOSER` | A closing delimiter does not match the open collection | The closer line |
 | `UNCLOSED_COLLECTION` | The stream ended inside a collection | The line of the opener of the **innermost** open collection |
 | `UNCLOSED_COMMENT` | The stream ended inside a block comment | The line of the **outermost** open `/#` |
-| `RESOURCE_LIMIT_EXCEEDED` | A host-configured nesting limit in §12 was exceeded | The line of the opener of the first collection that exceeds the limit |
+| `RESOURCE_LIMIT_EXCEEDED` | The nesting limit in effect (§12) was exceeded | The line of the opener of the first collection that exceeds the limit |
 
 **Fault precedence.** §9.2 decides which fault is reported. These consequences of it are stated here because they are easy to get wrong:
 
@@ -829,15 +829,19 @@ Canonical output bytes MUST be:
 - A serializer MUST reject a value tree that no conforming document can hold. This includes a key outside the alphabet of §6.2, and a string or key that holds `U+0000` or an unpaired surrogate. An implementation MAY instead make such a tree impossible to construct. Either way, it MUST NOT emit output for that tree.
 - Canonical output MUST reparse to an equal semantic value tree, MUST be byte-idempotent, and MUST be identical in every conforming implementation. Serialization MUST NOT change kind, order, or text. Map equality ignoring entry order does not permit a serializer to sort entries.
 - The root of every document is a map; a serializer MUST reject an array root rather than emit a document that cannot be reparsed.
-- A serializer MUST accept any value tree that fits available memory. When a caller supplies a nesting limit, the serializer MUST reject a tree deeper than that limit, counting every explicit map or array block including empty blocks (§12).
+- A serializer MUST accept every value tree within the nesting limit in effect (§12) and MUST reject a deeper tree, counting every explicit map or array block including empty blocks.
 
 ## 12. Resource limits
 
-Riffle 0.1.0 has no portable nesting limit. A parser and a canonical serializer MUST accept collections nested as deeply as available memory permits, and MUST traverse them without recursion that can exhaust the host stack.
+Riffle 0.1.0 has a **portable nesting limit of 256**. Every conforming parser MUST accept a document whose collections nest at most 256 levels deep, and MUST reject a deeper document with `RESOURCE_LIMIT_EXCEEDED`. A canonical serializer MUST accept every value tree at most 256 levels deep and MUST reject a deeper tree. Because every implementation uses the same limit, a document accepted by one conforming parser is accepted by all of them, and a canonical serializer never emits a document that another conforming parser rejects.
 
-A host MAY supply an optional maximum nesting depth. The limit applies independently to each document in a stream and resets at every `---` separator. It counts **every explicit map or array block** between the implicit root map and a value, including empty blocks and blocks whose bodies hold only comments or blank lines. The implicit root map itself is depth zero; a string, null, heredoc, comment, blank line, or separator does not increment collection depth. A document that exceeds a configured limit MUST be rejected with `RESOURCE_LIMIT_EXCEEDED`, and a serializer given the same limit MUST reject a deeper value tree. The same counting rule applies in depth helpers, native conversions, and schema/default-materialization paths wherever the configured depth contract applies. The way a host supplies and enforces that limit is outside the portable syntax contract.
+The limit counts **every explicit map or array block** between the implicit root map and a value, including empty blocks and blocks whose bodies hold only comments or blank lines. The implicit root map itself is depth zero; a string, null, heredoc, comment, blank line, or separator does not increment collection depth. The limit applies independently to each document in a stream and resets at every `---` separator. The same counting rule applies in depth helpers, native conversions, and schema/default-materialization paths.
 
-A parser checks the limit at each collection opener (`{` or `[` that ends its line), including an empty or comment-only block, and validates opener-line syntax before the depth check. A serializer counts and rejects the same blocks, including an in-memory empty collection, so parser and writer agree. With a limit of 1, a top-level empty map or array is allowed, while `a {` + `b {` + `}` + `}` and the same block with a comment-only body are rejected at line 2; a nested scalar or null at that depth is still valid. With a limit of 2, the nested empty block is valid. The error is reported at the opener of the first collection whose depth exceeds the limit (§10).
+A host MAY configure a **lower** limit for an operation. A configured limit above 256 is a host configuration error, never silently raised or lowered, and how it is reported is host-specific. When no limit is configured, the limit in effect is 256. A parser, a serializer, and every other operation given the same limit apply it identically.
+
+A parser checks the limit at each collection opener (`{` or `[` that ends its line), including an empty or comment-only block, and validates opener-line syntax before the depth check. A serializer counts and rejects the same blocks, including an in-memory empty collection, so parser and writer agree. With a configured limit of 1, a top-level empty map or array is allowed, while `a {` + `b {` + `}` + `}` and the same block with a comment-only body are rejected at line 2; a nested scalar or null at that depth is still valid. With a limit of 2, the nested empty block is valid. With no configured limit, 256 nested `a {` lines followed by their closers are valid, and a 257th nested opener is rejected at its own line. The error is reported at the opener of the first collection whose depth exceeds the limit (§10).
+
+Implementations MUST traverse value trees without recursion that can exhaust the host stack: a tree built in code can be deeper than the limit before a serializer rejects it, and that rejection must still be an ordinary error.
 
 Implementations MAY impose additional documented limits on total input size, line length, string length, or output size. Such limits MUST NOT reject any fixture in the conformance suite or otherwise change the meaning of a conforming document. There is no mandatory document-size limit.
 
@@ -1075,7 +1079,7 @@ A 0.1.0 implementation is conformant when it:
 6. Implements literal heredocs exactly as specified in §5.3, document separators and streams of one or more documents, and the three scanner modes and line processing of §9.1 and §9.2.
 7. Passes every case of the conformance suite in `conformance/`, which is part of this contract.
 8. Can serialize any supported semantic value tree into the exact bytes of §11, rejects a tree that no document can hold, and parses its output into an equal tree.
-9. Honors host-configured resource limits as described in §12.
+9. Applies the portable nesting limit of 256 and honors lower host-configured limits as described in §12.
 10. Does not introduce undocumented extensions that change the meaning of conforming 0.1.0 input.
 
 ## Appendix A: Java mapping (non-normative)
@@ -1096,9 +1100,8 @@ This appendix describes one Java mapping of the language. It is informative and 
 Java columns count UTF-16 code units; other host languages may count Unicode code points or bytes. Parsing a `Path` uses a strict UTF-8 decoder and reports malformed input as `INVALID_UTF8`. Parsing a Java `String` rejects unpaired surrogates with the same category. Access errors are `RiffleAccessException`, whose `category()` returns a `RiffleAccessError` with the categories of §13.3. A path of §10.1 is a `RifflePath`: `RiffleValue.path()` and `RiffleAccessException.path()` return an `Optional<RifflePath>`, `RifflePath.parse(String)` reads an absolute path, and `RifflePath.toString()` renders it. `RiffleAccessor` reads a `RiffleObject` by either the text or the structured form of a path, with `get`, `find`, `exists`, and the same typed getters as the direct accessors. The schema types are documented in `SCHEMA_SPEC.md`, not here.
 
 Java parse, write, validation, defaults, and Java-conversion overloads without options use
-`RiffleOptions.DEFAULT`, which caps nesting at 100. Pass `RiffleOptions.maxDepth(n)` to change the
-cap or `RiffleOptions.UNBOUNDED` to remove it. This is Java implementation policy, not a portable
-language limit (§12).
+`RiffleOptions.DEFAULT`, the portable nesting limit of 256 (§12). Pass `RiffleOptions.maxDepth(n)`
+with `0 <= n <= 256` for a lower limit; a larger value throws `IllegalArgumentException`.
 
 The optional `RiffleJavaValues` adapter maps strings, explicit null, maps, and arrays to `String`, Java `null`, `Map<String, Object>`, and `List<Object>`. Map entries and list positions holding explicit null are retained. In the other direction it accepts `null` as explicit Riffle null, and also accepts `Integer`, `Long`, `BigDecimal`, and `Boolean`, which become text that the matching accessor accepts. A `BigDecimal` is rendered in plain notation up to 256 characters and in scientific notation beyond that. Scalar conversion of an explicit null may return Java `null`; the map-root overload still requires a non-null Java map. A Java map key must still be a non-null Riffle key.
 

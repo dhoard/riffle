@@ -39,7 +39,7 @@ Terminology:
 
 Schema support is optional: a conforming **language** implementation is not required to offer
 schemas. An implementation that does offer them MUST behave as specified here (§18). The value
-model, key alphabet, host-configurable nesting limits, scalar interpretations, and paths are defined by
+model, key alphabet, portable nesting limit, scalar interpretations, and paths are defined by
 `LANGUAGE_SPEC.md` and are cited, not restated, by this document.
 
 Core properties:
@@ -156,7 +156,9 @@ repository, and the last document is `examples/service.riffle`.
 
 A schema document is an ordinary Riffle 0.1.0 document (§3 of `LANGUAGE_SPEC.md`). It is parsed by
 the ordinary parser: a syntax error in a schema document is a parse failure, not a schema problem,
-and no validation of anything runs on a partially parsed schema.
+and no validation of anything runs on a partially parsed schema. Loading reads exactly one
+document: input that parses to a stream of more than one document (§9.2 of `LANGUAGE_SPEC.md`) is
+refused before any schema check, and how it is refused is host-specific.
 
 A schema is read with the ordinary line rules of §4 of `LANGUAGE_SPEC.md`: leading and trailing
 horizontal whitespace on a schema line is never part of a key or a value, so indentation and
@@ -360,14 +362,17 @@ Clarifications, where RFC 9485 leaves a choice open:
   Reading them as assertions is what RFC 9485 §5.3 assumes when it maps an I-Regexp to an
   ECMAScript, PCRE, RE2 or Ruby pattern unchanged.
 - A count in a range quantifier is decimal digits, and a leading zero is allowed, as the RFC 9485
-  grammar allows: `a{01}` is `a{1}`. A count greater than the limit documented in §14, in either
+  grammar allows: `a{01}` is `a{1}`. A count greater than 1000 (§14), in either
   position, is a problem (§11), whatever its number of digits. A range quantifier with a maximum
   smaller than its minimum, a quantifier with no preceding atom, and a quantifier that follows
   another quantifier (`a**`, `a*?`, `a{2}{3}`) are problems.
 - A class range whose first character is greater than its last, such as `[z-a]`, is a problem.
-- The Unicode version used to resolve `\p{…}` is implementation-defined. Patterns that must behave
-  identically everywhere SHOULD use only categories and characters that have been stable since
-  Unicode 13.0.0.
+- `\p{…}` and `\P{…}` resolve general categories from **Unicode 17.0.0** exactly, as the
+  `General_Category` field of `UnicodeData.txt` in the Unicode 17.0.0 Character Database assigns
+  them; a code point that file does not assign is `Cn`. An implementation MUST use these
+  categories, never those of its host runtime when they differ, so every implementation accepts
+  and rejects the same strings. A one-letter category matches every two-letter category that starts
+  with that letter. Surrogate code points are not scalar values and are never matched.
 
 A pattern that does not conform to the profile is a problem when the schema is loaded (§11), not
 when data is validated.
@@ -541,7 +546,7 @@ The **line** of a location is fixed as follows, for data documents and schema do
 | a string value | The line of the value: its entry line or its element line |
 | explicit null | The line of the entry or element that holds `~` |
 | a map or array value | The line of its opener: the entry line `key {` or the element line `{`; empty and nonempty collections alike use this block opener |
-| the root map | Line 1, always, even when the document begins with blank or comment lines, and even when the document is empty |
+| the root map | The line of the `---` separator that opens its document (§9.2 of `LANGUAGE_SPEC.md`); line 1 for a document that no separator opens, even when it begins with blank or comment lines, and even when it is empty |
 | a key | The line of the entry that holds the key |
 | a missing member | The line of the map that should hold it |
 
@@ -581,7 +586,7 @@ document**, and its path is the path of that text within the schema document.
 | Category | Trigger |
 | --- | --- |
 | `UNSUPPORTED_VERSION` | `riffleSchema` is not the string `0.1.0` |
-| `INVALID_PATTERN` | A `pattern` or `keyPattern` is not a valid I-Regexp, or a range quantifier is malformed or too large (§6) |
+| `INVALID_PATTERN` | A `pattern` or `keyPattern` is not a valid I-Regexp, a range quantifier is malformed, or the pattern exceeds a pattern limit of §14 |
 | `INVALID_CONSTRAINT` | A keyword combination or a declared bound is not usable: an empty allowed range, `values` combined with another constraint, duplicate `values` entries, an exclusive flag without its bound, `keyPattern` without `otherKeys`, `unique` with `uniqueKey`, `optional` or `default` on a node that is not a member, `default` without `optional = true`, a malformed `taggedUnion` or `kindUnion` (§9) |
 | `INVALID_DEFAULT` | A `default` does not satisfy the node it belongs to |
 | `INVALID_RULE` | A rule names a key that is not a declared member, repeats or requires fewer than two members, requires a member that is not optional, or has operands that do not fit the rule (§8) |
@@ -609,7 +614,8 @@ The offending text, which gives both the path and the line, is:
 Loading a schema document MUST run these phases in order. A later phase runs only when the earlier
 phases produced no problem, because the semantic checks of phase 3 need well-formed structure.
 
-1. **Version.** If the document has no `riffleSchema` key, report `MISSING` at the root (line 1).
+1. **Version.** If the document has no `riffleSchema` key, report `MISSING` at the root, on the
+   root map's line (§10).
    If its value is anything other than the string `0.1.0`, report `UNSUPPORTED_VERSION`; a map, an
    array, and the strings `01`, `1.0`, `2`, and `"0.1.0"` (written `riffleSchema = "0.1.0"`, with
    its quotation marks as data) all qualify, while the escaped string `riffleSchema "0.1.0"` is the
@@ -747,6 +753,25 @@ is `/`.
 
 Two runs of validation on equal inputs MUST produce equal problem lists, in the same order.
 
+### Streams
+
+An implementation that offers validation of a multi-document stream (§9.2 of `LANGUAGE_SPEC.md`)
+MUST behave as follows:
+
+1. Every document is validated independently, exactly as a single document is, against the schema
+   selected for it. A document never affects the problems of another.
+2. The schema for each document is selected by the host before validation: one schema for every
+   document, a list holding exactly one schema per document in stream order, or another
+   host-defined selection. A list whose length differs from the number of documents, or a
+   selection that yields no schema for a document, is a host configuration error: validation
+   reports no problem and refuses the configuration, and how it is refused is host-specific.
+3. The result is one ordered list of **document problems**. Each is a problem of §10 together with
+   the zero-based index of its document. Documents come in stream order, and the problems of one
+   document come in the order of §12.
+4. Paths are relative to the root of each document, so a document's root is `/`. Lines are
+   stream-global: separator lines count, and the root map of a document is reported on the line
+   that §10 gives it.
+
 ## 13. Defaults
 
 Validation never inserts anything, and loading a schema never does either. An implementation that
@@ -776,46 +801,67 @@ offers a defaults operation MUST behave as follows:
 Applying defaults to a document that already satisfies every default inserts nothing and therefore
 produces an equal tree.
 
+### Streams
+
+An implementation that offers defaults over a multi-document stream MUST make the operation atomic.
+It first validates every document as §12 (Streams) states. If any document has a problem, it reports
+every document problem and returns no document. Otherwise it applies defaults to each document as
+this section states and returns the documents in stream order. Writing the result uses the stream
+serializer of §11.1 of `LANGUAGE_SPEC.md`.
+
 ## 14. Resource limits
 
-- A schema document and a data document have no portable nesting limit (§12 of
-  `LANGUAGE_SPEC.md`). A host may supply a maximum depth; exceeding it while reading either
-  document is reported by the parser as `RESOURCE_LIMIT_EXCEEDED`. The limit counts every explicit
-  map or array block, including empty and comment-only blocks; the implicit root map is depth zero,
-  and strings, heredocs, comments, and explicit null do not add a nesting level. Explicit null is a
-  leaf value, and an inserted null default has no children. Where a host applies the same depth
-  limit to validation, conversion, or default materialization, the same counting rule applies.
+- A schema document and a data document are both subject to the portable nesting limit of 256
+  (§12 of `LANGUAGE_SPEC.md`), or to a lower limit the host configures; exceeding it while reading
+  either document is reported by the parser as `RESOURCE_LIMIT_EXCEEDED`. The limit counts every
+  explicit map or array block, including empty and comment-only blocks; the implicit root map is
+  depth zero, and strings, heredocs, comments, and explicit null do not add a nesting level.
+  Explicit null is a leaf value, and an inserted null default has no children. Where a host applies
+  the limit to validation or conversion, the same counting rule applies.
 - The number of nested `ref` resolutions is bounded by the depth of the data: §9 forbids the only
   cycles that could grow without consuming data, so validation always terminates.
 - Validation time is linear in the size of the data document for a fixed schema, and a fixed
   pattern is matched in time linear in the length of the matched string. An implementation MUST NOT
   let the number of problems grow without bound: there is no mandatory limit on the number of
   problems, because it is bounded by the size of the document.
-- A range quantifier (§6) with a maximum count greater than 1000 MUST be rejected as
-  `INVALID_PATTERN`; an implementation MAY document a lower limit, and MUST NOT reject any fixture
-  of the conformance suite because of it. A pattern whose compiled matcher needs more states than a
-  documented limit MAY also be rejected as `INVALID_PATTERN`; nested range quantifiers multiply
-  the number of states. The Java implementation documents a limit of 10,000 states, which no
-  conformance fixture approaches. It also rejects a pattern whose groups nest more than 100 levels,
-  because parser recursion is not bounded by the state count; no conformance fixture approaches
-  that limit either.
-- An implementation that offers defaults MUST traverse the input and inserted values without
-  recursion that can exhaust the host stack. When a host supplies a depth limit, the filled result
-  MUST NOT exceed it: an operation that would exceed it fails and returns no tree. How that failure
-  is reported is host-specific.
+- Every implementation applies exactly these three pattern limits, so a pattern loads in every
+  implementation or in none. A pattern within all three MUST be accepted (unless the profile of §6
+  rejects it for another reason), and a pattern beyond any of them MUST be rejected as
+  `INVALID_PATTERN`. An implementation MUST NOT impose any other limit on a pattern.
+  1. A count in a range quantifier is at most **1000**, in either position.
+  2. Groups nest at most **100** levels deep.
+  3. The **pattern size** is at most **100,000**. The size approximates the number of states of a
+     Thompson construction of the pattern, so it bounds the memory and the time per character of a
+     non-backtracking matcher. It is defined over the grammar of Appendix C:
+     - an `atom` that is not a group (a literal, `.`, an escape, a property, a class, `^`, or `$`)
+       has size 1, and a group `( pattern )` has the size of its `pattern`;
+     - a `piece` without a quantifier has the size of its atom; with a quantifier, let `s` be the
+       size of its atom and read the quantifier as a minimum `n` and a maximum `m`: `?` is
+       `n = 0, m = 1`, `*` is `n = 0` with no maximum, `+` is `n = 1` with no maximum, `{n}` is
+       `m = n`, and `{n,}` has no maximum. Its size is `n·s + s + 2` with no maximum and
+       `n·s + (m − n)·(s + 1) + 1` otherwise;
+     - a `branch` has the sum of the sizes of its pieces, or 1 when it has none;
+     - a `pattern` of one branch has the size of that branch, and a pattern of `k ≥ 2` branches has
+       the sum of their sizes plus `2k`.
 
-Implementations MAY impose further documented limits, which MUST NOT reject any fixture of the
-conformance suite and MUST NOT change the meaning of a conforming document within these limits.
+     The size is computed exactly, never with arithmetic that can overflow: an implementation may
+     stop counting once the size passes 100,000. For example `(a{0,135}){369}` has size
+     369 · 271 + 1 = 100,000 and loads, while `(a{0,135}){370}` and twenty nested `{1000}`
+     quantifiers do not.
+- An implementation that offers defaults MUST traverse the input and inserted values without
+  recursion that can exhaust the host stack. The filled result MUST NOT exceed the nesting limit in
+  effect (256, or a lower limit the host configures): an operation that would exceed it fails and
+  returns no tree. How that failure is reported is host-specific.
+
+Apart from the pattern limits above, which are exact, implementations MAY impose further documented
+resource limits, which MUST NOT reject any fixture of the conformance suite and MUST NOT change the
+meaning of a conforming document within these limits.
 
 ## 15. Meta-schema
 
 The meta-schema below is normative. It is the structure against which phase 2 of loading a schema
-runs (§11). The same text MUST be published with an implementation as its schema-validation
-contract: this repository keeps byte-identical copies in
-`conformance/schema/meta-schema.riffle` and in each implementation's package
-(`implementations/java/src/main/resources/io/github/dhoard/riffle/meta-schema.riffle`,
-`implementations/python/riffle/meta-schema.riffle`, `implementations/go/meta-schema.riffle`, and
-`implementations/rust/src/meta-schema.riffle`).
+runs (§11). The same text MUST be published, unchanged, with every implementation as its
+schema-validation contract; Appendix B notes where this repository keeps its copies.
 
 The meta-schema validates itself: loading it succeeds, and validating it as data against itself
 produces no problems.
@@ -1650,7 +1696,7 @@ array, and one value; `MISSING` with and without a location; every rule of §8; 
 unused and circular definitions; the root rule; `values` equality per type, including `-0` and
 `1.0`; `unique` and `uniqueKey`; `keyPattern` with and without `otherKeys`; the closed vocabulary;
 secrecy of data in every category; explicit null accepted only by `null`, `any`, and a `kindUnion` `null` alternative, rejected as `WRONG_KIND` by scalar, map, array, and tagged-union nodes; presence, defaults, `unique`, `uniqueKey`, and `memberOf` with explicit null; path rendering for valid keys including `.`, and for the root;
-diagnostic-only rendering of invalid requested keys containing `/`, `[`, `"` and `U+FEFF`; defaults insertion position, order, recursion and absence; whole-string pattern
+diagnostic-only rendering of invalid requested keys containing `/`, `[`, `"` and `U+FEFF`; defaults insertion position, order, recursion and absence; stream validation and stream defaults, including document indexes, stream-global lines, the root line of each document, atomic failure, and a misconfigured schema list; whole-string pattern
 matching; a pathological pattern such as `(a+)+b` against 100000 `a` characters; and identical
 results from repeated or concurrent validation with one schema.
 
@@ -1689,13 +1735,14 @@ An implementation of schema version 0.1.0 is conformant when it:
    mechanism is offered (§4).
 4. Never places a data value in a category, a path beyond the keys it names, or a reason (§10).
 5. Matches `pattern` and `keyPattern` against the whole string, over code points, with an engine
-   that cannot backtrack, and accepts and rejects exactly the patterns of every pattern case of the
+   that cannot backtrack, resolves `\p{…}` from the Unicode 17.0.0 general categories, and accepts and rejects exactly the patterns of every pattern case of the
    suite (§6).
-6. Applies the pattern limits and honors host-configured depth limits of §14, including on filled
-   defaults, using traversal that cannot exhaust the host stack.
+6. Applies the pattern limits of §14 and the portable nesting limit (or a lower host-configured
+   limit), including on filled defaults, using traversal that cannot exhaust the host stack.
 7. Publishes the meta-schema of §15 unchanged, and shows that it loads and validates itself.
 8. Produces identical problem lists for repeated and concurrent runs on one schema and equal
-   documents (§12).
+   documents (§12), and, where stream validation or stream defaults are offered, behaves as §12
+   and §13 (Streams) state and passes every stream case of the suite.
 9. Applies defaults exactly as §13 states, produces the exact output of every defaults case of the
    suite, and never inserts a default in any other situation.
 10. Does not introduce undocumented extensions that change the meaning of a conforming version 0.1.0
@@ -1735,16 +1782,23 @@ specification rather than `String.length()`. Decimal comparison uses
 `BigDecimal.compareTo`, not the scale-sensitive `BigDecimal.equals`. Java columns count UTF-16
 code units, which is implementation-specific per §10. The pattern engine is a Thompson
 construction simulated in lockstep over code points, so it never backtracks and does not use
-`java.util.regex`. The documented pattern limits are a maximum range-quantifier count of 1000 and
-100 nested groups, plus a maximum of 10,000 compiled matcher states (§6, §14). Separately, Java
-parse, write, validation, defaults, and Java-conversion operations default to a nesting cap of 100
-(`RiffleOptions.DEFAULT`). Pass `RiffleOptions.maxDepth(int)` to change that cap or
-`RiffleOptions.UNBOUNDED` to remove it. The cap applies to a schema document while loading and to
-the data tree while validating or filling defaults; it is Java policy, not a portable schema limit.
+`java.util.regex`. It applies the pattern limits of §14 exactly: counts up to 1000, 100 nested
+groups, and a pattern size of 100,000. Separately, Java
+parse, write, validation, defaults, and Java-conversion operations without options use
+`RiffleOptions.DEFAULT`, the portable nesting limit of 256. Pass `RiffleOptions.maxDepth(int)` with
+a value from 0 to 256 for a lower limit; it applies to a schema document while loading and to the
+data tree while validating or filling defaults.
 
 ## Appendix B: Informative host-language notes (non-normative)
 
 These notes are guidance for other implementations, not requirements.
+
+**Meta-schema copies.** This repository keeps byte-identical copies of the §15 meta-schema in
+`conformance/schema/meta-schema.riffle` and in each implementation's package
+(`implementations/java/src/main/resources/io/github/dhoard/riffle/meta-schema.riffle`,
+`implementations/python/riffle/meta-schema.riffle`, `implementations/go/meta-schema.riffle`, and
+`implementations/rust/src/meta-schema.riffle`); `scripts/check-meta-schema.py` checks them against
+§15.
 
 **Pattern engines.** RFC 9485 §5 maps an I-Regexp onto other dialects: replace every unescaped `.`
 outside a character class with `[^\n\r]`, then anchor the whole expression with `^(?:` … `)$` for
@@ -1759,10 +1813,13 @@ I-Regexp, but two parts of this specification need care:
   to the profile of §6, rather than accepting whatever the host dialect parses, needs a small
   parser over the grammar of Appendix C.
 
-`\p{…}` needs the Unicode general-category tables of the host platform: `Character.getType` in
-Java, `unicode::general_category` in Rust, `unicodedata` in Python, `unicode.IsLetter` and friends
-in Go, or the equivalent in another language. The Unicode version behind those tables is
-implementation-defined (§6).
+`\p{…}` needs the Unicode 17.0.0 general categories (§6). Host tables such as `Character.getType`
+in Java, `unicodedata` in Python, or Go's `unicode` package follow the runtime's own Unicode
+version, which changes from release to release, so they are not a substitute. This repository
+derives one table from `UnicodeData.txt` into
+`conformance/schema/unicode/general-category-17.0.0.txt` (merged `first;last;category` ranges,
+surrogates omitted) and generates every implementation's table from it with
+`scripts/generate-unicode-categories.py`, which `./build.sh` also runs as a check.
 
 **String length.** §5 counts code points: `String.length` in Java counts UTF-16 units,
 `String.length` in JavaScript counts UTF-16 units, `len()` in Python counts code points, and a
@@ -1800,8 +1857,8 @@ escape `\$`; it is the syntax of §6, written in ABNF (RFC 5234). Every quoted s
 case-sensitive, as if written with the `%s` prefix of RFC 7405, and `DIGIT` is `%x30-39`. The
 grammar fixes only which patterns are syntactically valid. §6 adds the meaning of `^` and `$`, and
 §6 and §14 add the problems that the grammar alone accepts: a class range whose first character is
-greater than its last, a range quantifier whose maximum is smaller than its minimum, and a count
-above the documented limit.
+greater than its last, a range quantifier whose maximum is smaller than its minimum, and the
+pattern limits of §14 (counts, group nesting, and pattern size).
 
 ```abnf
 pattern      = branch *( "|" branch )

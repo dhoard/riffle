@@ -36,7 +36,7 @@ final class SchemaValidator {
      * @param sink the list the problems are appended to, in document order
      */
     static void validate(SchemaNode root, RiffleValue document, List<RiffleProblem> sink) {
-        validate(root, document, sink, RiffleOptions.UNBOUNDED);
+        validate(root, document, sink, RiffleOptions.UNLIMITED);
     }
 
     /**

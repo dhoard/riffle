@@ -71,10 +71,14 @@ first, then returns a new tree with absent optional members filled in declaratio
 
 ## Documented limits
 
+- `\p{…}` uses the generated Unicode 17.0.0 table in `riffle/unicode_categories.py` (spec §6), not the
+  `unicodedata` module of the running Python.
 - A range-quantifier count above 1000 is rejected as `INVALID_PATTERN`.
-- Pattern groups nest at most 100 levels; a compiled matcher holds at most 100,000 states.
-- There is no nesting limit unless the caller passes `max_depth` to `parse`, `write`, or
-  `apply_defaults`. A supplied limit counts every explicit map or array block, including empty
+- Pattern groups nest at most 100 levels, and a pattern size (SCHEMA_SPEC §14) is at most 100,000.
+- `parse`, `write`, `load_schema`, and `apply_defaults` apply the portable nesting limit
+  `MAX_DEPTH` (256, spec §12). `max_depth=None` means that limit; an integer from 0 to 256 selects a
+  lower one, and any other value raises `RiffleConfigurationError`. The limit counts every explicit
+  map or array block, including empty
   blocks; the implicit root map is depth zero, and strings, nulls, heredocs, and comments do not
   count. In a stream the limit applies per document and resets at each `---` separator.
 

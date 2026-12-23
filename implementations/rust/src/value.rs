@@ -410,6 +410,18 @@ pub fn semantic_equal(a: &Value, b: &Value) -> bool {
 }
 
 /// Nesting depth counted as §12 does: every explicit collection below the root counts; root is 0.
+/// The portable nesting limit of LANGUAGE_SPEC §12.
+pub const MAX_DEPTH: usize = 256;
+
+/// Returns the nesting limit in effect: `None` means [`MAX_DEPTH`]; a host may only lower it.
+pub(crate) fn resolve_max_depth(max_depth: Option<usize>) -> Result<usize, String> {
+    match max_depth {
+        None => Ok(MAX_DEPTH),
+        Some(limit) if limit <= MAX_DEPTH => Ok(limit),
+        Some(_) => Err(format!("max_depth must be from 0 to {}", MAX_DEPTH)),
+    }
+}
+
 pub fn tree_depth(value: &Value) -> usize {
     let mut best = 0;
     let mut stack = vec![(value.id, 0usize, true)];

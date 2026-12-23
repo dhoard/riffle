@@ -16,42 +16,73 @@ fn nested_array_input(depth: usize) -> String {
     s
 }
 
-#[test]
-fn deep_nesting_parse_access_equality_drop() {
-    let depth = 10000;
-    let text = nested_array_input(depth);
-    let doc = parse(text.as_bytes()).expect("parse deep document");
-    let mut path = String::from("/a");
-    for _ in 0..depth - 1 {
-        path.push_str("[0]");
+fn deep_array_tree(depth: usize) -> Value {
+    let mut value = Value::string("x");
+    for _ in 0..depth {
+        value = Value::array(vec![value]);
     }
-    let value = doc.get(&path).expect("deep access");
-    assert_eq!(value.kind(), Kind::Array);
-    assert!(semantic_equal(&doc, &doc));
-    let reparsed = parse(text.as_bytes()).expect("reparse");
-    assert!(semantic_equal(&doc, &reparsed));
-    let cloned = doc.clone();
-    assert!(semantic_equal(&cloned, &doc));
-    drop(reparsed);
-    drop(cloned);
-    drop(doc);
+    Value::map(vec![("a", value)]).expect("map")
 }
 
 #[test]
-fn moderate_deep_writer_and_limits() {
-    let depth = 250;
-    let text = nested_array_input(depth);
-    let doc = parse(text.as_bytes()).expect("parse");
-    write(&doc).expect("moderate deep write");
+fn portable_depth_limit() {
+    assert_eq!(riffle::MAX_DEPTH, 256);
+    let doc = parse(nested_array_input(256).as_bytes()).expect("parse at the limit");
+    let mut path = String::from("/a");
+    for _ in 0..255 {
+        path.push_str("[0]");
+    }
+    assert_eq!(doc.get(&path).expect("deep access").kind(), Kind::Array);
+    let out = write(&doc).expect("write at the limit");
+    assert!(semantic_equal(&parse(&out).expect("reparse"), &doc));
+    match parse(nested_array_input(257).as_bytes()) {
+        Err(RiffleError::Parse(e)) => {
+            assert_eq!(
+                (e.category.as_str(), e.line),
+                ("RESOURCE_LIMIT_EXCEEDED", 257)
+            );
+        }
+        other => panic!("expected parse limit refusal, got {:?}", other),
+    }
+    match parse_with_options(nested_array_input(50).as_bytes(), Some(10)) {
+        Err(RiffleError::Parse(e)) if e.category == "RESOURCE_LIMIT_EXCEEDED" => {}
+        other => panic!("expected parse limit refusal, got {:?}", other),
+    }
+    write(&deep_array_tree(256)).expect("write tree at the limit");
+    match write(&deep_array_tree(257)) {
+        Err(e) if e.category == "RESOURCE_LIMIT_EXCEEDED" => {}
+        other => panic!("expected writer refusal, got {:?}", other),
+    }
     match write_with_options(&doc, Some(10)) {
         Err(e) if e.category == "RESOURCE_LIMIT_EXCEEDED" => {}
         other => panic!("expected resource limit refusal, got {:?}", other),
     }
-    let deep_text = nested_array_input(50);
-    match parse_with_options(deep_text.as_bytes(), Some(10)) {
-        Err(RiffleError::Parse(e)) if e.category == "RESOURCE_LIMIT_EXCEEDED" => {}
-        other => panic!("expected parse limit refusal, got {:?}", other),
+}
+
+#[test]
+fn depth_limit_may_only_be_lowered() {
+    parse_with_options(b"a {\n}\n", Some(256)).expect("limit of 256");
+    match parse_with_options(b"a = x\n", Some(257)) {
+        Err(RiffleError::Configuration(_)) => {}
+        other => panic!("expected configuration error, got {:?}", other),
     }
+    let doc = parse(b"a = x\n").expect("parse");
+    match write_with_options(&doc, Some(257)) {
+        Err(e) if e.category == "INVALID_CONFIGURATION" => {}
+        other => panic!("expected configuration refusal, got {:?}", other),
+    }
+}
+
+#[test]
+fn trees_built_in_code_are_traversed_without_recursion() {
+    let deep = deep_array_tree(3000);
+    assert!(semantic_equal(&deep, &deep_array_tree(3000)));
+    assert_eq!(riffle::tree_depth(&deep), 3000);
+    match write(&deep) {
+        Err(e) if e.category == "RESOURCE_LIMIT_EXCEEDED" => {}
+        other => panic!("expected writer refusal, got {:?}", other),
+    }
+    drop(deep);
 }
 
 #[test]

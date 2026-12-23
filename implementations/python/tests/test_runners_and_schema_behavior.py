@@ -106,7 +106,8 @@ def test_deep_validation_and_defaults_without_recursion():
         "            children {\n                type = array\n                optional = true\n",
     )
     schema = load_schema(tree_schema)
-    depth = 5000
+    # Each level adds a map and an array; 1 + 2 * 127 = 255 stays within the portable limit.
+    depth = 127
     text = "name = n\nchildren [\n" + "{\nname = n\nchildren [\n" * depth + "]\n}\n" * depth + "]\n"
     doc = parse(text)
     assert schema.validate(doc) == []
@@ -117,3 +118,14 @@ def test_deep_validation_and_defaults_without_recursion():
         node = node.entries["children"].items[0]
     bad = parse(text + "extra = 1\n")
     assert [p.category for p in schema.validate(bad)] == ["UNKNOWN_KEY"]
+
+    # A tree built in code may be far deeper: validation still finishes without recursion, and a
+    # filled result deeper than the limit is refused rather than returned.
+    from riffle import Arr, Map, RiffleWriteError, Str
+
+    deep = Map({"name": Str("n"), "children": Arr([])})
+    for _ in range(5000):
+        deep = Map({"name": Str("n"), "children": Arr([deep])})
+    assert schema.validate(deep) == []
+    with pytest.raises(RiffleWriteError):
+        schema.apply_defaults(deep)

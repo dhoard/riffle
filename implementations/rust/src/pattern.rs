@@ -715,7 +715,7 @@ pub fn compile_pattern(source: &str) -> Result<Pattern, PatternError> {
     let ast = parser.parse()?;
     if ast_size(&ast) > MAX_STATES {
         return Err(pattern_error(format!(
-            "pattern needs more than {} matcher states",
+            "pattern size exceeds {}",
             MAX_STATES
         )));
     }

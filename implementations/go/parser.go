@@ -6,10 +6,31 @@ import (
 	"unicode/utf8"
 )
 
-// Options configure parsing or writing. MaxDepth 0 means no limit; a nonzero limit counts every
-// explicit map or array block, including empty blocks, with the implicit root map at depth zero.
+// MaxDepthLimit is the portable nesting limit of LANGUAGE_SPEC §12.
+const MaxDepthLimit = 256
+
+// Options configure parsing, writing, and defaults. MaxDepth 0 means the portable limit of 256; a
+// host may set a lower limit from 1 to 256, and any other value is a *ConfigurationError. The limit
+// counts every explicit map or array block, including empty blocks, with the implicit root map at
+// depth zero.
 type Options struct {
 	MaxDepth int
+}
+
+// resolveMaxDepth returns the nesting limit in effect for opts; the last option wins.
+func resolveMaxDepth(opts []Options) (int, error) {
+	maxDepth := MaxDepthLimit
+	for _, o := range opts {
+		switch {
+		case o.MaxDepth == 0:
+			maxDepth = MaxDepthLimit
+		case o.MaxDepth < 0 || o.MaxDepth > MaxDepthLimit:
+			return 0, &ConfigurationError{Reason: fmt.Sprintf("MaxDepth must be from 1 to %d, or 0 for the portable limit", MaxDepthLimit)}
+		default:
+			maxDepth = o.MaxDepth
+		}
+	}
+	return maxDepth, nil
 }
 
 func isControlRune(r rune) bool { return r < 0x20 || r == 0x7F }
@@ -425,11 +446,9 @@ func ParseOneString(text string, opts ...Options) (Value, error) {
 }
 
 func parseText(text string, opts ...Options) ([]Value, error) {
-	var maxDepth int
-	for _, o := range opts {
-		if o.MaxDepth > 0 {
-			maxDepth = o.MaxDepth
-		}
+	maxDepth, err := resolveMaxDepth(opts)
+	if err != nil {
+		return nil, err
 	}
 	lines := strings.Split(text, "\n")
 	if len(lines) > 0 && lines[len(lines)-1] == "" && strings.HasSuffix(text, "\n") {
@@ -530,7 +549,7 @@ func parseText(text string, opts ...Options) ([]Value, error) {
 			value = top.value.items[len(top.value.items)-1]
 		}
 		if child != nil {
-			if maxDepth > 0 && len(stack) > maxDepth {
+			if len(stack) > maxDepth {
 				col := value.column
 				if col == 0 {
 					col = 1

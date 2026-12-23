@@ -20,8 +20,8 @@ final class IRegexp {
     /** The largest range-quantifier count this implementation accepts (spec §6, §14). */
     static final int MAX_REPEAT = 1000;
 
-    /** The largest expanded pattern this implementation compiles (spec §14). */
-    static final int MAX_STATES = 10_000;
+    /** The largest pattern size of schema specification §14 that a pattern may have. */
+    static final int MAX_SIZE = 100_000;
 
     /** The deepest group nesting this implementation compiles (spec §14). */
     static final int MAX_NESTING = 100;
@@ -158,10 +158,44 @@ final class IRegexp {
      */
     static IRegexp compile(String pattern) {
         Node parsed = new Parser(pattern).parse();
+        if (size(parsed) > MAX_SIZE) {
+            throw new IllegalArgumentException("the pattern size exceeds " + MAX_SIZE);
+        }
         Compiler compiler = new Compiler();
         int accept = compiler.add(ACCEPT, 0, 0);
         int entry = compiler.build(parsed, accept);
         return new IRegexp(compiler, entry, compiler.instructions.size());
+    }
+
+    /**
+     * Returns the pattern size of schema specification §14. Sums and products saturate just above
+     * {@link #MAX_SIZE}, so no pattern overflows; recursion is bounded by {@link #MAX_NESTING}.
+     */
+    private static long size(Node node) {
+        long cap = MAX_SIZE + 1L;
+        if (node instanceof Seq seq) {
+            long total = 0;
+            for (Node item : seq.items()) {
+                total = Math.min(cap, total + size(item));
+            }
+            return Math.max(1, total);
+        }
+        if (node instanceof Alt alt) {
+            long total = 0;
+            for (Node branch : alt.branches()) {
+                total = Math.min(cap, total + size(branch));
+            }
+            return Math.min(cap, total + 2L * alt.branches().size());
+        }
+        if (node instanceof Repeat repeat) {
+            long s = size(repeat.inner());
+            long low = repeat.min();
+            if (repeat.max() < 0) {
+                return Math.min(cap, low * s + s + 2);
+            }
+            return Math.min(cap, low * s + (repeat.max() - low) * (s + 1) + 1);
+        }
+        return 1;
     }
 
     /** Emits states. A pattern is built back to front, so each fragment knows its continuation. */
@@ -171,9 +205,6 @@ final class IRegexp {
 
         /** Appends a state and returns its index, refusing a pattern that expands beyond the cap. */
         int add(int kind, int first, int follow) {
-            if (instructions.size() >= MAX_STATES) {
-                throw new IllegalArgumentException("a pattern compiles to more than " + MAX_STATES + " states");
-            }
             instructions.add(new int[] {kind, first, 0, follow});
             return instructions.size() - 1;
         }
@@ -310,7 +341,7 @@ final class IRegexp {
         boolean test(int codePoint) {
             boolean matched = inRanges(codePoint);
             if (!matched && !categories.isEmpty()) {
-                long bit = 1L << Character.getType(codePoint);
+                long bit = 1L << UnicodeCategories.typeOf(codePoint);
                 for (Category category : categories) {
                     boolean hit =
                             category.complemented() ? (category.mask() & bit) == 0L : (category.mask() & bit) != 0L;

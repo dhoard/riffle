@@ -185,10 +185,10 @@ class SchemaDefaultsTest {
 
     @Test
     void fillsDeepTreesAndAppliesAConfiguredCapToTheResult() {
-        RiffleSchema schema = RiffleSchema.parse(chain(200), RiffleOptions.UNBOUNDED);
+        RiffleSchema schema = RiffleSchema.parse(chain(200));
         RiffleObject document = Riffle.parseOne("leaf = x\n");
 
-        RiffleObject filled = schema.applyDefaults(document, RiffleOptions.UNBOUNDED);
+        RiffleObject filled = schema.applyDefaults(document);
 
         assertThat(depthOf(filled, "next")).isGreaterThan(100);
         assertThat(filled.get("leaf")).isNotNull();
@@ -209,19 +209,18 @@ class SchemaDefaultsTest {
 
     @Test
     void copiesDeepDefaultsWithoutUsingTheCallStack() {
-        int levels = 10_000;
+        // The default sits three blocks deep and its innermost body adds two, so 251 levels give a
+        // schema document of depth 256.
+        int levels = 251;
         String nested = " [\n{\nk =\n}\n]\n";
         for (int level = 0; level < levels; level++) {
             nested = (level % 2 == 0 ? " [\n" : " {\nk ") + nested + (level % 2 == 0 ? "]\n" : "}\n");
         }
-        RiffleSchema schema = RiffleSchema.parse(
-                "riffleSchema = 0.1.0\nroot {\ntype = map\nkeys {\n" + "value {\ntype = any\noptional = true\ndefault "
-                        + nested + "}\n}\n}\n",
-                RiffleOptions.UNBOUNDED);
+        RiffleSchema schema = RiffleSchema.parse("riffleSchema = 0.1.0\nroot {\ntype = map\nkeys {\n"
+                + "value {\ntype = any\noptional = true\ndefault " + nested + "}\n}\n}\n");
 
         RiffleObject input = Riffle.parseOne("");
-        RiffleValue inserted =
-                schema.applyDefaults(input, RiffleOptions.UNBOUNDED).get("value");
+        RiffleValue inserted = schema.applyDefaults(input).get("value");
         RifflePath path = RifflePath.root().key("value");
         for (int level = levels - 1; level >= 0; level--) {
             assertThat(inserted.location()).isEmpty();

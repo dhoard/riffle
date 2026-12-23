@@ -261,7 +261,7 @@ class ParserRejectionTest {
         assertThat(Riffle.parseOne(document.toString(), RiffleOptions.maxDepth(128))
                         .entries())
                 .hasSize(1);
-        assertThat(Riffle.parseOne(document.toString(), RiffleOptions.UNBOUNDED).entries())
+        assertThat(Riffle.parseOne(document.toString(), RiffleOptions.DEFAULT).entries())
                 .hasSize(1);
     }
 

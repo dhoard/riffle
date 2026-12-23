@@ -227,13 +227,14 @@ values [
 
 ### Limits
 - Java parsing (including schema loading), writing, validation, defaults, and Java conversion use
-  `RiffleOptions.DEFAULT`, a nesting cap of **100**. Pass `RiffleOptions.maxDepth(n)` to choose
-  another cap, or `RiffleOptions.UNBOUNDED` to remove it. Traversal is iterative; exceeding a cap gives
+  `RiffleOptions.DEFAULT`, the portable nesting limit of **256** (spec §12). Pass
+  `RiffleOptions.maxDepth(n)` with `0 <= n <= 256` for a lower limit; a larger value throws
+  `IllegalArgumentException`. Traversal is iterative; exceeding the limit gives
   `RESOURCE_LIMIT_EXCEEDED` when parsing and `IllegalArgumentException` elsewhere.
 - Parsing and writing keep time and memory proportional to the document; there is no mandatory
   document-size limit. Bound untrusted input yourself, with a size check before `parse(Path)` or
   a bounded `Reader`.
-- A schema pattern compiles to at most 10,000 matcher states. A pattern that expands past that bound,
+- A schema pattern has a pattern size of at most 100,000 (SCHEMA_SPEC.md §14). A pattern beyond it,
   such as nested `{100}` quantifiers, is an `INVALID_PATTERN` load problem; the 1000-repeat cap below
   applies to each individual quantifier. Groups may nest at most 100 levels.
 - A heredoc, explicit null, comments, and strings are leaf values: they do not add a nesting level.
@@ -417,7 +418,8 @@ one matching the value's kind; a scalar, map, array, or tagged-union node reject
 `default` (the default may be explicit null, written `default ~`); an entry present with explicit null is present
 and keeps its value. `definitions` holds reusable nodes addressed by `type = ref`, and `rules` say what one
 member cannot say alone, such as `atMostOne`, `requires`, or `memberOf`. A `keyPattern` or `pattern` is
-matched by the I-Regexp engine of SCHEMA_SPEC.md §6, whole-string, and never by `java.util.regex`. The whole
+matched by the I-Regexp engine of SCHEMA_SPEC.md §6, whole-string, and never by `java.util.regex`; `\p{…}`
+uses the generated Unicode 17.0.0 table (`UnicodeCategories`), never `Character.getType` of the running JDK. The whole
 vocabulary is in [`SCHEMA_SPEC.md`](../../SCHEMA_SPEC.md).
 
 ```java
@@ -427,7 +429,7 @@ import java.util.List;
 
 RiffleSchema schema = RiffleSchema.parse(Path.of("examples/service.schema.riffle"));
 
-// override the default Java nesting cap of 100
+// choose a nesting limit lower than the portable 256
 RiffleOptions options = RiffleOptions.maxDepth(128);
 RiffleObject bounded = Riffle.parseOne(text, schema, options);
 
@@ -473,13 +475,13 @@ examples/service.riffle:1:1: /: at most one of `command`, `url` may be present
 - A reason may quote schema text - a bound, an allowed value, a case name - but no category, path beyond the
   keys it names, or reason ever holds a value from a configuration document: `port: expected at least 1`,
   never `port: 0 is less than 1`.
-- Three documented limits belong to schema patterns. A range quantifier whose maximum count exceeds 1000, such as
+- Three portable limits belong to schema patterns (SCHEMA_SPEC.md §14). A range quantifier whose maximum count exceeds 1000, such as
   `a{0,1001}`, is rejected (`INVALID_PATTERN`), because patterns are matched by a Thompson engine that never
-  backtracks; a pattern whose expanded form needs more than 10,000 matcher states is rejected for the same
+  backtracks; a pattern whose pattern size exceeds 100,000 is rejected for the same
   category, so nested quantifiers cannot exhaust the loader; and groups nested more than 100 levels are rejected
   so parser recursion cannot exhaust the stack. These pattern limits are separate from Java
-  tree nesting, which defaults to 100 levels; pass `RiffleOptions.maxDepth(n)` to change it or
-  `RiffleOptions.UNBOUNDED` to remove it.
+  tree nesting, which is limited to the portable 256 levels; pass `RiffleOptions.maxDepth(n)` for a
+  lower limit.
 
 ## Conformance
 

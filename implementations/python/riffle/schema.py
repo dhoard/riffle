@@ -21,7 +21,7 @@ from .errors import (
     RiffleValidationError,
     RiffleWriteError,
 )
-from .model import Arr, Map, Null, SemanticInterner, Str, Value, kind_of, tree_depth
+from .model import Arr, Map, Null, SemanticInterner, Str, Value, kind_of, resolve_max_depth, tree_depth
 from .parser import parse_one
 from .path import ROOT, render_path
 from .pattern import PatternError, compile_pattern
@@ -770,11 +770,12 @@ class Schema:
 
         Raises :class:`RiffleValidationError` (inserting nothing) when the input has problems.
         """
+        max_depth = resolve_max_depth(max_depth)
         problems = self.validate(document)
         if problems:
             raise RiffleValidationError(problems)
         result = _run(_Filler(self._defs).fill(document, self._root))
-        if max_depth is not None and tree_depth(result) > max_depth:
+        if tree_depth(result) > max_depth:
             raise RiffleWriteError(f"filled result exceeds the nesting limit of {max_depth}", "RESOURCE_LIMIT_EXCEEDED")
         return result
 

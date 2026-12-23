@@ -47,7 +47,7 @@ final class RiffleWriter {
         return text.toString();
     }
 
-    /** Writes {@code root}, applying a caller-supplied nesting cap if one is configured. */
+    /** Writes {@code root}, applying the nesting limit of {@code options}. */
     static String write(RiffleObject root, RiffleOptions options) {
         RiffleWriter writer = new RiffleWriter(options);
         writer.emit(root);

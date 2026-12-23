@@ -151,11 +151,14 @@ pub fn write_text(documents: &[Value]) -> Result<String, WriteError> {
     write_text_with_options(documents, None)
 }
 
-/// Serializes a sequence of root maps with an optional nesting limit per document.
+/// Serializes a sequence of root maps with a nesting limit per document; see
+/// [`write_text_one_with_options`] for the meaning of `max_depth`.
 pub fn write_text_with_options(
     documents: &[Value],
     max_depth: Option<usize>,
 ) -> Result<String, WriteError> {
+    crate::value::resolve_max_depth(max_depth)
+        .map_err(|reason| write_error("INVALID_CONFIGURATION", &reason))?;
     if documents.is_empty() {
         return Err(write_error(
             "INVALID_TREE",
@@ -178,10 +181,15 @@ pub fn write_one_text(tree: &Value) -> Result<String, WriteError> {
     write_text_one_with_options(tree, None)
 }
 
+/// Serializes one root map with a nesting limit: `None` means the portable limit of 256
+/// (LANGUAGE_SPEC §12), and `Some(n)` with `n > 256` is refused with category
+/// `INVALID_CONFIGURATION`.
 pub fn write_text_one_with_options(
     tree: &Value,
     max_depth: Option<usize>,
 ) -> Result<String, WriteError> {
+    let max_depth = crate::value::resolve_max_depth(max_depth)
+        .map_err(|reason| write_error("INVALID_CONFIGURATION", &reason))?;
     if tree.kind() != crate::value::Kind::Map {
         return Err(write_error(
             "INVALID_TREE",
@@ -249,7 +257,7 @@ fn write_value(
     prefix: &str,
     value: &Value,
     level: usize,
-    max_depth: Option<usize>,
+    max_depth: usize,
     stack: &mut Vec<WriteFrame>,
 ) -> Result<(), WriteError> {
     match value.kind_ref() {
@@ -265,13 +273,11 @@ fn write_value(
         }
         NodeKind::Map(_) => {
             let depth = level + 1;
-            if let Some(limit) = max_depth {
-                if depth > limit {
-                    return Err(write_error(
-                        "RESOURCE_LIMIT_EXCEEDED",
-                        &format!("nesting exceeds the limit of {}", limit),
-                    ));
-                }
+            if depth > max_depth {
+                return Err(write_error(
+                    "RESOURCE_LIMIT_EXCEEDED",
+                    &format!("nesting exceeds the limit of {}", max_depth),
+                ));
             }
             out.push_str(prefix);
             out.push_str("{\n");
@@ -283,13 +289,11 @@ fn write_value(
         }
         NodeKind::Array(_) => {
             let depth = level + 1;
-            if let Some(limit) = max_depth {
-                if depth > limit {
-                    return Err(write_error(
-                        "RESOURCE_LIMIT_EXCEEDED",
-                        &format!("nesting exceeds the limit of {}", limit),
-                    ));
-                }
+            if depth > max_depth {
+                return Err(write_error(
+                    "RESOURCE_LIMIT_EXCEEDED",
+                    &format!("nesting exceeds the limit of {}", max_depth),
+                ));
             }
             out.push_str(prefix);
             out.push_str("[\n");

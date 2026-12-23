@@ -22,67 +22,95 @@ func nestedArrayInput(depth int) []byte {
 	return []byte(b.String())
 }
 
-func TestDeepNestingParseAccessEqualityDrop(t *testing.T) {
-	depth := 10000
-	doc, err := ParseOne(nestedArrayInput(depth))
+func deepArrayTree(depth int) Value {
+	v := NewString("x")
+	for i := 0; i < depth; i++ {
+		v = NewArray(v)
+	}
+	m, err := NewMap(Entry{Key: "a", Value: v})
 	if err != nil {
-		t.Fatalf("parse deep document: %v", err)
+		panic(err)
 	}
-	pathParts := []string{"a"}
-	for i := 0; i < depth-1; i++ {
-		pathParts = append(pathParts, "0")
+	return m
+}
+
+func TestPortableDepthLimit(t *testing.T) {
+	if MaxDepthLimit != 256 {
+		t.Fatalf("MaxDepthLimit = %d", MaxDepthLimit)
 	}
-	_ = pathParts
-	// Build /a[0][0]... by appending [0] to /a.
+	doc, err := ParseOne(nestedArrayInput(256))
+	if err != nil {
+		t.Fatalf("parse document at the limit: %v", err)
+	}
 	var path strings.Builder
 	path.WriteString("/a")
-	for i := 0; i < depth-1; i++ {
+	for i := 0; i < 255; i++ {
 		path.WriteString("[0]")
 	}
-	v, err := Get(doc, path.String())
+	if v, err := Get(doc, path.String()); err != nil || v.Kind() != KindArray {
+		t.Fatalf("deep access: %v %v", v.Kind(), err)
+	}
+	out, err := WriteOne(doc)
 	if err != nil {
-		t.Fatalf("deep access: %v", err)
+		t.Fatalf("write at the limit: %v", err)
 	}
-	if v.Kind() != KindArray {
-		t.Fatalf("expected innermost value to be an array, got %s", v.Kind())
+	if reparsed := mustParseBytes(t, out); !SemanticEqual(doc, reparsed) {
+		t.Fatal("round trip at the limit")
 	}
-	if !SemanticEqual(doc, doc) {
-		t.Fatal("document should equal itself")
+	_, err = ParseOne(nestedArrayInput(257))
+	var pe *ParseError
+	if !errors.As(err, &pe) || pe.Category != "RESOURCE_LIMIT_EXCEEDED" || pe.Line != 257 {
+		t.Fatalf("expected RESOURCE_LIMIT_EXCEEDED at line 257, got %v", err)
 	}
-	reparsed, err := ParseOne(nestedArrayInput(depth))
-	if err != nil {
+	if _, err := ParseOne(nestedArrayInput(50), Options{MaxDepth: 10}); !errors.As(err, &pe) || pe.Category != "RESOURCE_LIMIT_EXCEEDED" {
+		t.Fatalf("expected RESOURCE_LIMIT_EXCEEDED, got %v", err)
+	}
+	var we *WriteError
+	if _, err := WriteOne(deepArrayTree(256)); err != nil {
+		t.Fatalf("write tree at the limit: %v", err)
+	}
+	if _, err := WriteOne(deepArrayTree(257)); !errors.As(err, &we) || we.Category != "RESOURCE_LIMIT_EXCEEDED" {
+		t.Fatalf("expected writer RESOURCE_LIMIT_EXCEEDED, got %v", err)
+	}
+}
+
+func TestDepthLimitMayOnlyBeLowered(t *testing.T) {
+	if _, err := ParseOne([]byte("a {\n}\n"), Options{MaxDepth: 256}); err != nil {
 		t.Fatal(err)
 	}
-	if !SemanticEqual(doc, reparsed) {
-		t.Fatal("deep documents should be semantically equal")
-	}
-	if _, err := ParseOne(nestedArrayInput(50), Options{MaxDepth: 10}); err == nil {
-		t.Fatal("max depth should reject deep input")
-	} else {
-		var pe *ParseError
-		if !errors.As(err, &pe) || pe.Category != "RESOURCE_LIMIT_EXCEEDED" {
-			t.Fatalf("expected RESOURCE_LIMIT_EXCEEDED, got %v", err)
+	doc := mustParseBytes(t, []byte("a = x\n"))
+	for _, bad := range []int{257, -1} {
+		var ce *ConfigurationError
+		if _, err := ParseOne([]byte("a = x\n"), Options{MaxDepth: bad}); !errors.As(err, &ce) {
+			t.Fatalf("parse MaxDepth %d: expected ConfigurationError, got %v", bad, err)
+		}
+		if _, err := WriteOne(doc, Options{MaxDepth: bad}); !errors.As(err, &ce) {
+			t.Fatalf("write MaxDepth %d: expected ConfigurationError, got %v", bad, err)
 		}
 	}
 }
 
-func TestModerateDeepWriter(t *testing.T) {
-	depth := 300
-	doc, err := ParseOne(nestedArrayInput(depth))
+func TestTreesBuiltInCodeTraversedWithoutRecursion(t *testing.T) {
+	deep := deepArrayTree(200000)
+	if !SemanticEqual(deep, deepArrayTree(200000)) {
+		t.Fatal("deep trees should be equal")
+	}
+	if TreeDepth(deep) != 200000 {
+		t.Fatalf("TreeDepth = %d", TreeDepth(deep))
+	}
+	var we *WriteError
+	if _, err := WriteOne(deep); !errors.As(err, &we) || we.Category != "RESOURCE_LIMIT_EXCEEDED" {
+		t.Fatalf("expected writer RESOURCE_LIMIT_EXCEEDED, got %v", err)
+	}
+}
+
+func mustParseBytes(t *testing.T, data []byte) Value {
+	t.Helper()
+	v, err := ParseOne(data)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := WriteOne(doc); err != nil {
-		t.Fatalf("moderate deep write: %v", err)
-	}
-	if _, err := WriteOne(doc, Options{MaxDepth: 10}); err == nil {
-		t.Fatal("writer depth limit should refuse")
-	} else {
-		var we *WriteError
-		if !errors.As(err, &we) || we.Category != "RESOURCE_LIMIT_EXCEEDED" {
-			t.Fatalf("expected RESOURCE_LIMIT_EXCEEDED, got %v", err)
-		}
-	}
+	return v
 }
 
 func TestPatternPathologicalNonBacktracking(t *testing.T) {

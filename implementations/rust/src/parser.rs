@@ -586,13 +586,22 @@ fn read_value(
 
 /// Parses a Riffle stream from raw bytes into a non-empty list of root maps.
 pub fn parse(data: &[u8]) -> Result<Vec<Value>, ParseError> {
-    parse_with_options(data, None)
+    let text = decode_document(data)?;
+    parse_text(&text, crate::value::MAX_DEPTH)
 }
 
-/// Parses a Riffle stream with an optional host nesting limit applied to each document.
-pub fn parse_with_options(data: &[u8], max_depth: Option<usize>) -> Result<Vec<Value>, ParseError> {
+/// Parses a Riffle stream with a nesting limit applied to each document.
+///
+/// `None` means the portable limit of 256 (LANGUAGE_SPEC §12). A host may only lower the limit:
+/// `Some(n)` with `n > 256` is [`RiffleError::Configuration`](crate::errors::RiffleError).
+pub fn parse_with_options(
+    data: &[u8],
+    max_depth: Option<usize>,
+) -> Result<Vec<Value>, crate::errors::RiffleError> {
+    let limit = crate::value::resolve_max_depth(max_depth)
+        .map_err(crate::errors::RiffleError::Configuration)?;
     let text = decode_document(data)?;
-    parse_text(&text, max_depth)
+    Ok(parse_text(&text, limit)?)
 }
 
 /// Parses a Riffle stream from text (which must be valid UTF-8).
@@ -627,7 +636,7 @@ pub fn parse_one_str(text: &str) -> Result<Value, crate::errors::RiffleError> {
     parse_one(text.as_bytes())
 }
 
-fn parse_text(text: &str, max_depth: Option<usize>) -> Result<Vec<Value>, ParseError> {
+fn parse_text(text: &str, max_depth: usize) -> Result<Vec<Value>, ParseError> {
     let mut lines: Vec<&str> = if text.is_empty() {
         Vec::new()
     } else {
@@ -763,16 +772,14 @@ fn parse_text(text: &str, max_depth: Option<usize>) -> Result<Vec<Value>, ParseE
             result
         };
         if let Some(child) = value_result.frame {
-            if let Some(limit) = max_depth {
-                if stack.len() > limit {
-                    let col = doc.nodes[value_result.node].column.max(1);
-                    return Err(parse_error(
-                        "RESOURCE_LIMIT_EXCEEDED",
-                        lineno,
-                        col,
-                        &format!("nesting exceeds the limit of {}", limit),
-                    ));
-                }
+            if stack.len() > max_depth {
+                let col = doc.nodes[value_result.node].column.max(1);
+                return Err(parse_error(
+                    "RESOURCE_LIMIT_EXCEEDED",
+                    lineno,
+                    col,
+                    &format!("nesting exceeds the limit of {}", max_depth),
+                ));
             }
             stack.push(child);
         }

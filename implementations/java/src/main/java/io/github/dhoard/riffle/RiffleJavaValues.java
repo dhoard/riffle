@@ -17,8 +17,8 @@ import java.util.Set;
  *
  * <p>These methods are a separate, explicit boundary. Conversion to Java types discards source
  * locations and key paths, so a round trip cannot recover that metadata. Conversion is iterative,
- * with a default nesting cap of 100. Pass {@link RiffleOptions#maxDepth(int)} for another cap or
- * {@link RiffleOptions#UNBOUNDED} to remove it.</p>
+ * with the portable nesting limit of {@value RiffleOptions#MAX_DEPTH} by default. Pass
+ * {@link RiffleOptions#maxDepth(int)} for a lower limit.</p>
  *
  * <p>Resulting maps and lists are defensive, deeply converted, and unmodifiable, and iteration
  * order is preserved. An explicit Riffle null converts to Java {@code null}, and Java {@code null}

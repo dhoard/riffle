@@ -34,7 +34,7 @@ pub use schema::{
     meta_schema_text, parse_with_schema, validate_documents, validate_documents_with,
     validate_documents_with_schema, Schema, META_SCHEMA_TEXT,
 };
-pub use value::{semantic_equal, tree_depth, Kind, Value};
+pub use value::{semantic_equal, tree_depth, Kind, Value, MAX_DEPTH};
 pub use writer::{
     write, write_one, write_one_text, write_one_with_options, write_text, write_text_with_options,
     write_with_options,

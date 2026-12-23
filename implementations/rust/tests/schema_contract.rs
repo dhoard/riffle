@@ -467,7 +467,8 @@ root {
 }
 "#,
     );
-    let depth = 5000;
+    // Each level adds a map and an array; 1 + 2 * 127 = 255 stays within the portable limit.
+    let depth = 127;
     let mut text = String::from("name = n\nchildren [\n");
     for _ in 0..depth {
         text.push_str("{\nname = n\nchildren [\n");
@@ -491,6 +492,32 @@ root {
     let problems = schema.validate(&bad);
     assert_eq!(problems.len(), 1);
     assert_eq!(problems[0].category, "UNKNOWN_KEY");
+
+    // A tree built in code may be far deeper: validation still finishes without recursion, and a
+    // filled result deeper than the limit is refused rather than returned.
+    let leaf = Value::map(vec![
+        ("name", Value::string("n")),
+        ("children", Value::array(vec![])),
+    ])
+    .unwrap();
+    // Building a tree in code copies each child, so keep this depth moderate.
+    let mut deep = leaf.clone();
+    for _ in 0..1000 {
+        deep = Value::map(vec![
+            ("name", Value::string("n")),
+            ("children", Value::array(vec![deep])),
+        ])
+        .unwrap();
+    }
+    assert!(schema.validate(&deep).is_empty());
+    match schema.apply_defaults(&deep) {
+        Err(RiffleError::Write(e)) if e.category == "RESOURCE_LIMIT_EXCEEDED" => {}
+        other => panic!("expected resource limit refusal, got {:?}", other),
+    }
+    match schema.apply_defaults_with_limit(&leaf, Some(257)) {
+        Err(RiffleError::Configuration(_)) => {}
+        other => panic!("expected configuration error, got {:?}", other),
+    }
 }
 
 #[test]

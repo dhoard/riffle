@@ -1815,6 +1815,19 @@
       ]
     },
     {
+      "id": "valid.depth-portable-limit",
+      "expectation": "valid",
+      "input": "valid/depth-portable-limit.riffle",
+      "expectedCanonical": "canonical/depth-portable-limit-expected.riffle",
+      "semantics": [
+        {
+          "path": "/root/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]/a[0]",
+          "kind": "string",
+          "value": "x"
+        }
+      ]
+    },
+    {
       "id": "valid.interpretation-boundaries",
       "expectation": "valid",
       "input": "valid/interpretation-boundaries.riffle",
@@ -4773,6 +4786,20 @@
       "errorLine": 2
     },
     {
+      "id": "invalid.depth-portable-limit-map",
+      "expectation": "invalid",
+      "input": "invalid/depth-portable-limit-map.riffle",
+      "errorCategory": "RESOURCE_LIMIT_EXCEEDED",
+      "errorLine": 257
+    },
+    {
+      "id": "invalid.depth-portable-limit-array",
+      "expectation": "invalid",
+      "input": "invalid/depth-portable-limit-array.riffle",
+      "errorCategory": "RESOURCE_LIMIT_EXCEEDED",
+      "errorLine": 257
+    },
+    {
       "id": "invalid.collection-array-inline-spaced-array",
       "expectation": "invalid",
       "input": "invalid/collection-array-inline-spaced-array.riffle",
@@ -6049,6 +6076,13 @@
       "errorCategory": "INVALID_UTF8",
       "errorLine": 4,
       "encoding": "invalid UTF-8"
+    },
+    {
+      "id": "invalid.stream-depth-portable-limit-per-document",
+      "expectation": "stream-invalid",
+      "input": "invalid/depth-portable-limit-stream.riffle",
+      "errorCategory": "RESOURCE_LIMIT_EXCEEDED",
+      "errorLine": 770
     },
     {
       "id": "stream-write.two-documents",

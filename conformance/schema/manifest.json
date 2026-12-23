@@ -2470,6 +2470,85 @@
       ]
     },
     {
+      "id": "pattern.valid.unicode-17-letters",
+      "expectation": "pattern-valid",
+      "pattern": "\\p{L}",
+      "matches": [
+        "𐥀",
+        "𖺠",
+        "𞊐",
+        "𞓐"
+      ],
+      "nonMatches": [
+        "͸",
+        "𑭠",
+        "𐵀"
+      ]
+    },
+    {
+      "id": "pattern.valid.unicode-17-subcategories",
+      "expectation": "pattern-valid",
+      "pattern": "\\p{Lo}\\p{Lu}\\p{Mn}\\p{Nd}",
+      "matches": [
+        "𐥀𖺠𑭠𐵀"
+      ],
+      "nonMatches": [
+        "𐥀𖺠𑭠͸",
+        "𖺠𐥀𑭠𐵀"
+      ]
+    },
+    {
+      "id": "pattern.valid.unicode-17-unassigned",
+      "expectation": "pattern-valid",
+      "pattern": "\\p{Cn}",
+      "matches": [
+        "͸",
+        "𯿿"
+      ],
+      "nonMatches": [
+        "𐥀",
+        "𑭠",
+        "𖺠"
+      ]
+    },
+    {
+      "id": "pattern.valid.unicode-17-negated-unassigned",
+      "expectation": "pattern-valid",
+      "pattern": "\\P{Cn}+",
+      "matches": [
+        "𐥀𑭠𖺠"
+      ],
+      "nonMatches": [
+        "𐥀𯿿"
+      ]
+    },
+    {
+      "id": "pattern.valid.size-at-limit",
+      "expectation": "pattern-valid",
+      "pattern": "(a{0,135}){369}",
+      "matches": [
+        "",
+        "a",
+        "aaaaaaaaaa"
+      ],
+      "nonMatches": [
+        "b",
+        "ab"
+      ]
+    },
+    {
+      "id": "pattern.valid.group-nesting-at-limit",
+      "expectation": "pattern-valid",
+      "pattern": "((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((a))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))",
+      "matches": [
+        "a"
+      ],
+      "nonMatches": [
+        "",
+        "aa"
+      ]
+    },
+    {
       "id": "pattern.invalid.empty-class",
       "expectation": "pattern-invalid",
       "pattern": "[]"
@@ -2820,6 +2899,26 @@
       "pattern": "\\p{L&}"
     },
     {
+      "id": "pattern.invalid.size-above-limit",
+      "expectation": "pattern-invalid",
+      "pattern": "(a{0,135}){370}"
+    },
+    {
+      "id": "pattern.invalid.size-one-above-limit",
+      "expectation": "pattern-invalid",
+      "pattern": "(a{99}){1000}"
+    },
+    {
+      "id": "pattern.invalid.size-beyond-64-bit",
+      "expectation": "pattern-invalid",
+      "pattern": "(((((((((((((((((((a{1000}){1000}){1000}){1000}){1000}){1000}){1000}){1000}){1000}){1000}){1000}){1000}){1000}){1000}){1000}){1000}){1000}){1000}){1000}){1000}"
+    },
+    {
+      "id": "pattern.invalid.group-nesting-above-limit",
+      "expectation": "pattern-invalid",
+      "pattern": "(((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((a)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))"
+    },
+    {
       "id": "schema-valid.null-types",
       "expectation": "schema-valid",
       "schema": "schemas/valid/null-types.riffle"
@@ -3128,6 +3227,105 @@
       "schema": "schemas/valid/introducer-spellings.riffle",
       "input": "documents/introducer-spellings-defaults.riffle",
       "expectedCanonical": "defaults/introducer-spellings-defaults-expected.riffle"
+    },
+    {
+      "id": "stream-document.uniform-schema",
+      "expectation": "stream-document",
+      "schema": "schemas/valid/stream-member.riffle",
+      "input": "documents/stream-uniform.riffle",
+      "problems": [
+        {
+          "document": 1,
+          "category": "INVALID_FORMAT",
+          "path": "/port",
+          "line": 5
+        },
+        {
+          "document": 1,
+          "category": "UNKNOWN_KEY",
+          "path": "/extra",
+          "line": 6
+        },
+        {
+          "document": 1,
+          "category": "MISSING",
+          "path": "/name",
+          "line": 4
+        },
+        {
+          "document": 2,
+          "category": "MISSING",
+          "path": "/name",
+          "line": 7
+        }
+      ]
+    },
+    {
+      "id": "stream-document.root-lines",
+      "expectation": "stream-document",
+      "schema": "schemas/valid/stream-member.riffle",
+      "input": "documents/stream-root-lines.riffle",
+      "problems": [
+        {
+          "document": 0,
+          "category": "MISSING",
+          "path": "/name",
+          "line": 1
+        },
+        {
+          "document": 1,
+          "category": "MISSING",
+          "path": "/name",
+          "line": 4
+        }
+      ]
+    },
+    {
+      "id": "stream-document.positional-schemas",
+      "expectation": "stream-document",
+      "schemas": [
+        "schemas/valid/stream-member.riffle",
+        "schemas/valid/stream-flag.riffle"
+      ],
+      "input": "documents/stream-positional.riffle",
+      "problems": [
+        {
+          "document": 1,
+          "category": "INVALID_FORMAT",
+          "path": "/enabled",
+          "line": 3
+        }
+      ]
+    },
+    {
+      "id": "stream-defaults.uniform-schema",
+      "expectation": "stream-defaults",
+      "schema": "schemas/valid/stream-member.riffle",
+      "input": "documents/stream-defaults.riffle",
+      "expectedCanonical": "defaults/stream-defaults-expected.riffle"
+    },
+    {
+      "id": "stream-defaults.atomic-failure",
+      "expectation": "stream-defaults",
+      "schema": "schemas/valid/stream-member.riffle",
+      "input": "documents/stream-defaults-atomic.riffle",
+      "problems": [
+        {
+          "document": 1,
+          "category": "MISSING",
+          "path": "/name",
+          "line": 2
+        }
+      ]
+    },
+    {
+      "id": "stream-misconfigured.schema-count",
+      "expectation": "stream-misconfigured",
+      "schemas": [
+        "schemas/valid/stream-member.riffle",
+        "schemas/valid/stream-flag.riffle"
+      ],
+      "input": "documents/stream-count-mismatch.riffle"
     }
   ]
 }

@@ -137,14 +137,14 @@ class ParserFuzzTest {
     }
 
     @Test
-    void deepNestedDocumentsRoundTripWithUnboundedOptions() {
-        int depth = 1000;
+    void deepNestedDocumentsRoundTripAtThePortableLimit() {
+        // root [ plus 255 nested arrays reaches exactly 256 levels.
+        int depth = 255;
         String document = "root [\n" + "[\n".repeat(depth) + "= x\n" + "]\n".repeat(depth) + "]\n";
-        RiffleObject parsed = Riffle.parseOne(document, RiffleOptions.UNBOUNDED);
-        String written = Riffle.writeOne(parsed, RiffleOptions.UNBOUNDED);
-        assertThat(Riffle.parseOne(written, RiffleOptions.UNBOUNDED)).isEqualTo(parsed);
-        assertThat(Riffle.writeOne(Riffle.parseOne(written, RiffleOptions.UNBOUNDED), RiffleOptions.UNBOUNDED))
-                .isEqualTo(written);
+        RiffleObject parsed = Riffle.parseOne(document);
+        String written = Riffle.writeOne(parsed);
+        assertThat(Riffle.parseOne(written)).isEqualTo(parsed);
+        assertThat(Riffle.writeOne(Riffle.parseOne(written))).isEqualTo(written);
     }
 
     private static String randomDocument(Random random) {

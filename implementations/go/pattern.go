@@ -2,9 +2,10 @@ package riffle
 
 import (
 	"fmt"
-	"unicode"
 )
 
+// The pattern limits of SCHEMA_SPEC §14: a range-quantifier count, group nesting, and the pattern
+// size (MaxStates, named for the Thompson states the size approximates).
 const (
 	MaxCount      = 1000
 	MaxGroupDepth = 100
@@ -26,21 +27,6 @@ var categories = map[string]bool{
 	"S": true, "Sc": true, "Sk": true, "Sm": true, "So": true,
 	"Z": true, "Zl": true, "Zp": true, "Zs": true,
 	"C": true, "Cc": true, "Cf": true, "Cn": true, "Co": true,
-}
-
-var twoLetterCategories = []string{
-	"Ll", "Lm", "Lo", "Lt", "Lu", "Mc", "Me", "Mn", "Nd", "Nl", "No",
-	"Pc", "Pd", "Pe", "Pf", "Pi", "Po", "Ps", "Sc", "Sk", "Sm", "So",
-	"Zl", "Zp", "Zs", "Cc", "Cf", "Co",
-}
-
-func categoryOf(r rune) string {
-	for _, name := range twoLetterCategories {
-		if unicode.Is(unicode.Categories[name], r) {
-			return name
-		}
-	}
-	return "Cn"
 }
 
 var singleEscapes = map[rune]rune{
@@ -462,6 +448,8 @@ func (p *patternParser) charClass() (*charSet, error) {
 	return cs, nil
 }
 
+// astSize is the pattern size of SCHEMA_SPEC §14. Every sum and product saturates just above
+// MaxStates, so a pattern of any size is measured without integer overflow.
 func astSize(node *astNode) int {
 	switch node.kind {
 	case "set", "bol", "eol":
@@ -469,7 +457,7 @@ func astSize(node *astNode) int {
 	case "cat":
 		total := 0
 		for _, k := range node.kids {
-			total += astSize(k)
+			total = satAdd(total, astSize(k))
 		}
 		if total == 0 {
 			return 1
@@ -478,16 +466,36 @@ func astSize(node *astNode) int {
 	case "alt":
 		total := 0
 		for _, k := range node.kids {
-			total += astSize(k)
+			total = satAdd(total, astSize(k))
 		}
-		return total + 2*len(node.kids)
+		return satAdd(total, satMul(2, len(node.kids)))
 	}
 	// rep
 	s := astSize(node.child)
 	if !node.hasMax {
-		return node.low*s + s + 2
+		return satAdd(satAdd(satMul(node.low, s), s), 2)
 	}
-	return node.low*s + (node.high-node.low)*(s+1) + 1
+	return satAdd(satAdd(satMul(node.low, s), satMul(node.high-node.low, satAdd(s, 1))), 1)
+}
+
+// sizeCap is the saturation point of pattern-size arithmetic: any value above MaxStates.
+const sizeCap = MaxStates + 1
+
+func satAdd(a, b int) int {
+	if a >= sizeCap || b >= sizeCap || a+b >= sizeCap {
+		return sizeCap
+	}
+	return a + b
+}
+
+func satMul(a, b int) int {
+	if a == 0 || b == 0 {
+		return 0
+	}
+	if a >= sizeCap || b >= sizeCap || a > sizeCap/b {
+		return sizeCap
+	}
+	return a * b
 }
 
 const (
@@ -693,7 +701,7 @@ func CompilePattern(source string) (*Pattern, error) {
 		return nil, err
 	}
 	if astSize(ast) > MaxStates {
-		return nil, &PatternError{Message: fmt.Sprintf("pattern needs more than %d matcher states", MaxStates)}
+		return nil, &PatternError{Message: fmt.Sprintf("pattern size exceeds %d", MaxStates)}
 	}
 	builder := &nfaBuilder{}
 	start, outs := builder.build(ast)

@@ -341,10 +341,10 @@ class ConformanceTest {
         throw new AssertionError("unknown tree node: " + container.keySet());
     }
 
-    /** Reads the optional host options of a case; without them there is no nesting limit (spec §12). */
+    /** Reads the optional host options of a case; without them the portable limit applies (spec §12). */
     private static RiffleOptions options(Map<String, Object> testCase) {
         if (!testCase.containsKey("options")) {
-            return RiffleOptions.UNBOUNDED;
+            return RiffleOptions.DEFAULT;
         }
         Map<String, Object> options = object(testCase.get("options"));
         assertThat(options.keySet()).as("options of %s", testCase.get("id")).isEqualTo(Set.of("maxDepth"));

@@ -10,8 +10,10 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from riffle import (  # noqa: E402
     Arr,
     Map,
+    MAX_DEPTH,
     Null,
     RiffleAccessError,
+    RiffleConfigurationError,
     RiffleParseError,
     RiffleSchemaError,
     RiffleWriteError,
@@ -191,16 +193,44 @@ def test_empty_defaults_count_toward_schema_depth():
     with pytest.raises(RiffleWriteError):
         schema.apply_defaults(document, max_depth=0)
 
-def test_deep_nesting_without_recursion():
-    # Canonical output is quadratic in depth (four spaces per level), so parse a much deeper
-    # unindented document than the one that is written back.
-    deep = 200000
-    parse("a [\n" + "[\n" * deep + "= x\n" + "]\n" * deep + "]\n")
-    depth = 3000
-    text = "a [\n" + "[\n" * depth + "= x\n" + "]\n" * depth + "]\n"
-    doc = parse(text)
-    out = write(doc)
-    assert semantic_equal(parse(out), doc)
+def _nested_arrays(depth):
+    """A root map holding ``depth`` nested arrays, built in code without recursion."""
+    value = Str("x")
+    for _ in range(depth):
+        value = Arr([value])
+    return Map({"a": value})
+
+
+def test_portable_depth_limit():
+    assert MAX_DEPTH == 256
+    at_limit = "a [\n" + "[\n" * 255 + "= x\n" + "]\n" * 256
+    doc = parse(at_limit)
+    assert semantic_equal(parse(write(doc)), doc)
+    with pytest.raises(RiffleParseError) as exc:
+        parse("a [\n" + "[\n" * 256 + "]\n" * 257)
+    assert (exc.value.category, exc.value.line) == ("RESOURCE_LIMIT_EXCEEDED", 257)
+    assert semantic_equal(parse(write(_nested_arrays(256))), _nested_arrays(256))
+    with pytest.raises(RiffleWriteError) as exc:
+        write(_nested_arrays(257))
+    assert exc.value.category == "RESOURCE_LIMIT_EXCEEDED"
+
+
+def test_depth_limit_may_only_be_lowered():
+    parse("a {\n}\n", max_depth=256)
+    for bad in (257, -1, True, 1.5, "3"):
+        with pytest.raises(RiffleConfigurationError):
+            parse("a = x\n", max_depth=bad)
+        with pytest.raises(RiffleConfigurationError):
+            write(parse("a = x\n"), max_depth=bad)
+
+
+def test_trees_built_in_code_are_traversed_without_recursion():
+    # A tree built in code can be far deeper than the limit; every operation on it must still
+    # finish with an ordinary result or error rather than exhausting the host stack.
+    deep = _nested_arrays(200000)
+    assert semantic_equal(deep, _nested_arrays(200000))
+    with pytest.raises(RiffleWriteError):
+        write(deep)
 
 # ---------------------------------------------------------------------------- language §10.1
 

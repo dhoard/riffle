@@ -486,7 +486,8 @@ root {
 }
 `
 	s := mustSchema(t, schemaText)
-	depth := 5000
+	// Each level adds a map and an array; 1 + 2*127 = 255 stays within the portable limit.
+	depth := 127
 	var b strings.Builder
 	b.WriteString("name = n\nchildren [\n")
 	for i := 0; i < depth; i++ {
@@ -521,6 +522,31 @@ root {
 	problems := s.Validate(bad)
 	if len(problems) != 1 || problems[0].Category != "UNKNOWN_KEY" {
 		t.Fatalf("deep extra: %v", problems)
+	}
+
+	// A tree built in code may be far deeper: validation still finishes without recursion, and a
+	// filled result deeper than the limit is refused rather than returned.
+	leaf, err := NewMap(Entry{Key: "name", Value: NewString("n")}, Entry{Key: "children", Value: NewArray()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	deep := leaf
+	for i := 0; i < 5000; i++ {
+		deep, err = NewMap(Entry{Key: "name", Value: NewString("n")}, Entry{Key: "children", Value: NewArray(deep)})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	if problems := s.Validate(deep); len(problems) != 0 {
+		t.Fatalf("deep code-built validation: %v", problems)
+	}
+	var we *WriteError
+	if _, err := s.ApplyDefaults(deep); !errors.As(err, &we) || we.Category != "RESOURCE_LIMIT_EXCEEDED" {
+		t.Fatalf("expected RESOURCE_LIMIT_EXCEEDED, got %v", err)
+	}
+	var ce *ConfigurationError
+	if _, err := s.ApplyDefaults(leaf, Options{MaxDepth: 257}); !errors.As(err, &ce) {
+		t.Fatalf("expected ConfigurationError, got %v", err)
 	}
 }
 

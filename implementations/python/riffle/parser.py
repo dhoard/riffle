@@ -3,14 +3,14 @@
 The parser follows the line procedure of §9.2 literally: a document check in three passes, then a
 single line scanner with an explicit stack of open collections. Every value starts with one of the
 six value introducers ``=``, ``"``, ``~``, ``{``, ``[``, and ``<``; map entries and array elements
-share one value classifier that dispatches on that first character. It never recurses, so nesting
-is bounded only by memory unless the caller passes ``max_depth``.
+share one value classifier that dispatches on that first character. It never recurses. Nesting is
+bounded by the portable limit of 256 (§12), or by a lower ``max_depth``.
 """
 
 from __future__ import annotations
 
 from .errors import RiffleDocumentCountError, RiffleParseError
-from .model import Arr, Map, Null, Str, is_valid_key
+from .model import Arr, Map, Null, Str, is_valid_key, resolve_max_depth
 
 __all__ = ["parse", "parse_one", "decode_document"]
 
@@ -346,9 +346,10 @@ def parse(data, max_depth=None) -> list:
 
     A stream without a ``---`` marker is one document. A ``---`` line trimmed to exactly three
     hyphens starts a new document at root collection depth; see LANGUAGE_SPEC §9.2.
-    ``max_depth`` is the optional host nesting limit applied to each document
-    (``None`` means no limit).
+    ``max_depth`` is a lower host nesting limit applied to each document; ``None`` means the
+    portable limit of 256, and a value outside 0..256 raises :class:`RiffleConfigurationError` (§12).
     """
+    max_depth = resolve_max_depth(max_depth)
     text = decode_document(data)
     lines = text.split("\n")
     if lines and lines[-1] == "" and text.endswith("\n"):
@@ -423,7 +424,7 @@ def parse(data, max_depth=None) -> list:
             value, i, child = _read_value(raw, lead, lineno, path, top, stack, lines, i)
             top.value.items.append(value)
         if child is not None:
-            if max_depth is not None and len(stack) > max_depth:
+            if len(stack) > max_depth:
                 raise RiffleParseError(
                     "RESOURCE_LIMIT_EXCEEDED",
                     lineno,

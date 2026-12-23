@@ -63,7 +63,7 @@ fields:
 | `errorCategory` | The stable parse error category of spec §10 |
 | `errorLine` | The 1-based line spec §10 requires for that category, as a JSON number |
 | `encoding` | Source encoding when it is not the default `UTF-8`: `UTF-8 with BOM` or `invalid UTF-8` |
-| `options` | Host options; the only key is `maxDepth`, the nesting limit of spec §12, as a JSON number. Without `options` there is no nesting limit. |
+| `options` | Host options; the only key is `maxDepth`, a lower nesting limit of spec §12, as a JSON number from 0 to 256. Without `options` the portable limit of 256 applies. |
 | `semantics` | Leaf assertions on the parsed tree; `[]` means no assertions beyond canonical bytes |
 | `accessors` | Value-interpretation and path-resolution assertions (spec §10.1, §13) |
 | `tree` | A value tree in the notation below |

@@ -11,7 +11,7 @@ func checkText(text, what string) error {
 		return &WriteError{Category: "INVALID_TREE", Reason: fmt.Sprintf("a %s cannot hold U+0000", what)}
 	}
 	if !utf8.ValidString(text) {
-		return &WriteError{Category: "INVALID_TREE", Reason: fmt.Sprintf("a %s cannot hold an unpaired surrogate", what)}
+		return &WriteError{Category: "INVALID_TREE", Reason: fmt.Sprintf("a %s must be valid UTF-8 and cannot hold an unpaired surrogate", what)}
 	}
 	return nil
 }
@@ -145,11 +145,9 @@ type writeFrame struct {
 
 // WriteText serializes a non-empty sequence of root maps to canonical text (§11).
 func WriteText(documents []Value, opts ...Options) (string, error) {
-	var maxDepth int
-	for _, o := range opts {
-		if o.MaxDepth > 0 {
-			maxDepth = o.MaxDepth
-		}
+	maxDepth, err := resolveMaxDepth(opts)
+	if err != nil {
+		return "", err
 	}
 	if len(documents) == 0 {
 		return "", &WriteError{Category: "INVALID_TREE", Reason: "a stream has at least one document"}
@@ -224,14 +222,14 @@ func writeTextOne(tree Value, maxDepth int) (string, error) {
 			out.WriteByte('\n')
 		case KindMap:
 			depth := level + 1
-			if maxDepth > 0 && depth > maxDepth {
+			if depth > maxDepth {
 				return "", &WriteError{Category: "RESOURCE_LIMIT_EXCEEDED", Reason: fmt.Sprintf("nesting exceeds the limit of %d", maxDepth)}
 			}
 			out.WriteString(prefix + "{\n")
 			stack = append(stack, writeFrame{entries: value.entries, level: depth, closer: "}", isMap: true})
 		case KindArray:
 			depth := level + 1
-			if maxDepth > 0 && depth > maxDepth {
+			if depth > maxDepth {
 				return "", &WriteError{Category: "RESOURCE_LIMIT_EXCEEDED", Reason: fmt.Sprintf("nesting exceeds the limit of %d", maxDepth)}
 			}
 			out.WriteString(prefix + "[\n")
@@ -254,11 +252,9 @@ func Write(documents []Value, opts ...Options) ([]byte, error) {
 
 // WriteOneText serializes one root map to canonical text.
 func WriteOneText(tree Value, opts ...Options) (string, error) {
-	var maxDepth int
-	for _, o := range opts {
-		if o.MaxDepth > 0 {
-			maxDepth = o.MaxDepth
-		}
+	maxDepth, err := resolveMaxDepth(opts)
+	if err != nil {
+		return "", err
 	}
 	return writeTextOne(tree, maxDepth)
 }

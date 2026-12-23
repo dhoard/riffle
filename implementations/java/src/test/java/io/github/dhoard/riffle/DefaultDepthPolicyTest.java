@@ -10,10 +10,12 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** Java's default cap is 100; explicit options can increase or remove it. */
+/** Every operation defaults to the portable nesting limit of 256; options can only lower it. */
 class DefaultDepthPolicyTest {
     @TempDir
     Path directory;
+
+    private static final int LIMIT = RiffleOptions.MAX_DEPTH;
 
     private static final RiffleSchema OPEN = RiffleSchema.parse("""
             riffleSchema = 0.1.0
@@ -33,11 +35,23 @@ class DefaultDepthPolicyTest {
         return RiffleObject.of(Map.of("value", value));
     }
 
+    /** Text for {@code tree(depth)} built by hand, so it can exceed what the writer emits. */
+    private static String text(int depth) {
+        return "value {\n" + "next {\n".repeat(depth - 1) + "next = leaf\n" + "}\n".repeat(depth);
+    }
+
+    @Test
+    void theDefaultIsThePortableLimit() {
+        assertThat(LIMIT).isEqualTo(256);
+        assertThat(RiffleOptions.DEFAULT.maxDepth()).isEqualTo(LIMIT);
+        assertThatThrownBy(() -> RiffleOptions.maxDepth(LIMIT + 1)).isInstanceOf(IllegalArgumentException.class);
+    }
+
     @Test
     void parsingEnforcesTheDefaultForEverySourceWithOrWithoutASchema() throws Exception {
-        RiffleObject boundary = tree(100);
-        String accepted = Riffle.writeOne(boundary, RiffleOptions.UNBOUNDED);
-        String rejected = Riffle.writeOne(tree(101), RiffleOptions.UNBOUNDED);
+        RiffleObject boundary = tree(LIMIT);
+        String accepted = text(LIMIT);
+        String rejected = text(LIMIT + 1);
         Path file = directory.resolve("input.riffle");
         Files.writeString(file, accepted);
         assertThat(Riffle.parseOne(accepted)).isEqualTo(boundary);
@@ -52,71 +66,68 @@ class DefaultDepthPolicyTest {
         assertThatThrownBy(() -> Riffle.parseOne(new StringReader(rejected))).isInstanceOf(RiffleParseException.class);
         assertThatThrownBy(() -> Riffle.parseOne(file)).isInstanceOfSatisfying(RiffleParseException.class, error -> {
             assertThat(error.category()).isEqualTo(RiffleError.RESOURCE_LIMIT_EXCEEDED);
-            assertThat(error.reason()).contains("100");
+            assertThat(error.location().line()).isEqualTo(LIMIT + 1);
+            assertThat(error.reason()).contains("256");
         });
         assertThatThrownBy(() -> Riffle.parseOne(rejected, OPEN)).isInstanceOf(RiffleParseException.class);
         assertThatThrownBy(() -> Riffle.parseOne(new StringReader(rejected), OPEN))
                 .isInstanceOf(RiffleParseException.class);
         assertThatThrownBy(() -> Riffle.parseOne(file, OPEN)).isInstanceOf(RiffleParseException.class);
-        assertThat(Riffle.parseOne(rejected, RiffleOptions.UNBOUNDED)).isEqualTo(tree(101));
-        assertThat(Riffle.parseOne(file, OPEN, RiffleOptions.maxDepth(101))).isEqualTo(tree(101));
+        assertThatThrownBy(() -> Riffle.parseOne(accepted, RiffleOptions.maxDepth(LIMIT - 1)))
+                .isInstanceOf(RiffleParseException.class);
     }
 
     @Test
     void writingEnforcesTheDefaultBeforeTouchingTheDestination() throws Exception {
         Path file = directory.resolve("output.riffle");
-        RiffleObject boundary = tree(100);
-        String text = Riffle.writeOne(boundary);
+        RiffleObject boundary = tree(LIMIT);
+        String written = Riffle.writeOne(boundary);
         Riffle.writeOne(file, boundary);
-        assertThat(Files.readString(file)).isEqualTo(text);
-        assertThatThrownBy(() -> Riffle.writeOne(tree(101))).isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> Riffle.writeOne(file, tree(101))).isInstanceOf(IllegalArgumentException.class);
-        assertThat(Files.readString(file)).isEqualTo(text);
-        Riffle.writeOne(file, tree(101), RiffleOptions.UNBOUNDED);
-        assertThat(Riffle.parseOne(file, RiffleOptions.UNBOUNDED)).isEqualTo(tree(101));
+        assertThat(Files.readString(file)).isEqualTo(written);
+        assertThat(Riffle.parseOne(written)).isEqualTo(boundary);
+        assertThatThrownBy(() -> Riffle.writeOne(tree(LIMIT + 1))).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> Riffle.writeOne(file, tree(LIMIT + 1))).isInstanceOf(IllegalArgumentException.class);
+        assertThat(Files.readString(file)).isEqualTo(written);
     }
 
     @Test
     void javaConversionEnforcesTheDefaultInBothDirectionsAndAllOverloads() {
-        RiffleObject boundary = tree(100);
+        RiffleObject boundary = tree(LIMIT);
         Map<String, Object> nativeBoundary = RiffleJavaValues.toJava(boundary);
         assertThat(RiffleJavaValues.toJava((RiffleValue) boundary)).isEqualTo(nativeBoundary);
         assertThat(RiffleJavaValues.fromJava(nativeBoundary)).isEqualTo(boundary);
         assertThat(RiffleJavaValues.fromJava((Object) nativeBoundary)).isEqualTo(boundary);
 
-        RiffleObject deeper = tree(101);
-        Map<String, Object> nativeDeeper = RiffleJavaValues.toJava(deeper, RiffleOptions.UNBOUNDED);
+        RiffleObject deeper = tree(LIMIT + 1);
+        Map<String, Object> nativeDeeper = Map.of("value", Map.of("next", nativeBoundary.get("value")));
         assertThatThrownBy(() -> RiffleJavaValues.toJava(deeper)).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> RiffleJavaValues.toJava((RiffleValue) deeper))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> RiffleJavaValues.fromJava(nativeDeeper)).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> RiffleJavaValues.fromJava((Object) nativeDeeper))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThat(RiffleJavaValues.fromJava(nativeDeeper, RiffleOptions.UNBOUNDED))
-                .isEqualTo(deeper);
     }
 
     @Test
-    void validationAndDefaultsEnforceTheDefaultOnExistingAndInsertedValues() {
-        assertThat(OPEN.validate(tree(100))).isEmpty();
-        assertThat(OPEN.applyDefaults(tree(100))).isEqualTo(tree(100));
-        assertThatThrownBy(() -> OPEN.validate(tree(101))).isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> OPEN.applyDefaults(tree(101))).isInstanceOf(IllegalArgumentException.class);
-        assertThat(OPEN.validate(tree(101), RiffleOptions.UNBOUNDED)).isEmpty();
-        assertThat(OPEN.applyDefaults(tree(101), RiffleOptions.UNBOUNDED)).isEqualTo(tree(101));
+    void validationAndDefaultsEnforceTheLimitOnExistingAndInsertedValues() {
+        assertThat(OPEN.validate(tree(LIMIT))).isEmpty();
+        assertThat(OPEN.applyDefaults(tree(LIMIT))).isEqualTo(tree(LIMIT));
+        assertThatThrownBy(() -> OPEN.validate(tree(LIMIT + 1))).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> OPEN.applyDefaults(tree(LIMIT + 1))).isInstanceOf(IllegalArgumentException.class);
 
-        RiffleSchema defaults = RiffleSchema.parse(schemaText(101), RiffleOptions.UNBOUNDED);
-        assertThatThrownBy(() -> defaults.applyDefaults(Riffle.parseOne("")))
-                .isInstanceOf(IllegalArgumentException.class);
-        assertThat(defaults.applyDefaults(Riffle.parseOne(""), RiffleOptions.UNBOUNDED)
-                        .get("value"))
+        RiffleSchema defaults = RiffleSchema.parse(schemaText(101));
+        assertThat(defaults.applyDefaults(Riffle.parseOne("")).get("value"))
                 .isEqualTo(tree(101).get("value"));
+        assertThatThrownBy(() -> defaults.applyDefaults(Riffle.parseOne(""), RiffleOptions.maxDepth(100)))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
     void schemaLoadingEnforcesTheDefaultOnTheSchemaDocumentForEverySource() throws Exception {
-        String accepted = schemaText(97);
-        String rejected = schemaText(98);
+        // The default sits three blocks deep (root, keys, value), so a default of depth n gives a
+        // schema document of depth n + 3.
+        String accepted = schemaText(LIMIT - 3);
+        String rejected = schemaText(LIMIT - 2);
         Path file = directory.resolve("schema.riffle");
         Files.writeString(file, accepted);
         assertThat(RiffleSchema.parse(accepted)).isNotNull();
@@ -127,12 +138,10 @@ class DefaultDepthPolicyTest {
         assertThatThrownBy(() -> RiffleSchema.parse(new StringReader(rejected)))
                 .isInstanceOf(RiffleParseException.class);
         assertThatThrownBy(() -> RiffleSchema.parse(file)).isInstanceOf(RiffleParseException.class);
-        assertThat(RiffleSchema.parse(rejected, RiffleOptions.UNBOUNDED)).isNotNull();
-        assertThat(RiffleSchema.parse(file, RiffleOptions.maxDepth(101))).isNotNull();
     }
 
     private static String schemaText(int defaultDepth) {
-        String document = Riffle.writeOne(tree(defaultDepth), RiffleOptions.UNBOUNDED);
+        String document = Riffle.writeOne(tree(defaultDepth));
         return "riffleSchema = 0.1.0\nroot {\ntype = map\nkeys {\nvalue {\ntype = any\noptional = true\n" + "default "
                 + document.substring("value ".length()) + "}\n}\n}\n";
     }

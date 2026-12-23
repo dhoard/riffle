@@ -239,9 +239,12 @@ class RiffleJavaValuesTest {
     }
 
     @Test
-    void deepJavaTreesConvertAndAConfiguredCapIsEnforced() {
-        RiffleObject deep = RiffleJavaValues.fromJava(mapChain(1_000), RiffleOptions.UNBOUNDED);
-        assertThat(RiffleJavaValues.toJava(deep, RiffleOptions.UNBOUNDED)).isInstanceOf(Map.class);
+    void deepJavaTreesConvertAndTheLimitIsEnforced() {
+        // mapChain(n) nests n - 1 maps below its root, so 257 sits exactly at the portable limit.
+        RiffleObject deep = RiffleJavaValues.fromJava(mapChain(257));
+        assertThat(RiffleJavaValues.toJava(deep)).isInstanceOf(Map.class);
+        assertThatThrownBy(() -> RiffleJavaValues.fromJava(mapChain(1_000)))
+                .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> RiffleJavaValues.fromJava(mapChain(130), RiffleOptions.maxDepth(128)))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("128");

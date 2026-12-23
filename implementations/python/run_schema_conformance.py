@@ -19,12 +19,17 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from riffle import (  # noqa: E402
     Map,
+    RiffleConfigurationError,
     RiffleParseError,
     RiffleSchemaError,
+    RiffleStreamValidationError,
     RiffleValidationError,
     Str,
+    apply_defaults_documents,
     load_schema,
+    parse,
     parse_one,
+    validate_documents,
     write,
 )
 from run_conformance import CaseFailure, ManifestError, read_bytes, summarize  # noqa: E402
@@ -39,8 +44,13 @@ CASE_FIELDS = {
     "defaults": ({"schema", "input"}, {"expectedCanonical", "problems"}),
     "pattern-valid": ({"pattern", "matches", "nonMatches"}, set()),
     "pattern-invalid": ({"pattern"}, set()),
+    "stream-document": ({"input", "problems"}, {"schema", "schemas"}),
+    "stream-defaults": ({"input"}, {"schema", "schemas", "expectedCanonical", "problems"}),
+    "stream-misconfigured": ({"schemas", "input"}, set()),
 }
 PROBLEM_FIELDS = {"category", "path", "line"}
+STREAM_PROBLEM_FIELDS = PROBLEM_FIELDS | {"document"}
+STREAM_EXPECTATIONS = {"stream-document", "stream-defaults", "stream-misconfigured"}
 HARNESS_PATTERN_PATH = "/root/keys/value/pattern"
 
 
@@ -73,11 +83,17 @@ def check_case_fields(case) -> None:
         raise ManifestError(f"missing field(s) {sorted(required - present)}")
     if present - required - optional:
         raise ManifestError(f"undefined field(s) {sorted(present - required - optional)} for {expectation}")
-    if expectation == "defaults" and (("expectedCanonical" in case) == ("problems" in case)):
-        raise ManifestError("a defaults case has exactly one of expectedCanonical or problems")
+    if expectation in ("defaults", "stream-defaults") and (("expectedCanonical" in case) == ("problems" in case)):
+        raise ManifestError(f"a {expectation} case has exactly one of expectedCanonical or problems")
+    if expectation in ("stream-document", "stream-defaults") and (("schema" in case) == ("schemas" in case)):
+        raise ManifestError(f"a {expectation} case has exactly one of schema or schemas")
+    if "schemas" in case and not (isinstance(case["schemas"], list) and case["schemas"]
+                                  and all(isinstance(s, str) for s in case["schemas"])):
+        raise ManifestError("schemas must be a non-empty array of strings")
+    fields = STREAM_PROBLEM_FIELDS if expectation in STREAM_EXPECTATIONS else PROBLEM_FIELDS
     for problem in case.get("problems", []):
-        if not isinstance(problem, dict) or set(problem) != PROBLEM_FIELDS:
-            raise ManifestError("a problem has exactly category, path and line")
+        if not isinstance(problem, dict) or set(problem) != fields:
+            raise ManifestError("a problem has exactly " + ", ".join(sorted(fields)))
     for field in ("matches", "nonMatches"):
         if field in case and not (isinstance(case[field], list) and all(isinstance(t, str) for t in case[field])):
             raise ManifestError(f"{field} must be an array of strings")
@@ -161,6 +177,62 @@ def run_defaults(suite, case) -> None:
         raise CaseFailure("canonical bytes differ\n--- got ---\n%r\n--- expected ---\n%r" % (out, expected))
 
 
+def stream_schemas(suite, case):
+    """The case's one schema, or its positional list of schemas."""
+    if "schema" in case:
+        return load_ok(suite, case["schema"])
+    return [load_ok(suite, relative) for relative in case["schemas"]]
+
+
+def parse_stream(suite, relative):
+    try:
+        return parse(read_bytes(suite, relative))
+    except RiffleParseError as exc:
+        raise CaseFailure(f"stream does not parse: {exc.category} at line {exc.line}")
+
+
+def expected_stream_problems(case):
+    return [(p["document"], p["category"], p["path"], p["line"]) for p in case["problems"]]
+
+
+def got_stream_problems(problems):
+    return [(p.document, p.problem.category, p.problem.path_text, p.problem.line) for p in problems]
+
+
+def run_stream_document(suite, case) -> None:
+    schemas = stream_schemas(suite, case)
+    documents = parse_stream(suite, case["input"])
+    compare(got_stream_problems(validate_documents(documents, schemas)), expected_stream_problems(case))
+
+
+def run_stream_defaults(suite, case) -> None:
+    schemas = stream_schemas(suite, case)
+    documents = parse_stream(suite, case["input"])
+    try:
+        filled = apply_defaults_documents(documents, schemas)
+    except RiffleStreamValidationError as exc:
+        if "problems" not in case:
+            raise CaseFailure("stream defaults reported problems: %s" % got_stream_problems(exc.problems))
+        compare(got_stream_problems(exc.problems), expected_stream_problems(case))
+        return
+    if "problems" in case:
+        raise CaseFailure("stream defaults succeeded, expected problems")
+    out = write(filled)
+    expected = read_bytes(suite, case["expectedCanonical"])
+    if out != expected:
+        raise CaseFailure("canonical bytes differ\n--- got ---\n%r\n--- expected ---\n%r" % (out, expected))
+
+
+def run_stream_misconfigured(suite, case) -> None:
+    schemas = stream_schemas(suite, case)
+    documents = parse_stream(suite, case["input"])
+    try:
+        validate_documents(documents, schemas)
+    except RiffleConfigurationError:
+        return
+    raise CaseFailure("stream validation accepted a misconfigured schema list")
+
+
 def harness_schema(pattern: str):
     """The README harness schema, built as a tree and written with the canonical writer."""
     tree = Map.from_pairs([
@@ -208,6 +280,9 @@ RUNNERS = {
     "defaults": run_defaults,
     "pattern-valid": run_pattern_valid,
     "pattern-invalid": run_pattern_invalid,
+    "stream-document": run_stream_document,
+    "stream-defaults": run_stream_defaults,
+    "stream-misconfigured": run_stream_misconfigured,
 }
 
 

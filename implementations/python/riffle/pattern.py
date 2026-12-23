@@ -10,7 +10,7 @@ Documented limits (§14): a range-quantifier count above 1000 is rejected; group
 
 from __future__ import annotations
 
-import unicodedata
+from .unicode_categories import category_of
 
 __all__ = ["PatternError", "compile_pattern", "Pattern", "MAX_COUNT", "MAX_GROUP_DEPTH", "MAX_STATES"]
 
@@ -74,7 +74,7 @@ class CharSet:
                 hit = True
                 break
         if not hit and self.categories:
-            cat = unicodedata.category(chr(cp))
+            cat = category_of(cp)
             for name, positive in self.categories:
                 inside = cat == name if len(name) == 2 else cat[0] == name
                 if inside == positive:
@@ -491,7 +491,7 @@ def compile_pattern(source: str) -> Pattern:
         raise PatternError("a pattern is text")
     ast = _Parser(source).parse()
     if _size(ast) > MAX_STATES:
-        raise PatternError(f"pattern needs more than {MAX_STATES} matcher states")
+        raise PatternError(f"pattern size exceeds {MAX_STATES}")
     builder = _Builder()
     start, outs = builder.build(ast)
     match = builder.state(_MATCH)

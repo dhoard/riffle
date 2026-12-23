@@ -20,10 +20,10 @@ import java.util.Objects;
  * dialogue. Validation behaves the same way about a data document: it reports every violation and
  * never inserts, reorders or coerces anything.</p>
  *
- * <p>Overloads without resource options use {@link RiffleOptions#DEFAULT}, a nesting cap of 100.
- * While loading, the cap applies to the schema document; validation and defaults apply it to the
- * data tree, including inserted values. Pass {@link RiffleOptions#maxDepth(int)} to choose another
- * cap or {@link RiffleOptions#UNBOUNDED} to remove it.</p>
+ * <p>Overloads without resource options use {@link RiffleOptions#DEFAULT}, the portable nesting
+ * limit of {@value RiffleOptions#MAX_DEPTH}. While loading, the limit applies to the schema document;
+ * validation and defaults apply it to the data tree, including inserted values. Pass
+ * {@link RiffleOptions#maxDepth(int)} to choose a lower limit.</p>
  *
  * <p>Like the values it checks, a schema says what is wrong without repeating what it found. No
  * string, key, or scalar of a data document appears in a category, a path beyond the keys it names,

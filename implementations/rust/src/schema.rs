@@ -2319,12 +2319,15 @@ impl Schema {
         self.apply_defaults_with_limit(document, None)
     }
 
-    /// Applies defaults and enforces an optional nesting limit on the filled result.
+    /// Applies defaults and enforces the nesting limit on the filled result: `None` means the
+    /// portable limit of 256, and `Some(n)` with `n > 256` is a configuration error.
     pub fn apply_defaults_with_limit(
         &self,
         document: &Value,
         max_depth: Option<usize>,
     ) -> Result<Value, crate::errors::RiffleError> {
+        let max_depth = crate::value::resolve_max_depth(max_depth)
+            .map_err(crate::errors::RiffleError::Configuration)?;
         let problems = self.validate(document);
         if !problems.is_empty() {
             return Err(crate::errors::RiffleError::Validation(ValidationError {
@@ -2337,13 +2340,11 @@ impl Schema {
             path_map: HashMap::new(),
         };
         let result = filler.fill(document, self.graph.root);
-        if let Some(limit) = max_depth {
-            if tree_depth(&result) > limit {
-                return Err(crate::errors::RiffleError::Write(WriteError {
-                    category: "RESOURCE_LIMIT_EXCEEDED".to_string(),
-                    reason: format!("filled result exceeds the nesting limit of {}", limit),
-                }));
-            }
+        if tree_depth(&result) > max_depth {
+            return Err(crate::errors::RiffleError::Write(WriteError {
+                category: "RESOURCE_LIMIT_EXCEEDED".to_string(),
+                reason: format!("filled result exceeds the nesting limit of {}", max_depth),
+            }));
         }
         Ok(result)
     }
@@ -2413,6 +2414,7 @@ pub fn apply_defaults_documents(
     schemas: &[&Schema],
     max_depth: Option<usize>,
 ) -> Result<Vec<Value>, RiffleError> {
+    crate::value::resolve_max_depth(max_depth).map_err(RiffleError::Configuration)?;
     let problems = validate_documents(documents, schemas)?;
     if !problems.is_empty() {
         return Err(RiffleError::StreamValidation(StreamValidationError {
@@ -2432,6 +2434,7 @@ pub fn apply_defaults_documents_with_schema(
     schema: &Schema,
     max_depth: Option<usize>,
 ) -> Result<Vec<Value>, RiffleError> {
+    crate::value::resolve_max_depth(max_depth).map_err(RiffleError::Configuration)?;
     if documents.is_empty() {
         return Err(RiffleError::Configuration(
             "a stream has at least one document".to_string(),
@@ -2478,6 +2481,7 @@ pub fn apply_defaults_documents_with<'a, F>(
 where
     F: FnMut(usize, &Value) -> Option<&'a Schema>,
 {
+    crate::value::resolve_max_depth(max_depth).map_err(RiffleError::Configuration)?;
     if documents.is_empty() {
         return Err(RiffleError::Configuration(
             "a stream has at least one document".to_string(),

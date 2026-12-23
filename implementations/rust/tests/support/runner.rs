@@ -1,7 +1,7 @@
 use super::*;
 use riffle::{
     parse, parse_one, parse_with_options, semantic_equal, write_with_options, AccessError, Kind,
-    Path, Schema, Segment, Value,
+    Path, RiffleError, Schema, Segment, Value,
 };
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::Path as FsPath;
@@ -303,7 +303,8 @@ pub fn run_language_case(
             let input = read_fixture(suite, input_rel)?;
             let err = match parse_with_options(&input, opts) {
                 Ok(_) => return Err("expected parse failure, document parsed".to_string()),
-                Err(e) => e,
+                Err(RiffleError::Parse(e)) => e,
+                Err(other) => return Err(format!("expected a parse error, got {}", other)),
             };
             let expected_category = get_str(obj, "errorCategory", id)?;
             let expected_line = get_int(obj, "errorLine", id)?;
@@ -408,7 +409,8 @@ pub fn run_language_case(
             let input = read_fixture(suite, input_rel)?;
             let err = match parse_with_options(&input, opts) {
                 Ok(_) => return Err("expected parse failure, stream parsed".to_string()),
-                Err(e) => e,
+                Err(RiffleError::Parse(e)) => e,
+                Err(other) => return Err(format!("expected a parse error, got {}", other)),
             };
             let expected_category = get_str(obj, "errorCategory", id)?;
             let expected_line = get_int(obj, "errorLine", id)?;
@@ -564,10 +566,27 @@ pub fn load_schema_cases(suite: &FsPath) -> Result<CaseList, String> {
                 &[],
             ),
             "pattern-invalid" => (&["id", "expectation", "pattern"], &[]),
+            "stream-document" => (
+                &["id", "expectation", "input", "problems"],
+                &["schema", "schemas"],
+            ),
+            "stream-defaults" => (
+                &["id", "expectation", "input"],
+                &["schema", "schemas", "expectedCanonical", "problems"],
+            ),
+            "stream-misconfigured" => (&["id", "expectation", "schemas", "input"], &[]),
             other => return Err(format!("{}: unknown expectation {:?}", id, other)),
         };
         check_fields(obj, required, optional, &id)?;
-        if expectation == "defaults" {
+        if (expectation == "stream-document" || expectation == "stream-defaults")
+            && obj.contains_key("schema") == obj.contains_key("schemas")
+        {
+            return Err(format!(
+                "{}: {} needs exactly one of schema or schemas",
+                id, expectation
+            ));
+        }
+        if expectation == "defaults" || expectation == "stream-defaults" {
             let has_expected = obj.contains_key("expectedCanonical");
             let has_problems = obj.contains_key("problems");
             if has_expected == has_problems {
@@ -737,8 +756,130 @@ pub fn run_schema_case(
                 Err(other) => Err(format!("expected SchemaError, got {:?}", other)),
             }
         }
+        "stream-document" => {
+            let (documents, schemas) = stream_fixtures(suite, id, obj)?;
+            let refs: Vec<&Schema> = schemas.iter().collect();
+            let problems = riffle::validate_documents(&documents, &refs)
+                .map_err(|e| format!("stream validation failed: {}", e))?;
+            let expected = obj
+                .get("problems")
+                .ok_or_else(|| format!("{}: missing problems", id))?;
+            compare_stream_problems(&problems, expected, id)
+        }
+        "stream-defaults" => {
+            let (documents, schemas) = stream_fixtures(suite, id, obj)?;
+            let refs: Vec<&Schema> = schemas.iter().collect();
+            let result = riffle::apply_defaults_documents(&documents, &refs, None);
+            if let Some(expected_rel_json) = obj.get("expectedCanonical") {
+                let expected = read_fixture(suite, as_str(expected_rel_json)?)?;
+                let filled = result.map_err(|e| format!("stream defaults failed: {}", e))?;
+                let actual = riffle::write(&filled).map_err(|e| format!("write failed: {}", e))?;
+                if actual != expected {
+                    return Err(format!(
+                        "stream defaults canonical bytes differ:\nexpected {:?}\ngot      {:?}",
+                        String::from_utf8_lossy(&expected),
+                        String::from_utf8_lossy(&actual)
+                    ));
+                }
+                Ok(())
+            } else {
+                let expected = obj
+                    .get("problems")
+                    .ok_or_else(|| format!("{}: missing problems", id))?;
+                match result {
+                    Ok(_) => Err("stream defaults should have reported problems".to_string()),
+                    Err(riffle::RiffleError::StreamValidation(se)) => {
+                        compare_stream_problems(&se.problems, expected, id)
+                    }
+                    Err(other) => Err(format!("expected StreamValidationError, got {:?}", other)),
+                }
+            }
+        }
+        "stream-misconfigured" => {
+            let (documents, schemas) = stream_fixtures(suite, id, obj)?;
+            let refs: Vec<&Schema> = schemas.iter().collect();
+            match riffle::validate_documents(&documents, &refs) {
+                Err(riffle::RiffleError::Configuration(_)) => Ok(()),
+                other => Err(format!("expected a configuration error, got {:?}", other)),
+            }
+        }
         other => Err(format!("unhandled expectation {:?}", other)),
     }
+}
+
+/// Parses a stream case's input and loads one schema per document: the single `schema` repeated,
+/// or the positional `schemas` list exactly as given.
+fn stream_fixtures(
+    suite: &FsPath,
+    id: &str,
+    obj: &HashMap<String, Json>,
+) -> Result<(Vec<Value>, Vec<Schema>), String> {
+    let input = read_fixture(suite, get_str(obj, "input", id)?)?;
+    let documents = parse(&input).map_err(|e| format!("input parse failed: {}", e))?;
+    let rels: Vec<String> = match obj.get("schemas") {
+        Some(raw) => {
+            let list = as_array(raw).map_err(|e| format!("{}: schemas: {}", id, e))?;
+            if list.is_empty() {
+                return Err(format!("{}: schemas must not be empty", id));
+            }
+            list.iter()
+                .map(|item| as_str(item).map(str::to_string))
+                .collect::<Result<_, _>>()?
+        }
+        None => vec![get_str(obj, "schema", id)?.to_string(); documents.len()],
+    };
+    let mut schemas = Vec::with_capacity(rels.len());
+    for rel in &rels {
+        let data = read_fixture(suite, rel)?;
+        schemas.push(Schema::load(&data).map_err(|e| format!("schema load failed: {}", e))?);
+    }
+    Ok((documents, schemas))
+}
+
+fn compare_stream_problems(
+    got: &[riffle::DocumentProblem],
+    expected: &Json,
+    context: &str,
+) -> Result<(), String> {
+    let list = as_array(expected).map_err(|e| format!("{}: {}", context, e))?;
+    if got.len() != list.len() {
+        return Err(format!(
+            "{}: expected {} problems, got {}: {:?}",
+            context,
+            list.len(),
+            got.len(),
+            got
+        ));
+    }
+    for (i, item) in list.iter().enumerate() {
+        let obj = as_object(item).map_err(|e| format!("{}: problem {}: {}", context, i, e))?;
+        check_fields(obj, &["document", "category", "path", "line"], &[], context)?;
+        let document = get_int(obj, "document", context)?;
+        let category = get_str(obj, "category", context)?;
+        let path = get_str(obj, "path", context)?;
+        let line = get_int(obj, "line", context)?;
+        let p = &got[i];
+        if p.document as i64 != document
+            || p.problem.category != category
+            || p.problem.path() != path
+            || p.problem.line as i64 != line
+        {
+            return Err(format!(
+                "{}: problem {} expected {{{} {} {} {}}}, got {{{} {} {} {}}}",
+                context,
+                i,
+                document,
+                category,
+                path,
+                line,
+                p.document,
+                p.problem.category,
+                p.problem.path(),
+                p.problem.line
+            ));
+        }
+    }
+    Ok(())
 }
 
 pub fn count_by_expectation(cases: &CaseList) -> BTreeMap<String, usize> {

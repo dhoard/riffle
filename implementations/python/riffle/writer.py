@@ -7,7 +7,7 @@ tree is writable: a refused tree produces no output (§11.2).
 from __future__ import annotations
 
 from .errors import RiffleWriteError
-from .model import Arr, Map, Null, Str, is_valid_key
+from .model import Arr, Map, Null, Str, is_valid_key, resolve_max_depth
 
 __all__ = ["write", "write_text", "write_one", "write_one_text", "render_string", "is_bare"]
 
@@ -112,6 +112,7 @@ _END = object()
 
 def _write_document(tree, max_depth=None) -> str:
     """Serialize one root map to canonical text without a separator."""
+    max_depth = resolve_max_depth(max_depth)
     if not isinstance(tree, Map):
         raise RiffleWriteError("the root of a document must be a map")
     out: list = []
@@ -142,13 +143,13 @@ def _write_document(tree, max_depth=None) -> str:
             out.append(prefix + render_string(value.text, level) + "\n")
         elif isinstance(value, Map):
             depth = level + 1
-            if max_depth is not None and depth > max_depth:
+            if depth > max_depth:
                 raise RiffleWriteError(f"nesting exceeds the limit of {max_depth}", "RESOURCE_LIMIT_EXCEEDED")
             out.append(prefix + "{\n")
             stack.append((iter(value.entries.items()), depth, "}", True))
         elif isinstance(value, Arr):
             depth = level + 1
-            if max_depth is not None and depth > max_depth:
+            if depth > max_depth:
                 raise RiffleWriteError(f"nesting exceeds the limit of {max_depth}", "RESOURCE_LIMIT_EXCEEDED")
             out.append(prefix + "[\n")
             stack.append((iter(value.items), depth, "]", False))

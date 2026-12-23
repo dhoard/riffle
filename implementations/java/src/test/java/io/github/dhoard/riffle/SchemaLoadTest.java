@@ -3,6 +3,7 @@ package io.github.dhoard.riffle;
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.catchThrowableOfType;
 import static org.assertj.core.groups.Tuple.tuple;
 
@@ -356,19 +357,26 @@ class SchemaLoadTest {
     }
 
     @Test
-    void loadsADeeplyNestedSchemaWithoutACap() {
+    void loadsASchemaNestedToThePortableLimitAndRejectsADeeperOne() {
+        // root is one block and each level adds keys and a member: 1 + 2 * 127 = 255.
+        assertThatCode(() -> RiffleSchema.parse(nestedSchema(127))).doesNotThrowAnyException();
+        assertThatThrownBy(() -> RiffleSchema.parse(nestedSchema(500)))
+                .isInstanceOfSatisfying(
+                        RiffleParseException.class,
+                        e -> assertThat(e.category()).isEqualTo(RiffleError.RESOURCE_LIMIT_EXCEEDED));
+    }
+
+    private static String nestedSchema(int levels) {
         StringBuilder deep = new StringBuilder("riffleSchema = 0.1.0\nroot {\n");
-        for (int level = 0; level < 500; level++) {
+        for (int level = 0; level < levels; level++) {
             deep.append("    type = map\n    keys {\n        child {\n");
         }
         deep.append("            type = any\n");
-        for (int level = 0; level < 500; level++) {
+        for (int level = 0; level < levels; level++) {
             deep.append("        }\n    }\n");
         }
         deep.append("}\n");
-
-        assertThatCode(() -> RiffleSchema.parse(deep.toString(), RiffleOptions.UNBOUNDED))
-                .doesNotThrowAnyException();
+        return deep.toString();
     }
 
     @Test

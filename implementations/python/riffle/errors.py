@@ -31,7 +31,7 @@ class RiffleDocumentCountError(RiffleError):
 
 
 class RiffleConfigurationError(RiffleError):
-    """A host supplied an invalid stream operation configuration, such as a schema count mismatch."""
+    """A host supplied an invalid configuration, such as a schema count mismatch or a nesting limit above 256."""
 
 
 class RiffleStreamValidationError(RiffleError):

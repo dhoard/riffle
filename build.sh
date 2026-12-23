@@ -179,6 +179,8 @@ if $run_shared; then
         "$python" scripts/check-meta-schema.py
     run_step "shared: meta-schema check self-test" \
         "$python" scripts/check-meta-schema.py --self-test
+    run_step "shared: Unicode 17.0.0 category tables match their data file" \
+        "$python" scripts/generate-unicode-categories.py --check
     run_step "shared: package license copies match LICENSE" check_license_copies
 fi
 

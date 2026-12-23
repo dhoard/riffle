@@ -144,11 +144,11 @@ class ValueModelTest {
         assertThat(RiffleOptions.maxDepth(3)).isEqualTo(RiffleOptions.maxDepth(3));
         assertThat(RiffleOptions.maxDepth(3)).hasSameHashCodeAs(RiffleOptions.maxDepth(3));
         assertThat(RiffleOptions.maxDepth(3)).isNotEqualTo(RiffleOptions.maxDepth(4));
-        assertThat(RiffleOptions.maxDepth(3)).isNotEqualTo(RiffleOptions.UNBOUNDED);
+        assertThat(RiffleOptions.maxDepth(3)).isNotEqualTo(RiffleOptions.DEFAULT);
         assertThat(RiffleOptions.maxDepth(3)).isNotEqualTo("maxDepth=3");
-        assertThat(RiffleOptions.UNBOUNDED).isNotEqualTo(RiffleOptions.maxDepth(3));
+        assertThat(RiffleOptions.DEFAULT).isNotEqualTo(RiffleOptions.maxDepth(3));
         assertThat(RiffleOptions.maxDepth(3)).hasToString("RiffleOptions[maxDepth=3]");
-        assertThat(RiffleOptions.UNBOUNDED).hasToString("RiffleOptions[UNBOUNDED]");
+        assertThat(RiffleOptions.DEFAULT).hasToString("RiffleOptions[maxDepth=256]");
     }
 
     @Test

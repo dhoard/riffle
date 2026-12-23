@@ -324,11 +324,18 @@ class IRegexpTest {
     }
 
     @Test
-    void anExpandedPatternBeyondTheTotalStateCapIsRejected() {
+    void aPatternBeyondThePortableSizeIsRejected() {
         String pattern = "((a{100}){100}){100}";
         assertThatThrownBy(() -> IRegexp.compile(pattern))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("states");
+                .hasMessageContaining("size");
+        // (a{270}){369} has size 369 * 271 + 1 = 100000 exactly; (a{99}){1000} has 100001.
+        assertThat(IRegexp.compile("(a{270}){369}").matches("a".repeat(270 * 369)))
+                .isTrue();
+        assertThatThrownBy(() -> IRegexp.compile("(a{99}){1000}")).isInstanceOf(IllegalArgumentException.class);
+        // Twenty nested {1000} quantifiers would overflow 64-bit arithmetic without saturation.
+        String deep = "(".repeat(19) + "a{1000}" + "){1000}".repeat(19);
+        assertThatThrownBy(() -> IRegexp.compile(deep)).isInstanceOf(IllegalArgumentException.class);
 
         String schema = """
                 riffleSchema = 0.1.0

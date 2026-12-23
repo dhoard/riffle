@@ -41,20 +41,26 @@ func loadSchemaManifest(t *testing.T, suiteRoot string) []schemaCase {
 		t.Fatal("schema manifest has zero cases")
 	}
 	required := map[string][]string{
-		"schema-valid":    {"id", "expectation", "schema"},
-		"schema-invalid":  {"id", "expectation", "schema", "problems"},
-		"document":        {"id", "expectation", "schema", "input", "problems"},
-		"defaults":        {"id", "expectation", "schema", "input"},
-		"pattern-valid":   {"id", "expectation", "pattern", "matches", "nonMatches"},
-		"pattern-invalid": {"id", "expectation", "pattern"},
+		"schema-valid":         {"id", "expectation", "schema"},
+		"schema-invalid":       {"id", "expectation", "schema", "problems"},
+		"document":             {"id", "expectation", "schema", "input", "problems"},
+		"defaults":             {"id", "expectation", "schema", "input"},
+		"pattern-valid":        {"id", "expectation", "pattern", "matches", "nonMatches"},
+		"pattern-invalid":      {"id", "expectation", "pattern"},
+		"stream-document":      {"id", "expectation", "input", "problems"},
+		"stream-defaults":      {"id", "expectation", "input"},
+		"stream-misconfigured": {"id", "expectation", "schemas", "input"},
 	}
 	optional := map[string][]string{
-		"schema-valid":    {},
-		"schema-invalid":  {},
-		"document":        {},
-		"defaults":        {"expectedCanonical", "problems"},
-		"pattern-valid":   {},
-		"pattern-invalid": {},
+		"schema-valid":         {},
+		"schema-invalid":       {},
+		"document":             {},
+		"defaults":             {"expectedCanonical", "problems"},
+		"pattern-valid":        {},
+		"pattern-invalid":      {},
+		"stream-document":      {"schema", "schemas"},
+		"stream-defaults":      {"schema", "schemas", "expectedCanonical", "problems"},
+		"stream-misconfigured": {},
 	}
 	seen := map[string]bool{}
 	var cases []schemaCase
@@ -82,11 +88,18 @@ func loadSchemaManifest(t *testing.T, suiteRoot string) []schemaCase {
 		if err := checkFields(obj, req, optional[expect], id); err != nil {
 			t.Fatal(err)
 		}
-		if expect == "defaults" {
+		if expect == "defaults" || expect == "stream-defaults" {
 			_, hasExpected := obj["expectedCanonical"]
 			_, hasProblems := obj["problems"]
 			if hasExpected == hasProblems {
-				t.Fatalf("%s: defaults needs exactly one of expectedCanonical or problems", id)
+				t.Fatalf("%s: %s needs exactly one of expectedCanonical or problems", id, expect)
+			}
+		}
+		if expect == "stream-document" || expect == "stream-defaults" {
+			_, hasSchema := obj["schema"]
+			_, hasSchemas := obj["schemas"]
+			if hasSchema == hasSchemas {
+				t.Fatalf("%s: %s needs exactly one of schema or schemas", id, expect)
 			}
 		}
 		cases = append(cases, schemaCase{id: id, expect: expect, obj: obj, context: id})
@@ -303,6 +316,58 @@ func runSchemaCase(t *testing.T, suiteRoot string, tc schemaCase) error {
 			return err
 		}
 		return nil
+	case "stream-document":
+		documents, schemas, err := streamFixtures(suiteRoot, tc)
+		if err != nil {
+			return err
+		}
+		problems, err := ValidateDocuments(documents, schemas)
+		if err != nil {
+			return fmt.Errorf("stream validation failed: %w", err)
+		}
+		return checkStreamProblemList(problems, tc.obj["problems"], tc.context)
+	case "stream-defaults":
+		documents, schemas, err := streamFixtures(suiteRoot, tc)
+		if err != nil {
+			return err
+		}
+		result, applyErr := ApplyDefaultsDocuments(documents, schemas)
+		if _, hasExpected := tc.obj["expectedCanonical"]; hasExpected {
+			if applyErr != nil {
+				return fmt.Errorf("stream defaults failed: %w", applyErr)
+			}
+			expected, err := readSuiteFile(suiteRoot, tc, "expectedCanonical")
+			if err != nil {
+				return err
+			}
+			actual, err := Write(result)
+			if err != nil {
+				return fmt.Errorf("write failed: %w", err)
+			}
+			if !equalBytes(actual, expected) {
+				return fmt.Errorf("stream defaults canonical bytes differ:\nexpected %q\ngot      %q", expected, actual)
+			}
+			return nil
+		}
+		var sve *StreamValidationError
+		if !errors.As(applyErr, &sve) {
+			return fmt.Errorf("expected StreamValidationError, got %T: %v", applyErr, applyErr)
+		}
+		if result != nil {
+			return fmt.Errorf("stream defaults returned documents despite problems")
+		}
+		return checkStreamProblemList(sve.Problems, tc.obj["problems"], tc.context)
+	case "stream-misconfigured":
+		documents, schemas, err := streamFixtures(suiteRoot, tc)
+		if err != nil {
+			return err
+		}
+		_, err = ValidateDocuments(documents, schemas)
+		var ce *ConfigurationError
+		if !errors.As(err, &ce) {
+			return fmt.Errorf("expected ConfigurationError, got %v", err)
+		}
+		return nil
 	case "pattern-valid":
 		pattern, err := jsonString(tc.obj, "pattern", tc.context)
 		if err != nil {
@@ -408,4 +473,95 @@ func TestEmbeddedMetaSchemaMatchesPublishedCopy(t *testing.T) {
 	if problems := schema.Validate(doc); len(problems) != 0 {
 		t.Fatalf("meta-schema does not validate itself: %v", problems)
 	}
+}
+
+func readSuiteFile(suiteRoot string, tc schemaCase, field string) ([]byte, error) {
+	rel, err := jsonString(tc.obj, field, tc.context)
+	if err != nil {
+		return nil, err
+	}
+	path, err := safeJoin(suiteRoot, rel)
+	if err != nil {
+		return nil, err
+	}
+	return os.ReadFile(path)
+}
+
+// streamFixtures parses a stream case's input and returns one schema per document: the case's
+// single schema repeated, or its positional schemas list as given.
+func streamFixtures(suiteRoot string, tc schemaCase) ([]Value, []*Schema, error) {
+	data, err := readSuiteFile(suiteRoot, tc, "input")
+	if err != nil {
+		return nil, nil, err
+	}
+	documents, err := Parse(data)
+	if err != nil {
+		return nil, nil, fmt.Errorf("input parse failed: %w", err)
+	}
+	var rels []string
+	if raw, ok := tc.obj["schemas"]; ok {
+		list, ok := raw.([]any)
+		if !ok || len(list) == 0 {
+			return nil, nil, fmt.Errorf("%s: schemas must be a non-empty array", tc.context)
+		}
+		for _, item := range list {
+			rel, ok := item.(string)
+			if !ok {
+				return nil, nil, fmt.Errorf("%s: schemas must hold strings", tc.context)
+			}
+			rels = append(rels, rel)
+		}
+	} else {
+		rel, err := jsonString(tc.obj, "schema", tc.context)
+		if err != nil {
+			return nil, nil, err
+		}
+		for range documents {
+			rels = append(rels, rel)
+		}
+	}
+	var schemas []*Schema
+	for _, rel := range rels {
+		schema, err := loadSchemaFixture(suiteRoot, rel)
+		if err != nil {
+			return nil, nil, fmt.Errorf("schema load failed: %w", err)
+		}
+		schemas = append(schemas, schema)
+	}
+	return documents, schemas, nil
+}
+
+func checkStreamProblemList(got []DocumentProblem, raw any, context string) error {
+	list, ok := raw.([]any)
+	if !ok {
+		return fmt.Errorf("%s: problems must be an array", context)
+	}
+	if len(got) != len(list) {
+		return fmt.Errorf("%s: expected %d problems, got %d: %v", context, len(list), len(got), got)
+	}
+	for i, item := range list {
+		obj, ok := item.(map[string]any)
+		if !ok {
+			return fmt.Errorf("%s: problem %d is not an object", context, i)
+		}
+		if err := checkFields(obj, []string{"document", "category", "path", "line"}, nil, context); err != nil {
+			return fmt.Errorf("%s: problem %d: %v", context, i, err)
+		}
+		document, err := jsonInt(obj["document"], context)
+		if err != nil {
+			return err
+		}
+		category, _ := jsonString(obj, "category", context)
+		path, _ := jsonString(obj, "path", context)
+		line, err := jsonInt(obj["line"], context)
+		if err != nil {
+			return err
+		}
+		p := got[i]
+		if int64(p.Document) != document || p.Problem.Category != category || p.Problem.Path() != path || int64(p.Problem.Line) != line {
+			return fmt.Errorf("%s: problem %d expected {%d %s %s %d}, got {%d %s %s %d}", context, i,
+				document, category, path, line, p.Document, p.Problem.Category, p.Problem.Path(), p.Problem.Line)
+		}
+	}
+	return nil
 }

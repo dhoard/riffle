@@ -61,10 +61,13 @@ repository checkout.
 
 ## Documented limits
 
-- Range-quantifier counts above 1000, more than 100 nested pattern groups, or more than 100,000
-  matcher states are rejected as `*PatternError`.
-- No nesting limit is imposed unless `Options.MaxDepth` is selected. A nonzero limit counts every
-  explicit map or array block, including empty blocks; the implicit root map is depth zero, and
+- `\p{…}` uses the generated Unicode 17.0.0 table in `unicode_categories.go` (spec §6), not the
+  `unicode` package of the running Go toolchain; `UnicodeVersion` names it.
+- Range-quantifier counts above 1000, more than 100 nested pattern groups, or a pattern size
+  (SCHEMA_SPEC §14) above 100,000 are rejected as `*PatternError`.
+- Parsing, writing, and defaults apply the portable nesting limit `MaxDepthLimit` (256, spec §12).
+  `Options.MaxDepth` 0 means that limit; 1 to 256 selects a lower one, and any other value returns
+  `*ConfigurationError`. The limit counts every explicit map or array block, including empty blocks; the implicit root map is depth zero, and
   strings, nulls, heredocs, and comments do not count. In a stream the limit applies per document
   and resets at each `---` separator.
 

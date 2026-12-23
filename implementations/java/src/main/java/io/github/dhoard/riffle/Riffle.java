@@ -384,7 +384,7 @@ public final class Riffle {
      *
      * @param documents the document roots
      * @return the canonical stream text
-     * @throws IllegalArgumentException if the list is empty, a root is an array, or a depth cap is exceeded
+     * @throws IllegalArgumentException if the list is empty, a root is an array, or the nesting limit is exceeded
      */
     public static String write(List<? extends RiffleContainer> documents) {
         return write(documents, RiffleOptions.DEFAULT);
@@ -396,7 +396,7 @@ public final class Riffle {
      * @param documents the document roots
      * @param options the resource options
      * @return the canonical stream text
-     * @throws IllegalArgumentException if the list is empty, a root is an array, or a depth cap is exceeded
+     * @throws IllegalArgumentException if the list is empty, a root is an array, or the nesting limit is exceeded
      */
     public static String write(List<? extends RiffleContainer> documents, RiffleOptions options) {
         Objects.requireNonNull(documents, "documents");
@@ -409,7 +409,7 @@ public final class Riffle {
      *
      * @param container the root map
      * @return the canonical document text
-     * @throws IllegalArgumentException if the root is an array or a depth cap is exceeded
+     * @throws IllegalArgumentException if the root is an array or the nesting limit is exceeded
      */
     public static String writeOne(RiffleContainer container) {
         Objects.requireNonNull(container, "container");
@@ -425,7 +425,7 @@ public final class Riffle {
      * @param container the root map
      * @param options the resource options
      * @return the canonical document text
-     * @throws IllegalArgumentException if the root is an array or a depth cap is exceeded
+     * @throws IllegalArgumentException if the root is an array or the nesting limit is exceeded
      */
     public static String writeOne(RiffleContainer container, RiffleOptions options) {
         Objects.requireNonNull(container, "container");
@@ -442,7 +442,7 @@ public final class Riffle {
      * @param file the file
      * @param documents the document roots
      * @throws IOException if writing fails
-     * @throws IllegalArgumentException if the list is empty, a root is an array, or a depth cap is exceeded
+     * @throws IllegalArgumentException if the list is empty, a root is an array, or the nesting limit is exceeded
      */
     public static void write(Path file, List<? extends RiffleContainer> documents) throws IOException {
         write(file, documents, RiffleOptions.DEFAULT);
@@ -455,7 +455,7 @@ public final class Riffle {
      * @param documents the document roots
      * @param options the resource options
      * @throws IOException if writing fails
-     * @throws IllegalArgumentException if the list is empty, a root is an array, or a depth cap is exceeded
+     * @throws IllegalArgumentException if the list is empty, a root is an array, or the nesting limit is exceeded
      */
     public static void write(Path file, List<? extends RiffleContainer> documents, RiffleOptions options)
             throws IOException {
@@ -469,7 +469,7 @@ public final class Riffle {
      * @param file the file
      * @param container the root map
      * @throws IOException if writing fails
-     * @throws IllegalArgumentException if the root is an array or a depth cap is exceeded
+     * @throws IllegalArgumentException if the root is an array or the nesting limit is exceeded
      */
     public static void writeOne(Path file, RiffleContainer container) throws IOException {
         writeOne(file, container, RiffleOptions.DEFAULT);
@@ -482,7 +482,7 @@ public final class Riffle {
      * @param container the root map
      * @param options the resource options
      * @throws IOException if writing fails
-     * @throws IllegalArgumentException if the root is an array or a depth cap is exceeded
+     * @throws IllegalArgumentException if the root is an array or the nesting limit is exceeded
      */
     public static void writeOne(Path file, RiffleContainer container, RiffleOptions options) throws IOException {
         Objects.requireNonNull(file, "file");

@@ -34,37 +34,48 @@ class ResourceLimitsTest {
     }
 
     @Test
-    void aDeepTreeRoundTripsWithoutAConfiguredCap() {
-        RiffleObject value = mapChain(10_000, RiffleString.of("leaf"));
+    void aTreeAtThePortableLimitRoundTrips() {
+        RiffleObject value = mapChain(RiffleOptions.MAX_DEPTH, RiffleString.of("leaf"));
 
-        String written = Riffle.writeOne(value, RiffleOptions.UNBOUNDED);
-        RiffleObject parsed = Riffle.parseOne(written, RiffleOptions.UNBOUNDED);
+        String written = Riffle.writeOne(value);
+        RiffleObject parsed = Riffle.parseOne(written);
 
         assertThat(parsed).isEqualTo(value);
         assertThat(parsed.hashCode()).isEqualTo(value.hashCode());
         assertThat(parsed.toString()).isEqualTo(value.toString());
-        assertThat(Riffle.writeOne(parsed, RiffleOptions.UNBOUNDED)).isEqualTo(written);
+        assertThat(Riffle.writeOne(parsed)).isEqualTo(written);
     }
 
     @Test
-    void mixedMapsAndArraysRoundTripWithoutACap() {
-        RiffleObject value = mixedChain(2_000);
-        assertThat(Riffle.parseOne(Riffle.writeOne(value, RiffleOptions.UNBOUNDED), RiffleOptions.UNBOUNDED))
-                .isEqualTo(value);
+    void aTreeBuiltInCodeBeyondTheLimitIsTraversedWithoutRecursion() {
+        RiffleObject value = mapChain(10_000, RiffleString.of("leaf"));
+        RiffleObject same = mapChain(10_000, RiffleString.of("leaf"));
+
+        assertThat(value).isEqualTo(same);
+        assertThat(value.hashCode()).isEqualTo(same.hashCode());
+        assertThat(value.toString()).isEqualTo(same.toString());
+        assertThatThrownBy(() -> Riffle.writeOne(value))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("256");
+    }
+
+    @Test
+    void mixedMapsAndArraysRoundTripAtTheLimit() {
+        RiffleObject value = mixedChain(RiffleOptions.MAX_DEPTH);
+        assertThat(Riffle.parseOne(Riffle.writeOne(value))).isEqualTo(value);
     }
 
     @Test
     void aConfiguredCapIsEnforcedByTheParserAndTheWriter() {
         RiffleObject value = mapChain(128, RiffleString.of("leaf"));
-        String written = Riffle.writeOne(value, RiffleOptions.UNBOUNDED);
+        String written = Riffle.writeOne(value);
 
         assertThat(Riffle.parseOne(written, RiffleOptions.maxDepth(128))).isEqualTo(value);
         assertThatThrownBy(() -> Riffle.writeOne(mapChain(129, RiffleString.of("leaf")), RiffleOptions.maxDepth(128)))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("128");
         assertThatThrownBy(() -> Riffle.parseOne(
-                        Riffle.writeOne(mapChain(129, RiffleString.of("leaf")), RiffleOptions.UNBOUNDED),
-                        RiffleOptions.maxDepth(128)))
+                        Riffle.writeOne(mapChain(129, RiffleString.of("leaf"))), RiffleOptions.maxDepth(128)))
                 .isInstanceOfSatisfying(RiffleParseException.class, e -> {
                     assertThat(e.category()).isEqualTo(RiffleError.RESOURCE_LIMIT_EXCEEDED);
                     assertThat(e.location().line()).isEqualTo(129);

@@ -1,0 +1,14 @@
+riffleSchema = 0.1.0
+root {
+    type = map
+    keys {
+        name {
+            type = string
+        }
+        port {
+            type = integer
+            optional = true
+            default = 8080
+        }
+    }
+}

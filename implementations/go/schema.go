@@ -1609,18 +1609,16 @@ func (s *Schema) Validate(document Value) []Problem {
 
 // ApplyDefaults validates document and returns a new tree with absent defaults inserted (§13).
 func (s *Schema) ApplyDefaults(document Value, opts ...Options) (Value, error) {
+	maxDepth, err := resolveMaxDepth(opts)
+	if err != nil {
+		return Value{}, err
+	}
 	if problems := s.Validate(document); len(problems) > 0 {
 		return Value{}, &ValidationError{Problems: problems}
 	}
-	var maxDepth int
-	for _, o := range opts {
-		if o.MaxDepth > 0 {
-			maxDepth = o.MaxDepth
-		}
-	}
 	f := &filler{defs: s.defs}
 	result := f.fill(document, s.root)
-	if maxDepth > 0 && TreeDepth(result) > maxDepth {
+	if TreeDepth(result) > maxDepth {
 		return Value{}, &WriteError{Category: "RESOURCE_LIMIT_EXCEEDED", Reason: fmt.Sprintf("filled result exceeds the nesting limit of %d", maxDepth)}
 	}
 	return result, nil

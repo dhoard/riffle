@@ -3,6 +3,7 @@ package io.github.dhoard.riffle;
 import static io.github.dhoard.riffle.ConformanceTest.parsePath;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -41,7 +42,10 @@ class SchemaConformanceTest {
             "document", Set.of("id", "expectation", "schema", "input", "problems"),
             "defaults", Set.of("id", "expectation", "schema", "input"),
             "pattern-valid", Set.of("id", "expectation", "pattern", "matches", "nonMatches"),
-            "pattern-invalid", Set.of("id", "expectation", "pattern"));
+            "pattern-invalid", Set.of("id", "expectation", "pattern"),
+            "stream-document", Set.of("id", "expectation", "input", "problems"),
+            "stream-defaults", Set.of("id", "expectation", "input"),
+            "stream-misconfigured", Set.of("id", "expectation", "schemas", "input"));
 
     @TestFactory
     Stream<DynamicTest> manifestCases() throws IOException {
@@ -79,11 +83,18 @@ class SchemaConformanceTest {
         assertThat(FIELDS).as("expectation of %s", id).containsKey(expectation);
         Set<String> required = FIELDS.get(expectation);
         Set<String> allowed = new HashSet<>(required);
-        if (expectation.equals("defaults")) {
+        if (expectation.equals("defaults") || expectation.equals("stream-defaults")) {
             allowed.add("expectedCanonical");
             allowed.add("problems");
             assertThat(testCase.containsKey("expectedCanonical") ^ testCase.containsKey("problems"))
                     .as("%s has exactly one of expectedCanonical and problems", id)
+                    .isTrue();
+        }
+        if (expectation.equals("stream-document") || expectation.equals("stream-defaults")) {
+            allowed.add("schema");
+            allowed.add("schemas");
+            assertThat(testCase.containsKey("schema") ^ testCase.containsKey("schemas"))
+                    .as("%s has exactly one of schema and schemas", id)
                     .isTrue();
         }
         assertThat(testCase.keySet())
@@ -109,6 +120,20 @@ class SchemaConformanceTest {
             case "defaults" -> runDefaults(id, testCase);
             case "pattern-valid" -> runPatternValid(id, testCase);
             case "pattern-invalid" -> runPatternInvalid(id, testCase);
+            case "stream-document" -> {
+                List<RiffleObject> documents = streamInput(testCase);
+                List<StreamExpected> actual =
+                        describeStream(Riffle.validateDocuments(documents, streamSchemas(testCase, documents)));
+                assertThat(actual).as("problems with the stream of %s", id).isEqualTo(streamProblems(testCase));
+            }
+            case "stream-defaults" -> runStreamDefaults(id, testCase);
+            case "stream-misconfigured" -> {
+                List<RiffleObject> documents = streamInput(testCase);
+                List<RiffleSchema> schemas = streamSchemas(testCase, documents);
+                assertThatThrownBy(() -> Riffle.validateDocuments(documents, schemas))
+                        .as("the misconfigured stream of %s is refused", id)
+                        .isInstanceOf(IllegalArgumentException.class);
+            }
             default -> throw new AssertionError("unknown expectation: " + expectation);
         }
     }
@@ -137,6 +162,84 @@ class SchemaConformanceTest {
         assertThat(schema.validate(filled))
                 .as("the filled document of %s still validates", id)
                 .isEmpty();
+    }
+
+    /** Applies stream defaults atomically (spec §13, Streams) and compares bytes or problems. */
+    private static void runStreamDefaults(String id, Map<String, Object> testCase) throws IOException {
+        List<RiffleObject> documents = streamInput(testCase);
+        List<RiffleSchema> schemas = streamSchemas(testCase, documents);
+        if (testCase.containsKey("problems")) {
+            List<StreamExpected> actual = List.of();
+            try {
+                Riffle.applyDefaultsDocuments(documents, schemas);
+                throw new AssertionError(id + ": stream defaults were applied to an invalid stream");
+            } catch (RiffleStreamValidationException e) {
+                actual = describeStream(e.problems());
+            }
+            assertThat(actual)
+                    .as("problems that stop the stream defaults of %s", id)
+                    .isEqualTo(streamProblems(testCase));
+            return;
+        }
+        byte[] expected = Files.readAllBytes(ROOT.resolve(Json.string(testCase.get("expectedCanonical"))));
+        List<RiffleObject> filled = Riffle.applyDefaultsDocuments(documents, schemas);
+        assertThat(Riffle.write(filled).getBytes(StandardCharsets.UTF_8))
+                .as("canonical stream bytes after the defaults of %s", id)
+                .isEqualTo(expected);
+    }
+
+    private static List<RiffleObject> streamInput(Map<String, Object> testCase) throws IOException {
+        return Riffle.parse(ROOT.resolve(Json.string(testCase.get("input"))));
+    }
+
+    /** The case's single schema repeated for every document, or its positional list as given. */
+    private static List<RiffleSchema> streamSchemas(Map<String, Object> testCase, List<RiffleObject> documents)
+            throws IOException {
+        List<RiffleSchema> schemas = new ArrayList<>();
+        if (testCase.containsKey("schema")) {
+            RiffleSchema schema = RiffleSchema.parse(ROOT.resolve(Json.string(testCase.get("schema"))));
+            documents.forEach(document -> schemas.add(schema));
+        } else {
+            List<Object> paths = Json.array(testCase.get("schemas"));
+            assertThat(paths).as("schemas of %s", testCase.get("id")).isNotEmpty();
+            for (Object path : paths) {
+                schemas.add(RiffleSchema.parse(ROOT.resolve(Json.string(path))));
+            }
+        }
+        return schemas;
+    }
+
+    private static List<StreamExpected> describeStream(List<RiffleDocumentProblem> problems) {
+        List<StreamExpected> sink = new ArrayList<>();
+        for (RiffleDocumentProblem problem : problems) {
+            RiffleProblem inner = problem.problem();
+            sink.add(new StreamExpected(
+                    problem.document(),
+                    inner.category().name(),
+                    inner.path().toString(),
+                    inner.location().map(RiffleLocation::line).orElse(0)));
+        }
+        return sink;
+    }
+
+    private static List<StreamExpected> streamProblems(Map<String, Object> testCase) {
+        List<StreamExpected> expected = new ArrayList<>();
+        for (Object candidate : Json.array(testCase.get("problems"))) {
+            Map<String, Object> problem = Json.object(candidate);
+            assertThat(problem.keySet())
+                    .as("fields of a stream problem of %s", testCase.get("id"))
+                    .isEqualTo(Set.of("document", "category", "path", "line"));
+            String category = Json.string(problem.get("category"));
+            String path = Json.string(problem.get("path"));
+            RiffleValidationError.valueOf(category);
+            parsePath(path);
+            expected.add(new StreamExpected(
+                    ((BigDecimal) problem.get("document")).intValue(),
+                    category,
+                    path,
+                    ((BigDecimal) problem.get("line")).intValue()));
+        }
+        return List.copyOf(expected);
     }
 
     /**
@@ -310,4 +413,7 @@ class SchemaConformanceTest {
 
     /** One problem as the manifest states it: a category, a rendered path, and a line. */
     private record Expected(String category, String path, int line) {}
+
+    /** One stream problem as the manifest states it: a document index plus the three fields. */
+    private record StreamExpected(int document, String category, String path, int line) {}
 }

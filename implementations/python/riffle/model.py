@@ -7,7 +7,7 @@ Metadata is never part of semantic equality (§3.2).
 
 from __future__ import annotations
 
-from .errors import RiffleWriteError
+from .errors import RiffleConfigurationError, RiffleWriteError
 
 __all__ = [
     "Value",
@@ -20,6 +20,8 @@ __all__ = [
     "semantic_equal",
     "SemanticInterner",
     "tree_depth",
+    "MAX_DEPTH",
+    "resolve_max_depth",
 ]
 
 
@@ -184,6 +186,25 @@ class SemanticInterner:
 def semantic_equal(a: Value, b: Value) -> bool:
     interner = SemanticInterner()
     return interner.ident(a) == interner.ident(b)
+
+
+MAX_DEPTH = 256
+"""The portable nesting limit of LANGUAGE_SPEC §12."""
+
+
+def resolve_max_depth(max_depth) -> int:
+    """Return the nesting limit in effect: ``None`` means :data:`MAX_DEPTH`.
+
+    A host may only lower the limit; a value that is not an integer from 0 to 256 raises
+    :class:`RiffleConfigurationError` (LANGUAGE_SPEC §12).
+    """
+    if max_depth is None:
+        return MAX_DEPTH
+    if isinstance(max_depth, bool) or not isinstance(max_depth, int):
+        raise RiffleConfigurationError("max_depth must be an integer from 0 to 256")
+    if max_depth < 0 or max_depth > MAX_DEPTH:
+        raise RiffleConfigurationError("max_depth must be an integer from 0 to 256")
+    return max_depth
 
 
 def tree_depth(value: Value) -> int:
