@@ -8,9 +8,8 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /**
- * U+FEFF is legal only as the document's leading byte-order mark, so the writer must escape it
- * wherever it occurs inside a value. A key cannot hold it at all: it is outside the key alphabet
- * of LANGUAGE_SPEC.md §6.2, in either spelling.
+ * U+FEFF is legal only as the document's leading byte-order mark. A literal U+FEFF elsewhere is
+ * rejected at document level, and a value holding one cannot be written in Riffle 0.1.0.
  */
 class ByteOrderMarkTest {
 
@@ -23,61 +22,23 @@ class ByteOrderMarkTest {
     }
 
     @Test
-    void aByteOrderMarkInTheMiddleOfAValueSurvivesARoundTrip() {
-        RiffleObject value = object("k", "a" + BOM + "b");
-        String written = Riffle.writeOne(value);
-        assertThat(written).doesNotContain(BOM).contains("\\uFEFF");
-        assertThat(Riffle.parseOne(written)).isEqualTo(value);
+    void aValueHoldingAByteOrderMarkCannotBeWritten() {
+        for (String text : new String[] {"a" + BOM + "b", BOM + "abc", BOM}) {
+            assertThatThrownBy(() -> Riffle.writeOne(object("k", text))).isInstanceOf(IllegalArgumentException.class);
+        }
     }
 
     @Test
-    void aByteOrderMarkAtTheStartOfAValueSurvivesARoundTrip() {
-        RiffleObject value = object("k", BOM + "abc");
-        String written = Riffle.writeOne(value);
-        assertThat(written).doesNotContain(BOM);
-        assertThat(Riffle.parseOne(written)).isEqualTo(value);
-    }
-
-    @Test
-    void aValueThatIsOnlyAByteOrderMarkSurvivesARoundTrip() {
-        RiffleObject value = object("k", BOM);
-        String written = Riffle.writeOne(value);
-        assertThat(written).doesNotContain(BOM);
-        assertThat(Riffle.parseOne(written)).isEqualTo(value);
-    }
-
-    @Test
-    void aByteOrderMarkInAKeyIsRejectedInBothSpellings() {
+    void aByteOrderMarkInAKeyIsRejected() {
         assertThatThrownBy(() -> object("a" + BOM + "b", "v")).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> Riffle.parseOne("\"a\\uFEFFb\" = v\n"))
                 .isInstanceOfSatisfying(
                         RiffleParseException.class,
                         e -> assertThat(e.category()).isEqualTo(RiffleError.INVALID_KEY));
-        // A literal byte-order mark away from the start of the document is rejected as a character
-        // before any key is read, so the spelling that shows the character reports that.
         assertThatThrownBy(() -> Riffle.parseOne("a" + BOM + "b = v\n"))
                 .isInstanceOfSatisfying(
                         RiffleParseException.class,
                         e -> assertThat(e.category()).isEqualTo(RiffleError.INVALID_CHARACTER));
-    }
-
-    @Test
-    void theCanonicalSpellingOfAByteOrderMarkIsAnEscape() {
-        assertThat(Riffle.writeOne(object("k", "a" + BOM + "b"))).isEqualTo("k \"a\\uFEFFb\"\n");
-    }
-
-    @Test
-    void parsingAByteOrderMarkEscapeProducesTheCharacter() {
-        assertThat(Riffle.parseOne("k \"a\\uFEFFb\"\n").get("k").asString()).isEqualTo("a" + BOM + "b");
-    }
-
-    @Test
-    void canonicalOutputContainingAByteOrderMarkIsIdempotent() {
-        RiffleObject value = object("k", "a" + BOM + "b");
-        String once = Riffle.writeOne(value);
-        assertThat(once).isEqualTo("k \"a\\uFEFFb\"\n");
-        assertThat(Riffle.parseOne(once)).isEqualTo(value);
-        assertThat(Riffle.writeOne(Riffle.parseOne(once))).isEqualTo(once);
     }
 
     @Test

@@ -2,7 +2,7 @@
 
 The parser follows the line procedure of §9.2 literally: a document check in three passes, then a
 single line scanner with an explicit stack of open collections. Every value starts with one of the
-six value introducers ``=``, ``"``, ``~``, ``{``, ``[``, and ``<``; map entries and array elements
+five value introducers ``=``, ``~``, ``{``, ``[``, and ``<``; map entries and array elements
 share one value classifier that dispatches on that first character. It never recurses. Nesting is
 bounded by the portable limit of 256 (§12), or by a lower ``max_depth``.
 """
@@ -15,17 +15,7 @@ from .model import Arr, Map, Null, Str, is_valid_key, resolve_max_depth
 __all__ = ["parse", "parse_one", "decode_document"]
 
 _HWS = " \t"
-_HEX = frozenset("0123456789abcdefABCDEF")
-_SIMPLE_ESCAPES = {
-    '"': '"',
-    "\\": "\\",
-    "n": "\n",
-    "r": "\r",
-    "t": "\t",
-    "b": "\b",
-    "f": "\f",
-}
-_INTRODUCERS = frozenset('="~{[<')
+_INTRODUCERS = frozenset('=~{[<')
 _DELIMITER_START = frozenset("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_")
 _DELIMITER_CHAR = _DELIMITER_START | frozenset("0123456789")
 
@@ -101,75 +91,6 @@ def decode_document(data) -> str:
     return text
 
 
-def _closing_quote(raw: str, opening: int) -> int:
-    """Return the index of the first unescaped ``"`` after ``opening``, or -1 (§5.2).
-
-    A backslash skips the character after it without validating the escape, so runs of
-    backslashes pair off before a quote is considered.
-    """
-    n = len(raw)
-    j = opening + 1
-    while j < n:
-        ch = raw[j]
-        if ch == "\\":
-            j += 2
-        elif ch == '"':
-            return j
-        else:
-            j += 1
-    return -1
-
-
-def _decode_escapes(span: str, lineno: int, column: int) -> str:
-    """Decode the interior span of an explicit escaped string, left to right (§5.2)."""
-    out = []
-    i = 0
-    n = len(span)
-    while i < n:
-        ch = span[i]
-        if ch == "\\":
-            if i + 1 >= n:
-                raise RiffleParseError("INVALID_ESCAPE", lineno, column + i, "backslash with nothing to escape")
-            esc = span[i + 1]
-            simple = _SIMPLE_ESCAPES.get(esc)
-            if simple is not None:
-                out.append(simple)
-                i += 2
-                continue
-            if esc != "u":
-                raise RiffleParseError("INVALID_ESCAPE", lineno, column + i, "unsupported escape")
-            hex4 = span[i + 2 : i + 6]
-            if len(hex4) != 4 or any(c not in _HEX for c in hex4):
-                raise RiffleParseError("INVALID_ESCAPE", lineno, column + i, "malformed \\u escape")
-            cp = int(hex4, 16)
-            if cp == 0:
-                raise RiffleParseError("INVALID_ESCAPE", lineno, column + i, "\\u0000 is not allowed")
-            if 0xD800 <= cp <= 0xDBFF:
-                low = span[i + 6 : i + 12]
-                if (
-                    len(low) == 6
-                    and low[0] == "\\"
-                    and low[1] == "u"
-                    and all(c in _HEX for c in low[2:])
-                    and 0xDC00 <= int(low[2:], 16) <= 0xDFFF
-                ):
-                    lo = int(low[2:], 16)
-                    out.append(chr(0x10000 + ((cp - 0xD800) << 10) + (lo - 0xDC00)))
-                    i += 12
-                    continue
-                raise RiffleParseError("INVALID_ESCAPE", lineno, column + i, "isolated surrogate escape")
-            if 0xDC00 <= cp <= 0xDFFF:
-                raise RiffleParseError("INVALID_ESCAPE", lineno, column + i, "isolated surrogate escape")
-            out.append(chr(cp))
-            i += 6
-            continue
-        if _is_control(ch) or ch == "\ufeff":
-            raise RiffleParseError("INVALID_CHARACTER", lineno, column + i, "control character in an escaped string")
-        out.append(ch)
-        i += 1
-    return "".join(out)
-
-
 class _Frame:
     __slots__ = ("kind", "value", "line")
 
@@ -189,7 +110,7 @@ def _read_key(raw: str, start: int, lineno: int, top) -> tuple:
     """Read one map key and return ``(key, introducer_index)`` (§9.2.1).
 
     Keys are never quoted: the line is scanned to the first value introducer (one of
-    ``= " ~ { [ <``) and the text before it, with trailing horizontal whitespace removed, is the
+    ``= ~ { [ <``) and the text before it, with trailing horizontal whitespace removed, is the
     key. The introducer found by this scan always selects the value form.
     """
     n = len(raw)
@@ -275,29 +196,24 @@ def _read_value(raw: str, at: int, lineno: int, path, top, stack, lines, next_i:
             return Str("", lineno, after + 1, path), next_i, None
         if raw[after] not in _HWS:
             raise RiffleParseError(
-                "INVALID_VALUE", lineno, after + 1, "literal text needs a space or tab after '='"
+                "INVALID_VALUE", lineno, after + 1, "single-line text needs a space or tab after '='"
             )
-        vs = _first_non_ws(raw, after)
-        end = _trim_end(raw, vs)
-        text = raw[vs:end]
-        for offset, ch in enumerate(text):
-            if _is_control(ch):
+        start = _first_non_ws(raw, after)
+        end = _trim_end(raw, start)
+        location = start + 1
+        if end - start >= 2 and raw[start] == '"' and raw[end - 1] == '"':
+            start += 1
+            end -= 1
+        for pos in range(start, end):
+            ch = raw[pos]
+            if _is_control(ch) and ch != "\t":
                 raise RiffleParseError(
                     "INVALID_CHARACTER",
                     lineno,
-                    vs + offset + 1,
-                    "control character in literal text; use an escaped string",
+                    pos + 1,
+                    "control character in single-line text",
                 )
-        return Str(text, lineno, vs + 1, path), next_i, None
-    if first == '"':
-        closing = _closing_quote(raw, at)
-        if closing < 0:
-            raise RiffleParseError("UNTERMINATED_STRING", lineno, at + 1, "escaped string has no closing quote")
-        text = _decode_escapes(raw[at + 1 : closing], lineno, at + 2)
-        i = _first_non_ws(raw, closing + 1)
-        if i < n:
-            raise RiffleParseError("TRAILING_TOKENS", lineno, i + 1, "text after an escaped string")
-        return Str(text, lineno, at + 1, path), next_i, None
+        return Str(raw[start:end], lineno, location, path), next_i, None
     if first == "~":
         _only_ws(raw, at + 1, lineno)
         return Null(lineno, at + 1, path), next_i, None
@@ -337,7 +253,7 @@ def _read_value(raw: str, at: int, lineno: int, path, top, stack, lines, next_i:
         "INVALID_VALUE",
         lineno,
         at + 1,
-        "a value starts with '=', '\"', '~', '{', '[', or '<'",
+        "a value starts with '=', '~', '{', '[', or '<'",
     )
 
 

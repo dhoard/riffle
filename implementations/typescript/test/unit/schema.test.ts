@@ -151,7 +151,7 @@ test("§16.1 valid schemas and the meta-schema load", () => {
         "riffleSchema = 0.1.0\nroot {\n    type = map\n    otherKeys {\n        type = any\n    }\n}",
         "riffleSchema = 0.1.0\ndefinitions {\n    tree {\n        type = map\n        keys {\n            name {\n                type = string\n            }\n            children {\n                type = array\n                optional = true\n                items {\n                    type = ref\n                    definition = tree\n                }\n            }\n        }\n    }\n}\nroot {\n    type = ref\n    definition = tree\n}",
         "riffleSchema = 0.1.0\nroot {\n    type = map\n    keys {\n        note {\n            type = null\n            optional = true\n        }\n        fallback {\n            type = any\n            optional = true\n            default ~\n        }\n    }\n}",
-        'riffleSchema "0.1.0"\nroot {\n    type = map\n}',
+        'riffleSchema = "0.1.0"\nroot {\n    type = map\n}',
         META_SCHEMA_TEXT,
         SERVICE_SCHEMA,
     ];
@@ -193,7 +193,7 @@ test("§16.2 invalid schemas and the phases of §11", () => {
     }
     // Phase 1 stops everything else; its problems sit on the root line and the value line.
     assert.deepEqual(rows(loadProblems("# c\n\nroot = x\nbogus = 1")), [["MISSING", "/riffleSchema", 1]]);
-    for (const version of ['riffleSchema = "0.1.0"', "riffleSchema = 01", "riffleSchema = 1.0", "riffleSchema ~", "riffleSchema {\n}"]) {
+    for (const version of ['riffleSchema = ""0.1.0""', "riffleSchema = 01", "riffleSchema = 1.0", "riffleSchema ~", "riffleSchema {\n}"]) {
         assert.deepEqual(rows(loadProblems(`${version}\nbogus = 1`)), [["UNSUPPORTED_VERSION", "/riffleSchema", 1]], version);
     }
     // Phase 2 collects every structural problem; phase 3 does not run.
@@ -340,11 +340,11 @@ test("taggedUnion selection: missing, non-string, and unknown discriminators", (
 
 test("scalar constraints and their order", () => {
     const str = memberSchema("type = string\nminLength = 2\nmaxLength = 3\nnotBlank = true\npattern = [a-z ]*");
-    assert.deepEqual(rows(str.validate(parseOne('v " "'))), [["INVALID_LENGTH", "/v", 1], ["BLANK", "/v", 1]]);
+    assert.deepEqual(rows(str.validate(parseOne('v = " "'))), [["INVALID_LENGTH", "/v", 1], ["BLANK", "/v", 1]]);
     assert.deepEqual(rows(str.validate(parseOne("v = ABCD"))), [["INVALID_LENGTH", "/v", 1], ["PATTERN_MISMATCH", "/v", 1]]);
     assert.deepEqual(rows(str.validate(parseOne("v = 😀😀"))), [["PATTERN_MISMATCH", "/v", 1]], "length counts code points");
-    assert.deepEqual(rows(str.validate(parseOne('v "\\t\\n\\r "'))), [["INVALID_LENGTH", "/v", 1], ["BLANK", "/v", 1], ["PATTERN_MISMATCH", "/v", 1]]);
-    assert.deepEqual(rows(str.validate(parseOne('v "\\u00a0a"'))), [["PATTERN_MISMATCH", "/v", 1]], "only four characters are blank");
+    assert.deepEqual(rows(str.validate(parseOne('v = "\t\t\t\t"'))), [["INVALID_LENGTH", "/v", 1], ["BLANK", "/v", 1], ["PATTERN_MISMATCH", "/v", 1]]);
+    assert.deepEqual(rows(str.validate(parseOne('v = "\u00a0a"'))), [["PATTERN_MISMATCH", "/v", 1]], "only four characters are blank");
     const values = memberSchema("type = string\nvalues [\n    = a\n    = 1\n]");
     assert.deepEqual(rows(values.validate(parseOne("v = 1.0"))), [["NOT_ALLOWED", "/v", 1]]);
     const integer = memberSchema("type = integer\nmin = -5\nmax = 5");
@@ -365,7 +365,7 @@ test("scalar constraints and their order", () => {
     assert.deepEqual(rows(decValues.validate(parseOne("v = 1.000"))), []);
     const boolean = memberSchema("type = boolean");
     assert.deepEqual(rows(boolean.validate(parseOne("v = True"))), [["INVALID_FORMAT", "/v", 1]]);
-    assert.deepEqual(rows(boolean.validate(parseOne('v "false"'))), []);
+    assert.deepEqual(rows(boolean.validate(parseOne('v = "false"'))), []);
     assert.deepEqual(rows(boolean.validate(parseOne("v {\n}"))), [["WRONG_KIND", "/v", 1]]);
 });
 
@@ -374,7 +374,7 @@ test("arrays and maps: sizes, unique, uniqueKey, keyPattern", () => {
     assert.deepEqual(rows(sized.validate(parseOne("v [\n    = x\n]"))), [["INVALID_FORMAT", "/v[0]", 2], ["INVALID_SIZE", "/v", 1]]);
     assert.deepEqual(rows(sized.validate(parseOne("v [\n    = 1\n    = 2\n    = 3\n    = 4\n]"))), [["INVALID_SIZE", "/v", 1]]);
     const nulls = memberSchema("type = array\nunique = true\nitems {\n    type = any\n}");
-    assert.deepEqual(rows(nulls.validate(parseOne("v [\n    ~\n    ~\n    ~\n    = x\n    \"x\"\n]"))), [
+    assert.deepEqual(rows(nulls.validate(parseOne("v [\n    ~\n    ~\n    ~\n    = x\n    = \"x\"\n]"))), [
         ["DUPLICATE", "/v[1]", 3],
         ["DUPLICATE", "/v[2]", 4],
         ["DUPLICATE", "/v[4]", 6],
@@ -393,7 +393,7 @@ test("arrays and maps: sizes, unique, uniqueKey, keyPattern", () => {
     const keyedProblems = rows(keyed.validate(parseOne("v [\n    {\n        id = 1\n    }\n    {\n        id = -0\n    }\n    {\n        x = 1\n    }\n    {\n        id = 0\n    }\n]")));
     assert.deepEqual(keyedProblems, [["DUPLICATE", "/v[3]", 11]]);
     const anyKey = memberSchema("type = array\nuniqueKey = id\nitems {\n    type = map\n    otherKeys {\n        type = any\n    }\n}");
-    assert.deepEqual(rows(anyKey.validate(parseOne("v [\n    {\n        id = 1\n    }\n    {\n        id \"1\"\n    }\n    {\n        id ~\n    }\n    {\n        id ~\n    }\n]"))), [
+    assert.deepEqual(rows(anyKey.validate(parseOne("v [\n    {\n        id = 1\n    }\n    {\n        id = \"1\"\n    }\n    {\n        id ~\n    }\n    {\n        id ~\n    }\n]"))), [
         ["DUPLICATE", "/v[1]", 5],
         ["DUPLICATE", "/v[3]", 11],
     ]);

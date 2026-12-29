@@ -1,13 +1,38 @@
-endsWithNewline "a\n"
-onlyNewline "\n"
-leadingNewline "\na"
-tripleLine "a\n\"\"\"\nb"
-paddedTriple "a\n  \"\"\"  \nb"
-multiCr "a\nb\rc"
-multiTab "a\tb\nc"
-multiControl "a\u0001\nb"
-multiBom "a\n\uFEFFb"
-wsLines "a\n   \n\nb  "
+endsWithNewline < EOF
+    a
+
+    EOF
+onlyNewline < EOF
+
+
+    EOF
+leadingNewline < EOF
+
+    a
+    EOF
+tripleLine < EOF
+    a
+    """
+    b
+    EOF
+paddedTriple < EOF
+    a
+      """  
+    b
+    EOF
+multiTab < EOF
+    a	b
+    c
+    EOF
+wsLines < EOF
+    a
+       
+
+    b  
+    EOF
 list [
-    "x\ny"
+    < EOF
+        x
+        y
+        EOF
 ]

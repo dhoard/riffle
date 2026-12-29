@@ -88,133 +88,6 @@ fn decode_document(data: &[u8]) -> Result<String, ParseError> {
     }
 }
 
-fn decode_escapes(span: &str, lineno: usize, column: usize) -> Result<String, ParseError> {
-    let bytes = span.as_bytes();
-    let mut out = String::new();
-    let mut i = 0usize;
-    while i < bytes.len() {
-        if bytes[i] == b'\\' {
-            if i + 1 >= bytes.len() {
-                return Err(parse_error(
-                    "INVALID_ESCAPE",
-                    lineno,
-                    column + i,
-                    "backslash with nothing to escape",
-                ));
-            }
-            let esc = bytes[i + 1];
-            let simple = match esc {
-                b'"' => Some('"'),
-                b'\\' => Some('\\'),
-                b'n' => Some('\n'),
-                b'r' => Some('\r'),
-                b't' => Some('\t'),
-                b'b' => Some('\u{0008}'),
-                b'f' => Some('\u{000C}'),
-                _ => None,
-            };
-            if let Some(ch) = simple {
-                out.push(ch);
-                i += 2;
-                continue;
-            }
-            if esc != b'u' {
-                return Err(parse_error(
-                    "INVALID_ESCAPE",
-                    lineno,
-                    column + i,
-                    "unsupported escape",
-                ));
-            }
-            if i + 6 > bytes.len() {
-                return Err(parse_error(
-                    "INVALID_ESCAPE",
-                    lineno,
-                    column + i,
-                    "malformed \\u escape",
-                ));
-            }
-            let hex4 = |s: &str| -> Option<u32> {
-                if s.len() != 4 || !s.bytes().all(|b| b.is_ascii_hexdigit()) {
-                    None
-                } else {
-                    u32::from_str_radix(s, 16).ok()
-                }
-            };
-            let cp = span.get(i + 2..i + 6).and_then(hex4).ok_or_else(|| {
-                parse_error("INVALID_ESCAPE", lineno, column + i, "malformed \\u escape")
-            })?;
-            if cp == 0 {
-                return Err(parse_error(
-                    "INVALID_ESCAPE",
-                    lineno,
-                    column + i,
-                    "\\u0000 is not allowed",
-                ));
-            }
-            if (0xD800..=0xDBFF).contains(&cp) {
-                let mut combined: Option<char> = None;
-                if i + 12 <= bytes.len() && bytes[i + 6] == b'\\' && bytes[i + 7] == b'u' {
-                    if let Some(lo) = span.get(i + 8..i + 12).and_then(hex4) {
-                        if (0xDC00..=0xDFFF).contains(&lo) {
-                            let scalar = 0x10000 + ((cp - 0xD800) << 10) + (lo - 0xDC00);
-                            combined = char::from_u32(scalar);
-                        }
-                    }
-                }
-                match combined {
-                    Some(ch) => {
-                        out.push(ch);
-                        i += 12;
-                        continue;
-                    }
-                    None => {
-                        return Err(parse_error(
-                            "INVALID_ESCAPE",
-                            lineno,
-                            column + i,
-                            "isolated surrogate escape",
-                        ))
-                    }
-                }
-            }
-            if (0xDC00..=0xDFFF).contains(&cp) {
-                return Err(parse_error(
-                    "INVALID_ESCAPE",
-                    lineno,
-                    column + i,
-                    "isolated surrogate escape",
-                ));
-            }
-            match char::from_u32(cp) {
-                Some(ch) => out.push(ch),
-                None => {
-                    return Err(parse_error(
-                        "INVALID_ESCAPE",
-                        lineno,
-                        column + i,
-                        "malformed \\u escape",
-                    ))
-                }
-            }
-            i += 6;
-            continue;
-        }
-        let ch = span[i..].chars().next().unwrap();
-        if is_control(ch) || ch == '\u{FEFF}' {
-            return Err(parse_error(
-                "INVALID_CHARACTER",
-                lineno,
-                column + i,
-                "control character in an escaped string",
-            ));
-        }
-        out.push(ch);
-        i += ch.len_utf8();
-    }
-    Ok(out)
-}
-
 fn only_ws(raw: &str, start: usize, lineno: usize) -> Result<(), ParseError> {
     let i = first_non_ws(raw, start);
     if i < raw.len() {
@@ -232,9 +105,9 @@ fn is_valid_key(text: &str) -> bool {
     crate::value::is_valid_key(text)
 }
 
-/// Whether `b` is one of the six value introducers `= " ~ { [ <`.
+/// Whether `b` is one of the five value introducers `= ~ { [ <`.
 fn is_introducer(b: u8) -> bool {
-    matches!(b, b'=' | b'"' | b'~' | b'{' | b'[' | b'<')
+    matches!(b, b'=' | b'~' | b'{' | b'[' | b'<')
 }
 
 fn read_key(
@@ -423,21 +296,6 @@ fn read_heredoc(
     Ok((id, closer + 1))
 }
 
-/// Returns the byte index of the first unescaped `"` after `opening`. A backslash skips the byte
-/// after it without validating the escape, so runs of backslashes pair off; neither `"` nor `\`
-/// occurs inside a multibyte UTF-8 sequence.
-fn closing_quote(bytes: &[u8], opening: usize) -> Option<usize> {
-    let mut j = opening + 1;
-    while j < bytes.len() {
-        match bytes[j] {
-            b'\\' => j += 2,
-            b'"' => return Some(j),
-            _ => j += 1,
-        }
-    }
-    None
-}
-
 fn simple_result(node: NodeId, next_line: usize) -> ReadValueResult {
     ReadValueResult {
         node,
@@ -470,45 +328,32 @@ fn read_value(
                     "INVALID_VALUE",
                     lineno,
                     after + 1,
-                    "literal text needs a space or tab after '='",
+                    "single-line text needs a space or tab after '='",
                 ));
             }
-            let vs = first_non_ws(raw, after);
-            let end = trim_end_ws(raw, vs);
-            let text = &raw[vs..end];
-            for (offset, ch) in text.char_indices() {
-                if is_control(ch) {
+            let mut start = first_non_ws(raw, after);
+            let mut end = trim_end_ws(raw, start);
+            let location = start + 1;
+            if end - start >= 2 && bytes[start] == b'"' && bytes[end - 1] == b'"' {
+                start += 1;
+                end -= 1;
+            }
+            for (offset, ch) in raw[start..end].char_indices() {
+                if is_control(ch) && ch != '\t' {
                     return Err(parse_error(
                         "INVALID_CHARACTER",
                         lineno,
-                        vs + offset + 1,
-                        "control character in literal text; use an escaped string",
+                        start + offset + 1,
+                        "control character in single-line text",
                     ));
                 }
             }
-            let id = doc.push_node(NodeKind::Str(text.to_string()), lineno, vs + 1, path);
-            Ok(simple_result(id, next_i))
-        }
-        b'"' => {
-            let closing = closing_quote(bytes, at).ok_or_else(|| {
-                parse_error(
-                    "UNTERMINATED_STRING",
-                    lineno,
-                    at + 1,
-                    "escaped string has no closing quote",
-                )
-            })?;
-            let text = decode_escapes(&raw[at + 1..closing], lineno, at + 2)?;
-            let i = first_non_ws(raw, closing + 1);
-            if i < n {
-                return Err(parse_error(
-                    "TRAILING_TOKENS",
-                    lineno,
-                    i + 1,
-                    "text after an escaped string",
-                ));
-            }
-            let id = doc.push_node(NodeKind::Str(text), lineno, at + 1, path);
+            let id = doc.push_node(
+                NodeKind::Str(raw[start..end].to_string()),
+                lineno,
+                location,
+                path,
+            );
             Ok(simple_result(id, next_i))
         }
         b'~' => {
@@ -579,7 +424,7 @@ fn read_value(
             "INVALID_VALUE",
             lineno,
             at + 1,
-            "a value starts with '=', '\"', '~', '{', '[', or '<'",
+            "a value starts with '=', '~', '{', '[', or '<'",
         )),
     }
 }

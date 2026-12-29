@@ -10,8 +10,8 @@ import java.util.Random;
 final class RiffleRandom {
     private static final String[] PIECES = {
         "a", "b", "Z", "0", " ", "\t", "\"", "#", "/", "//", "|", "!", "@", ":", "=", " {", "}", " [", "]", " ={",
-        " =[", "\n", "é", "💡", "null", "true", "int", "\\", ";", ",", "\uFEFF", "\u0001", "\u001f", "\u007F", "~",
-        "\"\"\"", "/#", "#/", "    ", "\n\n", "\r", "{", "[", "<", "< EOF", "=~", "={", "=< EOF", "\"x\"", "\\\"", "EOF"
+        " =[", "\n", "é", "💡", "null", "true", "int", "\\", ";", ",", "~", "\"\"\"", "/#", "#/", "    ", "\n\n", "{",
+        "[", "<", "< EOF", "=~", "={", "=< EOF", "\"x\"", "\\\"", "EOF"
     };
     private static final String[] SPECIAL = {
         "",
@@ -46,11 +46,6 @@ final class RiffleRandom {
         "\tb",
         "é",
         "💡",
-        "\uFEFF",
-        "\uFEFFx",
-        "x\uFEFFy",
-        "\u0001",
-        "\u007F",
         "a\n",
         "\na",
         "\n\n",
@@ -60,9 +55,6 @@ final class RiffleRandom {
         "\"\"\"\n",
         "x\n  \"\"\"  \ny",
         "x\n\"\"\"y\n\"\"\" y",
-        "a\r\nb",
-        "a\n\u0001",
-        "a\n\uFEFF",
         "https = //x:1/y?a=b#c",
         "EOF\n",
         "EOF1\nEOF\n",

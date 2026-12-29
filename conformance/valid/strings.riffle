@@ -4,6 +4,9 @@ stringNull = null
 bareWithHash = https://example.org/a#fragment
 bareWithSlashes = path//segment
 displayName = Jane Doe
-escaped "line one\nline two ☺"
+escaped < EOF
+    line one
+    line two ☺
+    EOF
 literalAt = @int 123
 equals = a=b

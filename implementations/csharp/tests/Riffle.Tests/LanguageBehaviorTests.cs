@@ -479,9 +479,9 @@ public sealed class LanguageBehaviorTests
         RiffleParseException surrogateWins = Assert.Throws<RiffleParseException>(() => RiffleCodec.Parse("\uD800\r"));
         Assert.Equal(ParseErrorCategory.INVALID_UTF8, surrogateWins.Category);
 
-        RiffleParseException astralColumn = Assert.Throws<RiffleParseException>(() => RiffleCodec.Parse("a \"😀\" x\n"));
+        RiffleParseException astralColumn = Assert.Throws<RiffleParseException>(() => RiffleCodec.Parse("a ~ 😀x\n"));
         Assert.Equal(ParseErrorCategory.TRAILING_TOKENS, astralColumn.Category);
-        Assert.Equal(7, astralColumn.Column);
+        Assert.Equal(5, astralColumn.Column);
 
         Assert.Equal("x", RiffleCodec.ParseOne("a\t=\tx\n").Get("/a").AsString());
         Assert.Equal("a = x\n", RiffleCodec.WriteOne(RiffleCodec.ParseOne("a = x   \n")));
@@ -507,26 +507,30 @@ public sealed class LanguageBehaviorTests
         Assert.Equal("a < EOF\n    line\n\n    EOF\n", RiffleCodec.WriteOne(Map(("a", new RiffleString("line\n")))));
         Assert.Equal("a < EOF\n\n    line\n\n    EOF\n", RiffleCodec.WriteOne(Map(("a", new RiffleString("\nline\n")))));
 
-        RiffleMap escaped = Map(("q", new RiffleString("a\u0001\n\t\"\\\b\f\r\u007F\uFEFF")));
-        string written = RiffleCodec.WriteOne(escaped);
-        Assert.Contains("q \"", written, StringComparison.Ordinal);
-        Assert.Contains("\\u0001", written, StringComparison.Ordinal);
-        Assert.Contains("\\u007F", written, StringComparison.Ordinal);
-        Assert.Contains("\\uFEFF", written, StringComparison.Ordinal);
-        Assert.Contains("\\n", written, StringComparison.Ordinal);
-        Assert.Contains("\\t", written, StringComparison.Ordinal);
-        Assert.Contains("\\\"", written, StringComparison.Ordinal);
-        Assert.Contains("\\\\", written, StringComparison.Ordinal);
-        Assert.Contains("\\b", written, StringComparison.Ordinal);
-        Assert.Contains("\\f", written, StringComparison.Ordinal);
-        Assert.Contains("\\r", written, StringComparison.Ordinal);
-        Assert.True(RiffleValue.ValuesEqual(escaped, RiffleCodec.ParseOne(written)));
+        RiffleMap special = Map(
+            ("quoted", new RiffleString("\"quoted\"")),
+            ("padded", new RiffleString("  padded  ")),
+            ("tabbed", new RiffleString("a\tb")),
+            ("backslash", new RiffleString("a\\b")),
+            ("unicode", new RiffleString("a\u0085\u2028😀")));
+        string written = RiffleCodec.WriteOne(special);
+        Assert.Contains("quoted = \"\"quoted\"\"\n", written, StringComparison.Ordinal);
+        Assert.Contains("padded = \"  padded  \"\n", written, StringComparison.Ordinal);
+        Assert.Contains("tabbed = a\tb\n", written, StringComparison.Ordinal);
+        Assert.Contains("backslash = a\\b\n", written, StringComparison.Ordinal);
+        Assert.Contains("unicode = a\u0085\u2028😀\n", written, StringComparison.Ordinal);
+        Assert.True(RiffleValue.ValuesEqual(special, RiffleCodec.ParseOne(written)));
+        foreach (string bad in new[] { "a\rb", "a\ufeffb", "a\u0001b", "a\u007fb", "a\nb\rc", "a\nb\u0001c" })
+        {
+            Assert.Throws<RiffleWriteException>(() => RiffleCodec.WriteOne(Map(("k", new RiffleString(bad)))));
+        }
 
         Assert.Equal("k =\n", RiffleCodec.WriteOne(Map(("k", new RiffleString(string.Empty)))));
         Assert.Equal("l [\n    =\n]\n", RiffleCodec.WriteOne(Map(("l", new RiffleArray([new RiffleString(string.Empty)])))));
         Assert.Equal("k ~\n", RiffleCodec.WriteOne(Map(("k", new RiffleNull()))));
-        Assert.Equal("k \" a\"\n", RiffleCodec.WriteOne(Map(("k", new RiffleString(" a")))));
-        Assert.Equal("k \"\\uFEFF\"\n", RiffleCodec.WriteOne(Map(("k", new RiffleString("\uFEFF")))));
+        Assert.Equal("k = \" a\"\n", RiffleCodec.WriteOne(Map(("k", new RiffleString(" a")))));
+        Assert.Equal("k = a\tb\n", RiffleCodec.WriteOne(Map(("k", new RiffleString("a\tb")))));
+        Assert.Throws<RiffleWriteException>(() => RiffleCodec.WriteOne(Map(("k", new RiffleString("\uFEFF")))));
 
         Assert.Empty(RiffleCodec.WriteOneUtf8(EmptyMap()));
         Assert.Empty(RiffleCodec.WriteOne(EmptyMap()));
@@ -592,7 +596,10 @@ public sealed class LanguageBehaviorTests
                 text # not a comment
                 ---
                 EOF
-            c "line\n\u263A\uD83D\uDE00"
+            c < EOF
+                line
+                ☺😀
+                EOF
             d [
                 = x
                 ~
@@ -623,12 +630,12 @@ public sealed class LanguageBehaviorTests
             Assert.Throws<RiffleParseException>(() => RiffleCodec.Parse("a < EOF\nbody\n")).Category);
         Assert.Equal(ParseErrorCategory.INVALID_INDENTATION,
             Assert.Throws<RiffleParseException>(() => RiffleCodec.Parse("a < EOF\n bad\n  EOF\n")).Category);
-        Assert.Equal(ParseErrorCategory.INVALID_ESCAPE,
+        Assert.Equal(ParseErrorCategory.MISSING_ENTRY_DELIMITER,
             Assert.Throws<RiffleParseException>(() => RiffleCodec.Parse("a \"\\q\"\n")).Category);
-        Assert.Equal(ParseErrorCategory.INVALID_ESCAPE,
-            Assert.Throws<RiffleParseException>(() => RiffleCodec.Parse("a \"\\uD800\"\n")).Category);
-        Assert.Equal(ParseErrorCategory.INVALID_ESCAPE,
-            Assert.Throws<RiffleParseException>(() => RiffleCodec.Parse("a \"\\u0000\"\n")).Category);
+        Assert.Equal(ParseErrorCategory.INVALID_CHARACTER,
+            Assert.Throws<RiffleParseException>(() => RiffleCodec.Parse("a = a\u0001b\n")).Category);
+        Assert.Equal(ParseErrorCategory.INVALID_VALUE,
+            Assert.Throws<RiffleParseException>(() => RiffleCodec.Parse("a [\n    \"hello\"\n]\n")).Category);
         Assert.Equal(ParseErrorCategory.INVALID_KEY,
             Assert.Throws<RiffleParseException>(() => RiffleCodec.Parse("bad key = x\n")).Category);
         Assert.Equal(ParseErrorCategory.MISSING_ENTRY_DELIMITER,

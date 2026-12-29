@@ -7,7 +7,7 @@ These files are shared, human-readable examples for Riffle 0.1.0. The normative 
 | File | Purpose |
 | --- | --- |
 | [`service.riffle`](service.riffle) / [`service.schema.riffle`](service.schema.riffle) | The canonical schema/data pair of `SCHEMA_SPEC.md` §2; `service.riffle` intentionally demonstrates the six validation problems listed there |
-| [`language-syntax.riffle`](language-syntax.riffle) | Complete language syntax reference: comments, every string form and escape, keys, maps, arrays, null, collections, heredocs, and multi-document streams |
+| [`language-syntax.riffle`](language-syntax.riffle) | Complete language syntax reference: comments, single-line text and paired quotation marks, keys, maps, arrays, null, collections, heredocs, and multi-document streams |
 | [`schema-syntax.schema.riffle`](schema-syntax.schema.riffle) | Complete schema syntax reference: every top-level key, node type, constraint keyword, rule, union, reference, and member keyword |
 | [`schema-syntax.riffle`](schema-syntax.riffle) | Valid data document for `schema-syntax.schema.riffle`; exercises each `kindUnion` alternative, the tagged union, recursive references, rules, and unique constraints |
 | [`multi-document.riffle`](multi-document.riffle) | A stream of two independent documents separated by `---` |
@@ -16,11 +16,12 @@ These files are shared, human-readable examples for Riffle 0.1.0. The normative 
 
 `language-syntax.riffle` includes:
 
-- all six value introducers (`=`, `"`, `~`, `{`, `[`, `<`) as named entries and as array elements
+- all five value introducers (`=`, `~`, `{`, `[`, `<`) as named entries and as array elements
 - line comments, nested block comments, and blank lines
-- literal text that begins with or holds quotation marks, backslashes, braces, brackets, `#`,
+- single-line text that begins with or holds quotation marks, backslashes, braces, brackets, `#`,
   `~`, `<`, retired operator spellings, JSON, regular expressions, and shell commands
-- explicit escaped strings, including every supported escape and `\uXXXX` surrogate pairs
+- paired outer quotation marks, quote runs of one to three marks, unmatched boundary quotes,
+  preserved boundary spaces, and literal tabs
 - all key alphabet forms and space or tab separators of any width
 - empty, nested, commented, and freely indented maps and arrays
 - heredocs with spaced, custom, case-sensitive, and digit-containing delimiters, indentation

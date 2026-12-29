@@ -2,9 +2,8 @@
 # This document shows every valid construct defined by LANGUAGE_SPEC.md.
 # It is a normal Riffle document: it parses and round-trips through the writer.
 #
-# Every value starts with one of six introducers:
-#   =   literal text          key = text      array: = text
-#   "   explicit escaped text  key "text"      array: "text"
+# Every value starts with one of five introducers:
+#   =   single-line text      key = text      array: = text
 #   ~   explicit null         key ~           array: ~
 #   {   map block             key {           array: {
 #   [   array block           key [           array: [
@@ -26,7 +25,7 @@ key : value
 key =~
 #/
 
-# ---- Literal text: everything after "= " is data ----
+# ---- Single-line text: everything after "= " is data ----
 
 empty =
 literalNull = null
@@ -59,36 +58,30 @@ literalCommentClose = #/
 literalBlockCommentText = /* text */
 literalApostrophe = 'single quotes stay part of the text'
 literalInteriorQuotes = He said "hello" to me
-literalQuoted = "quotation marks are part of this value"
+literalQuoted = ""quotation marks are part of this value""
+literalPairedQuotation = "paired quotation marks are delimiters"
+literalPadded = "  leading and trailing spaces are preserved  "
+literalEmptyQuoted = ""
 literalOneQuote = "
-literalTwoQuotes = ""
+literalTwoQuotes = """"
+literalThreeQuotes = """""
 literalLeadingQuote = "unterminated is fine here
+literalTrailingQuote = unmatched quote"
 literalJson = {"name": "gateway", "port": 8080}
 literalShell = echo "$HOME" | grep -v '#'
 literalNonAsciiSpace =  a no-break space is data, not a separator 
 literalUnicode = café ☺ 😀
 
-# ---- Explicit escaped strings and every escape ----
+# ---- Paired outer quotation marks, tabs, and literal backslashes ----
 
-escapedPlain "an escaped string with no escapes"
-escapedEmpty ""
-escapedPadded "  leading and trailing spaces  "
-escapedQuote "\""
-escapedQuotes "He said \"hello\""
-escapedBackslash "\\"
-escapedEndsWithBackslash "C:\\temp\\"
-escapedNewline "first\nsecond"
-escapedCarriageReturn "a\rb"
-escapedTab "a\tb"
-escapedBackspace "a\bb"
-escapedFormFeed "a\fb"
-escapedUnicodeBmp "caf\u00e9"
-escapedUnicodeAstral "\uD83D\uDE00"
-escapedBom "\uFEFF"
-escapedControl "\u0001"
-escapedAll "quote:\" backslash:\\ lf:\n cr:\r tab:\t bs:\b ff:\f u:\u0041"
-escapedHash "# not a comment"
-escapedLooksStructural "{ [ ~ < ="
+# One pair of outer quotation marks is removed when both ends are quotes.
+plainEqualsQuoted = "text with delimiters"
+textWithQuotationMarks = ""text with its own quotation marks""
+tabInside = first	second
+tabBoundaries = "	tab at both boundaries	"
+tabOnly = "	"
+escapeLooking = \n \r \t \b \f \u0041 \" \\ \/
+quotedColonJson = "{"name": "gateway", "port": 8080}"
 
 # ---- Keys and separators ----
 
@@ -99,11 +92,11 @@ underscored_key = value
 _leading = value
 v2 = value
 1 = a numeric-looking key is still a string
-# A key cannot be quoted: "quoted.key" = value is INVALID_KEY, because the
-# quotation mark is a value introducer and leaves the key empty.
+# A key cannot be quoted: "quoted.key" = value is INVALID_KEY, because
+# quotation marks are not in the key alphabet.
 tabbed	=	tab before and after the introducer
 spacedNull    ~
-spacedEscaped    "several spaces before the introducer"
+spacedPaired    =    "several spaces around the introducer"
 spacedLiteral =     several spaces after the equals sign
 
 # ---- Explicit null ----
@@ -153,8 +146,9 @@ commentedArray [
 mixedArray [
     = literal text
     =
-    "  escaped text  "
-    ""
+    = "  padded element text  "
+    = ""quoted element text""
+    = "
     ~
     = null
     = ~
@@ -162,7 +156,7 @@ mixedArray [
     = []
     = }
     = ]
-    = "quoted literal"
+    = ""quoted literal""
     = =< EOF
     = <html>
     = #hash text

@@ -33,9 +33,9 @@ fn has_control(text: &str, allow_tab: bool, allow_lf: bool) -> bool {
     false
 }
 
-/// Whether text is written in the canonical literal form `= text` (spec §11.2).
+/// Whether text is written in the canonical bare form `= text` (spec §11.2).
 pub fn is_bare(text: &str) -> bool {
-    if text.is_empty() {
+    if text.is_empty() || text.contains('\n') {
         return false;
     }
     let bytes = text.as_bytes();
@@ -46,7 +46,10 @@ pub fn is_bare(text: &str) -> bool {
     if last == ' ' || last == '\t' {
         return false;
     }
-    if text.contains('\u{FEFF}') || has_control(text, false, false) {
+    if bytes.len() >= 2 && bytes[0] == b'"' && bytes[bytes.len() - 1] == b'"' {
+        return false;
+    }
+    if text.contains('\u{FEFF}') || has_control(text, true, false) {
         return false;
     }
     true
@@ -57,31 +60,6 @@ fn heredoc_ok(text: &str) -> bool {
         return false;
     }
     !has_control(text, true, true)
-}
-
-fn quote_text(text: &str) -> String {
-    let mut out = String::from("\"");
-    for ch in text.chars() {
-        let cp = ch as u32;
-        match ch {
-            '\\' => out.push_str("\\\\"),
-            '"' => out.push_str("\\\""),
-            '\n' => out.push_str("\\n"),
-            '\r' => out.push_str("\\r"),
-            '\t' => out.push_str("\\t"),
-            '\u{0008}' => out.push_str("\\b"),
-            '\u{000C}' => out.push_str("\\f"),
-            _ => {
-                if cp < 0x20 || cp == 0x7F || cp == 0xFEFF {
-                    out.push_str(&format!("\\u{:04X}", cp));
-                } else {
-                    out.push(ch);
-                }
-            }
-        }
-    }
-    out.push('"');
-    out
 }
 
 fn render_heredoc(text: &str, level: usize) -> String {
@@ -119,18 +97,44 @@ fn render_heredoc(text: &str, level: usize) -> String {
     out
 }
 
-/// Renders a string value written at nesting level, including its value introducer.
-pub fn render_string(text: &str, level: usize) -> String {
-    if text.is_empty() {
-        return "=".to_string();
+fn single_line_ok(text: &str) -> bool {
+    if text.contains('\n') || text.contains('\r') || text.contains('\u{FEFF}') {
+        return false;
     }
-    if is_bare(text) {
-        return format!("= {}", text);
+    !has_control(text, true, false)
+}
+
+fn needs_quotes(text: &str) -> bool {
+    let bytes = text.as_bytes();
+    if bytes[0] == b' ' || bytes[0] == b'\t' {
+        return true;
+    }
+    let last = text.chars().last().unwrap();
+    if last == ' ' || last == '\t' {
+        return true;
+    }
+    bytes.len() >= 2 && bytes[0] == b'"' && bytes[bytes.len() - 1] == b'"'
+}
+
+/// Renders a string value written at nesting level, including its value introducer.
+pub fn render_string(text: &str, level: usize) -> Result<String, WriteError> {
+    check_text(text, "string")?;
+    if text.is_empty() {
+        return Ok("=".to_string());
     }
     if heredoc_ok(text) {
-        return render_heredoc(text, level);
+        return Ok(render_heredoc(text, level));
     }
-    quote_text(text)
+    if !single_line_ok(text) {
+        return Err(write_error(
+            "INVALID_TREE",
+            "a string holds a character that cannot be represented in Riffle 0.1.0",
+        ));
+    }
+    if needs_quotes(text) {
+        return Ok(format!("= \"{}\"", text));
+    }
+    Ok(format!("= {}", text))
 }
 
 enum WriteFrame {
@@ -268,7 +272,7 @@ fn write_value(
         NodeKind::Str(text) => {
             check_text(text, "string")?;
             out.push_str(prefix);
-            out.push_str(&render_string(text, level));
+            out.push_str(&render_string(text, level)?);
             out.push('\n');
         }
         NodeKind::Map(_) => {

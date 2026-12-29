@@ -81,10 +81,10 @@ class ParserTest {
     }
 
     @Test
-    void markersInsideQuotesAreText() {
-        assertThat(value("k \"a # b\"").asString()).isEqualTo("a # b");
-        assertThat(value("k \"a // b\"").asString()).isEqualTo("a // b");
-        assertThat(value("k \"a \\\" # b\"").asString()).isEqualTo("a \" # b");
+    void markersInsidePairedQuotesRemainText() {
+        assertThat(value("k = \"a # b\"").asString()).isEqualTo("a # b");
+        assertThat(value("k = \"a // b\"").asString()).isEqualTo("a // b");
+        assertThat(value("k = \"a \" # b\"").asString()).isEqualTo("a \" # b");
     }
 
     @Test
@@ -101,7 +101,7 @@ class ParserTest {
         assertThatThrownBy(() -> Riffle.parseOne("b \"x\" # note"))
                 .isInstanceOfSatisfying(
                         RiffleParseException.class,
-                        e -> assertThat(e.category()).isEqualTo(RiffleError.TRAILING_TOKENS));
+                        e -> assertThat(e.category()).isEqualTo(RiffleError.MISSING_ENTRY_DELIMITER));
         assertThatThrownBy(() -> Riffle.parseOne("c [\n    = 2\n] # close"))
                 .isInstanceOfSatisfying(
                         RiffleParseException.class,
@@ -120,7 +120,7 @@ class ParserTest {
                 # one
                 a = 1
                 # note
-                b "x"
+                b = "x"
                 # open
                 c [
                     # element
@@ -188,30 +188,32 @@ class ParserTest {
         assertThat(value("k = {").asString()).isEqualTo("{");
         assertThat(value("k = }").asString()).isEqualTo("}");
         assertThat(value("k = #x").asString()).isEqualTo("#x");
-        assertThat(value("k \"@scope/name\"").asString()).isEqualTo("@scope/name");
+        assertThat(value("k = \"@scope/name\"").asString()).isEqualTo("@scope/name");
         assertThat(value("k = user@example.com").asString()).isEqualTo("user@example.com");
     }
 
     @Test
-    void quotedStringsSupportJsonEscapes() {
+    void pairedQuotesAndBackslashesAreLiteralText() {
         RiffleObject root = map("""
-                quote "a\\"b"
-                backslash "a\\\\b"
-                newline "a\\nb"
-                tab "a\\tb"
-                backspace "a\\bb"
-                formfeed "a\\fb"
-                unicode "caf\\u00e9"
-                emoji "\\uD83D\\uDCA1"
+                quote = ""hello""
+                backslash = a\\b
+                quotedBackslash = "a\\b"
+                tab = a\tb
+                quotedTab = "\ttab\t"
+                unicode = café
+                emoji = 💡
+                paired = "hello"
+                unquoted = "say "hello""
                 """);
-        assertThat(root.get("quote").asString()).isEqualTo("a\"b");
+        assertThat(root.get("quote").asString()).isEqualTo("\"hello\"");
         assertThat(root.get("backslash").asString()).isEqualTo("a\\b");
-        assertThat(root.get("newline").asString()).isEqualTo("a\nb");
+        assertThat(root.get("quotedBackslash").asString()).isEqualTo("a\\b");
         assertThat(root.get("tab").asString()).isEqualTo("a\tb");
-        assertThat(root.get("backspace").asString()).isEqualTo("a\b" + "b");
-        assertThat(root.get("formfeed").asString()).isEqualTo("a\f" + "b");
+        assertThat(root.get("quotedTab").asString()).isEqualTo("\ttab\t");
         assertThat(root.get("unicode").asString()).isEqualTo("café");
         assertThat(root.get("emoji").asString()).isEqualTo("💡");
+        assertThat(root.get("paired").asString()).isEqualTo("hello");
+        assertThat(root.get("unquoted").asString()).isEqualTo("say \"hello\"");
     }
 
     @Test
@@ -394,8 +396,8 @@ class ParserTest {
                     = name : value
                     = server {
                     = items []
+                    = ""{}""
                     = "{}"
-                    "{}"
                     {
                     }
                 ]

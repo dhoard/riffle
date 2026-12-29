@@ -1,0 +1,18 @@
+backslash = \
+doubleBackslash = \\
+endsBackslash = hello\
+escapedLooking = \n \r \t \b \f \u0041 \" \\ \/
+quotedBackslash = "\n"
+quotedBackslashPair = "\\"
+quotedSlashQuote = "a\"b"
+literalQuoteAround = ""hello""
+mixed = ""a"b""
+port = 8080
+quotedPort = "8080"
+literalQuotePort = ""8080""
+list [
+    = \
+    = "a\"b"
+    = ""hello""
+    = \t
+]

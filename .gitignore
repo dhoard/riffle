@@ -24,6 +24,7 @@ implementations/python/*.egg-info/
 # Go
 implementations/go/coverage.out
 implementations/go/*.test
+implementations/go/.diffharness/
 
 # Rust
 implementations/rust/target/

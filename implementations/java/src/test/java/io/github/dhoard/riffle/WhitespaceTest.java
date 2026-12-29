@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
  * Leading and trailing horizontal whitespace on a line has no syntactic significance outside a raw
  * block (LANGUAGE_SPEC.md §4.3), and the two combine freely. {@link IndentationTest} covers leading
  * whitespace on its own, including randomized reindentation; this class covers both ends together,
- * and the heredoc, the one line kind whose trailing whitespace is data (§5.3).
+ * and the heredoc, the one line kind whose trailing whitespace is data (§5.2).
  */
 class WhitespaceTest {
 
@@ -22,7 +22,7 @@ class WhitespaceTest {
             # a line comment
             empty =
             bare = text
-            padded "  padded  "
+            padded = "  padded  "
             emptyMap {
             }
             emptyArray [
@@ -74,7 +74,8 @@ class WhitespaceTest {
 
     @Test
     void onlyWhitespaceInsideTheValueIsKept() {
-        RiffleObject root = Riffle.parseOne("\t a = \t interior  spaces \t \n\t b \t \"  padded  \" \t \n\t c = \t \n");
+        RiffleObject root =
+                Riffle.parseOne("\t a = \t interior  spaces \t \n\t b = \t \"  padded  \" \t \n\t c = \t \n");
 
         assertThat(root.get("a").asString()).isEqualTo("interior  spaces");
         assertThat(root.get("b").asString()).isEqualTo("  padded  ");

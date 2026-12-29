@@ -1,17 +1,17 @@
-"""Value introducers: source locations, literal-versus-escaped forms, and a seeded round trip."""
+"""Value introducers: source locations, single-line text forms, and a seeded round trip."""
 
 import random
 
 import pytest
 
-from riffle import Arr, Map, Null, RiffleParseError, Str, get, parse_one as parse, semantic_equal, write_one as write
+from riffle import Arr, Map, Null, RiffleParseError, RiffleWriteError, Str, get, parse_one as parse, semantic_equal, write_one as write
 
 
 def test_value_locations_follow_the_introducer():
     doc = parse(
         "lit =   text\n"
         "empty =\n"
-        "esc \"x\"\n"
+        "esc = \"x\"\n"
         "nil ~\n"
         "m {\n"
         "}\n"
@@ -24,7 +24,7 @@ def test_value_locations_follow_the_introducer():
     )
     assert (doc.entries["lit"].line, doc.entries["lit"].column) == (1, 9)
     assert (doc.entries["empty"].line, doc.entries["empty"].column) == (2, 8)
-    assert (doc.entries["esc"].line, doc.entries["esc"].column) == (3, 5)
+    assert (doc.entries["esc"].line, doc.entries["esc"].column) == (3, 7)
     assert (doc.entries["nil"].line, doc.entries["nil"].column) == (4, 5)
     assert (doc.entries["m"].line, doc.entries["m"].column) == (5, 3)
     assert (doc.entries["a"].line, doc.entries["a"].column) == (7, 3)
@@ -33,39 +33,37 @@ def test_value_locations_follow_the_introducer():
     assert (doc.entries["h"].line, doc.entries["h"].column) == (10, 3)
 
 
-def test_literal_and_escaped_forms_decode_to_the_same_string():
-    doc = parse('a = hello\nb "hello"\nc = "hello"\nd "\\"hello\\""\n')
+def test_bare_and_paired_forms_decode_to_the_same_string():
+    doc = parse('a = hello\nb = "hello"\nc < EOF\n    hello\n    EOF\nd = ""hello""\ne = "hello\nf = hello"\n')
     assert semantic_equal(doc.entries["a"], doc.entries["b"])
-    assert semantic_equal(doc.entries["c"], doc.entries["d"])
-    assert get(doc, "/c").text == '"hello"'
+    assert semantic_equal(doc.entries["a"], doc.entries["c"])
+    assert doc.entries["d"].text == '"hello"'
+    assert doc.entries["e"].text == '"hello'
+    assert doc.entries["f"].text == 'hello"'
+    backslashes = parse('b = \\n\\t\\u0041\nq = "\\n"')
+    assert backslashes.entries["b"].text == "\\n\\t\\u0041"
+    assert backslashes.entries["q"].text == "\\n"
+    for line in ("e = a\x01b\n", "e = a\ufeffb\n"):
+        with pytest.raises(RiffleParseError) as exc:
+            parse(line)
+        assert exc.value.category == "INVALID_CHARACTER"
 
 
-@pytest.mark.parametrize(
-    "text,category",
-    [
-        ("k \"abc\\\\\\\"", "UNTERMINATED_STRING"),
-        ("k \"abc\\\\\"", None),
-        ("k \"\\\\\\\\\"", None),
-        ("k \"a\\\"b\" x", "TRAILING_TOKENS"),
-        ("k \"\\q", "UNTERMINATED_STRING"),
-        ("k \"\\q\"", "INVALID_ESCAPE"),
-    ],
-)
-def test_backslash_runs_decide_the_closing_quote(text, category):
-    if category is None:
-        parse(text)
-        return
-    with pytest.raises(RiffleParseError) as exc:
-        parse(text)
-    assert exc.value.category == category
+def test_paired_quotes_and_literal_backslashes():
+    assert parse('k = "abc\\"').entries["k"].text == "abc\\"
+    assert parse('k = "a\\\\"').entries["k"].text == "a\\\\"
+    assert parse('k = "a\\"b"').entries["k"].text == 'a\\"b'
+    assert parse('k = """').entries["k"].text == '"'
+    assert parse('k = """"').entries["k"].text == '""'
+    assert parse('k = "a" trailing').entries["k"].text == '"a" trailing'
+    for text in ('k "a\\"', 'k "a\\"b" x'):
+        with pytest.raises(RiffleParseError) as exc:
+            parse(text)
+        assert exc.value.category == "MISSING_ENTRY_DELIMITER"
 
 
 _ALPHABET = list(' \t"\\=~{}[]<>#/,:;\'`$@!?*+-_.') + list("abcXYZ019") + [
     "\n",
-    "\r",
-    "\x01",
-    "\x7f",
-    "\ufeff",
     "\u00a0",
     "\u0085",
     "\u2028",
@@ -97,3 +95,9 @@ def test_seeded_round_trip_of_punctuation_heavy_trees():
         reparsed = parse(out)
         assert semantic_equal(reparsed, tree), out
         assert write(reparsed) == out
+
+
+def test_writer_refuses_unrepresentable_strings():
+    for text in ("a\rb", "a\x01b", "a\x7fb", "a\ufeffb", "a\nb\rc", "a\nb\x01c"):
+        with pytest.raises(RiffleWriteError):
+            write(Map.from_pairs([("k", Str(text))]))

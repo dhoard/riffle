@@ -8,7 +8,6 @@ export type ParseErrorCategory =
     | "INVALID_UTF8"
     | "INVALID_LINE_ENDING"
     | "INVALID_CHARACTER"
-    | "INVALID_ESCAPE"
     | "UNTERMINATED_STRING"
     | "INVALID_INDENTATION"
     | "INVALID_KEY"

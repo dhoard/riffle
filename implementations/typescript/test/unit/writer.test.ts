@@ -29,21 +29,22 @@ test("§11.2 canonical string spellings", () => {
     const table: [string, string][] = [
         ["", "value ="],
         ["hello", "value = hello"],
-        ['"hello"', 'value = "hello"'],
+        ['"hello"', 'value = ""hello""'],
         ['"', 'value = "'],
-        ['""', 'value = ""'],
+        ['""', 'value = """"'],
+        ['"""', 'value = """""'],
         ["null", "value = null"],
         ["~", "value = ~"],
         ["[", "value = ["],
         ["\\n", "value = \\n"],
-        ["  hello  ", 'value "  hello  "'],
-        ["a\tb", 'value "a\\tb"'],
-        [' "', 'value " \\""'],
-        ["a\rb", 'value "a\\rb"'],
-        ["﻿", 'value "\\uFEFF"'],
-        ["a\u0001\u001f\u007fz", 'value "a\\u0001\\u001F\\u007Fz"'],
-        ["\b\f", 'value "\\b\\f"'],
-        ["a\u0085 😀", "value = a\u0085 😀"],
+        ["  hello  ", 'value = "  hello  "'],
+        ["a\tb", "value = a\tb"],
+        ["\ttab\t", 'value = "\ttab\t"'],
+        [' "', 'value = " ""'],
+        ['"hello', 'value = "hello'],
+        ['hello"', 'value = hello"'],
+        ["a\u0085\u2028😀", "value = a\u0085\u2028😀"],
+        ["\u00a0x\u3000", "value = \u00a0x\u3000"],
         ["#x", "value = #x"],
         ["/# x", "value = /# x"],
         ["{}", "value = {}"],
@@ -54,7 +55,7 @@ test("§11.2 canonical string spellings", () => {
         assert.equal(writeOne(map(["value", s(text)])), line + "\n", JSON.stringify(text));
         assert.equal(parseOne(line).get("/value").asString(), text);
     }
-    assert.equal(writeOne(map(["a", arr(s(""), s("x"), s(" y"), new RiffleNull())])), 'a [\n    =\n    = x\n    " y"\n    ~\n]\n');
+    assert.equal(writeOne(map(["a", arr(s(""), s("x"), s(" y"), new RiffleNull())])), 'a [\n    =\n    = x\n    = " y"\n    ~\n]\n');
 });
 
 test("heredocs, delimiter collision, and multiline fallbacks", () => {
@@ -64,9 +65,9 @@ test("heredocs, delimiter collision, and multiline fallbacks", () => {
     assert.equal(writeOne(map(["k", s("  EOF  \nEOF1\n\tEOF2\nEOF01\nEOF3x")])), "k < EOF3\n      EOF  \n    EOF1\n    \tEOF2\n    EOF01\n    EOF3x\n    EOF3\n");
     assert.equal(writeOne(map(["k", s("a\n  \nb")])), "k < EOF\n    a\n      \n    b\n    EOF\n");
     assert.equal(writeOne(map(["k", s("a\tb\nc")])), "k < EOF\n    a\tb\n    c\n    EOF\n");
-    assert.equal(writeOne(map(["k", s("a\r\nb")])), 'k "a\\r\\nb"\n');
-    assert.equal(writeOne(map(["k", s("a\nb﻿")])), 'k "a\\nb\\uFEFF"\n');
-    assert.equal(writeOne(map(["k", s("a\n\u0001")])), 'k "a\\n\\u0001"\n');
+    for (const bad of ["a\r\nb", "a\nb\ufeff", "a\n\u0001"]) {
+        assert.throws(() => writeOne(map(["k", s(bad)])), RiffleWriteError);
+    }
     assert.equal(writeOne(map(["k", arr(s("x\ny"))])), "k [\n    < EOF\n        x\n        y\n        EOF\n]\n");
     // Many colliding lines still pick the first free delimiter in one pass.
     const lines = ["EOF", ...Array.from({ length: 500 }, (_, i) => `EOF${i + 1}`)];
@@ -104,6 +105,12 @@ test("the writer refuses trees no document can hold", () => {
         map(["k", s("a\u0000b")]),
         map(["k", s("\ud800")]),
         map(["k", s("x\udc00")]),
+        map(["k", s("a\rb")]),
+        map(["k", s("a\ufeffb")]),
+        map(["k", s("a\u0001b")]),
+        map(["k", s("a\u007fb")]),
+        map(["k", s("a\nb\rc")]),
+        map(["k", s("a\nb\u0001c")]),
         map(["k", arr(map(["é", s("x")]))]),
         arr(s("x")) as unknown as RiffleMap,
         s("x") as unknown as RiffleMap,
@@ -160,7 +167,7 @@ test("semantic equality ignores map order and metadata but not array order", () 
     assert.equal(map(["a", s("1")]).equals(map(["a", s("1")], ["b", s("2")])), false);
     assert.equal(map(["a", s("1")]).equals(map(["b", s("1")])), false);
     assert.equal(map().equals(arr()), false);
-    assert.equal(parseOne("a = x").get("/a").equals(parseOne('a "x"').get("/a")), true);
+    assert.equal(parseOne("a = x").get("/a").equals(parseOne('a = "x"').get("/a")), true);
 });
 
 test("value constructors validate their inputs", () => {
@@ -182,7 +189,7 @@ test("value constructors validate their inputs", () => {
 
 /** Builds a random tree of punctuation-heavy strings, nulls, maps, and arrays. */
 function randomTree(random: () => number, depth: number): RiffleValue {
-    const alphabet = ['"', "\\", "#", "/#", "#/", "{", "}", "[", "]", "~", "<", "=", "@", " ", "\t", "\n", "\r", "a", "é", "😀", "﻿", "\u0001", "EOF", "---", " "];
+    const alphabet = ['"', "\\", "#", "/#", "#/", "{", "}", "[", "]", "~", "<", "=", "@", " ", "\t", "\n", "a", "é", "😀", "\u00a0", "\u0085", "\u2028", "EOF", "---"];
     const choice = random();
     if (depth > 4 || choice < 0.45) {
         let text = "";

@@ -8,11 +8,11 @@ import (
 )
 
 func TestValueLocationsFollowTheIntroducer(t *testing.T) {
-	doc := mustParseOne(t, "lit =   text\nempty =\nesc \"x\"\nnil ~\nm {\n}\na [\n    ~\n]\nh < EOF\n    body\n    EOF\n")
+	doc := mustParseOne(t, "lit =   text\nempty =\nesc = \"x\"\nnil ~\nm {\n}\na [\n    ~\n]\nh < EOF\n    body\n    EOF\n")
 	for path, want := range map[string][2]int{
 		"/lit":   {1, 9},
 		"/empty": {2, 8},
-		"/esc":   {3, 5},
+		"/esc":   {3, 7},
 		"/nil":   {4, 5},
 		"/m":     {5, 3},
 		"/a":     {7, 3},
@@ -26,31 +26,38 @@ func TestValueLocationsFollowTheIntroducer(t *testing.T) {
 	}
 }
 
-func TestLiteralAndEscapedFormsDecodeToTheSameString(t *testing.T) {
-	doc := mustParseOne(t, "a = hello\nb \"hello\"\nc = \"hello\"\nd \"\\\"hello\\\"\"\n")
+func TestBareAndQuotedSingleLineForms(t *testing.T) {
+	doc := mustParseOne(t, "a = hello\nb = \"hello\"\nc = \"\"hello\"\"\nd = hello\"\ne = \"hello\n")
 	if !SemanticEqual(mustGet(t, doc, "/a"), mustGet(t, doc, "/b")) {
-		t.Fatal("literal and escaped hello differ")
+		t.Fatal("bare and paired hello differ")
 	}
-	if got := mustString(t, doc, "/c"); got != `"hello"` || got != mustString(t, doc, "/d") {
-		t.Fatalf("quoted literal %q", got)
+	if got := mustString(t, doc, "/c"); got != `"hello"` {
+		t.Fatalf("literal quotes %q", got)
+	}
+	if got := mustString(t, doc, "/d"); got != `hello"` {
+		t.Fatalf("trailing quote %q", got)
+	}
+	if got := mustString(t, doc, "/e"); got != `"hello` {
+		t.Fatalf("leading quote %q", got)
 	}
 }
 
-func TestBackslashRunsDecideTheClosingQuote(t *testing.T) {
-	expectParseError(t, []byte(`k "abc\\\"`), "UNTERMINATED_STRING", 1)
-	expectParseError(t, []byte(`k "a\"b" x`), "TRAILING_TOKENS", 1)
-	expectParseError(t, []byte(`k "\q`), "UNTERMINATED_STRING", 1)
-	expectParseError(t, []byte(`k "\q"`), "INVALID_ESCAPE", 1)
-	if got := mustString(t, mustParseOne(t, `k "abc\\"`), "/k"); got != `abc\` {
-		t.Fatalf("even run %q", got)
+func TestPairedQuotesAndLiteralBackslashes(t *testing.T) {
+	expectParseError(t, []byte(`k "abc\"`), "MISSING_ENTRY_DELIMITER", 1)
+	expectParseError(t, []byte(`k "a\"b" x`), "MISSING_ENTRY_DELIMITER", 1)
+	if got := mustString(t, mustParseOne(t, `k = "abc\"`), "/k"); got != `abc\` {
+		t.Fatalf("backslash at end %q", got)
 	}
-	if got := mustString(t, mustParseOne(t, `k "\\\\"`), "/k"); got != `\\` {
+	if got := mustString(t, mustParseOne(t, `k = "a\"b"`), "/k"); got != `a\"b` {
+		t.Fatalf("interior backslash quote %q", got)
+	}
+	if got := mustString(t, mustParseOne(t, `k = "\\"`), "/k"); got != `\\` {
 		t.Fatalf("two backslashes %q", got)
 	}
 }
 
 var roundTripAlphabet = append(strings.Split(" \t\"\\=~{}[]<>#/,:;'`$@!?*+-_.abcXYZ019", ""),
-	"\n", "\r", "\x01", "\x7f", "\ufeff", "\u00a0", "\u0085", "\u2028", "\u00e9", "\U0001F600")
+	"\n", "\u00a0", "\u0085", "\u2028", "\u00e9", "\U0001F600")
 
 func randomText(rng *rand.Rand) string {
 	var b strings.Builder
@@ -103,6 +110,18 @@ func TestSeededRoundTripOfPunctuationHeavyTrees(t *testing.T) {
 		again, err := WriteOne(reparsed)
 		if err != nil || string(again) != string(out) {
 			t.Fatalf("case %d: not byte-idempotent", i)
+		}
+	}
+}
+
+func TestWriterRefusesUnrepresentableStrings(t *testing.T) {
+	for _, text := range []string{"a\rb", "a\x01b", "a\x7fb", "a\ufeffb", "a\nb\rc", "a\nb\x01c"} {
+		tree, err := NewMap(Entry{"k", NewString(text)})
+		if err != nil {
+			continue
+		}
+		if out, err := WriteOne(tree); err == nil {
+			t.Fatalf("unrepresentable string %q was written as %q", text, out)
 		}
 	}
 }

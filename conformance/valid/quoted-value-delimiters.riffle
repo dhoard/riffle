@@ -1,6 +1,13 @@
 inner = a"b
-four = ""
-five = """
-quoteOnly = "
+q1 = "
+q2 = """"
+q3 = """""
+q4 = """"""
+q5 = """""""
+q6 = """"""""
+q7 = """""""""
+q8 = """"""""""
+unmatchedStart = "hello
+unmatchedEnd = hello"
+paddedQuote = "  a  "
 quotedHash = #
-spaced "  a  "   

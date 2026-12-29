@@ -35,18 +35,15 @@ definition can be edited in place.
 The definition follows the specification rather than a generic
 key/value grammar, so these cases behave as the language defines them:
 
-- Every value starts with one of six introducers, and one shared value context
-  handles map entries and array elements alike: `=` literal text, `"` an
-  explicit escaped string, `~` explicit null, `{` and `[` block collections,
-  and `<` a literal heredoc.
-- Text after `= ` is literal to the end of the line. Quotation marks, braces,
-  `#`, `~`, `<`, and backslashes there are `string.unquoted.riffle`, never
-  structure, escapes, or comments: `key = "hello"`, `key = {}`, and
-  `url = https://example.org/a#fragment` are all literal text.
-- An escaped string ends at its first unescaped `"`. Supported escapes
-  (`\" \\ \n \r \t \b \f` and `\uXXXX`, with surrogate pairs) are highlighted
-  individually; other escapes and isolated surrogate escapes are invalid, and
-  any text after the closing quote is `invalid.illegal.trailing-tokens.riffle`.
+- Every value starts with one of five introducers, and one shared value context
+  handles map entries and array elements alike: `=` single-line text, `~`
+  explicit null, `{` and `[` block collections, and `<` a literal heredoc.
+- Text after `= ` is single-line text to the end of the line. Quotation marks,
+  braces, `#`, `~`, `<`, and backslashes there are `string.unquoted.riffle`,
+  never structure, escapes, or comments: `key = "hello"`, `key = {}`, and
+  `url = https://example.org/a#fragment` are all single-line text. Paired outer
+  quotation marks are ordinary text to this lexical pass, not a separate string
+  scope, and there is no backslash escape highlighting.
 - Comments occupy whole lines. `#` is a comment only as the first
   non-whitespace character of a line; `//` is never a comment marker. A line
   holding `/#` opens a block comment region and a line holding only `#/`
@@ -63,8 +60,12 @@ key/value grammar, so these cases behave as the language defines them:
   operators `=~`, `={`, `=[`, and `=<`, and any `=` without a following space
   (`invalid.illegal.missing-separator.riffle`); a key written against its
   introducer (`key{`); a heredoc opener without a space or a valid delimiter
-  (`<EOF`, `<< EOF`); a line that starts with an introducer and so has no key,
-  including a quoted key (`invalid.illegal.missing-key.riffle`); old colon
+  (`<EOF`, `<< EOF`); a line that starts with introducer and so has no key
+  (`invalid.illegal.missing-key.riffle`); a key span with characters outside
+  the key alphabet, including a quoted key (`invalid.illegal.invalid-key.riffle`);
+  a retired standalone quote form such as `key "text"`
+  (`invalid.illegal.missing-entry-delimiter.riffle`) or array `"text"`
+  (`invalid.illegal.invalid-value.riffle`); old colon
   entries (`invalid.illegal.legacy-colon.riffle`); an array element without an
   introducer (`invalid.illegal.invalid-value.riffle`); and a map line with no
   introducer (`invalid.illegal.missing-entry-delimiter.riffle`).
@@ -77,10 +78,7 @@ The root scope is `source.riffle`. Theme authors can rely on:
 | --- | --- |
 | key | `entity.name.tag.riffle` |
 | `=` | `keyword.operator.assignment.riffle` |
-| literal text after `= ` | `string.unquoted.riffle` |
-| escaped string | `string.quoted.double.riffle` |
-| escaped-string quotes | `punctuation.definition.string.begin` / `.end.riffle` |
-| string escape | `constant.character.escape.riffle` |
+| single-line text after `= ` | `string.unquoted.riffle` |
 | `~` explicit null | `constant.language.null.riffle` |
 | `{` `}` | `punctuation.section.mapping.begin` / `.end.riffle` |
 | `[` `]` | `punctuation.section.array.begin` / `.end.riffle` |
@@ -99,8 +97,6 @@ reported, because they are semantic or runtime errors:
 - duplicate keys, the nesting limit, and heredoc indentation errors;
 - malformed UTF-8, a lone carriage return, and a BOM inside the document (the
   editor normalizes line endings and strips the BOM before highlighting);
-- an unterminated escaped string: the string simply ends with its line,
-  matching how other Sublime syntaxes report unterminated strings;
 - an unterminated heredoc: its content continues to the end of the file;
 - the exact key of an invalid entry line: a line whose key holds a space, for
   example, is marked as a whole rather than at the offending character.

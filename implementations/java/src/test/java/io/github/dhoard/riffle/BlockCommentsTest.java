@@ -154,7 +154,7 @@ class BlockCommentsTest {
                 .isInstanceOfSatisfying(
                         RiffleParseException.class,
                         e -> assertThat(e.category()).isEqualTo(RiffleError.UNCLOSED_COMMENT));
-        assertThat(Riffle.parseOne("list [\n \"/#\"\n \"#/\"\n]\n")
+        assertThat(Riffle.parseOne("list [\n = \"/#\"\n = \"#/\"\n]\n")
                         .get("list")
                         .asArray()
                         .values())
@@ -184,7 +184,7 @@ class BlockCommentsTest {
 
     @Test
     void diagnosticsAfterARegionReportSourceLines() {
-        assertThatThrownBy(() -> Riffle.parseOne("/#\nhidden : 1\n#/\nbroken \"abc\n"))
+        assertThatThrownBy(() -> Riffle.parseOne("/#\nhidden : 1\n#/\nbroken < EOF\n"))
                 .isInstanceOfSatisfying(RiffleParseException.class, e -> {
                     assertThat(e.category()).isEqualTo(RiffleError.UNTERMINATED_STRING);
                     assertThat(e.location().line()).isEqualTo(4);

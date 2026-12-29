@@ -17,7 +17,7 @@ import java.util.Objects;
  * necessarily the root of the document the value was parsed from.</p>
  *
  * <p>A key segment is written bare when it matches the document key alphabet of §6.2, and quoted
- * with the escaping of §5.2 otherwise. Only {@link #parse(String)} accepts a path; the quoted form
+ * with the diagnostic escaping of §10.1 otherwise. Only {@link #parse(String)} accepts a path; the quoted form
  * exists so a diagnostic can name a key that no conforming document could hold, such as the empty
  * key a caller passed to a direct object getter. Such a diagnostic-only path is not an
  * addressable path and does not parse.</p>

@@ -20,7 +20,7 @@ class ValueAccessTest {
                 l = 9000000000
                 d = 0.5
                 b = true
-                q "12"
+                q = "12"
                 m {
                 }
                 a [

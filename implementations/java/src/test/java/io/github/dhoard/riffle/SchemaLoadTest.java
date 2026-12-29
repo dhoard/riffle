@@ -228,7 +228,7 @@ class SchemaLoadTest {
 
     @Test
     void readsTheVersionAsTextBecauseThatIsWhatADocumentHolds() {
-        assertThatCode(() -> RiffleSchema.parse("riffleSchema \"0.1.0\"\nroot {\n    type = map\n}\n"))
+        assertThatCode(() -> RiffleSchema.parse("riffleSchema = \"0.1.0\"\nroot {\n    type = map\n}\n"))
                 .doesNotThrowAnyException();
     }
 

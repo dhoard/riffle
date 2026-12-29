@@ -19,8 +19,8 @@ class SpecConformanceTest {
             stringNull = null
             stringTilde = ~
             port = 8080
-            escapedPort "8080"
-            quotedPort = "8080"
+            escapedPort = "8080"
+            quotedPort = ""8080""
             literalAt = @scope/name
 
             # key punctuation
@@ -124,21 +124,21 @@ class SpecConformanceTest {
                 Arguments.of("x [\n    =~\n]", RiffleError.INVALID_VALUE),
                 Arguments.of("x [\n    foo\n]", RiffleError.INVALID_VALUE),
                 Arguments.of("x [\n    name = value\n]", RiffleError.INVALID_VALUE),
-                Arguments.of("x \"He said \"hi\"\"", RiffleError.TRAILING_TOKENS),
-                Arguments.of("x \"a\" \"b\"", RiffleError.TRAILING_TOKENS),
-                Arguments.of("x \"abc\\\"", RiffleError.UNTERMINATED_STRING),
+                Arguments.of("x \"He said \"hi\"\"", RiffleError.MISSING_ENTRY_DELIMITER),
+                Arguments.of("x \"a\" \"b\"", RiffleError.MISSING_ENTRY_DELIMITER),
+                Arguments.of("x \"abc\\\"", RiffleError.MISSING_ENTRY_DELIMITER),
                 Arguments.of("x ~~", RiffleError.TRAILING_TOKENS),
                 Arguments.of("k~", RiffleError.MISSING_ENTRY_DELIMITER),
                 Arguments.of("k{", RiffleError.MISSING_ENTRY_DELIMITER),
                 Arguments.of("k[", RiffleError.MISSING_ENTRY_DELIMITER),
                 Arguments.of("k< EOF", RiffleError.MISSING_ENTRY_DELIMITER),
                 Arguments.of("k\"text\"", RiffleError.MISSING_ENTRY_DELIMITER),
-                Arguments.of("\"text\"", RiffleError.INVALID_KEY),
+                Arguments.of("\"text\"", RiffleError.MISSING_ENTRY_DELIMITER),
                 Arguments.of("< EOF", RiffleError.INVALID_KEY),
                 Arguments.of("~", RiffleError.INVALID_KEY),
                 Arguments.of("x {} y = 2", RiffleError.TRAILING_TOKENS),
                 Arguments.of("x {} # comment", RiffleError.TRAILING_TOKENS),
-                Arguments.of("x \"a\" # comment", RiffleError.TRAILING_TOKENS),
+                Arguments.of("x \"a\" # comment", RiffleError.MISSING_ENTRY_DELIMITER),
                 Arguments.of("x ~ # note", RiffleError.TRAILING_TOKENS),
                 Arguments.of("x ~x", RiffleError.TRAILING_TOKENS),
                 Arguments.of("x { a = b }", RiffleError.TRAILING_TOKENS),
@@ -178,7 +178,7 @@ class SpecConformanceTest {
                 Arguments.of("foo bar", RiffleError.MISSING_ENTRY_DELIMITER),
                 Arguments.of("k", RiffleError.MISSING_ENTRY_DELIMITER),
                 Arguments.of("k value", RiffleError.MISSING_ENTRY_DELIMITER),
-                Arguments.of("k \"\"\"", RiffleError.TRAILING_TOKENS),
+                Arguments.of("k \"\"\"", RiffleError.MISSING_ENTRY_DELIMITER),
                 Arguments.of("key= value", RiffleError.MISSING_ENTRY_DELIMITER),
                 Arguments.of("key=~", RiffleError.MISSING_ENTRY_DELIMITER),
                 Arguments.of("\"key\"= value", RiffleError.INVALID_KEY),
@@ -193,14 +193,14 @@ class SpecConformanceTest {
                 Arguments.of("\"\" = a", RiffleError.INVALID_KEY),
                 Arguments.of("\".hidden\" = a", RiffleError.INVALID_KEY),
                 Arguments.of("a.b = x\n\"a.b\" = y", RiffleError.INVALID_KEY),
-                Arguments.of("x \"abc", RiffleError.UNTERMINATED_STRING),
-                Arguments.of("x \"bad\\q\"", RiffleError.INVALID_ESCAPE),
-                Arguments.of("x \"\\u0000\"", RiffleError.INVALID_ESCAPE),
+                Arguments.of("x \"abc", RiffleError.MISSING_ENTRY_DELIMITER),
+                Arguments.of("x \"bad\\q\"", RiffleError.MISSING_ENTRY_DELIMITER),
+                Arguments.of("x \"\\u0000\"", RiffleError.MISSING_ENTRY_DELIMITER),
                 Arguments.of("x {\n y = z", RiffleError.UNCLOSED_COLLECTION),
                 Arguments.of("/#\n x = y", RiffleError.UNCLOSED_COMMENT),
                 Arguments.of("/#\n/#\n#/", RiffleError.UNCLOSED_COMMENT),
-                Arguments.of("x = a\tb", RiffleError.INVALID_CHARACTER),
-                Arguments.of("x \"a\\q\" junk", RiffleError.INVALID_ESCAPE),
+                Arguments.of("x = a\u0001b", RiffleError.INVALID_CHARACTER),
+                Arguments.of("x \"a\\q\" junk", RiffleError.MISSING_ENTRY_DELIMITER),
                 Arguments.of("x = a\nx =@bad", RiffleError.DUPLICATE_KEY),
                 Arguments.of("# a\uFEFFb", RiffleError.INVALID_CHARACTER),
                 Arguments.of("// comment", RiffleError.MISSING_ENTRY_DELIMITER),
@@ -217,21 +217,24 @@ class SpecConformanceTest {
     }
 
     @Test
-    void escapedStringExamplesFromSection5_2() {
+    void singleLineTextExamplesFromSection5_1() {
         RiffleObject root = Riffle.parseOne("""
                 normal = Hello world
-                quotedLiteral = "Hello world"
-                explicit "Hello world"
-                padded "  Hello world  "
-                tabbed "Hello\\tworld"
-                newline "first\\nsecond"
-                carriage "first\\rsecond"
-                quote "\\""
-                backslash "\\\\"
-                emptyQuoted ""
-                message "He said \\"hello\\""
-                endsWithQuote "hello\\""
-                endsWithBackslash "hello\\\\"
+                quotedLiteral = ""Hello world""
+                explicit = "Hello world"
+                padded = "  Hello world  "
+                tabbed = Hello\tworld
+                quotedTab = "\tHello world\t"
+                newline < EOF
+                    first
+                    second
+                    EOF
+                quote = "
+                backslash = \\
+                emptyQuoted =
+                message = He said "hello"
+                endsWithQuote = hello"
+                endsWithBackslash = hello\\
                 bare = He said "hello" # not a comment
                 """);
         assertThat(root.get("normal").asString()).isEqualTo("Hello world");
@@ -239,8 +242,8 @@ class SpecConformanceTest {
         assertThat(root.get("explicit").asString()).isEqualTo("Hello world");
         assertThat(root.get("padded").asString()).isEqualTo("  Hello world  ");
         assertThat(root.get("tabbed").asString()).isEqualTo("Hello\tworld");
+        assertThat(root.get("quotedTab").asString()).isEqualTo("\tHello world\t");
         assertThat(root.get("newline").asString()).isEqualTo("first\nsecond");
-        assertThat(root.get("carriage").asString()).isEqualTo("first\rsecond");
         assertThat(root.get("quote").asString()).isEqualTo("\"");
         assertThat(root.get("backslash").asString()).isEqualTo("\\");
         assertThat(root.get("emptyQuoted").asString()).isEmpty();
@@ -252,11 +255,12 @@ class SpecConformanceTest {
     }
 
     @Test
-    void textAfterACompleteValueIsRejectedBecauseCommentsAreWholeLines() {
+    void standaloneQuotedValueIsRejectedButTextAfterEqualsIsData() {
         assertThatThrownBy(() -> Riffle.parseOne("k \"a\" # comment"))
                 .isInstanceOfSatisfying(
                         RiffleParseException.class,
-                        e -> assertThat(e.category()).isEqualTo(RiffleError.TRAILING_TOKENS));
+                        e -> assertThat(e.category()).isEqualTo(RiffleError.MISSING_ENTRY_DELIMITER));
+        assertThat(Riffle.parseOne("k = \"a\" # comment").get("k").asString()).isEqualTo("\"a\" # comment");
     }
 
     @Test

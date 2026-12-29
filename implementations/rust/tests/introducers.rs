@@ -1,4 +1,4 @@
-//! Value introducers: source locations, literal-versus-escaped forms, and a seeded round trip.
+//! Value introducers: source locations, single-line text forms, and a seeded round trip.
 
 mod contract;
 
@@ -8,12 +8,12 @@ use riffle::{parse_one as parse, semantic_equal, write_one as write, Value};
 #[test]
 fn value_locations_follow_the_introducer() {
     let doc = must_parse(
-        "lit =   text\nempty =\nesc \"x\"\nnil ~\nm {\n}\na [\n    ~\n]\nh < EOF\n    body\n    EOF\n",
+        "lit =   text\nempty =\nesc = \"x\"\nnil ~\nm {\n}\na [\n    ~\n]\nh < EOF\n    body\n    EOF\n",
     );
     for (path, want) in [
         ("/lit", (1, 9)),
         ("/empty", (2, 8)),
-        ("/esc", (3, 5)),
+        ("/esc", (3, 7)),
         ("/nil", (4, 5)),
         ("/m", (5, 3)),
         ("/a", (7, 3)),
@@ -26,24 +26,24 @@ fn value_locations_follow_the_introducer() {
 }
 
 #[test]
-fn literal_and_escaped_forms_decode_to_the_same_string() {
-    let doc = must_parse("a = hello\nb \"hello\"\nc = \"hello\"\nd \"\\\"hello\\\"\"\n");
+fn bare_and_quoted_single_line_forms() {
+    let doc = must_parse("a = hello\nb = \"hello\"\nc = \"\"hello\"\"\nd = hello\"\ne = \"hello\n");
     assert!(semantic_equal(
         &doc.get("/a").unwrap(),
         &doc.get("/b").unwrap()
     ));
     assert_eq!(must_str(&doc, "/c"), "\"hello\"");
-    assert_eq!(must_str(&doc, "/d"), "\"hello\"");
+    assert_eq!(must_str(&doc, "/d"), "hello\"");
+    assert_eq!(must_str(&doc, "/e"), "\"hello");
 }
 
 #[test]
-fn backslash_runs_decide_the_closing_quote() {
-    expect_parse_error(br#"k "abc\\\""#, "UNTERMINATED_STRING", 1);
-    expect_parse_error(br#"k "a\"b" x"#, "TRAILING_TOKENS", 1);
-    expect_parse_error(br#"k "\q"#, "UNTERMINATED_STRING", 1);
-    expect_parse_error(br#"k "\q""#, "INVALID_ESCAPE", 1);
-    assert_eq!(must_str(&must_parse(r#"k "abc\\""#), "/k"), r"abc\");
-    assert_eq!(must_str(&must_parse(r#"k "\\\\""#), "/k"), r"\\");
+fn paired_quotes_and_literal_backslashes() {
+    expect_parse_error(br#"k "abc\""#, "MISSING_ENTRY_DELIMITER", 1);
+    expect_parse_error(br#"k "a\"b" x"#, "MISSING_ENTRY_DELIMITER", 1);
+    assert_eq!(must_str(&must_parse(r#"k = "abc\""#), "/k"), r"abc\");
+    assert_eq!(must_str(&must_parse(r#"k = "a\"b""#), "/k"), r#"a\"b"#);
+    assert_eq!(must_str(&must_parse(r#"k = "\\""#), "/k"), r"\\");
 }
 
 const ALPHABET: &[&str] = &[
@@ -73,10 +73,6 @@ const ALPHABET: &[&str] = &[
     "0",
     "9",
     "\n",
-    "\r",
-    "\u{1}",
-    "\u{7F}",
-    "\u{FEFF}",
     "\u{A0}",
     "\u{85}",
     "\u{2028}",
@@ -137,5 +133,24 @@ fn seeded_round_trip_of_punctuation_heavy_trees() {
         let reparsed = parse(&out).unwrap_or_else(|e| panic!("case {}: {}", case, e));
         assert!(semantic_equal(&reparsed, &tree), "case {}", case);
         assert_eq!(write(&reparsed).unwrap(), out, "case {}", case);
+    }
+}
+
+#[test]
+fn writer_refuses_unrepresentable_strings() {
+    for text in [
+        "a\rb",
+        "a\u{1}b",
+        "a\u{7F}b",
+        "a\u{FEFF}b",
+        "a\nb\rc",
+        "a\nb\u{1}c",
+    ] {
+        let tree = map(vec![("k", Value::string(text))]);
+        assert!(
+            write(&tree).is_err(),
+            "unrepresentable string {:?} was written",
+            text
+        );
     }
 }

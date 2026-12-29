@@ -37,8 +37,8 @@ function isControl(c: number): boolean {
 }
 
 function isIntroducer(c: number): boolean {
-    // = " ~ { [ <
-    return c === 0x3d || c === 0x22 || c === 0x7e || c === 0x7b || c === 0x5b || c === 0x3c;
+    // = ~ { [ <
+    return c === 0x3d || c === 0x7e || c === 0x7b || c === 0x5b || c === 0x3c;
 }
 
 function isDelimiterStart(c: number): boolean {
@@ -47,19 +47,6 @@ function isDelimiterStart(c: number): boolean {
 
 function isDelimiterChar(c: number): boolean {
     return isDelimiterStart(c) || (c >= 0x30 && c <= 0x39);
-}
-
-function hexValue(c: number): number {
-    if (c >= 0x30 && c <= 0x39) {
-        return c - 0x30;
-    }
-    if (c >= 0x41 && c <= 0x46) {
-        return c - 0x41 + 10;
-    }
-    if (c >= 0x61 && c <= 0x66) {
-        return c - 0x61 + 10;
-    }
-    return -1;
 }
 
 interface Frame {
@@ -275,7 +262,7 @@ class Parser {
         const c = line.charCodeAt(pos);
         switch (c) {
             case 0x3d: {
-                // = literal text
+                // = single-line text
                 if (pos + 1 === end) {
                     this.add(frame, key, new RiffleString("", { location: { line: lineNo, column: column(pos + 1) }, path }));
                     return;
@@ -283,18 +270,19 @@ class Parser {
                 if (!isHws(line.charCodeAt(pos + 1))) {
                     this.fail("INVALID_VALUE", lineIndex, pos + 1, "'=' must be followed by a space or tab");
                 }
-                const textStart = this.skipHws(line, pos + 1, end);
-                for (let i = textStart; i < end; i++) {
-                    if (isControl(line.charCodeAt(i))) {
-                        this.fail("INVALID_CHARACTER", lineIndex, i, "literal text cannot hold a control character");
+                const trimmedStart = this.skipHws(line, pos + 1, end);
+                let textStart = trimmedStart;
+                let textEnd = end;
+                if (textEnd - textStart >= 2 && line.charCodeAt(textStart) === 0x22 && line.charCodeAt(textEnd - 1) === 0x22) {
+                    textStart++;
+                    textEnd--;
+                }
+                for (let i = textStart; i < textEnd; i++) {
+                    if (isControl(line.charCodeAt(i)) && line.charCodeAt(i) !== 0x09) {
+                        this.fail("INVALID_CHARACTER", lineIndex, i, "single-line text cannot hold a control character");
                     }
                 }
-                this.add(frame, key, new RiffleString(line.slice(textStart, end), { location: { line: lineNo, column: column(textStart) }, path }));
-                return;
-            }
-            case 0x22: {
-                const text = this.escaped(lineIndex, line, pos, end);
-                this.add(frame, key, new RiffleString(text, { location: { line: lineNo, column: column(pos) }, path }));
+                this.add(frame, key, new RiffleString(line.slice(textStart, textEnd), { location: { line: lineNo, column: column(trimmedStart) }, path }));
                 return;
             }
             case 0x7e: {
@@ -344,101 +332,7 @@ class Parser {
         }
     }
 
-    /** Reads an explicit escaped string (§5.2): boundary, then interior, then trailing text. */
-    private escaped(lineIndex: number, line: string, pos: number, end: number): string {
-        let close = -1;
-        for (let i = pos + 1; i < line.length; i++) {
-            const c = line.charCodeAt(i);
-            if (c === 0x5c) {
-                i++;
-            } else if (c === 0x22) {
-                close = i;
-                break;
-            }
-        }
-        if (close < 0) {
-            this.fail("UNTERMINATED_STRING", lineIndex, pos, "the escaped string has no closing quotation mark");
-        }
-        let out = "";
-        let i = pos + 1;
-        while (i < close) {
-            const c = line.charCodeAt(i);
-            if (c !== 0x5c) {
-                if (isControl(c)) {
-                    this.fail("INVALID_CHARACTER", lineIndex, i, "an escaped string cannot hold a literal control character");
-                }
-                out += line[i];
-                i++;
-                continue;
-            }
-            const e = line.charCodeAt(i + 1);
-            switch (e) {
-                case 0x22:
-                    out += '"';
-                    break;
-                case 0x5c:
-                    out += "\\";
-                    break;
-                case 0x6e:
-                    out += "\n";
-                    break;
-                case 0x72:
-                    out += "\r";
-                    break;
-                case 0x74:
-                    out += "\t";
-                    break;
-                case 0x62:
-                    out += "\b";
-                    break;
-                case 0x66:
-                    out += "\f";
-                    break;
-                case 0x75: {
-                    const unit = this.hex4(line, i + 2, close);
-                    if (unit < 0 || unit === 0 || (unit >= 0xdc00 && unit <= 0xdfff)) {
-                        this.fail("INVALID_ESCAPE", lineIndex, i, "invalid \\u escape");
-                    }
-                    if (unit >= 0xd800 && unit <= 0xdbff) {
-                        const low = line.charCodeAt(i + 6) === 0x5c && line.charCodeAt(i + 7) === 0x75 ? this.hex4(line, i + 8, close) : -1;
-                        if (low < 0xdc00 || low > 0xdfff) {
-                            this.fail("INVALID_ESCAPE", lineIndex, i, "a high surrogate escape must be followed by a low surrogate escape");
-                        }
-                        out += String.fromCharCode(unit, low);
-                        i += 12;
-                        continue;
-                    }
-                    out += String.fromCharCode(unit);
-                    i += 6;
-                    continue;
-                }
-                default:
-                    this.fail("INVALID_ESCAPE", lineIndex, i, "unsupported escape");
-            }
-            i += 2;
-        }
-        if (close + 1 < end) {
-            this.fail("TRAILING_TOKENS", lineIndex, this.skipHws(line, close + 1, end), "text follows an escaped string");
-        }
-        return out;
-    }
-
-    private hex4(line: string, at: number, limit: number): number {
-        if (at + 4 > limit) {
-            return -1;
-        }
-        let value = 0;
-        for (let k = 0; k < 4; k++) {
-            const h = hexValue(line.charCodeAt(at + k));
-            if (h < 0) {
-                return -1;
-            }
-            value = value * 16 + h;
-        }
-        return value;
-    }
-
-    /** Reads a literal heredoc (§5.3, §9.2.3) and advances past its closer. */
+    /** Reads a literal heredoc (§5.2, §9.2.3) and advances past its closer. */
     private heredoc(lineIndex: number, line: string, pos: number, end: number): string {
         if (pos + 1 >= end || !isHws(line.charCodeAt(pos + 1))) {
             this.fail("INVALID_VALUE", lineIndex, pos + 1, "'<' must be followed by a space or tab and a delimiter");

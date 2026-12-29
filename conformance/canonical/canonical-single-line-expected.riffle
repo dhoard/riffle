@@ -1,0 +1,22 @@
+padded = "  hello  "
+paddedTab = "	leading and trailing	"
+tabInterior = a	b
+quoted = ""hello""
+quoteOnly = "
+quotePair = """"
+unmatchedStart = "hello
+unmatchedEnd = hello"
+backslash = a\b
+backslashEscapeLooking = \n\t\u0041\\
+unicode = café 😀
+unicodeSpace = a b　c
+hashInside = # comment
+slashHash = /# text
+heredocLooking = < EOF
+list [
+    = "  padded  "
+    = ""hello""
+    = "
+    = a	b
+    =
+]

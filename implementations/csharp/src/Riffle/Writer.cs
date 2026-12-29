@@ -143,11 +143,6 @@ internal static class RiffleWriter
             output.Append(named ? head[..^1] + " =" : head + "=").Append('\n');
             return;
         }
-        if (CanBeLiteral(text))
-        {
-            output.Append(head).Append("= ").Append(text).Append('\n');
-            return;
-        }
         if (CanBeHeredoc(text))
         {
             string[] lines = text.Split('\n');
@@ -165,23 +160,41 @@ internal static class RiffleWriter
             output.Append(pad).Append(delimiter).Append('\n');
             return;
         }
-        output.Append(head).Append('"').Append(RifflePath.EscapeString(text)).Append("\"\n");
+        if (!CanBeSingleLine(text))
+        {
+            throw new RiffleWriteException("a string holds a character that cannot be represented in Riffle 0.1.0");
+        }
+        if (NeedsQuotes(text))
+        {
+            output.Append(head).Append("= \"").Append(text).Append("\"\n");
+            return;
+        }
+        output.Append(head).Append("= ").Append(text).Append('\n');
     }
 
-    private static bool CanBeLiteral(string text)
+    private static bool CanBeSingleLine(string text)
     {
-        if (IsHws(text[0]) || IsHws(text[^1]))
-        {
-            return false;
-        }
         foreach (char c in text)
         {
+            if (c == '\t')
+            {
+                continue;
+            }
             if (c < 0x20 || c == 0x7f || c == '\uFEFF')
             {
                 return false;
             }
         }
         return true;
+    }
+
+    private static bool NeedsQuotes(string text)
+    {
+        if (IsHws(text[0]) || IsHws(text[^1]))
+        {
+            return true;
+        }
+        return text.Length >= 2 && text[0] == '"' && text[^1] == '"';
     }
 
     private static bool CanBeHeredoc(string text)

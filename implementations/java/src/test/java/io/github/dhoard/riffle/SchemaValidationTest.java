@@ -258,7 +258,7 @@ class SchemaValidationTest {
     void asksTheUnionForTheKindTheValueHas() {
         RiffleSchema schema = RiffleSchema.parse("riffleSchema = 0.1.0\nroot {\n    type = map\n    keys {\n"
                 + "        label {\n            type = kindUnion\n            string {\n                type = string\n"
-                + "                pattern \"[A-Za-z0-9]+\"\n            }\n            map {\n                type = map\n"
+                + "                pattern = \"[A-Za-z0-9]+\"\n            }\n            map {\n                type = map\n"
                 + "                otherKeys {\n                    type = any\n                }\n            }\n"
                 + "        }\n    }\n}\n");
 

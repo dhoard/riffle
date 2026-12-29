@@ -35,12 +35,12 @@ class ParserFaultTest {
                 });
     }
 
-    /** A line that starts with a quote has an empty key: the quote is its value introducer (§9.2.1). */
+    /** A line that starts with a quote has no value introducer unless a later introducer follows (§9.2.1). */
     @ParameterizedTest
     @ValueSource(strings = {"\"a\\", "\"a\\  ", "\"a\\\t", "\"a\\ \t "})
-    void aLineThatStartsWithAQuoteHasAnEmptyKey(String line) {
+    void aLineThatStartsWithOnlyAQuoteHasNoIntroducer(String line) {
         assertThatThrownBy(() -> Riffle.parseOne(line + "\n")).isInstanceOfSatisfying(RiffleParseException.class, e -> {
-            assertThat(e.category()).isEqualTo(RiffleError.INVALID_KEY);
+            assertThat(e.category()).isEqualTo(RiffleError.MISSING_ENTRY_DELIMITER);
             assertThat(e.location().line()).isOne();
         });
     }
@@ -88,7 +88,7 @@ class ParserFaultTest {
         return Stream.of(
                 Arguments.of("x =@bad\ny = a\tb", RiffleError.INVALID_VALUE, 1),
                 Arguments.of("x = a\nx = b\u0001", RiffleError.DUPLICATE_KEY, 2),
-                Arguments.of("x \"\\q\" \u0001", RiffleError.INVALID_ESCAPE, 1),
+                Arguments.of("x = a\u0001b", RiffleError.INVALID_CHARACTER, 1),
                 Arguments.of("x < EOF\n  a\u0001\n", RiffleError.UNTERMINATED_STRING, 1));
     }
 
@@ -111,7 +111,7 @@ class ParserFaultTest {
     }
 
     @Test
-    void strayBomInTrailingTextPrecedesAnInvalidEscape() {
+    void strayBomInSingleLineTextPrecedesSyntaxFaults() {
         assertThatThrownBy(() -> Riffle.parseOne("x \"\\q\" \uFEFF"))
                 .isInstanceOfSatisfying(RiffleParseException.class, e -> {
                     assertThat(e.category()).isEqualTo(RiffleError.INVALID_CHARACTER);
@@ -193,7 +193,7 @@ class ParserFaultTest {
                     assertThat(e.category()).isEqualTo(RiffleError.INVALID_KEY);
                     assertThat(e.location().line()).isOne();
                 });
-        assertThatThrownBy(() -> Riffle.parseOne("\"\\q\" x\n"))
+        assertThatThrownBy(() -> Riffle.parseOne("\"\\q\" x = y\n"))
                 .isInstanceOfSatisfying(RiffleParseException.class, e -> {
                     assertThat(e.category()).isEqualTo(RiffleError.INVALID_KEY);
                     assertThat(e.location().line()).isOne();

@@ -327,19 +327,22 @@ internal sealed class RiffleParser
                 {
                     Fail(ParseErrorCategory.INVALID_VALUE, lineIndex, pos + 1, "'=' must be followed by a space or tab");
                 }
-                int textStart = SkipHws(line, pos + 1, end);
-                for (int i = textStart; i < end; i++)
+                int trimmedStart = SkipHws(line, pos + 1, end);
+                int textStart = trimmedStart;
+                int textEnd = end;
+                if (textEnd - textStart >= 2 && line[textStart] == '"' && line[textEnd - 1] == '"')
                 {
-                    if (IsControl(line[i]))
+                    textStart++;
+                    textEnd--;
+                }
+                for (int i = textStart; i < textEnd; i++)
+                {
+                    if (line[i] != '\t' && IsControl(line[i]))
                     {
-                        Fail(ParseErrorCategory.INVALID_CHARACTER, lineIndex, i, "literal text cannot hold a control character");
+                        Fail(ParseErrorCategory.INVALID_CHARACTER, lineIndex, i, "single-line text cannot hold a control character");
                     }
                 }
-                Add(frame, key, new RiffleString(line[textStart..end], new SourceLocation(lineNo, Column(textStart)), path));
-                return;
-            case '"':
-                string text = Escaped(lineIndex, line, pos, end);
-                Add(frame, key, new RiffleString(text, new SourceLocation(lineNo, Column(pos)), path));
+                Add(frame, key, new RiffleString(line[textStart..textEnd], new SourceLocation(lineNo, Column(trimmedStart)), path));
                 return;
             case '~':
                 if (pos + 1 < end)
@@ -398,140 +401,6 @@ internal sealed class RiffleParser
             frame.Entries.Add(new KeyValuePair<string, RiffleValue?>(key, value));
             frame.Keys.Add(key);
         }
-    }
-
-    private string Escaped(int lineIndex, string line, int pos, int end)
-    {
-        int close = -1;
-        for (int i = pos + 1; i < line.Length; i++)
-        {
-            char c = line[i];
-            if (c == '\\')
-            {
-                i++;
-            }
-            else if (c == '"')
-            {
-                close = i;
-                break;
-            }
-        }
-        if (close < 0)
-        {
-            Fail(ParseErrorCategory.UNTERMINATED_STRING, lineIndex, pos, "the escaped string has no closing quotation mark");
-        }
-        StringBuilder output = new();
-        int j = pos + 1;
-        while (j < close)
-        {
-            char c = line[j];
-            if (c != '\\')
-            {
-                if (IsControl(c))
-                {
-                    Fail(ParseErrorCategory.INVALID_CHARACTER, lineIndex, j, "an escaped string cannot hold a literal control character");
-                }
-                output.Append(c);
-                j++;
-                continue;
-            }
-            char e = line[j + 1];
-            switch (e)
-            {
-                case '"':
-                    output.Append('"');
-                    break;
-                case '\\':
-                    output.Append('\\');
-                    break;
-                case 'n':
-                    output.Append('\n');
-                    break;
-                case 'r':
-                    output.Append('\r');
-                    break;
-                case 't':
-                    output.Append('\t');
-                    break;
-                case 'b':
-                    output.Append('\b');
-                    break;
-                case 'f':
-                    output.Append('\f');
-                    break;
-                case 'u':
-                    int unit = Hex4(line, j + 2, close);
-                    if (unit < 0 || unit == 0 || (unit >= 0xdc00 && unit <= 0xdfff))
-                    {
-                        Fail(ParseErrorCategory.INVALID_ESCAPE, lineIndex, j, "invalid \\u escape");
-                    }
-                    if (unit >= 0xd800 && unit <= 0xdbff)
-                    {
-                        int low = j + 7 < line.Length && line[j + 6] == '\\' && line[j + 7] == 'u'
-                            ? Hex4(line, j + 8, close)
-                            : -1;
-                        if (low < 0xdc00 || low > 0xdfff)
-                        {
-                            Fail(
-                                ParseErrorCategory.INVALID_ESCAPE,
-                                lineIndex,
-                                j,
-                                "a high surrogate escape must be followed by a low surrogate escape");
-                        }
-                        output.Append((char)unit).Append((char)low);
-                        j += 12;
-                        continue;
-                    }
-                    output.Append((char)unit);
-                    j += 6;
-                    continue;
-                default:
-                    Fail(ParseErrorCategory.INVALID_ESCAPE, lineIndex, j, "unsupported escape");
-                    break;
-            }
-            j += 2;
-        }
-        if (close + 1 < end)
-        {
-            Fail(ParseErrorCategory.TRAILING_TOKENS, lineIndex, SkipHws(line, close + 1, end), "text follows an escaped string");
-        }
-        return output.ToString();
-    }
-
-    private static int Hex4(string line, int at, int limit)
-    {
-        if (at + 4 > limit)
-        {
-            return -1;
-        }
-        int value = 0;
-        for (int k = 0; k < 4; k++)
-        {
-            int h = HexValue(line[at + k]);
-            if (h < 0)
-            {
-                return -1;
-            }
-            value = (value * 16) + h;
-        }
-        return value;
-    }
-
-    private static int HexValue(char c)
-    {
-        if (c >= '0' && c <= '9')
-        {
-            return c - '0';
-        }
-        if (c >= 'A' && c <= 'F')
-        {
-            return c - 'A' + 10;
-        }
-        if (c >= 'a' && c <= 'f')
-        {
-            return c - 'a' + 10;
-        }
-        return -1;
     }
 
     private string Heredoc(int lineIndex, string line, int pos, int end)
@@ -648,7 +517,7 @@ internal sealed class RiffleParser
     private static bool IsControl(char c) => c < 0x20 || c == 0x7f;
 
     private static bool IsIntroducer(char c) =>
-        c is '=' or '"' or '~' or '{' or '[' or '<';
+        c is '=' or '~' or '{' or '[' or '<';
 
     private static bool IsDelimiterStart(char c) =>
         (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || c == '_';

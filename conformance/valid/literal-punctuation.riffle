@@ -1,6 +1,6 @@
 # A literal string after '= ' may start with any character.
 startsEquals = = x
-startsQuote = "hello"
+startsQuote = ""hello""
 startsTilde = ~
 startsBrace = {
 startsBracket = [
@@ -20,7 +20,7 @@ oldShellHeredoc = =<< EOF
 shellHeredoc = << EOF
 assignment = name = value
 oneQuote = "
-twoQuotes = ""
+twoQuotes = """"
 leadingQuote = "unterminated
 interiorQuotes = He said "hello" to me
 endsQuote = x"
@@ -39,7 +39,7 @@ unknownEscape = \q
 trailingBackslash = abc\
 null = null
 list [
-    = "hello"
+    = ""hello""
     = # comment
     = }
     = ]

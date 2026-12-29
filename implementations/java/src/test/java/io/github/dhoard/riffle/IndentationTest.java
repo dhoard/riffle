@@ -25,7 +25,7 @@ class IndentationTest {
                         = two
                     ]
                 }
-                quoted "a # b"
+                quoted = "a # b"
             }
             """;
 

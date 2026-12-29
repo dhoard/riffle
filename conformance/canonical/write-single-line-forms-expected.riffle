@@ -1,0 +1,19 @@
+tab = a	b
+paddedTab = "	padded	"
+padded = "  padded  "
+quoted = ""hello""
+oneQuote = "
+twoQuotes = """"
+unmatchedStart = "hello
+unmatchedEnd = hello"
+backslash = a\b
+nel = ab
+nbsp =  x 
+supplementary = 😀
+empty =
+hash = #a
+heredocLike = < EOF
+multiline < EOF
+    a	b
+    c
+    EOF

@@ -367,7 +367,7 @@ class IRegexpTest {
                 .hasMessageContaining("nest");
 
         String schema = "riffleSchema = 0.1.0\nroot {\n    type = map\n    keys {\n        x {\n"
-                + "            type = string\n            pattern \"" + tooDeep + "\"\n"
+                + "            type = string\n            pattern = \"" + tooDeep + "\"\n"
                 + "        }\n    }\n}\n";
         assertThatThrownBy(() -> RiffleSchema.parse(schema))
                 .isInstanceOf(RiffleSchemaException.class)

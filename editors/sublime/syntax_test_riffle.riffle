@@ -15,7 +15,7 @@ empty =
 # a comment line
 # ^^^^^^^^^^^^^^ comment.line.number-sign.riffle
 
-# ---- literal text: everything after "= " is data ----
+# ---- single-line text: everything after "= " is data ----
 
 quotedLiteral = "hello"
 #               ^^^^^^^ string.unquoted.riffle
@@ -51,29 +51,26 @@ oldOperator = =< EOF
 angle = < EOF
 #       ^^^^^ string.unquoted.riffle
 
-# ---- explicit escaped strings ----
+# ---- paired quotation marks, tabs, and literal backslashes ----
 
-padded "  keep  "
+padded = "  keep  "
 #^^^^^ entity.name.tag.riffle
-#      ^ punctuation.definition.string.begin.riffle
-#       ^^^^^^^^ string.quoted.double.riffle
-#               ^ punctuation.definition.string.end.riffle
+#      ^ keyword.operator.assignment.riffle
+#        ^^^^^^^^^^ string.unquoted.riffle
+#        ^ - punctuation.definition.string.begin.riffle
 
-escaped "tab\t unicode\u263A pair\uD83D\uDE00 quote\" bad\q"
-#           ^^ constant.character.escape.riffle
-#                     ^^^^^^ constant.character.escape.riffle
-#                                ^^^^^^^^^^^^ constant.character.escape.riffle
-#                                                  ^^ constant.character.escape.riffle
-#                                                        ^^ invalid.illegal.escape.riffle
-#                                                          ^ punctuation.definition.string.end.riffle
+withQuotes = ""text""
+#^^^^^^^^^^ entity.name.tag.riffle
+#            ^^^^^^^^ string.unquoted.riffle - punctuation.definition.string.begin.riffle
 
-backslashes "a\\"
-#             ^^ constant.character.escape.riffle
-#               ^ punctuation.definition.string.end.riffle
+backslashes = \n \r \t \u0041 \\ \"
+#             ^^^^^^^^^^^^^^^^^^^^^^^^ string.unquoted.riffle - constant.character.escape.riffle
 
-trailing "a" # not a comment
-#          ^ punctuation.definition.string.end.riffle
-#            ^^^^^^^^^^^^^^^ invalid.illegal.trailing-tokens.riffle
+tabInside = first	second
+#           ^^^^^^^^^^^^^^ string.unquoted.riffle
+
+oldSyntax "text"
+#^^^^^^^^ invalid.illegal.missing-entry-delimiter.riffle
 
 # ---- explicit null ----
 
@@ -121,9 +118,8 @@ values [
 #     ^^^^^^^^^^^^^^^^ string.unquoted.riffle
     =
 #   ^ keyword.operator.assignment.riffle
-    "  escaped  "
-#   ^ punctuation.definition.string.begin.riffle
-#               ^ punctuation.definition.string.end.riffle
+    = "  padded  "
+#     ^^^^^^^^^^^^ string.unquoted.riffle
     ~
 #   ^ constant.language.null.riffle
     {
@@ -149,6 +145,8 @@ values [
 #     ^^^^^^^^^^^^ string.unquoted.riffle
     foo
 #   ^^^ invalid.illegal.invalid-value.riffle
+    "old quoted element"
+#   ^^^^^^^^^^^^^^^^^^^^ invalid.illegal.invalid-value.riffle
     =~
 #    ^ invalid.illegal.missing-separator.riffle
 ]
@@ -228,7 +226,8 @@ extra < EOF more
 #           ^^^^ invalid.illegal.trailing-tokens.riffle
 
 "schema.version" = Jane
-# <- invalid.illegal.missing-key.riffle
+#^^^^^^^^^^^^^^^^ invalid.illegal.invalid-key.riffle
+#                 ^^^^^^ invalid.illegal.invalid-key.riffle
 
 = text
 # <- invalid.illegal.missing-key.riffle

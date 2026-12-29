@@ -220,7 +220,7 @@ test("typed accessors and explicit null", () => {
         assert.ok(!error.message.includes("text"), "an access message never holds the value");
     }
     // The same interpretation whatever the spelling.
-    const spelled = parseOne('a = 8080\nb "8080"\nc < EOF\n    8080\n    EOF\nd = "8080"');
+    const spelled = parseOne('a = 8080\nb = "8080"\nc < EOF\n    8080\n    EOF\nd = ""8080""');
     assert.equal(spelled.get("/a").asInt64(), 8080n);
     assert.equal(spelled.get("/b").asInt64(), 8080n);
     assert.equal(spelled.get("/c").asInt64(), 8080n);

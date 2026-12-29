@@ -1,4 +1,4 @@
 name = proxy
-label = "quoted"
+label = ""quoted""
 port = 1
-quoteLed = "a"
+quoteLed = ""a""

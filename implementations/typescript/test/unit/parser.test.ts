@@ -24,7 +24,7 @@ test("§15.2 invalid and contrast table", () => {
         "x = prefix { x = y }",
         'x = "{}"',
         'x = "unterminated',
-        'x "{}"',
+        'x = a\tb',
         "x {\n}",
         "x [\n]",
         "x = =<< EOF",
@@ -45,7 +45,7 @@ test("§15.2 invalid and contrast table", () => {
     const table: [string, string, number][] = [
         ["x {} y = 2", "TRAILING_TOKENS", 1],
         ["x {} # comment", "TRAILING_TOKENS", 1],
-        ['x "a" # comment', "TRAILING_TOKENS", 1],
+        ['x "a" # comment', "MISSING_ENTRY_DELIMITER", 1],
         ["x ~ # note", "TRAILING_TOKENS", 1],
         ["x ~x", "TRAILING_TOKENS", 1],
         ["x ~~", "TRAILING_TOKENS", 1],
@@ -104,14 +104,14 @@ test("§15.2 invalid and contrast table", () => {
         ["x = a\nx = b", "DUPLICATE_KEY", 2],
         ["x = first\nx {", "DUPLICATE_KEY", 2],
         ["x = first\nx{", "DUPLICATE_KEY", 2],
-        ['x = first\nx "abc', "DUPLICATE_KEY", 2],
+        ['x = first\nx "abc', "MISSING_ENTRY_DELIMITER", 2],
         ["x = first\nx < EOF", "DUPLICATE_KEY", 2],
         ["@int 1 = a", "INVALID_KEY", 1],
         ["foo bar", "MISSING_ENTRY_DELIMITER", 1],
         ["k", "MISSING_ENTRY_DELIMITER", 1],
         ["k value", "MISSING_ENTRY_DELIMITER", 1],
-        ['k """', "TRAILING_TOKENS", 1],
-        ['k"x" = y', "MISSING_ENTRY_DELIMITER", 1],
+        ['k """', "MISSING_ENTRY_DELIMITER", 1],
+        ['k"x" = y', "INVALID_KEY", 1],
         ["key= value", "MISSING_ENTRY_DELIMITER", 1],
         ["key=~", "MISSING_ENTRY_DELIMITER", 1],
         ['"key" = value', "INVALID_KEY", 1],
@@ -122,25 +122,26 @@ test("§15.2 invalid and contrast table", () => {
         ["a b = c", "INVALID_KEY", 1],
         ["a b {", "INVALID_KEY", 1],
         ["= text", "INVALID_KEY", 1],
-        ['"text"', "INVALID_KEY", 1],
+        ['"text"', "MISSING_ENTRY_DELIMITER", 1],
         ["~", "INVALID_KEY", 1],
         ["{", "INVALID_KEY", 1],
         ["[", "INVALID_KEY", 1],
         ["< EOF", "INVALID_KEY", 1],
         ['a.b = x\n"a.b" = y', "INVALID_KEY", 2],
-        ['x "abc', "UNTERMINATED_STRING", 1],
-        ['x "abc\\"', "UNTERMINATED_STRING", 1],
-        ['x "He said "hi""', "TRAILING_TOKENS", 1],
-        ['x "a" "b"', "TRAILING_TOKENS", 1],
-        ['x "a",', "TRAILING_TOKENS", 1],
-        ['x "bad\\q"', "INVALID_ESCAPE", 1],
-        ['x "\\w+"', "INVALID_ESCAPE", 1],
-        ['x "\\u0000"', "INVALID_ESCAPE", 1],
+        ['x "abc', "MISSING_ENTRY_DELIMITER", 1],
+        ['x "abc\\"', "MISSING_ENTRY_DELIMITER", 1],
+        ['x "He said "hi""', "MISSING_ENTRY_DELIMITER", 1],
+        ['x "a" "b"', "MISSING_ENTRY_DELIMITER", 1],
+        ['x "a",', "MISSING_ENTRY_DELIMITER", 1],
+        ['x "bad\\q"', "MISSING_ENTRY_DELIMITER", 1],
+        ['x "\\w+"', "MISSING_ENTRY_DELIMITER", 1],
+        ['x "\\u0000"', "MISSING_ENTRY_DELIMITER", 1],
         ["x {\n y = z", "UNCLOSED_COLLECTION", 1],
         ["/#\n x = y", "UNCLOSED_COMMENT", 1],
         ["/#\n/#\n#/", "UNCLOSED_COMMENT", 1],
-        ["x = a\tb", "INVALID_CHARACTER", 1],
-        ['x "a\\q" junk', "INVALID_ESCAPE", 1],
+        ["x = a\u0001b", "INVALID_CHARACTER", 1],
+        ['x "a\\q" junk', "MISSING_ENTRY_DELIMITER", 1],
+        ['x [\n    "hello"\n]', "INVALID_VALUE", 2],
         ["x = a\nx =@bad", "DUPLICATE_KEY", 2],
         ["# a\ufeffb", "INVALID_CHARACTER", 1],
         ["m {\n    ---\n}", "UNEXPECTED_SEPARATOR", 2],
@@ -165,8 +166,8 @@ test("§9.2.1 key and entry delimiter table", () => {
         ["k : {", "INVALID_KEY"],
         ["bad key {", "INVALID_KEY"],
         ['"k" = value', "INVALID_KEY"],
-        ['k"x" = y', "MISSING_ENTRY_DELIMITER"],
-        ['k """', "TRAILING_TOKENS"],
+        ['k"x" = y', "INVALID_KEY"],
+        ['k """', "MISSING_ENTRY_DELIMITER"],
         ["a b = c", "INVALID_KEY"],
         ["k= value", "MISSING_ENTRY_DELIMITER"],
         ['k"text"', "MISSING_ENTRY_DELIMITER"],
@@ -182,12 +183,12 @@ test("§9.2.1 key and entry delimiter table", () => {
         ['k ="x"', "INVALID_VALUE"],
         ["k ~", undefined],
         ["k ~ extra", "TRAILING_TOKENS"],
-        ['k "x"', undefined],
-        ['k "abc', "UNTERMINATED_STRING"],
-        ['k "abc\\"', "UNTERMINATED_STRING"],
-        ['k "\\q"', "INVALID_ESCAPE"],
-        ['k "\\q" extra', "INVALID_ESCAPE"],
-        ['k "a" x', "TRAILING_TOKENS"],
+        ['k "x"', "MISSING_ENTRY_DELIMITER"],
+        ['k "abc', "MISSING_ENTRY_DELIMITER"],
+        ['k "abc\\"', "MISSING_ENTRY_DELIMITER"],
+        ['k "\\q"', "MISSING_ENTRY_DELIMITER"],
+        ['k "\\q" extra', "MISSING_ENTRY_DELIMITER"],
+        ['k "a" x', "MISSING_ENTRY_DELIMITER"],
         ["k {}", "TRAILING_TOKENS"],
         ["k [ ]", "TRAILING_TOKENS"],
         ["k { x = y }", "TRAILING_TOKENS"],
@@ -220,8 +221,8 @@ test("§15.1 valid cases have the stated meanings", () => {
         "stringNull = null",
         "stringTilde = ~",
         "port = 8080",
-        'escapedPort "8080"',
-        'quotedPort = "8080"',
+        'escapedPort = "8080"',
+        'quotedPort = ""8080""',
         "literalAt = @scope/name",
         "dotted.key = a=b",
         "url = https://example.org/a#fragment",
@@ -312,14 +313,16 @@ test("§2 canonical example is already canonical", () => {
     assert.equal(writeOne(parseOne(text)), text);
 });
 
-test("literal text table of §5.1", () => {
+test("single-line text table of §5.1", () => {
     const table: [string, string][] = [
         ["a =", ""],
         ["a = hello world", "hello world"],
-        ['a = "hello"', '"hello"'],
-        ['a = ""', '""'],
+        ['a = "hello"', "hello"],
+        ['a = ""', ""],
         ['a = "', '"'],
         ['a = "unterminated', '"unterminated'],
+        ['a = ""hello""', '"hello"'],
+        ['a = """', '"'],
         ["a = C:\\temp\\new", "C:\\temp\\new"],
         ["a = \\n", "\\n"],
         ["a = # comment", "# comment"],
@@ -335,6 +338,8 @@ test("literal text table of §5.1", () => {
         ["a = 'hello'", "'hello'"],
         ["a = a,", "a,"],
         ["a =\t \tpadded\t ", "padded"],
+        ["a = a\tb", "a\tb"],
+        ["a = \"\ttab\t\"", "\ttab\t"],
         ["a = /# not a comment #/", "/# not a comment #/"],
         ["a = x\u00a0", "x\u00a0"],
         ["a = \u2028\u0085", "\u2028\u0085"],
@@ -345,36 +350,34 @@ test("literal text table of §5.1", () => {
     }
 });
 
-test("literal and escaped forms decode to the same string", () => {
-    const doc = parseOne('a = hello\nb "hello"\nc < EOF\n    hello\n    EOF\n');
+test("bare and paired forms decode to the same string", () => {
+    const doc = parseOne('a = hello\nb = "hello"\nc < EOF\n    hello\n    EOF\nd = ""hello""\ne = "hello\nf = hello"\n');
     assert.ok(doc.get("/a").equals(doc.get("/b")));
     assert.ok(doc.get("/a").equals(doc.get("/c")));
-    const escapes = parseOne('e "\\" \\\\ \\n \\r \\t \\b \\f \\u0041 \\u00e9 \\uD83D\\uDE00 \\uFEFF"');
-    assert.equal(escapes.get("/e").asString(), '" \\ \n \r \t \b \f A é 😀 \ufeff');
-    rejects('e "\\uD83D"', "INVALID_ESCAPE", 1);
-    rejects('e "\\uDE00"', "INVALID_ESCAPE", 1);
-    rejects('e "\\uD83D\\u0041"', "INVALID_ESCAPE", 1);
-    rejects('e "\\u12"', "INVALID_ESCAPE", 1);
-    rejects('e "\\u12G4"', "INVALID_ESCAPE", 1);
-    for (const escape of ["\\/", "\\x41", "\\U00000041", "\\0", "\\a"]) {
-        rejects(`e "${escape}"`, "INVALID_ESCAPE", 1);
-    }
-    rejects('e "a\tb"', "INVALID_CHARACTER", 1);
-    rejects('e "a\u0001b"', "INVALID_CHARACTER", 1);
+    assert.equal(doc.get("/d").asString(), '"hello"');
+    assert.equal(doc.get("/e").asString(), '"hello');
+    assert.equal(doc.get("/f").asString(), 'hello"');
+    const backslashes = parseOne('b = \\n\\t\\u0041\nq = "\\n"');
+    assert.equal(backslashes.get("/b").asString(), "\\n\\t\\u0041");
+    assert.equal(backslashes.get("/q").asString(), "\\n");
+    rejects("e = a\u0001b", "INVALID_CHARACTER", 1);
+    rejects("e = a\ufeffb", "INVALID_CHARACTER", 1);
 });
 
-test("backslash runs decide the closing quote", () => {
-    assert.equal(parseOne('k "a\\\\"').get("/k").asString(), "a\\");
-    rejects('k "a\\\\\\"', "UNTERMINATED_STRING", 1);
-    assert.equal(parseOne('k "a\\\\\\\\"').get("/k").asString(), "a\\\\");
-    assert.equal(parseOne('k "\\""').get("/k").asString(), '"');
-    rejects('k "\\q', "UNTERMINATED_STRING", 1);
+test("paired quotes and literal backslashes", () => {
+    assert.equal(parseOne('k = "a\\"').get("/k").asString(), "a\\");
+    assert.equal(parseOne('k = "a\\\\"').get("/k").asString(), "a\\\\");
+    assert.equal(parseOne('k = "a\\"b"').get("/k").asString(), 'a\\"b');
+    assert.equal(parseOne('k = """').get("/k").asString(), '"');
+    assert.equal(parseOne('k = """"').get("/k").asString(), '""');
+    rejects('k "a\\"', "MISSING_ENTRY_DELIMITER", 1);
+    assert.equal(parseOne('k = "a" trailing').get("/k").asString(), '"a" trailing');
 });
 
 test("value locations follow the introducer", () => {
-    const doc = parseOne("a =   text\nb \"x\"\nc ~\nd {\n}\ne [\n    = x\n]\nf < EOF\n    y\n    EOF\ng =\n");
+    const doc = parseOne("a =   text\nb = \"x\"\nc ~\nd {\n}\ne [\n    = x\n]\nf < EOF\n    y\n    EOF\ng =\n");
     assert.deepEqual(doc.get("/a").location, { line: 1, column: 7 });
-    assert.deepEqual(doc.get("/b").location, { line: 2, column: 3 });
+    assert.deepEqual(doc.get("/b").location, { line: 2, column: 5 });
     assert.deepEqual(doc.get("/c").location, { line: 3, column: 3 });
     assert.deepEqual(doc.get("/d").location, { line: 4, column: 3 });
     assert.deepEqual(doc.get("/e").location, { line: 6, column: 3 });
@@ -385,7 +388,7 @@ test("value locations follow the introducer", () => {
     assert.equal(doc.get("/e[0]").path?.toString(), "/e[0]");
     // Columns count code points.
     assert.deepEqual(parseOne("k = 😀 x").get("/k").location, { line: 1, column: 5 });
-    const error = rejects("k = 😀\tx", "INVALID_CHARACTER", 1);
+    const error = rejects("k = 😀\u0001x", "INVALID_CHARACTER", 1);
     assert.equal(error.column, 6);
 });
 
@@ -485,7 +488,7 @@ test("heredoc indentation, characters, and joining", () => {
 });
 
 test("array elements are contextual values", () => {
-    const doc = roundTrip('values [\n    = name : value\n    = server {\n    = items []\n    = "{}"\n    "{}"\n    {\n    }\n    [\n        = nested\n    ]\n    =\n    ~\n]');
+    const doc = roundTrip('values [\n    = name : value\n    = server {\n    = items []\n    = ""{}""\n    = "{}"\n    {\n    }\n    [\n        = nested\n    ]\n    =\n    ~\n]');
     const items = doc.get("/values").asArray().items;
     assert.deepEqual(
         items.slice(0, 5).map((v) => v.asString()),
@@ -562,7 +565,7 @@ test("parse errors are typed and carry category, line, and column", () => {
 test("diagnostics never contain scalar values", () => {
     const secret = "s3cr3t-value";
     const inputs = [
-        `password = ${secret}\tx`,
+        `password = ${secret}\u0001x`,
         `password "${secret}\\q"`,
         `password "${secret}`,
         `password "${secret}" trailing`,

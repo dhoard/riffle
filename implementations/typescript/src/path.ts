@@ -198,12 +198,12 @@ function isIndexText(digits: string): boolean {
     return true;
 }
 
-/** Renders a key as a canonical escaped string (§11.2 escape table) for diagnostic display. */
+/** Renders a key in the diagnostic quoted form of §10.1 for display. */
 export function quoteKey(key: string): string {
     return '"' + escapeString(key) + '"';
 }
 
-/** Applies the canonical escape table of LANGUAGE_SPEC.md §11.2. */
+/** Applies the diagnostic escape table of LANGUAGE_SPEC.md §10.1. */
 export function escapeString(text: string): string {
     let out = "";
     for (let i = 0; i < text.length; i++) {

@@ -8,9 +8,7 @@ public enum RiffleError {
     INVALID_LINE_ENDING,
     /** A control character or a stray byte-order mark appeared where it is not allowed. */
     INVALID_CHARACTER,
-    /** An escaped string contains an invalid escape sequence. */
-    INVALID_ESCAPE,
-    /** An escaped string is not closed on its line, or a heredoc is never closed. */
+    /** A heredoc is never closed. */
     UNTERMINATED_STRING,
     /** A heredoc line does not start with the indentation of the closing delimiter. */
     INVALID_INDENTATION,
@@ -24,8 +22,8 @@ public enum RiffleError {
     /** Characters remain after a complete value. */
     TRAILING_TOKENS,
     /**
-     * A value does not start with a valid introducer, literal text lacks the space after {@code =}, or
-     * a heredoc opener is malformed.
+     * A value does not start with a valid introducer, single-line text lacks the space after {@code =},
+     * or a heredoc opener is malformed.
      */
     INVALID_VALUE,
     /** The same key appears twice in one map. */

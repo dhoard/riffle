@@ -6,10 +6,11 @@ Go, Rust, TypeScript, and C# implementations all execute these fixtures directly
 implementation can use them without reading implementation source.
 
 Schema documents, data documents, defaults and the meta-schema use Riffle's value introducers
-(`key = text`, `key "text"`, `key ~`, heredocs `key < EOF`, and block collections `key {` / `key [`
-closed on separate `}` / `]` lines, including for empty collections); schema semantics include the
-`null` node type, explicit null checks, and the `null` alternative of `kindUnion`. The
-byte-identical meta-schema copy is the current §15 text.
+(`key = text`, paired `key = "text"`, `key ~`, heredocs `key < EOF`, and block collections `key {` /
+`key [` closed on separate `}` / `]` lines, including for empty collections); there is no standalone
+quotation-mark introducer or escape mechanism. Schema semantics include the `null` node type,
+explicit null checks, and the `null` alternative of `kindUnion`. The byte-identical meta-schema copy
+is the current §15 text.
 
 ## Layout
 
@@ -83,8 +84,8 @@ order, or at another path or line.
 Pattern cases test the I-Regexp profile of spec §6 directly, without a fixture file per pattern. A
 runner loads this schema, with the case's `pattern` as the value of `pattern`. The pattern is
 the decoded string of the schema's `pattern` value. A runner may build the schema as a value tree,
-or write it in any spelling whose decoded text is the pattern (literal text, an escaped string, or
-a heredoc):
+or write it in any spelling whose decoded text is the pattern (bare single-line text,
+paired-quoted single-line text, or a heredoc):
 
 ```riffle
 riffleSchema = 0.1.0
@@ -105,8 +106,10 @@ root {
 - For `pattern-valid`, loading MUST succeed. Validating the document `value = <text>` MUST then
   report no problem for each text of `matches`. For each text of `nonMatches`, it MUST report
   exactly one problem, `PATTERN_MISMATCH` at `/value`.
-- A text may hold characters that literal text cannot. Build the document in code, or write the
-  value as an escaped string. Either way the string the validator sees is exactly the JSON string.
+- A text may hold characters that no Riffle 0.1.0 string spelling can represent (for example CR,
+  `U+FEFF`, or a control character other than tab); build the document in code. A representable
+  multiline text can use a heredoc, and boundary whitespace or tabs can use paired outer quotation
+  marks. Either way the string the validator sees is exactly the JSON string.
 
 No pattern case uses an empty or blank pattern, because the meta-schema rejects those as `BLANK`
 before any pattern check (`schema.invalid.empty-pattern`).

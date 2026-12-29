@@ -50,9 +50,9 @@ class SchemaConstraintTest {
     @Test
     void aStringCountsCharactersNotCodeUnits() {
         // U+1F600 is one character and two code units, so maxLength 1 accepts it.
-        assertThat(problems(memberSchema("type = string\nmaxLength = 1"), "value \"\uD83D\uDE00\"\n"))
+        assertThat(problems(memberSchema("type = string\nmaxLength = 1"), "value = \"\uD83D\uDE00\"\n"))
                 .isEmpty();
-        assertThat(problems(memberSchema("type = string\nmaxLength = 1"), "value \"\uD83D\uDE00\uD83D\uDE00\"\n"))
+        assertThat(problems(memberSchema("type = string\nmaxLength = 1"), "value = \"\uD83D\uDE00\uD83D\uDE00\"\n"))
                 .singleElement();
     }
 
@@ -444,7 +444,7 @@ class SchemaConstraintTest {
 
     @Test
     void anAllowedValueListQuotesWhatNeedsQuoting() {
-        // Leading whitespace needs quotes; `#tag` is literal text after the operator and stays bare.
+        // Leading whitespace needs paired quotes; `#tag` is single-line text after the operator and stays bare.
         List<RiffleProblem> found = problems(
                 memberSchema("type = string\nvalues [\n    = \" padded \"\n    = #tag\n    = plain\n]"),
                 "value = other\n");
@@ -458,15 +458,15 @@ class SchemaConstraintTest {
         // A schema is read with the ordinary line rules (SCHEMA_SPEC.md §3), so a pattern that must
         // end with a space has to be quoted; the bare form is trimmed before the schema sees it.
         RiffleSchema trimmed = RiffleSchema.parse(memberSchema("type = string\npattern = x"));
-        RiffleSchema padded = RiffleSchema.parse(memberSchema("type = string\npattern \"x \""));
+        RiffleSchema padded = RiffleSchema.parse(memberSchema("type = string\npattern = \"x \""));
 
         assertThat(trimmed.validate(Riffle.parseOne("value = x\n"))).isEmpty();
-        assertThat(trimmed.validate(Riffle.parseOne("value \"x \"\n"))).singleElement();
-        assertThat(padded.validate(Riffle.parseOne("value \"x \"\n"))).isEmpty();
+        assertThat(trimmed.validate(Riffle.parseOne("value = \"x \"\n"))).singleElement();
+        assertThat(padded.validate(Riffle.parseOne("value = \"x \"\n"))).isEmpty();
         assertThat(padded.validate(Riffle.parseOne("value = x\n"))).singleElement();
 
-        RiffleSchema values = RiffleSchema.parse(memberSchema("type = string\nvalues [\n    \" padded \"\n]"));
-        assertThat(values.validate(Riffle.parseOne("value \" padded \"\n"))).isEmpty();
+        RiffleSchema values = RiffleSchema.parse(memberSchema("type = string\nvalues [\n    = \" padded \"\n]"));
+        assertThat(values.validate(Riffle.parseOne("value = \" padded \"\n"))).isEmpty();
         assertThat(values.validate(Riffle.parseOne("value = padded\n"))).singleElement();
     }
 
@@ -480,11 +480,11 @@ class SchemaConstraintTest {
 
     @Test
     void blankMeansOnlyTheFourBlankCharacters() {
-        assertThat(problems(memberSchema("type = string\nnotBlank = true"), "value \" \\t\\n\\r \"\n"))
+        assertThat(problems(memberSchema("type = string\nnotBlank = true"), "value = \" \t\t \"\n"))
                 .singleElement()
                 .extracting(RiffleProblem::category)
                 .isEqualTo(RiffleValidationError.BLANK);
-        assertThat(problems(memberSchema("type = string\nnotBlank = true"), "value \" x\"\n"))
+        assertThat(problems(memberSchema("type = string\nnotBlank = true"), "value = \" x\"\n"))
                 .isEmpty();
     }
 

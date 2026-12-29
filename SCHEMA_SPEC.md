@@ -164,8 +164,9 @@ A schema is read with the ordinary line rules of §4 of `LANGUAGE_SPEC.md`: lead
 horizontal whitespace on a schema line is never part of a key or a value, so indentation and
 trailing whitespace never change what a schema declares. Schema text that must itself begin or end
 with horizontal whitespace — a `pattern`, a `keyPattern`, a `values` entry, a `default`, or a
-`description` — is therefore written as an explicit escaped string (§5.2 of `LANGUAGE_SPEC.md`),
-such as `pattern "a "`; literal text after `= ` loses those characters before the schema sees them.
+`description` — is therefore written with paired outer quotation marks (§5.1 of `LANGUAGE_SPEC.md`),
+such as `pattern = "a "`; bare single-line text after `= ` loses those characters before the
+schema sees them.
 
 A schema document may hold only these top-level keys:
 
@@ -279,14 +280,15 @@ alternatives for their kinds (§9, §12).
 - `values`: the accepted values, written as text of the node's type.
 
 The constraints apply to the string a value holds, which is exactly the text the parser produced
-(§5.1 and §5.2 of `LANGUAGE_SPEC.md`). Literal text has already lost the horizontal whitespace at
-either end of its line, while an escaped string keeps every character between its delimiters. A
-validator never trims anything itself: `name =   abc  ` holds `abc`, and `name = ` holds the empty
-string. `minLength`, `notBlank`, `pattern`, and `values` therefore judge `abc` in the first
-document, and a value that must keep leading or trailing whitespace is written as an escaped string.
-The spelling of a value never matters to a constraint: `name = abc`, `name "abc"`, and a heredoc
-holding `abc` are the same string, while `name = "abc"` is the five-character string `"abc"`,
-quotation marks included.
+(§5.1 and §5.2 of `LANGUAGE_SPEC.md`). Bare single-line text has already lost the horizontal
+whitespace at either end of its line, while a paired-quoted single-line value keeps every character
+between its outer pair, and a heredoc keeps its reduced content. A validator never trims anything
+itself: `name =   abc  ` holds `abc`, `name = ` holds the empty string, and
+`name = "  abc  "` holds two spaces, `abc`, and two spaces. `minLength`, `notBlank`, `pattern`, and
+`values` therefore judge `abc` in the first document, and a value that must keep leading or
+trailing whitespace is written with paired outer quotation marks. The spelling of a value never
+matters to a constraint: `name = abc`, `name = "abc"`, and a heredoc holding `abc` are the same
+string, while `name = ""abc""` is the five-character string `"abc"`, quotation marks included.
 
 ### Comparison
 
@@ -378,21 +380,24 @@ A pattern that does not conform to the profile is a problem when the schema is l
 when data is validated.
 
 A pattern is written as an ordinary Riffle string value, and the ordinary value rules of
-`LANGUAGE_SPEC.md` §§5, 9 and 11 decide its spelling. After `= `, every character is literal: a
-pattern may begin or end with `"`, and may begin with `[`, `{`, `@`, `}`, `]`, `#`, `/#`, `~`,
-`<`, `=`, or any otherwise valid character, and its backslashes are pattern escapes, not Riffle
-escapes (`LANGUAGE_SPEC.md` §5.1). So `pattern = ^"[a-z]+"$` is a pattern that holds two quotation
-marks, `pattern = \d+` is the pattern `\d+`, and `pattern = [a-z]+` and `pattern "[a-z]+"` denote
-the same pattern, because the quotation marks of an escaped string are delimiters. An array element
-whose pattern text is `#x` is written `= #x` (`LANGUAGE_SPEC.md` §8.1). An escaped string is
-required only for the usual reasons: a pattern that begins or ends with a literal space or tab
-(literal text is trimmed, `LANGUAGE_SPEC.md` §4.3), or holds a tab, a line feed, another control
-character, or `U+FEFF`; inside an escaped string a pattern backslash is written `\\`. A pattern
-that must contain a line feed may also be written as a heredoc.
+`LANGUAGE_SPEC.md` §§5, 9 and 11 decide its spelling. After `= `, every character is data: a
+pattern may begin or end with a quotation mark, and may begin with `[`, `{`, `@`, `}`, `]`, `#`,
+`/#`, `~`, `<`, `=`, or any otherwise valid character. Backslashes are pattern escapes, not Riffle
+escapes, and no escape processing occurs (`LANGUAGE_SPEC.md` §5.1). So `pattern = ^"[a-z]+"$` is a
+pattern that holds two quotation marks, `pattern = \d+` is the pattern `\d+`, and
+`pattern = [a-z]+` and `pattern = "[a-z]+"` denote the same pattern, because the paired outer
+quotation marks are delimiters. A pattern whose text itself begins and ends with quotation marks
+is written with one extra pair: `pattern = ""[a-z]+""` holds `"[a-z]+"` with its quotation marks.
+An array element whose pattern text is `#x` is written `= #x` (`LANGUAGE_SPEC.md` §8.1). Paired
+outer quotation marks are required when a pattern begins or ends with a literal space or tab
+(bare single-line text is trimmed, `LANGUAGE_SPEC.md` §4.3); a tab inside the pair is data. A
+pattern that must contain a line feed may be written as a heredoc. Characters that no Riffle 0.1.0
+string can hold, such as CR, `U+FEFF`, and control characters other than tab, cannot be written in
+a schema document.
 
 A validator matches the string a value holds, never the whitespace that surrounded it on its line:
-a data value written `= a ` is the string `a` before any pattern is applied, and `pattern "a "`
-matches the data value `"a "` and not `a`.
+a data value written `= a ` is the string `a` before any pattern is applied, and
+`pattern = "a "` matches the data value `name = "a "` and not `name = a`.
 
 A pattern engine MUST NOT backtrack: matching MUST take time linear in the length of the matched
 string for a fixed pattern (§14). An engine that can exhibit exponential backtracking is not
@@ -451,7 +456,7 @@ describes the member **in that element**:
    semantic equality of the value model.
 
 A member that is undeclared under `otherKeys` (a node of `type = any`) therefore compares by
-value-model equality, so `id = 1` and `id "1"` are duplicates, and two maps with the same entries
+value-model equality, so `id = 1`, `id = "1"`, and a heredoc holding `1` are duplicates, and two maps with the same entries
 are duplicates. The same applies to an explicit null member: its comparison key is the null value
 itself, so every participating element whose member is explicit null after the first is a
 `DUPLICATE`; an element whose member is absent is not compared at all.
@@ -617,9 +622,10 @@ phases produced no problem, because the semantic checks of phase 3 need well-for
 1. **Version.** If the document has no `riffleSchema` key, report `MISSING` at the root, on the
    root map's line (§10).
    If its value is anything other than the string `0.1.0`, report `UNSUPPORTED_VERSION`; a map, an
-   array, and the strings `01`, `1.0`, `2`, and `"0.1.0"` (written `riffleSchema = "0.1.0"`, with
-   its quotation marks as data) all qualify, while the escaped string `riffleSchema "0.1.0"` is the
-   string `0.1.0` and is accepted. In either case stop: no other phase runs, and no other problem is
+   array, and the strings `01`, `1.0`, `2`, and `"0.1.0"` (written `riffleSchema = ""0.1.0""`, with
+   its quotation marks as data) all qualify, while `riffleSchema = 0.1.0` and
+   `riffleSchema = "0.1.0"` (whose paired outer quotation marks are delimiters) are the string
+   `0.1.0` and are accepted. In either case stop: no other phase runs, and no other problem is
    reported.
 2. **Structure.** Validate the schema document as data against the meta-schema of §15, collecting
    **every** problem it reports, in the order of §12. Paths and locations are those of the schema

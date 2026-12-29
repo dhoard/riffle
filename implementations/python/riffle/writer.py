@@ -33,12 +33,14 @@ def _has_control(text: str, allowed: str = "") -> bool:
 
 
 def is_bare(text: str) -> bool:
-    """Whether ``text`` is written in the canonical literal form ``= text`` (§11.2)."""
-    if text == "":
+    """Whether ``text`` is written in the canonical bare form ``= text`` (§11.2)."""
+    if text == "" or "\n" in text:
         return False
     if text[0] in _HWS or text[-1] in _HWS:
         return False
-    if "\ufeff" in text or _has_control(text):
+    if len(text) >= 2 and text[0] == '"' and text[-1] == '"':
+        return False
+    if "\ufeff" in text or _has_control(text, allowed="\t"):
         return False
     return True
 
@@ -47,32 +49,6 @@ def _heredoc_ok(text: str) -> bool:
     if "\n" not in text or "\r" in text or "\ufeff" in text:
         return False
     return not _has_control(text, allowed="\t\n")
-
-
-def _quote(text: str) -> str:
-    out = ['"']
-    for ch in text:
-        cp = ord(ch)
-        if ch == "\\":
-            out.append("\\\\")
-        elif ch == '"':
-            out.append('\\"')
-        elif ch == "\n":
-            out.append("\\n")
-        elif ch == "\r":
-            out.append("\\r")
-        elif ch == "\t":
-            out.append("\\t")
-        elif ch == "\b":
-            out.append("\\b")
-        elif ch == "\f":
-            out.append("\\f")
-        elif cp < 0x20 or cp == 0x7F or cp == 0xFEFF:
-            out.append("\\u%04X" % cp)
-        else:
-            out.append(ch)
-    out.append('"')
-    return "".join(out)
 
 
 def _heredoc(text: str, level: int) -> str:
@@ -96,15 +72,30 @@ def _heredoc(text: str, level: int) -> str:
     return "".join(parts)
 
 
+def _single_line_ok(text: str) -> bool:
+    if "\n" in text or "\r" in text or "\ufeff" in text:
+        return False
+    return not _has_control(text, allowed="\t")
+
+
+def _needs_quotes(text: str) -> bool:
+    if text[0] in _HWS or text[-1] in _HWS:
+        return True
+    return len(text) >= 2 and text[0] == '"' and text[-1] == '"'
+
+
 def render_string(text: str, level: int) -> str:
     """Render a string value written at nesting ``level``, including its value introducer."""
+    _check_text(text, "string")
     if text == "":
         return "="
-    if is_bare(text):
-        return "= " + text
     if _heredoc_ok(text):
         return _heredoc(text, level)
-    return _quote(text)
+    if not _single_line_ok(text):
+        raise RiffleWriteError("a string holds a character that cannot be represented in Riffle 0.1.0")
+    if _needs_quotes(text):
+        return '= "' + text + '"'
+    return "= " + text
 
 
 _END = object()

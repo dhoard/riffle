@@ -5,10 +5,10 @@
 # The normative grammar is LANGUAGE_SPEC.md at the repository root. Riffle is
 # line oriented: a map entry or array element occupies one line, a collection
 # opens at the end of a line and closes on a line of its own, and only a
-# heredoc spans lines. Every value starts with one of six value introducers,
+# heredoc spans lines. Every value starts with one of five value introducers,
 # and map entries and array elements share one value context:
-#   =  literal text      "  escaped string    ~  explicit null
-#   {  map block         [  array block       <  literal heredoc
+#   =  single-line text    ~  explicit null    {  map block
+#   [  array block         <  literal heredoc
 name: Riffle
 file_extensions:
   - riffle
@@ -17,7 +17,7 @@ version: 2
 
 variables:
   key: '[A-Za-z0-9_][A-Za-z0-9_.-]*'
-  introducer: '[="~\{\[<]'
+  introducer: '[=~\{\[<]'
   delim: '[A-Za-z_][A-Za-z0-9_]*'
   text: '\S(?:.*\S)?'
 
@@ -65,7 +65,12 @@ contexts:
       captures:
         2: entity.name.tag.riffle
         3: invalid.illegal.missing-separator.riffle
-    # A line that starts with an introducer has no key; a key cannot be quoted.
+    # A non-key span before an introducer is invalid key syntax.
+    - match: '^([ \t]*)(\S.*?)([ \t]+)({{introducer}}.*)$'
+      captures:
+        2: invalid.illegal.invalid-key.riffle
+        4: invalid.illegal.invalid-key.riffle
+    # A line that starts with an introducer has no key.
     - match: '^([ \t]*)({{introducer}}.*)$'
       captures:
         2: invalid.illegal.missing-key.riffle
@@ -80,7 +85,8 @@ contexts:
 
   # The shared value classifier: the first character selects the value form.
   value:
-    # = : literal text to the end of the line, or the empty string.
+    # = : single-line text to the end of the line, or the empty string.
+    # Paired outer quotation marks are ordinary text and never escaped.
     - match: '(=)[ \t]*$'
       captures:
         1: keyword.operator.assignment.riffle
@@ -95,10 +101,6 @@ contexts:
         1: keyword.operator.assignment.riffle
         2: invalid.illegal.missing-separator.riffle
       pop: true
-    # " : an explicit escaped string, closed by the first unescaped quote.
-    - match: '"'
-      scope: punctuation.definition.string.begin.riffle
-      set: escaped-string
     # ~ : explicit null, with nothing after it.
     - match: '(~)[ \t]*$'
       captures:
@@ -166,24 +168,6 @@ contexts:
   heredoc-body:
     - meta_include_prototype: false
 
-  escaped-string:
-    - meta_scope: string.quoted.double.riffle
-    - match: '"'
-      scope: punctuation.definition.string.end.riffle
-      set: after-escaped-string
-    - include: string-escapes
-    # No closing quote on the line: the string is unterminated.
-    - match: '$'
-      pop: true
-
-  after-escaped-string:
-    - match: '[ \t]*$'
-      pop: true
-    - match: '[ \t]*(\S.*)$'
-      captures:
-        1: invalid.illegal.trailing-tokens.riffle
-      pop: true
-
   # Whole-line comments and nestable block comment regions.
   comments:
     - match: '^([ \t]*)(#.*)$'
@@ -200,19 +184,3 @@ contexts:
       push: block-comment
     - match: '^([ \t]*)(#/)[ \t]*$'
       pop: true
-
-  string-escapes:
-    - match: '\\u[Dd][89ABab][0-9A-Fa-f]{2}\\u[Dd][C-Fc-f][0-9A-Fa-f]{2}'
-      scope: constant.character.escape.riffle
-    - match: '\\u[Dd][89A-Fa-f][0-9A-Fa-f]{2}'
-      scope: invalid.illegal.escape.riffle
-    - match: '\\u0000'
-      scope: invalid.illegal.escape.riffle
-    - match: '\\u[0-9A-Fa-f]{4}'
-      scope: constant.character.escape.riffle
-    - match: '\\["\\nrtbf]'
-      scope: constant.character.escape.riffle
-    # Any other backslash pair is invalid; consuming the pair keeps an escaped
-    # character from closing the string.
-    - match: '\\.?'
-      scope: invalid.illegal.escape.riffle

@@ -2,7 +2,7 @@
  		 
 bare = value	 
 empty =	 
-quoted "  padded  "	 
+quoted = "  padded  "	 
 emptyMap {
 }	 
 emptyArray [

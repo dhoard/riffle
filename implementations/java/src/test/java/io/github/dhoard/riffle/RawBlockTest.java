@@ -64,18 +64,18 @@ class RawBlockTest {
     }
 
     @Test
-    void tripleQuotesAreNeitherARawBlockNorOneString() {
-        assertThat(text("k = \"\"\"\n")).isEqualTo("\"\"\"");
-        assertThat(text("k \"\\\"\"\n")).isEqualTo("\"");
-        rejects("k \"\"\"\n", RiffleError.TRAILING_TOKENS, 1);
-        rejects("k \"\"\"\"\n", RiffleError.TRAILING_TOKENS, 1);
+    void tripleQuotesAreSingleLineTextNotAStringIntroducer() {
+        assertThat(text("k = \"\"\"\n")).isEqualTo("\"");
+        assertThat(text("k = \"\"\"\"\n")).isEqualTo("\"\"");
         assertThat(written("\"")).isEqualTo("k = \"\n");
+        assertThat(written("\"\"\"")).isEqualTo("k = \"\"\"\"\"\n");
+        rejects("k \"\"\"\n", RiffleError.MISSING_ENTRY_DELIMITER, 1);
     }
 
     @Test
-    void aTripleQuoteOpenerIsNeverAKey() {
-        rejects("\"\"\"\n", RiffleError.INVALID_KEY, 1);
-        rejects("\"\"\"\n    a\n\"\"\"\n", RiffleError.INVALID_KEY, 1);
+    void aTripleQuoteLineHasNoIntroducerAndNoKey() {
+        rejects("\"\"\"\n", RiffleError.MISSING_ENTRY_DELIMITER, 1);
+        rejects("\"\"\"\n    a\n\"\"\"\n", RiffleError.MISSING_ENTRY_DELIMITER, 1);
     }
 
     @Test
@@ -279,10 +279,8 @@ class RawBlockTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"a\r\nb", "a\nb\u0001", "a\n\u007F", "a\n\uFEFF"})
-    void unrepresentableMultilineStringsAreQuotedOnOneLine(String value) {
-        String written = written(value);
-        assertThat(written.lines()).hasSize(1);
-        assertThat(Riffle.parseOne(written)).isEqualTo(document(value));
+    void unrepresentableStringsAreRefusedByTheWriter(String value) {
+        assertThatThrownBy(() -> written(value)).isInstanceOf(IllegalArgumentException.class);
     }
 
     @ParameterizedTest

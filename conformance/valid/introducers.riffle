@@ -1,7 +1,7 @@
 # Every value introducer, as a named entry and as an anonymous array element.
 literal = text
 empty =
-escaped "text"
+escaped = "text"
 nothing ~
 map {
     inner = value
@@ -9,7 +9,7 @@ map {
 array [
     = text
     =
-    "text"
+    = "text"
     ~
     {
         inner = value

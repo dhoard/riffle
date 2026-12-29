@@ -28,9 +28,9 @@ func hasControl(text string, allowTab, allowLF bool) bool {
 	return false
 }
 
-// IsBare reports whether text is written in the canonical literal form "= text" (spec §11.2).
+// IsBare reports whether text is written in the canonical bare form "= text" (spec §11.2).
 func IsBare(text string) bool {
-	if text == "" {
+	if text == "" || strings.Contains(text, "\n") {
 		return false
 	}
 	if text[0] == ' ' || text[0] == '\t' {
@@ -40,7 +40,10 @@ func IsBare(text string) bool {
 	if last == ' ' || last == '\t' {
 		return false
 	}
-	if strings.Contains(text, "\ufeff") || hasControl(text, false, false) {
+	if len(text) >= 2 && text[0] == '"' && text[len(text)-1] == '"' {
+		return false
+	}
+	if strings.Contains(text, "\ufeff") || hasControl(text, true, false) {
 		return false
 	}
 	return true
@@ -51,37 +54,6 @@ func heredocOK(text string) bool {
 		return false
 	}
 	return !hasControl(text, true, true)
-}
-
-func quoteText(text string) string {
-	var b strings.Builder
-	b.WriteByte('"')
-	for _, r := range text {
-		switch r {
-		case '\\':
-			b.WriteString(`\\`)
-		case '"':
-			b.WriteString(`\"`)
-		case '\n':
-			b.WriteString(`\n`)
-		case '\r':
-			b.WriteString(`\r`)
-		case '\t':
-			b.WriteString(`\t`)
-		case '\b':
-			b.WriteString(`\b`)
-		case '\f':
-			b.WriteString(`\f`)
-		default:
-			if r < 0x20 || r == 0x7F || r == 0xFEFF {
-				fmt.Fprintf(&b, `\u%04X`, r)
-			} else {
-				b.WriteRune(r)
-			}
-		}
-	}
-	b.WriteByte('"')
-	return b.String()
 }
 
 func renderHeredoc(text string, level int) string {
@@ -120,18 +92,42 @@ func renderHeredoc(text string, level int) string {
 	return b.String()
 }
 
-// RenderString renders a string value written at nesting level, including its value introducer.
-func RenderString(text string, level int) string {
-	if text == "" {
-		return "="
+func singleLineOK(text string) bool {
+	if strings.ContainsAny(text, "\n\r\ufeff") {
+		return false
 	}
-	if IsBare(text) {
-		return "= " + text
+	return !hasControl(text, true, false)
+}
+
+func needsQuotes(text string) bool {
+	if text[0] == ' ' || text[0] == '\t' {
+		return true
+	}
+	last, _ := utf8.DecodeLastRuneInString(text)
+	if last == ' ' || last == '\t' {
+		return true
+	}
+	return len(text) >= 2 && text[0] == '"' && text[len(text)-1] == '"'
+}
+
+// RenderString renders a string value written at nesting level, including its value introducer.
+func RenderString(text string, level int) (string, error) {
+	if err := checkText(text, "string"); err != nil {
+		return "", err
+	}
+	if text == "" {
+		return "=", nil
 	}
 	if heredocOK(text) {
-		return renderHeredoc(text, level)
+		return renderHeredoc(text, level), nil
 	}
-	return quoteText(text)
+	if !singleLineOK(text) {
+		return "", &WriteError{Category: "INVALID_TREE", Reason: "a string holds a character that cannot be represented in Riffle 0.1.0"}
+	}
+	if needsQuotes(text) {
+		return "= \"" + text + "\"", nil
+	}
+	return "= " + text, nil
 }
 
 type writeFrame struct {
@@ -217,8 +213,12 @@ func writeTextOne(tree Value, maxDepth int) (string, error) {
 			if err := checkText(value.str, "string"); err != nil {
 				return "", err
 			}
+			rendered, err := RenderString(value.str, level)
+			if err != nil {
+				return "", err
+			}
 			out.WriteString(prefix)
-			out.WriteString(RenderString(value.str, level))
+			out.WriteString(rendered)
 			out.WriteByte('\n')
 		case KindMap:
 			depth := level + 1

@@ -1,6 +1,6 @@
-quoted = "hello"
+quoted = ""hello""
 oneQuote = "
-twoQuotes = ""
+twoQuotes = """"
 nullWord = null
 tilde = ~
 bracket = [
@@ -10,17 +10,15 @@ oldNull = =~
 backslashN = \n
 hash = #x
 supplementary = 😀
-padded "  hello  "
-paddedQuotes "  He said \"hi\"  "
-tab "a\tb"
-spaceQuote " \""
-cr "a\rb"
-spaceBackslash " a\\"
-controls "\u001F\u007F\uFEFF"
+padded = "  hello  "
+paddedQuotes = "  He said "hi"  "
+tab = a	b
+spaceQuote = " ""
+spaceBackslash = " a\"
 list [
     =
     = x
-    "  p  "
+    = "  p  "
     ~
     {
     }
@@ -54,5 +52,7 @@ tabbed < EOF
     a
     	b
     EOF
-multiCr "a\nb\rc"
-multiControl "a\u001F\nb"
+quoteRun3 = """""
+paddedTab = "	text	"
+unmatchedStart = "hello
+unmatchedEnd = hello"

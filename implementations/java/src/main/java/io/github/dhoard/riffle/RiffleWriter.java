@@ -98,18 +98,42 @@ final class RiffleWriter {
         }
     }
 
-    /** Writes a string empty, as literal text, as a heredoc, or escaped, in that order. */
+    /** Writes a string empty, as a heredoc, or as single-line text in that order. */
     private static String text(String text, int level) {
         if (text.isEmpty()) {
             return "=\n";
         }
-        if (Syntax.isBareValue(text)) {
-            return "= " + text + "\n";
-        }
         if (Syntax.isHeredocText(text)) {
             return heredoc(text, level);
         }
-        return Syntax.quoteValue(text) + "\n";
+        if (!isSingleLineText(text)) {
+            throw new IllegalArgumentException("a string holds a character that cannot be represented in Riffle 0.1.0");
+        }
+        if (needsQuotes(text)) {
+            return "= \"" + text + "\"\n";
+        }
+        return "= " + text + "\n";
+    }
+
+    private static boolean isSingleLineText(String text) {
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (c == '\t') {
+                continue;
+            }
+            if (Syntax.isControl(c) || c == Syntax.BYTE_ORDER_MARK) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean needsQuotes(String text) {
+        if (Syntax.isHorizontalWhitespace(text.charAt(0))
+                || Syntax.isHorizontalWhitespace(text.charAt(text.length() - 1))) {
+            return true;
+        }
+        return text.length() >= 2 && text.charAt(0) == '"' && text.charAt(text.length() - 1) == '"';
     }
 
     /**

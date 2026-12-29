@@ -15,8 +15,8 @@ stringTrue = true
 stringNull = null
 stringTilde = ~
 port = 8080
-escapedPort "8080"
-quotedPort = "8080"
+escapedPort = "8080"
+quotedPort = ""8080""
 literalAt = @scope/name
 
 # key punctuation
@@ -351,11 +351,11 @@ fn writer_forms_refusals_and_empty_document() {
         ("e", Value::string("/#x")),
         ("f", Value::string(" lead")),
         ("g", Value::string("tab\there")),
-        ("h", Value::string("\u{FEFF}")),
-        ("i", Value::string("\u{0001}\u{007F}")),
+        ("h", Value::string(" padded ")),
+        ("i", Value::string("\"quoted\"")),
         ("j", Value::string("end\n")),
         ("k", Value::string("a\n\"\"\"\nb")),
-        ("l", Value::string("x\r\ny")),
+        ("l", Value::string("  ")),
         (
             "m",
             arr(vec![
@@ -374,13 +374,13 @@ fn writer_forms_refusals_and_empty_document() {
         "c < EOF\n    x\n    y\n    EOF\n",
         "d = #x\n",
         "e = /#x\n",
-        "f \" lead\"\n",
-        "g \"tab\\there\"\n",
-        "h \"\\uFEFF\"\n",
-        "i \"\\u0001\\u007F\"\n",
+        "f = \" lead\"\n",
+        "g = tab\there\n",
+        "h = \" padded \"\n",
+        "i = \"\"quoted\"\"\n",
         "j < EOF\n    end\n\n    EOF\n",
         "k < EOF\n    a\n    \"\"\"\n    b\n    EOF\n",
-        "l \"x\\r\\ny\"\n",
+        "l = \"  \"\n",
         "m [\n    = #c\n    {\n    }\n    [\n    ]\n    = plain\n]\n",
         "n = \u{2028}\u{0085}\n",
         "o ~\n",
@@ -393,6 +393,20 @@ fn writer_forms_refusals_and_empty_document() {
     assert!(write(&arr(vec![Value::string("x")])).is_err());
     assert!(write(&map(vec![("bad key", Value::string("x"))])).is_err());
     assert!(write(&map(vec![("a", Value::string("x\0y"))])).is_err());
+    for text in [
+        "a\rb",
+        "a\u{1}b",
+        "a\u{7F}b",
+        "a\u{FEFF}b",
+        "a\nb\rc",
+        "a\nb\u{1}c",
+    ] {
+        assert!(
+            write(&map(vec![("a", Value::string(text))])).is_err(),
+            "expected refusal for {:?}",
+            text
+        );
+    }
     assert!(Value::map(vec![("a", Value::string("1")), ("a", Value::string("2"))]).is_err());
     let deep = map(vec![(
         "a",
@@ -416,9 +430,9 @@ fn parser_error_contract_table() {
     let cases: &[(&str, &str, usize)] = &[
         ("k", "MISSING_ENTRY_DELIMITER", 1),
         ("k value", "MISSING_ENTRY_DELIMITER", 1),
-        ("k \"\"\"", "TRAILING_TOKENS", 1),
+        ("k \"\"\"", "MISSING_ENTRY_DELIMITER", 1),
         ("\"k\" text = c", "INVALID_KEY", 1),
-        ("\"\"\" : x", "INVALID_KEY", 1),
+        ("\"\"\" : x", "MISSING_ENTRY_DELIMITER", 1),
         ("a b = c", "INVALID_KEY", 1),
         ("a b {", "INVALID_KEY", 1),
         ("\"a b\" []", "INVALID_KEY", 1),
@@ -434,7 +448,7 @@ fn parser_error_contract_table() {
         ("k[", "MISSING_ENTRY_DELIMITER", 1),
         ("k< EOF", "MISSING_ENTRY_DELIMITER", 1),
         ("k\"text\"", "MISSING_ENTRY_DELIMITER", 1),
-        ("\"text\"", "INVALID_KEY", 1),
+        ("\"text\"", "MISSING_ENTRY_DELIMITER", 1),
         ("< EOF", "INVALID_KEY", 1),
         ("~", "INVALID_KEY", 1),
         ("x =~", "INVALID_VALUE", 1),
@@ -446,9 +460,9 @@ fn parser_error_contract_table() {
         ("x [\n    =~\n]", "INVALID_VALUE", 2),
         ("x [\n    foo\n]", "INVALID_VALUE", 2),
         ("x [\n    name = value\n]", "INVALID_VALUE", 2),
-        ("x \"He said \"hi\"\"", "TRAILING_TOKENS", 1),
-        ("x \"a\" \"b\"", "TRAILING_TOKENS", 1),
-        ("x \"abc\\\"", "UNTERMINATED_STRING", 1),
+        ("x \"He said \"hi\"\"", "MISSING_ENTRY_DELIMITER", 1),
+        ("x \"a\" \"b\"", "MISSING_ENTRY_DELIMITER", 1),
+        ("x \"abc\\\"", "MISSING_ENTRY_DELIMITER", 1),
         ("x ~~", "TRAILING_TOKENS", 1),
         ("\"key\"= value", "INVALID_KEY", 1),
         ("x =foo", "INVALID_VALUE", 1),
@@ -468,7 +482,7 @@ fn parser_error_contract_table() {
         ("x {} y = 2", "TRAILING_TOKENS", 1),
         ("x {} # comment", "TRAILING_TOKENS", 1),
         ("x [\n    {}\n]", "TRAILING_TOKENS", 2),
-        ("x \"a\" # comment", "TRAILING_TOKENS", 1),
+        ("x \"a\" # comment", "MISSING_ENTRY_DELIMITER", 1),
         ("x ~ # note", "TRAILING_TOKENS", 1),
         ("x ~x", "TRAILING_TOKENS", 1),
         ("x {} extra", "TRAILING_TOKENS", 1),
@@ -499,14 +513,15 @@ fn parser_error_contract_table() {
         ("\"display name\" = a", "INVALID_KEY", 1),
         ("\"\" = a", "INVALID_KEY", 1),
         ("\".hidden\" = a", "INVALID_KEY", 1),
-        ("x \"abc", "UNTERMINATED_STRING", 1),
-        ("x \"bad\\q\"", "INVALID_ESCAPE", 1),
-        ("x \"\\u0000\"", "INVALID_ESCAPE", 1),
+        ("x \"abc", "MISSING_ENTRY_DELIMITER", 1),
+        ("x \"bad\\q\"", "MISSING_ENTRY_DELIMITER", 1),
+        ("x \"\\u0000\"", "MISSING_ENTRY_DELIMITER", 1),
         ("x {\n y = z", "UNCLOSED_COLLECTION", 1),
         ("/#\n x = y", "UNCLOSED_COMMENT", 1),
         ("/#\n/#\n#/", "UNCLOSED_COMMENT", 1),
-        ("x = a\tb", "INVALID_CHARACTER", 1),
-        ("x \"a\\q\" junk", "INVALID_ESCAPE", 1),
+        ("x = a\u{0001}b", "INVALID_CHARACTER", 1),
+        ("x \"a\\q\" junk", "MISSING_ENTRY_DELIMITER", 1),
+        ("x [\n    \"hello\"\n]", "INVALID_VALUE", 2),
         ("x = a\nx =@bad", "DUPLICATE_KEY", 2),
         ("# a\u{FEFF}b", "INVALID_CHARACTER", 1),
         ("// comment", "MISSING_ENTRY_DELIMITER", 1),
@@ -522,14 +537,14 @@ fn parser_error_contract_table() {
 
 #[test]
 fn diagnostics_do_not_echo_legacy_fragments() {
-    assert_eq!(must_str(&must_parse("k = \"{}\""), "/k"), "\"{}\"");
-    assert_eq!(must_str(&must_parse("k \"{}\""), "/k"), "{}");
+    assert_eq!(must_str(&must_parse("k = \"\"{}\"\""), "/k"), "\"{}\"");
+    assert_eq!(must_str(&must_parse("k = \"{}\""), "/k"), "{}");
     for (text, category) in [
         ("k {secret}", "TRAILING_TOKENS"),
         ("k =xsecret", "INVALID_VALUE"),
-        ("k \"secret", "UNTERMINATED_STRING"),
-        ("k \"s\\qsecret\"", "INVALID_ESCAPE"),
-        ("k \"a\" secret", "TRAILING_TOKENS"),
+        ("k \"secret", "MISSING_ENTRY_DELIMITER"),
+        ("k \"s\\qsecret\"", "MISSING_ENTRY_DELIMITER"),
+        ("k \"a\" secret", "MISSING_ENTRY_DELIMITER"),
         ("k ~secret", "TRAILING_TOKENS"),
         ("k < secret-x", "INVALID_VALUE"),
         ("k =< secret", "INVALID_VALUE"),
@@ -547,7 +562,7 @@ fn diagnostics_do_not_echo_legacy_fragments() {
 
 #[test]
 fn named_collections_and_locations() {
-    let text = "server {\n    host = localhost\n    tls {\n    }\n    protocols [\n        = http\n        = https\n    ]\n}\noptions {\n}\nplugins [\n]\nquoted.items [\n]\nvalues [\n    = name = value\n    = server {\n    = items []\n    = \"{}\"\n    \"{}\"\n    {\n    }\n]\n";
+    let text = "server {\n    host = localhost\n    tls {\n    }\n    protocols [\n        = http\n        = https\n    ]\n}\noptions {\n}\nplugins [\n]\nquoted.items [\n]\nvalues [\n    = name = value\n    = server {\n    = items []\n    = \"\"{}\"\"\n    = \"{}\"\n    {\n    }\n]\n";
     let doc = must_parse(text);
     assert_eq!(must_str(&doc, "/server/host"), "localhost");
     assert_eq!(must_str(&doc, "/server/protocols[1]"), "https");

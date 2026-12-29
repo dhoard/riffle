@@ -15,8 +15,8 @@ badInteger3 = -01
 badInteger4 = 1_000
 badInteger5 = 0x10
 badInteger6 = 1e3
-badInteger7 " 1"
-badInteger8 "1 "
+badInteger7 = " 1"
+badInteger8 = "1 "
 badInteger9 = ١
 badInteger10 = Infinity
 badInteger11 = NaN
@@ -27,8 +27,8 @@ badBoolean0 = True
 badBoolean1 = FALSE
 badBoolean2 = yes
 badBoolean3 = 1
-badBoolean4 " true"
-badBoolean5 "true "
+badBoolean4 = " true"
+badBoolean5 = "true "
 booleanFalse = false
 decimal0 = 0.000
 decimal1 = -0.0e-99999999999
@@ -56,6 +56,6 @@ badDecimal6 = 1.5.5
 badDecimal7 = 1,5
 badDecimal8 = -Infinity
 badDecimal9 = 1_0
-badDecimal10 " 1"
+badDecimal10 = " 1"
 badDecimal11 = 0x1
 badDecimal12 = 1d

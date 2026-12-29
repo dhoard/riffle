@@ -8,7 +8,7 @@ import java.util.List;
 
 /**
  * Line-oriented parser for Riffle: one entry or element per line, collections on their own lines,
- * and every value started by one of the six value introducers {@code = " ~ { [ <}.
+ * and every value started by one of the five value introducers {@code = ~ { [ <}.
  *
  * <p>Lines are scanned in one pass with three modes: normal mode, block-comment mode and heredoc
  * mode. In normal mode a line is blank, a comment, a map entry, an array element, or a closer. Map
@@ -99,7 +99,7 @@ final class RiffleParser {
 
     /**
      * Reads the key of one map entry and returns the index of its value introducer. The introducer
-     * is the first of {@code = " ~ { [ <} on the line; it is located before the key alphabet and
+     * is the first of {@code = ~ { [ <} on the line; it is located before the key alphabet and
      * duplicates are checked, and the required separator before it is checked after them.
      */
     private int readKey(String raw, int start, int lineIndex, Frame frame) {
@@ -142,11 +142,6 @@ final class RiffleParser {
     private void readValue(String line, int at, int lineIndex, RifflePath path, Frame frame, Deque<Frame> stack) {
         switch (line.charAt(at)) {
             case '=' -> literal(line, at, lineIndex, path, frame);
-            case '"' -> {
-                Quoted quoted = escapedValue(line, at, lineIndex);
-                onlyWhitespace(line, quoted.end, lineIndex);
-                attach(frame, new RiffleString(quoted.text, path, at(lineIndex, at)));
-            }
             case '~' -> {
                 onlyWhitespace(line, at + 1, lineIndex);
                 attach(frame, new RiffleNull(path, at(lineIndex, at)));
@@ -154,15 +149,11 @@ final class RiffleParser {
             case '{', '[' -> collection(line, at, lineIndex, path, frame, stack);
             case '<' -> heredocOpener(line, at, lineIndex, path, frame);
             default ->
-                throw error(
-                        RiffleError.INVALID_VALUE,
-                        "a value starts with '=', '\"', '~', '{', '[', or '<'",
-                        lineIndex,
-                        at);
+                throw error(RiffleError.INVALID_VALUE, "a value starts with '=', '~', '{', '[', or '<'", lineIndex, at);
         }
     }
 
-    /** Reads literal text: {@code =} alone, or {@code =}, a space or tab, and text to the end of the line. */
+    /** Reads single-line text: {@code =} alone, or {@code =}, a space or tab, and text to the end of the line. */
     private void literal(String line, int equals, int lineIndex, RifflePath path, Frame frame) {
         int length = line.length();
         int from = equals + 1;
@@ -171,10 +162,22 @@ final class RiffleParser {
             return;
         }
         if (!Syntax.isHorizontalWhitespace(line.charAt(from))) {
-            throw error(RiffleError.INVALID_VALUE, "literal text needs a space or tab after '='", lineIndex, from);
+            throw error(RiffleError.INVALID_VALUE, "single-line text needs a space or tab after '='", lineIndex, from);
         }
-        int valueStart = Syntax.firstNonWhitespace(line, from);
-        attach(frame, literalText(line, valueStart, lineIndex, path, at(lineIndex, valueStart)));
+        int trimmedStart = Syntax.firstNonWhitespace(line, from);
+        int end = Syntax.trimEnd(line, trimmedStart);
+        int start = trimmedStart;
+        if (end - start >= 2 && line.charAt(start) == '"' && line.charAt(end - 1) == '"') {
+            start++;
+            end--;
+        }
+        for (int i = start; i < end; i++) {
+            char c = line.charAt(i);
+            if (c != '\t' && Syntax.isControl(c)) {
+                throw error(RiffleError.INVALID_CHARACTER, "control character in single-line text", lineIndex, i);
+            }
+        }
+        attach(frame, new RiffleString(line.substring(start, end), path, at(lineIndex, trimmedStart)));
     }
 
     private void collection(String line, int at, int lineIndex, RifflePath path, Frame frame, Deque<Frame> stack) {
@@ -444,150 +447,6 @@ final class RiffleParser {
                 "a heredoc line must start with the indentation of the closing '" + delimiter + "'",
                 lineIndex,
                 column);
-    }
-
-    private RiffleString literalText(String line, int from, int lineIndex, RifflePath path, RiffleLocation location) {
-        int end = Syntax.trimEnd(line, from);
-        String text = line.substring(from, end);
-        for (int i = 0; i < text.length(); i++) {
-            if (Syntax.isControl(text.charAt(i))) {
-                throw error(
-                        RiffleError.INVALID_CHARACTER,
-                        "control character in literal text; use an escaped string",
-                        lineIndex,
-                        from + i);
-            }
-        }
-        return new RiffleString(text, path, location);
-    }
-
-    // ---------------------------------------------------------------- escaped strings
-
-    private record Quoted(String text, int end) {}
-
-    /**
-     * Parses an explicit escaped string whose opening quote is at {@code start}. The closing
-     * delimiter is the first unescaped quote on the line; it is located before the interior is
-     * decoded, so a missing closer is reported before an invalid escape.
-     */
-    private Quoted escapedValue(String line, int start, int lineIndex) {
-        int closing = closingQuote(line, start);
-        if (closing < 0) {
-            throw error(RiffleError.UNTERMINATED_STRING, "unterminated escaped string", lineIndex, start);
-        }
-        return new Quoted(decodeBody(line, start + 1, closing, lineIndex), closing + 1);
-    }
-
-    /**
-     * Returns the first unescaped quote after {@code opening}, or {@code -1}. A backslash skips the
-     * character after it without validating the escape, so runs of backslashes pair off.
-     */
-    private static int closingQuote(String line, int opening) {
-        for (int i = opening + 1; i < line.length(); i++) {
-            char c = line.charAt(i);
-            if (c == '\\') {
-                i++;
-            } else if (c == '"') {
-                return i;
-            }
-        }
-        return -1;
-    }
-
-    /** Decodes the escape vocabulary of an escaped string in {@code [from, to)}. */
-    private String decodeBody(String line, int from, int to, int lineIndex) {
-        StringBuilder out = new StringBuilder();
-        int i = from;
-        while (i < to) {
-            char c = line.charAt(i);
-            if (c == '\\') {
-                if (i + 1 >= to) {
-                    throw error(RiffleError.INVALID_ESCAPE, "unterminated escape", lineIndex, i);
-                }
-                char escape = line.charAt(i + 1);
-                switch (escape) {
-                    case '"' -> out.append('"');
-                    case '\\' -> out.append('\\');
-                    case 'n' -> out.append('\n');
-                    case 'r' -> out.append('\r');
-                    case 't' -> out.append('\t');
-                    case 'b' -> out.append('\b');
-                    case 'f' -> out.append('\f');
-                    case 'u' -> {
-                        i = unicodeEscape(line, i, to, lineIndex, out);
-                        continue;
-                    }
-                    default -> throw error(RiffleError.INVALID_ESCAPE, "unsupported escape sequence", lineIndex, i);
-                }
-                i += 2;
-                continue;
-            }
-            if (Syntax.isControl(c)) {
-                throw error(
-                        RiffleError.INVALID_CHARACTER,
-                        "control character in an escaped string; escape it",
-                        lineIndex,
-                        i);
-            }
-            out.append(c);
-            i++;
-        }
-        return out.toString();
-    }
-
-    private int unicodeEscape(String line, int backslash, int to, int lineIndex, StringBuilder out) {
-        int i = backslash + 2;
-        int codePoint = hex4(line, i, to, lineIndex, backslash);
-        i += 4;
-        if (Character.isHighSurrogate((char) codePoint)) {
-            if (i + 6 <= to && line.charAt(i) == '\\' && line.charAt(i + 1) == 'u') {
-                int low = hex4(line, i + 2, to, lineIndex, backslash);
-                if (Character.isLowSurrogate((char) low)) {
-                    out.appendCodePoint(Character.toCodePoint((char) codePoint, (char) low));
-                    return i + 6;
-                }
-            }
-            throw error(RiffleError.INVALID_ESCAPE, "isolated surrogate in a \\u escape", lineIndex, backslash);
-        }
-        if (Character.isLowSurrogate((char) codePoint)) {
-            throw error(RiffleError.INVALID_ESCAPE, "isolated surrogate in a \\u escape", lineIndex, backslash);
-        }
-        if (codePoint == 0) {
-            throw error(RiffleError.INVALID_ESCAPE, "U+0000 is not allowed in a string", lineIndex, backslash);
-        }
-        out.append((char) codePoint);
-        return i;
-    }
-
-    private int hex4(String line, int from, int to, int lineIndex, int reportAt) {
-        if (from + 4 > to) {
-            throw error(RiffleError.INVALID_ESCAPE, "expected four hexadecimal digits", lineIndex, reportAt);
-        }
-        int value = 0;
-        for (int k = 0; k < 4; k++) {
-            int digit = hexDigit(line.charAt(from + k));
-            if (digit < 0) {
-                throw error(RiffleError.INVALID_ESCAPE, "expected four hexadecimal digits", lineIndex, reportAt);
-            }
-            value = value * 16 + digit;
-        }
-        return value;
-    }
-
-    /**
-     * Returns the value of an ASCII hexadecimal digit, or {@code -1}. Only ASCII digits are legal.
-     */
-    private static int hexDigit(char c) {
-        if (c >= '0' && c <= '9') {
-            return c - '0';
-        }
-        if (c >= 'a' && c <= 'f') {
-            return c - 'a' + 10;
-        }
-        if (c >= 'A' && c <= 'F') {
-            return c - 'A' + 10;
-        }
-        return -1;
     }
 
     // ---------------------------------------------------------------- helpers

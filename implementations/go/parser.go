@@ -109,90 +109,6 @@ func decodeDocument(data []byte) (string, error) {
 	return text, nil
 }
 
-var simpleEscapes = map[byte]string{
-	'"': `"`, '\\': `\`, 'n': "\n", 'r': "\r", 't': "\t", 'b': "\b", 'f': "\f",
-}
-
-func isHex(b byte) bool {
-	return (b >= '0' && b <= '9') || (b >= 'a' && b <= 'f') || (b >= 'A' && b <= 'F')
-}
-
-func hex4(s string) (int, bool) {
-	if len(s) < 4 {
-		return 0, false
-	}
-	val := 0
-	for i := 0; i < 4; i++ {
-		c := s[i]
-		switch {
-		case c >= '0' && c <= '9':
-			val = val*16 + int(c-'0')
-		case c >= 'a' && c <= 'f':
-			val = val*16 + int(c-'a'+10)
-		case c >= 'A' && c <= 'F':
-			val = val*16 + int(c-'A'+10)
-		default:
-			return 0, false
-		}
-	}
-	return val, true
-}
-
-func decodeEscapes(span string, lineno, column int) (string, error) {
-	var b strings.Builder
-	i := 0
-	for i < len(span) {
-		if span[i] == '\\' {
-			if i+1 >= len(span) {
-				return "", &ParseError{Category: "INVALID_ESCAPE", Line: lineno, Column: column + i, Reason: "backslash with nothing to escape"}
-			}
-			esc := span[i+1]
-			if simple, ok := simpleEscapes[esc]; ok {
-				b.WriteString(simple)
-				i += 2
-				continue
-			}
-			if esc != 'u' {
-				return "", &ParseError{Category: "INVALID_ESCAPE", Line: lineno, Column: column + i, Reason: "unsupported escape"}
-			}
-			if i+6 > len(span) {
-				return "", &ParseError{Category: "INVALID_ESCAPE", Line: lineno, Column: column + i, Reason: "malformed \\u escape"}
-			}
-			cp, ok := hex4(span[i+2 : i+6])
-			if !ok {
-				return "", &ParseError{Category: "INVALID_ESCAPE", Line: lineno, Column: column + i, Reason: "malformed \\u escape"}
-			}
-			if cp == 0 {
-				return "", &ParseError{Category: "INVALID_ESCAPE", Line: lineno, Column: column + i, Reason: "\\u0000 is not allowed"}
-			}
-			if cp >= 0xD800 && cp <= 0xDBFF {
-				if i+12 <= len(span) && span[i+6] == '\\' && span[i+7] == 'u' {
-					lo, ok2 := hex4(span[i+8 : i+12])
-					if ok2 && lo >= 0xDC00 && lo <= 0xDFFF {
-						b.WriteRune(rune(0x10000 + ((cp - 0xD800) << 10) + (lo - 0xDC00)))
-						i += 12
-						continue
-					}
-				}
-				return "", &ParseError{Category: "INVALID_ESCAPE", Line: lineno, Column: column + i, Reason: "isolated surrogate escape"}
-			}
-			if cp >= 0xDC00 && cp <= 0xDFFF {
-				return "", &ParseError{Category: "INVALID_ESCAPE", Line: lineno, Column: column + i, Reason: "isolated surrogate escape"}
-			}
-			b.WriteRune(rune(cp))
-			i += 6
-			continue
-		}
-		r, size := utf8.DecodeRuneInString(span[i:])
-		if isControlRune(r) || r == 0xFEFF {
-			return "", &ParseError{Category: "INVALID_CHARACTER", Line: lineno, Column: column + i, Reason: "control character in an escaped string"}
-		}
-		b.WriteString(span[i : i+size])
-		i += size
-	}
-	return b.String(), nil
-}
-
 type frame struct {
 	kind  string
 	value *Value
@@ -207,10 +123,10 @@ func onlyWS(raw string, start, lineno int) error {
 	return nil
 }
 
-// isIntroducer reports whether c is one of the six value introducers = " ~ { [ <.
+// isIntroducer reports whether c is one of the five value introducers = ~ { [ <.
 func isIntroducer(c byte) bool {
 	switch c {
-	case '=', '"', '~', '{', '[', '<':
+	case '=', '~', '{', '[', '<':
 		return true
 	}
 	return false
@@ -316,20 +232,6 @@ func readHeredoc(lines []string, start, openerLine, intro int, delimiter string,
 	return Value{kind: KindString, str: strings.Join(out, "\n"), line: openerLine, column: intro + 1, path: path}, closer + 1, nil
 }
 
-// closingQuote returns the index of the first unescaped '"' after opening, or -1. A backslash
-// skips the byte after it without validating the escape, so runs of backslashes pair off.
-func closingQuote(raw string, opening int) int {
-	for j := opening + 1; j < len(raw); j++ {
-		switch raw[j] {
-		case '\\':
-			j++
-		case '"':
-			return j
-		}
-	}
-	return -1
-}
-
 // readValue classifies the value whose introducer is raw[at] (spec §9.2.2) and reads it.
 func readValue(raw string, at, lineno int, path *PathCell, lines []string, nextI int) (Value, int, *frame, error) {
 	n := len(raw)
@@ -340,30 +242,21 @@ func readValue(raw string, at, lineno int, path *PathCell, lines []string, nextI
 			return Value{kind: KindString, line: lineno, column: after + 1, path: path}, nextI, nil, nil
 		}
 		if raw[after] != ' ' && raw[after] != '\t' {
-			return Value{}, 0, nil, &ParseError{Category: "INVALID_VALUE", Line: lineno, Column: after + 1, Reason: "literal text needs a space or tab after '='"}
+			return Value{}, 0, nil, &ParseError{Category: "INVALID_VALUE", Line: lineno, Column: after + 1, Reason: "single-line text needs a space or tab after '='"}
 		}
-		vs := firstNonWS(raw, after)
-		end := trimEndWS(raw, vs)
-		text := raw[vs:end]
-		for offset, r := range text {
-			if isControlRune(r) {
-				return Value{}, 0, nil, &ParseError{Category: "INVALID_CHARACTER", Line: lineno, Column: vs + offset + 1, Reason: "control character in literal text; use an escaped string"}
+		start := firstNonWS(raw, after)
+		end := trimEndWS(raw, start)
+		location := start + 1
+		if end-start >= 2 && raw[start] == '"' && raw[end-1] == '"' {
+			start++
+			end--
+		}
+		for offset, r := range raw[start:end] {
+			if isControlRune(r) && r != '\t' {
+				return Value{}, 0, nil, &ParseError{Category: "INVALID_CHARACTER", Line: lineno, Column: start + offset + 1, Reason: "control character in single-line text"}
 			}
 		}
-		return Value{kind: KindString, str: text, line: lineno, column: vs + 1, path: path}, nextI, nil, nil
-	case '"':
-		closing := closingQuote(raw, at)
-		if closing < 0 {
-			return Value{}, 0, nil, &ParseError{Category: "UNTERMINATED_STRING", Line: lineno, Column: at + 1, Reason: "escaped string has no closing quote"}
-		}
-		text, err := decodeEscapes(raw[at+1:closing], lineno, at+2)
-		if err != nil {
-			return Value{}, 0, nil, err
-		}
-		if i := firstNonWS(raw, closing+1); i < n {
-			return Value{}, 0, nil, &ParseError{Category: "TRAILING_TOKENS", Line: lineno, Column: i + 1, Reason: "text after an escaped string"}
-		}
-		return Value{kind: KindString, str: text, line: lineno, column: at + 1, path: path}, nextI, nil, nil
+		return Value{kind: KindString, str: raw[start:end], line: lineno, column: location, path: path}, nextI, nil, nil
 	case '~':
 		if err := onlyWS(raw, at+1, lineno); err != nil {
 			return Value{}, 0, nil, err
@@ -400,7 +293,7 @@ func readValue(raw string, at, lineno int, path *PathCell, lines []string, nextI
 		}
 		return value, next, nil, nil
 	}
-	return Value{}, 0, nil, &ParseError{Category: "INVALID_VALUE", Line: lineno, Column: at + 1, Reason: "a value starts with '=', '\"', '~', '{', '[', or '<'"}
+	return Value{}, 0, nil, &ParseError{Category: "INVALID_VALUE", Line: lineno, Column: at + 1, Reason: "a value starts with '=', '~', '{', '[', or '<'"}
 }
 
 // Parse parses a Riffle stream from bytes into a non-empty list of root maps.

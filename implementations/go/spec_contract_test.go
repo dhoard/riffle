@@ -68,8 +68,8 @@ stringTrue = true
 stringNull = null
 stringTilde = ~
 port = 8080
-escapedPort "8080"
-quotedPort = "8080"
+escapedPort = "8080"
+quotedPort = ""8080""
 literalAt = @scope/name
 
 # key punctuation
@@ -414,11 +414,11 @@ func TestWriterFormsRefusalsAndEmptyDocument(t *testing.T) {
 		Entry{"e", NewString("/#x")},
 		Entry{"f", NewString(" lead")},
 		Entry{"g", NewString("tab\there")},
-		Entry{"h", NewString("\ufeff")},
-		Entry{"i", NewString("\x01\x7f")},
+		Entry{"h", NewString(" padded ")},
+		Entry{"i", NewString(`"quoted"`)},
 		Entry{"j", NewString("end\n")},
 		Entry{"k", NewString("a\n\"\"\"\nb")},
-		Entry{"l", NewString("x\r\ny")},
+		Entry{"l", NewString("  ")},
 		Entry{"m", NewArray(NewString("#c"), mustMap(t, nil), NewArray(), NewString("plain"))},
 		Entry{"n", NewString("\u2028\u0085")},
 		Entry{"o", NewNull()},
@@ -431,13 +431,13 @@ func TestWriterFormsRefusalsAndEmptyDocument(t *testing.T) {
 		"c < EOF\n    x\n    y\n    EOF\n" +
 		"d = #x\n" +
 		"e = /#x\n" +
-		"f \" lead\"\n" +
-		"g \"tab\\there\"\n" +
-		"h \"\\uFEFF\"\n" +
-		"i \"\\u0001\\u007F\"\n" +
+		"f = \" lead\"\n" +
+		"g = tab\there\n" +
+		"h = \" padded \"\n" +
+		"i = \"\"quoted\"\"\n" +
 		"j < EOF\n    end\n\n    EOF\n" +
 		"k < EOF\n    a\n    \"\"\"\n    b\n    EOF\n" +
-		"l \"x\\r\\ny\"\n" +
+		"l = \"  \"\n" +
 		"m [\n    = #c\n    {\n    }\n    [\n    ]\n    = plain\n]\n" +
 		"n = \u2028\u0085\n" +
 		"o ~\n"
@@ -464,6 +464,11 @@ func TestWriterFormsRefusalsAndEmptyDocument(t *testing.T) {
 	}
 	if bad, _ := NewMap(Entry{"a", NewString("x\x00y")}); func() bool { _, e := WriteOne(bad); return e == nil }() {
 		t.Fatal("NUL should be refused")
+	}
+	for _, text := range []string{"a\rb", "a\x01b", "a\x7fb", "a\ufeffb", "a\nb\rc", "a\nb\x01c"} {
+		if bad, _ := NewMap(Entry{"a", NewString(text)}); func() bool { _, e := WriteOne(bad); return e == nil }() {
+			t.Fatalf("unrepresentable string %q should be refused", text)
+		}
 	}
 	if _, err := NewMap(Entry{"a", NewString("1")}, Entry{"a", NewString("2")}); err == nil {
 		t.Fatal("duplicate key should be refused")
@@ -513,9 +518,9 @@ func TestParserErrorContractTable(t *testing.T) {
 	}{
 		{"k", "MISSING_ENTRY_DELIMITER", 1},
 		{"k value", "MISSING_ENTRY_DELIMITER", 1},
-		{`k """`, "TRAILING_TOKENS", 1},
+		{`k """`, "MISSING_ENTRY_DELIMITER", 1},
 		{`"k" text = c`, "INVALID_KEY", 1},
-		{`""" : x`, "INVALID_KEY", 1},
+		{`""" : x`, "MISSING_ENTRY_DELIMITER", 1},
 		{"a b = c", "INVALID_KEY", 1},
 		{"a b {", "INVALID_KEY", 1},
 		{`"a b" []`, "INVALID_KEY", 1},
@@ -531,7 +536,7 @@ func TestParserErrorContractTable(t *testing.T) {
 		{"k[", "MISSING_ENTRY_DELIMITER", 1},
 		{"k< EOF", "MISSING_ENTRY_DELIMITER", 1},
 		{`k"text"`, "MISSING_ENTRY_DELIMITER", 1},
-		{`"text"`, "INVALID_KEY", 1},
+		{`"text"`, "MISSING_ENTRY_DELIMITER", 1},
 		{"< EOF", "INVALID_KEY", 1},
 		{"~", "INVALID_KEY", 1},
 		{"x =~", "INVALID_VALUE", 1},
@@ -543,9 +548,9 @@ func TestParserErrorContractTable(t *testing.T) {
 		{"x [\n    =~\n]", "INVALID_VALUE", 2},
 		{"x [\n    foo\n]", "INVALID_VALUE", 2},
 		{"x [\n    name = value\n]", "INVALID_VALUE", 2},
-		{`x "He said "hi""`, "TRAILING_TOKENS", 1},
-		{`x "a" "b"`, "TRAILING_TOKENS", 1},
-		{`x "abc\"`, "UNTERMINATED_STRING", 1},
+		{`x "He said "hi""`, "MISSING_ENTRY_DELIMITER", 1},
+		{`x "a" "b"`, "MISSING_ENTRY_DELIMITER", 1},
+		{`x "abc\"`, "MISSING_ENTRY_DELIMITER", 1},
 		{"x ~~", "TRAILING_TOKENS", 1},
 		{`"key"= value`, "INVALID_KEY", 1},
 		{"x =foo", "INVALID_VALUE", 1},
@@ -565,7 +570,7 @@ func TestParserErrorContractTable(t *testing.T) {
 		{"x {} y = 2", "TRAILING_TOKENS", 1},
 		{"x {} # comment", "TRAILING_TOKENS", 1},
 		{"x [\n    {}\n]\n", "TRAILING_TOKENS", 2},
-		{`x "a" # comment`, "TRAILING_TOKENS", 1},
+		{`x "a" # comment`, "MISSING_ENTRY_DELIMITER", 1},
 		{"x ~ # note", "TRAILING_TOKENS", 1},
 		{"x ~x", "TRAILING_TOKENS", 1},
 		{"x {} extra", "TRAILING_TOKENS", 1},
@@ -596,14 +601,15 @@ func TestParserErrorContractTable(t *testing.T) {
 		{`"display name" = a`, "INVALID_KEY", 1},
 		{`"" = a`, "INVALID_KEY", 1},
 		{`".hidden" = a`, "INVALID_KEY", 1},
-		{`x "abc`, "UNTERMINATED_STRING", 1},
-		{`x "bad\q"`, "INVALID_ESCAPE", 1},
-		{`x "\u0000"`, "INVALID_ESCAPE", 1},
+		{`x "abc`, "MISSING_ENTRY_DELIMITER", 1},
+		{`x "bad\q"`, "MISSING_ENTRY_DELIMITER", 1},
+		{`x "\u0000"`, "MISSING_ENTRY_DELIMITER", 1},
 		{"x {\n y = z", "UNCLOSED_COLLECTION", 1},
 		{"/#\n x = y", "UNCLOSED_COMMENT", 1},
 		{"/#\n/#\n#/", "UNCLOSED_COMMENT", 1},
-		{"x = a\tb", "INVALID_CHARACTER", 1},
-		{`x "a\q" junk`, "INVALID_ESCAPE", 1},
+		{"x = a\x01b", "INVALID_CHARACTER", 1},
+		{`x "a\q" junk`, "MISSING_ENTRY_DELIMITER", 1},
+		{"x [\n    \"hello\"\n]", "INVALID_VALUE", 2},
 		{"x = a\nx =@bad", "DUPLICATE_KEY", 2},
 		{"# a\ufeffb", "INVALID_CHARACTER", 1},
 		{"// comment", "MISSING_ENTRY_DELIMITER", 1},
@@ -620,10 +626,10 @@ func TestParserErrorContractTable(t *testing.T) {
 }
 
 func TestDiagnosticsDoNotEchoLegacyFragments(t *testing.T) {
-	if got := mustString(t, mustParseOne(t, `k = "{}"`), "/k"); got != `"{}"` {
+	if got := mustString(t, mustParseOne(t, `k = ""{}""`), "/k"); got != `"{}"` {
 		t.Fatal(got)
 	}
-	if got := mustString(t, mustParseOne(t, `k "{}"`), "/k"); got != "{}" {
+	if got := mustString(t, mustParseOne(t, `k = "{}"`), "/k"); got != "{}" {
 		t.Fatal(got)
 	}
 	for _, tc := range []struct {
@@ -632,9 +638,9 @@ func TestDiagnosticsDoNotEchoLegacyFragments(t *testing.T) {
 	}{
 		{"k {secret}", "TRAILING_TOKENS"},
 		{"k =xsecret", "INVALID_VALUE"},
-		{`k "secret`, "UNTERMINATED_STRING"},
-		{`k "s\qsecret"`, "INVALID_ESCAPE"},
-		{`k "a" secret`, "TRAILING_TOKENS"},
+		{`k "secret`, "MISSING_ENTRY_DELIMITER"},
+		{`k "s\qsecret"`, "MISSING_ENTRY_DELIMITER"},
+		{`k "a" secret`, "MISSING_ENTRY_DELIMITER"},
 		{"k ~secret", "TRAILING_TOKENS"},
 		{"k < secret-x", "INVALID_VALUE"},
 		{"k =< secret", "INVALID_VALUE"},
@@ -652,7 +658,7 @@ func TestDiagnosticsDoNotEchoLegacyFragments(t *testing.T) {
 }
 
 func TestNamedCollectionsAndLocations(t *testing.T) {
-	text := "server {\n    host = localhost\n    tls {\n    }\n    protocols [\n        = http\n        = https\n    ]\n}\noptions {\n}\nplugins [\n]\nquoted.items [\n]\nvalues [\n    = name = value\n    = server {\n    = items []\n    = \"{}\"\n    \"{}\"\n    {\n    }\n]\n"
+	text := "server {\n    host = localhost\n    tls {\n    }\n    protocols [\n        = http\n        = https\n    ]\n}\noptions {\n}\nplugins [\n]\nquoted.items [\n]\nvalues [\n    = name = value\n    = server {\n    = items []\n    = \"\"{}\"\"\n    = \"{}\"\n    {\n    }\n]\n"
 	doc := mustParseOne(t, text)
 	if got := mustString(t, doc, "/server/host"); got != "localhost" {
 		t.Fatal(got)

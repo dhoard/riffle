@@ -3,7 +3,7 @@
 import { RiffleWriteError } from "./errors.js";
 import { RiffleArray, RiffleMap, RiffleNull, RiffleString, RiffleValue } from "./model.js";
 import { resolveMaxDepth, type RiffleOptions } from "./parser.js";
-import { escapeString, isValidKey } from "./path.js";
+import { isValidKey } from "./path.js";
 
 /** Returns why `text` cannot be a Riffle string or key (§3.1), or undefined when it can. */
 function invalidText(text: string): string | undefined {
@@ -31,17 +31,24 @@ function isHws(c: number): boolean {
     return c === 0x20 || c === 0x09;
 }
 
-function canBeLiteral(text: string): boolean {
-    if (isHws(text.charCodeAt(0)) || isHws(text.charCodeAt(text.length - 1))) {
-        return false;
-    }
+function canBeSingleLine(text: string): boolean {
     for (let i = 0; i < text.length; i++) {
         const c = text.charCodeAt(i);
+        if (c === 0x09) {
+            continue;
+        }
         if (c < 0x20 || c === 0x7f || c === 0xfeff) {
             return false;
         }
     }
     return true;
+}
+
+function needsQuotes(text: string): boolean {
+    if (isHws(text.charCodeAt(0)) || isHws(text.charCodeAt(text.length - 1))) {
+        return true;
+    }
+    return text.length >= 2 && text.charCodeAt(0) === 0x22 && text.charCodeAt(text.length - 1) === 0x22;
 }
 
 function canBeHeredoc(text: string): boolean {
@@ -174,9 +181,6 @@ function renderString(head: string, text: string, level: number, named: boolean)
     if (text.length === 0) {
         return (named ? head.slice(0, -1) + " =" : head + "=") + "\n";
     }
-    if (canBeLiteral(text)) {
-        return head + "= " + text + "\n";
-    }
     if (canBeHeredoc(text)) {
         const lines = text.split("\n");
         const delimiter = chooseDelimiter(lines);
@@ -187,7 +191,13 @@ function renderString(head: string, text: string, level: number, named: boolean)
         }
         return out + pad + delimiter + "\n";
     }
-    return head + '"' + escapeString(text) + '"\n';
+    if (!canBeSingleLine(text)) {
+        throw new RiffleWriteError("a string holds a character that cannot be represented in Riffle 0.1.0");
+    }
+    if (needsQuotes(text)) {
+        return head + '= "' + text + '"\n';
+    }
+    return head + "= " + text + "\n";
 }
 
 function writeAll(documents: readonly RiffleValue[], options: RiffleOptions | undefined): string {

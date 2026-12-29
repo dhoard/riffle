@@ -1,15 +1,12 @@
-# Former quoted assignments, rewritten so that each keeps its old meaning.
-# literalQuotes shows the new rule: after '= ' a leading quote is data.
+# Earlier quoted assignments rewritten for single-line text.
 name = gateway
 empty =
-padded "  keep  "
+padded = "  keep  "
 quote = "
 message = He said "hello"
 ends = x"
 path = C:\temp
 regex = \w+
-tabbed "a\tb"
-carriage "a\rb"
-bom "\uFEFF"
-paddedQuote " hello \""
-literalQuotes = "gateway"
+tabbed = a	b
+paddedQuote = " hello ""
+literalQuotes = ""gateway""

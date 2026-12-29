@@ -43,8 +43,8 @@ stringTrue = true
 stringNull = null
 stringTilde = ~
 port = 8080
-escapedPort "8080"
-quotedPort = "8080"
+escapedPort = "8080"
+quotedPort = ""8080""
 literalAt = @scope/name
 
 # key punctuation
@@ -372,11 +372,11 @@ def test_writer_forms():
         ("e", Str("/#x")),
         ("f", Str(" lead")),
         ("g", Str("tab\there")),
-        ("h", Str("\ufeff")),
-        ("i", Str("\x01\x7f")),
+        ("h", Str(" padded ")),
+        ("i", Str('"quoted"')),
         ("j", Str("end\n")),
         ("k", Str('a\n"""\nb')),
-        ("l", Str("x\r\ny")),
+        ("l", Str("  ")),
         ("m", Arr([Str("#c"), Map(), Arr(), Str("plain")])),
         ("n", Str("\u2028\u0085")),
         ("o", Null()),
@@ -388,13 +388,13 @@ def test_writer_forms():
         'c < EOF\n    x\n    y\n    EOF\n'
         'd = #x\n'
         'e = /#x\n'
-        'f " lead"\n'
-        'g "tab\\there"\n'
-        'h "\\uFEFF"\n'
-        'i "\\u0001\\u007F"\n'
+        'f = " lead"\n'
+        'g = tab\there\n'
+        'h = " padded "\n'
+        'i = ""quoted""\n'
         'j < EOF\n    end\n\n    EOF\n'
         'k < EOF\n    a\n    """\n    b\n    EOF\n'
-        'l "x\\r\\ny"\n'
+        'l = "  "\n'
         'm [\n    = #c\n    {\n    }\n    [\n    ]\n    = plain\n]\n'
         'n = \u2028\u0085\n'
         'o ~\n'
@@ -410,6 +410,9 @@ def test_writer_refusals():
         write(_tree([("a", Str("x\x00y"))]))
     with pytest.raises(RiffleWriteError):
         write(_tree([("a", Str("x\ud800y"))]))
+    for bad in ("a\rb", "a\ufeffb", "a\x01b", "a\x7fb", "a\nb\rc", "a\nb\x01c"):
+        with pytest.raises(RiffleWriteError):
+            write(_tree([("a", Str(bad))]))
     with pytest.raises(RiffleWriteError):
         Map.from_pairs([("a", Str("1")), ("a", Str("2"))])
     deep = _tree([("a", _tree([("b", _tree([("c", Str("x"))]))]))])
@@ -732,8 +735,8 @@ values [
     = name = value
     = server {
     = items []
+    = ""{}""
     = "{}"
-    "{}"
     {
     }
 ]
@@ -774,9 +777,9 @@ def test_named_collection_canonical_writer():
     [
         ("k", "MISSING_ENTRY_DELIMITER", 1),
         ("k value", "MISSING_ENTRY_DELIMITER", 1),
-        ('k """', "TRAILING_TOKENS", 1),
+        ('k """', "MISSING_ENTRY_DELIMITER", 1),
         ('"k" text = c', "INVALID_KEY", 1),
-        ('""" : x', "INVALID_KEY", 1),
+        ('""" : x', "MISSING_ENTRY_DELIMITER", 1),
         ("a b = c", "INVALID_KEY", 1),
         ("a b {", "INVALID_KEY", 1),
         ('"a b" []', "INVALID_KEY", 1),
@@ -792,7 +795,7 @@ def test_named_collection_canonical_writer():
         ("k[", "MISSING_ENTRY_DELIMITER", 1),
         ("k< EOF", "MISSING_ENTRY_DELIMITER", 1),
         ('k"text"', "MISSING_ENTRY_DELIMITER", 1),
-        ('"text"', "INVALID_KEY", 1),
+        ('"text"', "MISSING_ENTRY_DELIMITER", 1),
         ("< EOF", "INVALID_KEY", 1),
         ("~", "INVALID_KEY", 1),
         ("x =~", "INVALID_VALUE", 1),
@@ -804,9 +807,9 @@ def test_named_collection_canonical_writer():
         ("x [\n    =~\n]", "INVALID_VALUE", 2),
         ("x [\n    foo\n]", "INVALID_VALUE", 2),
         ("x [\n    name = value\n]", "INVALID_VALUE", 2),
-        ('x "He said "hi""', "TRAILING_TOKENS", 1),
-        ('x "a" "b"', "TRAILING_TOKENS", 1),
-        ('x "abc\\"', "UNTERMINATED_STRING", 1),
+        ('x "He said "hi""', "MISSING_ENTRY_DELIMITER", 1),
+        ('x "a" "b"', "MISSING_ENTRY_DELIMITER", 1),
+        ('x "abc\\"', "MISSING_ENTRY_DELIMITER", 1),
         ("x ~~", "TRAILING_TOKENS", 1),
         ('"key"= value', "INVALID_KEY", 1),
         ("x =foo", "INVALID_VALUE", 1),
@@ -826,7 +829,7 @@ def test_named_collection_canonical_writer():
         ("x {} y = 2", "TRAILING_TOKENS", 1),
         ("x {} # comment", "TRAILING_TOKENS", 1),
         ("x [\n    {}\n]\n", "TRAILING_TOKENS", 2),
-        ('x "a" # comment', "TRAILING_TOKENS", 1),
+        ('x "a" # comment', "MISSING_ENTRY_DELIMITER", 1),
         ("x ~ # note", "TRAILING_TOKENS", 1),
         ("x ~x", "TRAILING_TOKENS", 1),
         ("x {} extra", "TRAILING_TOKENS", 1),
@@ -857,14 +860,15 @@ def test_named_collection_canonical_writer():
         ('"display name" = a', "INVALID_KEY", 1),
         ('"" = a', "INVALID_KEY", 1),
         ('".hidden" = a', "INVALID_KEY", 1),
-        ('x "abc', "UNTERMINATED_STRING", 1),
-        ('x "bad\\q"', "INVALID_ESCAPE", 1),
-        ('x "\\u0000"', "INVALID_ESCAPE", 1),
+        ('x "abc', "MISSING_ENTRY_DELIMITER", 1),
+        ('x "bad\\q"', "MISSING_ENTRY_DELIMITER", 1),
+        ('x "\\u0000"', "MISSING_ENTRY_DELIMITER", 1),
         ("x {\n y = z", "UNCLOSED_COLLECTION", 1),
         ("/#\n x = y", "UNCLOSED_COMMENT", 1),
         ("/#\n/#\n#/", "UNCLOSED_COMMENT", 1),
-        ("x = a\tb", "INVALID_CHARACTER", 1),
-        ('x "a\\q" junk', "INVALID_ESCAPE", 1),
+        ("x = a\x01b", "INVALID_CHARACTER", 1),
+        ('x [\n    "hello"\n]', "INVALID_VALUE", 2),
+        ('x "a\\q" junk', "MISSING_ENTRY_DELIMITER", 1),
         ("x = a\nx =@bad", "DUPLICATE_KEY", 2),
         ("# a\ufeffb", "INVALID_CHARACTER", 1),
         ("// comment", "MISSING_ENTRY_DELIMITER", 1),
@@ -878,14 +882,14 @@ def test_entry_delimiter_contract(text, category, line):
 
 
 def test_entry_delimiter_diagnostics_do_not_echo_legacy_fragments():
-    assert get(parse('k = "{}"'), "/k").text == '"{}"'
-    assert get(parse('k "{}"'), "/k").text == "{}"
+    assert get(parse('k = ""{}""'), "/k").text == '"{}"'
+    assert get(parse('k = "{}"'), "/k").text == "{}"
     for text, category in (
         ("k {secret}", "TRAILING_TOKENS"),
         ("k =xsecret", "INVALID_VALUE"),
-        ('k "secret', "UNTERMINATED_STRING"),
-        ('k "s\\qsecret"', "INVALID_ESCAPE"),
-        ('k "a" secret', "TRAILING_TOKENS"),
+        ('k "secret', "MISSING_ENTRY_DELIMITER"),
+        ('k "s\\qsecret"', "MISSING_ENTRY_DELIMITER"),
+        ('k "a" secret', "MISSING_ENTRY_DELIMITER"),
         ("k ~secret", "TRAILING_TOKENS"),
         ("k < secret-x", "INVALID_VALUE"),
         ("k =< secret", "INVALID_VALUE"),

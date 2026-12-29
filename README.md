@@ -2,9 +2,9 @@
 
 Riffle is a small, deterministic, general-purpose structured document language designed for
 human and AI authoring. Its main idea is that ordinary text is written directly: after `= `, a
-value is literal text to the end of the line, with no quoting or escaping, whatever punctuation it
-holds. Structure is requested explicitly by the first character of a value, so one example is
-enough to read any document. The language and schema specifications define a single contract
+value is single-line text with no escape sequences, and paired outer quotation marks act only as
+delimiters when the trimmed text has both. Structure is requested explicitly by the first character
+of a value, so one example is enough to read any document. The language and schema specifications define a single contract
 shared by independent Java, Python, Go, Rust, TypeScript, and C# implementations.
 
 **Language version:** 0.1.0 · **Schema version:** 0.1.0 · **Manifest format:** 1 · **License:** MIT
@@ -18,7 +18,7 @@ empty =
 url = https://example.org/a#fragment
 regex = ^"([^"]+)"$
 json = {"name": "gateway", "port": 8080}
-padded "  keep these spaces  "
+padded = "  keep these spaces  "
 
 /#
  Block comments nest and occupy whole lines.
@@ -44,21 +44,24 @@ message < EOF
     EOF
 ```
 
-In one sentence: **`=` introduces literal text, `{` opens a map, `[` opens an array, `<` opens a
-literal heredoc, `"` introduces explicitly escaped text, and `~` represents null.**
+In one sentence: **`=` introduces single-line text, `{` opens a map, `[` opens an array, `<` opens
+a literal heredoc, and `~` represents null.**
 
 The complete normative contracts are [`LANGUAGE_SPEC.md`](LANGUAGE_SPEC.md) and
 [`SCHEMA_SPEC.md`](SCHEMA_SPEC.md). The shared test contract is the
 [conformance corpus](conformance/README.md). AI agents authoring `.riffle` documents should start
-with the task-focused [`AI_GUIDE.md`](AI_GUIDE.md). Documents written for the earlier `=~`, `={`,
-`=[`, `=<`, and `= "…"` syntax need the conversion in [`MIGRATION.md`](MIGRATION.md).
+with the task-focused [`AI_GUIDE.md`](AI_GUIDE.md). Documents written for earlier drafts, including
+contiguous operators (`=~`, `={`, `=[`, `=<`) and standalone quoted values, need the conversion in
+[`MIGRATION.md`](MIGRATION.md).
 
 ## Design principles
 
-- **Literal text by default.** After `= `, every character is data: quotation marks, backslashes,
-  `#`, braces, brackets, and anything else. `key = "hello"` keeps its quotation marks.
-- **Explicit structure.** The first character of a value alone selects its form; a character after
-  `= ` never does, and whitespace never selects a value kind.
+- **Text without escapes.** After `= `, every character is data: quotation marks, backslashes,
+  `#`, braces, brackets, and anything else. One pair of surrounding quotation marks is removed as a
+  delimiter when the trimmed text has both: `key = "hello"` holds `hello`, and `key = ""hello""`
+  holds `"hello"` with its quotation marks.
+- **Explicit structure.** The first character of a value alone selects its form from the five
+  introducers; a character after `= ` never does, and whitespace never selects a value kind.
 - **Predictable EOL grammar.** Every entry and array element occupies one logical line unless it
   opens a block collection or heredoc; newlines, not whitespace, terminate entries.
 - **No implicit type inference.** Every scalar is a string until a program interprets it with an
@@ -77,13 +80,12 @@ with the task-focused [`AI_GUIDE.md`](AI_GUIDE.md). Documents written for the ea
 
 ## Quick language guide
 
-Every value starts with one of six introducers. A map entry is a key, a space or tab, and a value;
+Every value starts with one of five introducers. A map entry is a key, a space or tab, and a value;
 an array element is the same value without a key.
 
 | Introducer | Named entry | Array element | Meaning |
 | --- | --- | --- | --- |
-| `=` | `key = text` or `key =` | `= text` or `=` | Literal text to the end of the line, possibly empty |
-| `"` | `key "text"` | `"text"` | Escaped string; escapes `\" \\ \n \r \t \b \f \uXXXX` |
+| `=` | `key = text`, `key = "text"`, or `key =` | `= text`, `= "text"`, or `=` | Single-line text to the end of the line, possibly empty; paired outer quotation marks delimit boundary whitespace or quotation marks |
 | `~` | `key ~` | `~` | Explicit null |
 | `{` | `key {` | `{` | Map block, closed by a standalone `}` |
 | `[` | `key [` | `[` | Array block, closed by a standalone `]` |
@@ -96,8 +98,12 @@ an array element is the same value without a key.
 - Collections are always block form, even when empty: `{`/`[` ends the line and a standalone
   `}`/`]` closes the block. Inline forms such as `{}`, `[]`, and `{ a = b }` are rejected as
   `TRAILING_TOKENS`. `key = {}` and `key = ~` are literal strings.
-- An escaped string ends at its first unescaped `"`; use it for leading or trailing whitespace,
-  tabs, other control characters, and `U+FEFF`.
+- There is no escape mechanism and no standalone `"` introducer. After trimming ASCII space and
+  tab, if a single-line value has at least two characters and begins and ends with `"`, one pair
+  is removed as delimiters: `key = "  padded  "` holds the padded text, and `key = ""quoted""`
+  holds `"quoted"`. Use paired outer quotation marks to preserve leading or trailing spaces or
+  tabs; backslashes and interior quotation marks are always data. A horizontal tab is allowed in
+  single-line text. Other control characters, CR, and `U+FEFF` cannot be represented in a string.
 - Heredocs preserve content exactly; the closer's indentation is stripped from each content line.
 - A stream holds one or more documents. A line whose content is exactly `---` (indentation ignored) starts a new document at root collection depth; it is content inside a heredoc, block comment, or open collection. A stream with no `---` is one document.
 - See the [language specification](LANGUAGE_SPEC.md) for the normative grammar, error precedence,

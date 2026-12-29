@@ -4,7 +4,7 @@ tabSeparated = gamma
 empty =
 oneBlank =
 oneLine = 8080
-leadingTrailing "  padded    "
+leadingTrailing = "  padded    "
 extraIndent < EOF
       deeper
     flush

@@ -7,22 +7,13 @@ use riffle::{
 };
 
 #[test]
-fn unicode_escapes_bom_and_line_endings() {
-    let doc = must_parse("quoted \"\\uD83D\\uDE00 \\uFEFF \\n\\r\\t\\b\\f\\\"\\\\\"\n");
-    assert_eq!(
-        must_str(&doc, "/quoted"),
-        "\u{1F600} \u{FEFF} \n\r\t\u{0008}\u{000C}\"\\"
-    );
-    for text in [
-        r#"x "\uD800""#,
-        r#"x "\uDC00""#,
-        r#"x "\uD800x""#,
-        r#"x "\uD800\u0041""#,
-    ] {
-        expect_parse_error(text.as_bytes(), "INVALID_ESCAPE", 1);
-    }
-    expect_parse_error("x \"a\u{FEFF}b\"\n".as_bytes(), "INVALID_CHARACTER", 1);
-    expect_parse_error("x \"a\u{0001}b\"\n".as_bytes(), "INVALID_CHARACTER", 1);
+fn unicode_values_bom_and_line_endings() {
+    let doc = must_parse("emoji = \u{1F600} é\nbackslash = \\n\\t\\u0041\ntab = a\tb\n");
+    assert_eq!(must_str(&doc, "/emoji"), "\u{1F600} é");
+    assert_eq!(must_str(&doc, "/backslash"), r"\n\t\u0041");
+    assert_eq!(must_str(&doc, "/tab"), "a\tb");
+    expect_parse_error("x = a\u{FEFF}b\n".as_bytes(), "INVALID_CHARACTER", 1);
+    expect_parse_error("x = a\u{0001}b\n".as_bytes(), "INVALID_CHARACTER", 1);
     let crlf = must_parse("\u{FEFF}a = x\r\nb [\r\n    = y\r\n]\r\n");
     let lf = must_parse("a = x\nb [\n    = y\n]\n");
     assert!(semantic_equal(&crlf, &lf));
@@ -36,12 +27,12 @@ fn comments_whitespace_quoted_values_and_heredoc_indent() {
     assert_eq!(must_str(&doc, "/c"), "// not a comment");
     assert_eq!(must_str(&doc, "/d"), "/* not a comment */");
     expect_parse_error(b"/#\n/#\n#/\n", "UNCLOSED_COMMENT", 1);
-    expect_parse_error(b"a = x\tb\n", "INVALID_CHARACTER", 1);
+    assert_eq!(must_str(&must_parse("q = x\tb\n"), "/q"), "x\tb");
     assert_eq!(
-        must_str(&must_parse("q \"He said \\\"hello\\\"\"\n"), "/q"),
+        must_str(&must_parse("q = \"He said \"hello\"\"\n"), "/q"),
         "He said \"hello\""
     );
-    expect_parse_error(b"q \"abc\" trailing\n", "TRAILING_TOKENS", 1);
+    expect_parse_error(b"q \"abc\" trailing\n", "MISSING_ENTRY_DELIMITER", 1);
     assert_eq!(
         must_str(&must_parse("spaced = \t  padded value\t \n"), "/spaced"),
         "padded value"
@@ -186,7 +177,7 @@ fn schema_rules_and_invalid_combinations() {
             "/root/keys/a",
         ),
         (
-            "riffleSchema = 0.1.0\nroot {\n    type = map\n    keys {\n        a {\n            type = string\n            values [\n                = x\n                \"x\"\n            ]\n        }\n    }\n}\n".to_string(),
+            "riffleSchema = 0.1.0\nroot {\n    type = map\n    keys {\n        a {\n            type = string\n            values [\n                = x\n                = x\n            ]\n        }\n    }\n}\n".to_string(),
             "INVALID_CONSTRAINT",
             "/root/keys/a",
         ),

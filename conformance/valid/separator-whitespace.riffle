@@ -16,7 +16,7 @@ heredocTab	<	END
 heredocSpaces <    END
     text
     END
-quotedTab	"x"	
+quotedTab	=	"x"	
         indented = value
 nbspValue =  x 
 interior = a  b   c

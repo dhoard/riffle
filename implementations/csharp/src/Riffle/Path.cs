@@ -290,10 +290,10 @@ public sealed class RifflePath : IEquatable<RifflePath>
         return output.ToString();
     }
 
-    /// <summary>Renders a key as a canonical escaped string for diagnostic display.</summary>
+    /// <summary>Renders a key in the diagnostic quoted form of spec §10.1 for display.</summary>
     internal static string QuoteKey(string key) => "\"" + EscapeString(key) + "\"";
 
-    /// <summary>Applies the canonical escape table of LANGUAGE_SPEC.md §11.2.</summary>
+    /// <summary>Applies the diagnostic escape table of LANGUAGE_SPEC.md §10.1.</summary>
     internal static string EscapeString(string text)
     {
         StringBuilder output = new(text.Length);

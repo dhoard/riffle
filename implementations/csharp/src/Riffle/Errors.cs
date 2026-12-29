@@ -9,8 +9,6 @@ public enum ParseErrorCategory
     INVALID_LINE_ENDING,
     /// <summary>The <c>INVALID_CHARACTER</c> category of the specification.</summary>
     INVALID_CHARACTER,
-    /// <summary>The <c>INVALID_ESCAPE</c> category of the specification.</summary>
-    INVALID_ESCAPE,
     /// <summary>The <c>UNTERMINATED_STRING</c> category of the specification.</summary>
     UNTERMINATED_STRING,
     /// <summary>The <c>INVALID_INDENTATION</c> category of the specification.</summary>

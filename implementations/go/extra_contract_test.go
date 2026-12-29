@@ -7,16 +7,19 @@ import (
 	"testing"
 )
 
-func TestUnicodeEscapesBomAndLineEndings(t *testing.T) {
-	doc := mustParseOne(t, "quoted \"\\uD83D\\uDE00 \\uFEFF \\n\\r\\t\\b\\f\\\"\\\\\"\n")
-	if got, want := mustString(t, doc, "/quoted"), "\U0001F600 \uFEFF \n\r\t\b\f\"\\"; got != want {
-		t.Fatalf("escaped text %q want %q", got, want)
+func TestUnicodeValuesBomAndLineEndings(t *testing.T) {
+	doc := mustParseOne(t, "emoji = \U0001F600 é\nbackslash = \\n\\t\\u0041\ntab = a\tb\n")
+	if got, want := mustString(t, doc, "/emoji"), "\U0001F600 é"; got != want {
+		t.Fatalf("unicode text %q want %q", got, want)
 	}
-	for _, text := range []string{`x "\uD800"`, `x "\uDC00"`, `x "\uD800x"`, `x "\uD800\u0041"`} {
-		expectParseError(t, []byte(text), "INVALID_ESCAPE", 1)
+	if got, want := mustString(t, doc, "/backslash"), `\n\t\u0041`; got != want {
+		t.Fatalf("backslash text %q want %q", got, want)
 	}
-	expectParseError(t, []byte("x \"a\ufeffb\"\n"), "INVALID_CHARACTER", 1)
-	expectParseError(t, []byte("x \"a\x01b\"\n"), "INVALID_CHARACTER", 1)
+	if got, want := mustString(t, doc, "/tab"), "a\tb"; got != want {
+		t.Fatalf("tab text %q want %q", got, want)
+	}
+	expectParseError(t, []byte("x = a\ufeffb\n"), "INVALID_CHARACTER", 1)
+	expectParseError(t, []byte("x = a\x01b\n"), "INVALID_CHARACTER", 1)
 	// Initial BOM ignored and CRLF normalized to LF.
 	crlf := mustParseOne(t, "\ufeffa = x\r\nb [\r\n    = y\r\n]\r\n")
 	lf := mustParseOne(t, "a = x\nb [\n    = y\n]\n")
@@ -32,13 +35,15 @@ func TestCommentsWhitespaceQuotedValuesAndHeredocIndent(t *testing.T) {
 		t.Fatal("comment-like data mismatch")
 	}
 	expectParseError(t, []byte("/#\n/#\n#/\n"), "UNCLOSED_COMMENT", 1)
-	expectParseError(t, []byte("a = x\tb\n"), "INVALID_CHARACTER", 1)
-	// An escaped string closes at its first unescaped quote; interior quotes are escaped.
-	if got := mustString(t, mustParseOne(t, "q \"He said \\\"hello\\\"\"\n"), "/q"); got != `He said "hello"` {
-		t.Fatalf("escaped value %q", got)
+	if got := mustString(t, mustParseOne(t, "q = x\tb\n"), "/q"); got != "x\tb" {
+		t.Fatalf("tab is data %q", got)
 	}
-	expectParseError(t, []byte("q \"abc\" trailing\n"), "TRAILING_TOKENS", 1)
-	// Leading/trailing horizontal whitespace is stripped from literal text.
+	// Paired outer quotation marks are delimiters; interior quotation marks are literal.
+	if got := mustString(t, mustParseOne(t, "q = \"He said \"hello\"\"\n"), "/q"); got != `He said "hello"` {
+		t.Fatalf("paired value %q", got)
+	}
+	expectParseError(t, []byte("q \"abc\" trailing\n"), "MISSING_ENTRY_DELIMITER", 1)
+	// Leading/trailing horizontal whitespace is stripped from bare single-line text.
 	if got := mustString(t, mustParseOne(t, "spaced = \t  padded value\t \n"), "/spaced"); got != "padded value" {
 		t.Fatalf("trimmed value %q", got)
 	}
@@ -181,7 +186,7 @@ root {
             type = string
             values [
                 = x
-                "x"
+                = x
             ]
         }
     }
