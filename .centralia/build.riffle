@@ -14,10 +14,14 @@
 #
 # The Python job installs pytest, coverage and build into the centralia-tool
 # Python after setup so the repository's build orchestrator can run its coverage
-# floor and package smoke test. The Zig and Lua jobs provision Zig 0.17.1 and
-# Lua 5.5 through the same centralia-tool setup convention and pin ZIG/LUA for
-# ./build.sh; external CI execution and tool provisioning are not verified from
-# this checkout.
+# floor and package smoke test. The Zig job downloads Zig 0.17.1 from
+# ziglang.org with curl, verifies its SHA-256 and extracts it under
+# /tools/zig/0.17.1 (the archive has no bin/, so paths/ZIG point at the
+# extraction root) and installs xz-utils for tar -xJf. The Lua job downloads
+# the prebuilt Lua 5.5.0 Linux x86_64 archive from the internetisalie/lua-binaries
+# GitHub release, verifies its SHA-256 and extracts it under /tools/lua/5.5.
+# Both pin ZIG/LUA for ./build.sh; external CI execution and tool provisioning
+# are not verified from this checkout.
 # Python is pinned to the 24.04 archive: the 26.04 archive is built for
 # x86-64-v3 and fails with "CPU ISA level is lower than required" on runners
 # whose CPUs lack that ISA level, while the 24.04 archive is x86-64 baseline
@@ -215,13 +219,18 @@ jobs {
         ]
         timeout = 20m
         paths [
-            = /tools/zig/0.17.1/bin
+            = /tools/zig/0.17.1
         ]
         environment {
-            ZIG = /tools/zig/0.17.1/bin/zig
+            ZIG = /tools/zig/0.17.1/zig
         }
         commands [
-            = centralia-tool setup zig --version 0.17.1 --link /tools/zig/0.17.1
+            = sudo -n apt-get update
+            = sudo -n env DEBIAN_FRONTEND=noninteractive apt-get install -y xz-utils
+            = curl -fsSL -o /tmp/zig.tar.xz https://ziglang.org/download/0.17.1/zig-x86_64-linux-0.17.1.tar.xz
+            = echo "3581863e3cbcfd0fce0efc682ce7e9e93da96668a977791d356a26d2a7e9b17a  /tmp/zig.tar.xz" | sha256sum -c -
+            = mkdir -p /tools/zig/0.17.1 && tar -C /tools/zig/0.17.1 --strip-components=1 -xJf /tmp/zig.tar.xz
+            = rm -f /tmp/zig.tar.xz
             = ./build.sh --zig-only
         ]
     }
@@ -242,7 +251,10 @@ jobs {
             LUA = /tools/lua/5.5/bin/lua
         }
         commands [
-            = centralia-tool setup lua --version 5.5 --link /tools/lua/5.5
+            = curl -fsSL -o /tmp/lua.tar.gz https://github.com/internetisalie/lua-binaries/releases/download/v2026.10.30/lua-5.5.0-linux-x86_64.tar.gz
+            = echo "bb70bfe007a4c64457a51c927844b7e25343b69f98294dcaf5a68a9ca7a92dec  /tmp/lua.tar.gz" | sha256sum -c -
+            = mkdir -p /tools/lua/5.5 && tar -C /tools/lua/5.5 --strip-components=1 -xzf /tmp/lua.tar.gz
+            = rm -f /tmp/lua.tar.gz
             = ./build.sh --lua-only
         ]
     }
