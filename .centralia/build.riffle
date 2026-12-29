@@ -1,27 +1,32 @@
 # Build configuration for riffle: verification of each implementation.
 #
-# The Java, Python and Go jobs install their toolchains into the transient root
-# with centralia-tool: Java uses Eclipse Temurin 17/21/25, Python uses 3.12,
-# and Go uses 1.23. "paths" and JAVA_HOME point at the stable /tools links.
-# The Rust job installs a checksum-verified rustup-init under /tools/rust and
-# uses rustup for Rust 1.100.1 (the current stable release) with rustfmt,
-# clippy and llvm-tools-preview, then builds cargo-llvm-cov 0.9.4 for the
-# coverage floor; there is no GitHub actions/*-versions archive for Rust. The TypeScript
-# job installs the official Node.js 26.15.1 LTS linux-x64 tarball under
-# /tools/node/26, verified against its published SHA-256, and builds with the
-# npm that ships with it. Each implementation is its own job, so each reports
-# its own commit status.
+# Every job installs its toolchain into the transient root with pinned,
+# checksum-verified archives: Java installs Amazon Corretto 17/21/25 JDK
+# tarballs from the Corretto download catalog under /tools/java/<major>
+# (stripping the archive's top-level release directory; there is no GitHub
+# actions/java-versions archive), Python installs the
+# actions/python-versions 3.12.16 Ubuntu 24.04 x64 archive under
+# /tools/python/3.12, and Go installs the actions/go-versions 1.23.12 linux x64
+# archive under /tools/go/1.23; "paths" and JAVA_HOME point at those stable
+# directories. The Rust job installs a checksum-verified rustup-init under
+# /tools/rust and uses rustup for Rust 1.100.1 (the current stable release)
+# with rustfmt, clippy and llvm-tools-preview, then builds cargo-llvm-cov 0.9.4
+# for the coverage floor; there is no GitHub actions/*-versions archive for
+# Rust. The TypeScript job installs the official Node.js 26.15.1 LTS linux-x64
+# tarball under /tools/node/26, verified against its published SHA-256, and
+# builds with the npm that ships with it. Each implementation is its own job,
+# so each reports its own commit status.
 #
-# The Python job installs pytest, coverage and build into the centralia-tool
-# Python after setup so the repository's build orchestrator can run its coverage
+# The Python job installs pytest, coverage and build into the pinned Python
+# after setup so the repository's build orchestrator can run its coverage
 # floor and package smoke test. The Zig job downloads Zig 0.17.1 from
 # ziglang.org with curl, verifies its SHA-256 and extracts it under
 # /tools/zig/0.17.1 (the archive has no bin/, so paths/ZIG point at the
 # extraction root) and installs xz-utils for tar -xJf. The Lua job downloads
 # the prebuilt Lua 5.5.0 Linux x86_64 archive from the internetisalie/lua-binaries
 # GitHub release, verifies its SHA-256 and extracts it under /tools/lua/5.5.
-# Both pin ZIG/LUA for ./build.sh; external CI execution and tool provisioning
-# are not verified from this checkout.
+# All jobs pin their toolchain paths for ./build.sh; external CI execution and
+# tool provisioning are not verified from this checkout.
 # Python is pinned to the 24.04 archive: the 26.04 archive is built for
 # x86-64-v3 and fails with "CPU ISA level is lower than required" on runners
 # whose CPUs lack that ISA level, while the 24.04 archive is x86-64 baseline
@@ -47,7 +52,10 @@ jobs {
             JAVA_HOME = /tools/java/17
         }
         commands [
-            = centralia-tool setup java --distribution temurin --version 17 --link /tools/java/17
+            = curl -fsSL -o /tmp/java.tar.gz https://corretto.aws/downloads/resources/17.0.21.1.2/amazon-corretto-17.0.21.1.2-linux-x64.tar.gz
+            = echo "d8a350b5988f58e6186ddc1db584af170e9d56862816d4a578e9570d85307e2c  /tmp/java.tar.gz" | sha256sum -c -
+            = mkdir -p /tools/java/17 && tar -C /tools/java/17 --strip-components=1 -xzf /tmp/java.tar.gz
+            = rm -f /tmp/java.tar.gz
             = ./build.sh --java-only
         ]
     }
@@ -67,7 +75,10 @@ jobs {
             JAVA_HOME = /tools/java/21
         }
         commands [
-            = centralia-tool setup java --distribution temurin --version 21 --link /tools/java/21
+            = curl -fsSL -o /tmp/java.tar.gz https://corretto.aws/downloads/resources/21.0.13.1.2/amazon-corretto-21.0.13.1.2-linux-x64.tar.gz
+            = echo "2aaa2a9a43143b20ff0b28c8d0da27407b97dc40b160d9a2f60a26965815e948  /tmp/java.tar.gz" | sha256sum -c -
+            = mkdir -p /tools/java/21 && tar -C /tools/java/21 --strip-components=1 -xzf /tmp/java.tar.gz
+            = rm -f /tmp/java.tar.gz
             = ./build.sh --java-only
         ]
     }
@@ -87,7 +98,10 @@ jobs {
             JAVA_HOME = /tools/java/25
         }
         commands [
-            = centralia-tool setup java --distribution temurin --version 25 --link /tools/java/25
+            = curl -fsSL -o /tmp/java.tar.gz https://corretto.aws/downloads/resources/25.0.5.1.2/amazon-corretto-25.0.5.1.2-linux-x64.tar.gz
+            = echo "8d2be3f035dbdb7f7475e2f7009b7dc20683bfc351ad41064218c8de596c9644  /tmp/java.tar.gz" | sha256sum -c -
+            = mkdir -p /tools/java/25 && tar -C /tools/java/25 --strip-components=1 -xzf /tmp/java.tar.gz
+            = rm -f /tmp/java.tar.gz
             = ./build.sh --java-only
         ]
     }
@@ -108,7 +122,10 @@ jobs {
             LD_LIBRARY_PATH = /tools/python/3.12/lib
         }
         commands [
-            = centralia-tool setup python --version 3.12 --os 24.04 --link /tools/python/3.12
+            = curl -fsSL -o /tmp/python.tar.gz https://github.com/actions/python-versions/releases/download/3.12.16-40260402378/python-3.12.16-linux-24.04-x64.tar.gz
+            = echo "dec61ed20cd3e71143f1642ef9966945dea8ae4f3e96b306205a710da4f2191a  /tmp/python.tar.gz" | sha256sum -c -
+            = mkdir -p /tools/python/3.12 && tar -C /tools/python/3.12 -xzf /tmp/python.tar.gz
+            = rm -f /tmp/python.tar.gz
             = /tools/python/3.12/bin/python3 -m pip install --quiet --disable-pip-version-check pytest coverage build setuptools wheel
             = ./build.sh --python-only
         ]
@@ -126,7 +143,10 @@ jobs {
             = /tools/go/1.23/bin
         ]
         commands [
-            = centralia-tool setup go --version 1.23 --link /tools/go/1.23
+            = curl -fsSL -o /tmp/go.tar.gz https://github.com/actions/go-versions/releases/download/1.23.12-16792118003/go-1.23.12-linux-x64.tar.gz
+            = echo "78852b2e96f47e46296e680e70cae993a6b3b61e01ffdb15386016cde6ba8c19  /tmp/go.tar.gz" | sha256sum -c -
+            = mkdir -p /tools/go/1.23 && tar -C /tools/go/1.23 -xzf /tmp/go.tar.gz
+            = rm -f /tmp/go.tar.gz
             = ./build.sh --go-only
         ]
     }

@@ -275,11 +275,11 @@ The all-build also runs
 > **External CI configuration note:** `.centralia/build.riffle` is a Riffle document consumed by an
 > external Centralia installation, which defines one job per implementation. Its Java jobs (JDK 17,
 > 21, and 25) call `./build.sh --java-only`; the Python, Go, Rust, TypeScript, C#, Zig, and Lua
-> jobs call the corresponding selectors after provisioning those toolchains on the Centralia VMs
-> (the TypeScript job installs a checksum-verified Node.js 26 LTS tarball, and the C# job installs
-> a SHA-512 verified .NET SDK 10.0.116 tarball; Zig 0.17.1 and Lua 5.5 provisioning is declared
-> through the same `centralia-tool setup` convention and is unverified from this checkout). External
-> CI execution is not verified from this checkout.
+> jobs call the corresponding selectors after provisioning those toolchains on the Centralia VMs.
+> Each job installs pinned archives with `curl` into `/tools`, verified with `sha256sum` or
+> `sha512sum`: Amazon Corretto 17/21/25, the actions/python-versions 3.12.16 Ubuntu 24.04 archive,
+> the actions/go-versions 1.23.12 archive, rustup-init, Node.js 26.15.1, .NET SDK 10.0.116, Zig
+> 0.17.1 and Lua 5.5.0. External CI execution is not verified from this checkout.
 
 ## Contributing
 
