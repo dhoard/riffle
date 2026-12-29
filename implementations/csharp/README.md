@@ -1,9 +1,9 @@
 # Riffle for C#
 
 C# implementation of **Riffle 0.1.0** (`LANGUAGE_SPEC.md`) and **Riffle schema version 0.1.0**
-(`SCHEMA_SPEC.md`), targeting `net10.0` with no runtime dependencies. It is one of six independent
-implementations in this repository (Java, Python, Go, Rust, TypeScript, C#). All six implement the
-same contract and the same [shared conformance corpus](../../conformance/README.md); none is a port
+(`SCHEMA_SPEC.md`), targeting `net10.0` with no runtime dependencies. It is one of eight independent
+implementations in this repository (Java, Python, Go, Rust, TypeScript, C#, Zig, Lua). All eight
+implement the same contract and the same [shared conformance corpus](../../conformance/README.md); none is a port
 of another.
 
 ## Requirements

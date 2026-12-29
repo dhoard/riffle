@@ -5,7 +5,7 @@ human and AI authoring. Its main idea is that ordinary text is written directly:
 value is single-line text with no escape sequences, and paired outer quotation marks act only as
 delimiters when the trimmed text has both. Structure is requested explicitly by the first character
 of a value, so one example is enough to read any document. The language and schema specifications define a single contract
-shared by independent Java, Python, Go, Rust, TypeScript, and C# implementations.
+shared by independent Java, Python, Go, Rust, TypeScript, C#, Zig, and Lua implementations.
 
 **Language version:** 0.1.0 · **Schema version:** 0.1.0 · **Manifest format:** 1 · **License:** MIT
 
@@ -161,7 +161,7 @@ pattern profile, diagnostics, defaults, and limits.
 
 ## Implementations
 
-All six implementations are independent, first-class libraries. They read the same
+All eight implementations are independent, first-class libraries. They read the same
 specifications and the same conformance manifests, and none is the reference or a port of another.
 
 | Implementation | Version | Requirements | Language & schema support | Guide |
@@ -172,6 +172,8 @@ specifications and the same conformance manifests, and none is the reference or 
 | Rust | 0.1.0 (`riffle` crate) | Rust 1.74+ (edition 2021) | Full language + schema 0.1.0 | [Rust guide](implementations/rust/README.md) |
 | TypeScript | 0.1.0 (`riffle` npm package) | Node.js 18+ (ES2022); no runtime dependencies | Full language + schema 0.1.0 | [TypeScript guide](implementations/typescript/README.md) |
 | C# | 0.1.0 (`Dhoard.Riffle` NuGet package) | .NET 10 LTS (`net10.0`); SDK 10.0.116; no runtime dependencies | Full language + schema 0.1.0 | [C# guide](implementations/csharp/README.md) |
+| Zig | 0.1.0 (Zig module) | Zig 0.17.1; standard library runtime | Full language + schema 0.1.0 | [Zig guide](implementations/zig/README.md) |
+| Lua | 0.1.0 (Lua modules) | Lua 5.4/5.5 (tested 5.5.0); standard library runtime | Full language + schema 0.1.0 | [Lua guide](implementations/lua/README.md) |
 
 Each guide contains idiomatic usage examples, the value model, errors, paths, schema validation and
 defaults, documented limits, and exact build/test commands. No implementation is published from
@@ -188,11 +190,11 @@ this repository; all local builds and tests run from a checkout.
 - [`conformance/schema/manifest.json`](conformance/schema/manifest.json) — 379 schema cases:
   schema loading, document validation with ordered problems, defaults, pattern cases, and stream
   validation and defaults.
-- The meta-schema fence in `SCHEMA_SPEC.md` §15 and its seven live copies (the shared corpus copy and
+- The meta-schema fence in `SCHEMA_SPEC.md` §15 and its nine live copies (the shared corpus copy and
   one package-local copy per implementation) must be byte-identical; each library embeds its local
   copy and self-validates it.
 
-All six implementations read and write the same canonical language: every canonical document
+All eight implementations read and write the same canonical language: every canonical document
 produced by one library is valid input to the others, and valid inputs serialize to byte-identical
 canonical output. Invalid grammar reports the same stable error category and line in every
 implementation (columns and diagnostic wording are implementation-defined).
@@ -223,6 +225,8 @@ riffle/
     rust/                 Rust crate, tests, embedded meta-schema
     typescript/           TypeScript package, node:test tests, runners, embedded meta-schema
     csharp/               C# library, xUnit tests, conformance runners, embedded meta-schema
+    zig/                  Zig module, unit tests, conformance runners, embedded meta-schema
+    lua/                  Lua modules, unit tests, conformance runners, package-local meta-schema
   scripts/                repository checks (meta-schema copies, Unicode category tables)
 ```
 
@@ -233,21 +237,25 @@ It continues through failing steps, prints separate outcomes, and exits nonzero 
 check fails.
 
 ```shell
-./build.sh                 # all six implementations plus shared checks
+./build.sh                 # all eight implementations plus shared checks
 ./build.sh --java-only     # one implementation at a time
 ./build.sh --python-only
 ./build.sh --go-only
 ./build.sh --rust-only
 ./build.sh --typescript-only
 ./build.sh --csharp-only
+./build.sh --zig-only
+./build.sh --lua-only
 ./build.sh --offline       # use only locally cached tools/dependencies
 ./build.sh --help
 ```
 
 Environment overrides: `JAVA_HOME` selects the JDK, `PYTHON` the Python interpreter, `NODE` the
-Node.js executable, `DOTNET` the .NET SDK executable, and `NUGET_OFFLINE_FEED` the local NuGet feed
-for `--offline` C# restore; standard Go and Rust toolchain environment conventions are honored.
-Every implementation enforces a coverage floor.
+Node.js executable, `DOTNET` the .NET SDK executable, `ZIG` the Zig compiler, `LUA` the Lua
+interpreter, and `NUGET_OFFLINE_FEED` the local NuGet feed for `--offline` C# restore; standard Go
+and Rust toolchain environment conventions are honored. The Java, Python, Go, Rust, TypeScript,
+and C# gates enforce coverage floors; the Zig and Lua gates run their unit/contract suites and
+both conformance suites without a coverage-floor tool.
 
 | Implementation | Gate |
 | --- | --- |
@@ -257,17 +265,21 @@ Every implementation enforces a coverage floor.
 | Rust | `cargo fmt --check`, clippy with warnings denied, unit/integration/conformance tests, a 90% line-coverage floor through `cargo llvm-cov` (install it with `rustup component add llvm-tools-preview` and `cargo install cargo-llvm-cov --locked`), docs with warnings denied, `cargo package` inspection, and a standalone consumer crate check |
 | TypeScript | `npm ci` with pinned dev tools, a strict `tsc` build, unit tests with line/branch/function coverage floors, both conformance runners, and an `npm pack` tarball inspection with an isolated consumer smoke test |
 | C# | Locked restore, a Release build with warnings denied, `dotnet format --verify-no-changes`, unit tests with a 90% line-coverage floor for the handwritten library (measured 97.7%), both conformance runners, runner self-tests, and a NuGet package inspection with an isolated local-feed consumer smoke test |
+| Zig | `zig fmt --check`, unit and contract tests via `zig build test`, both conformance runners, and runner installation via `zig build` |
+| Lua | Syntax check with the Lua interpreter, unit and contract tests, and both conformance runners |
 
 The all-build also runs
 `scripts/check-meta-schema.py` (and its `--self-test`), `scripts/generate-unicode-categories.py
---check`, and verifies the package license copies.
+--check`, and verifies the package license copies for all eight implementations.
 
 > **External CI configuration note:** `.centralia/build.riffle` is a Riffle document consumed by an
 > external Centralia installation, which defines one job per implementation. Its Java jobs (JDK 17,
-> 21, and 25) call `./build.sh --java-only`; the Python, Go, Rust, TypeScript, and C# jobs call the
-> corresponding selectors after provisioning those toolchains on the Centralia VMs (the TypeScript
-> job installs a checksum-verified Node.js 26 LTS tarball, and the C# job installs a SHA-512
-> verified .NET SDK 10.0.116 tarball). External CI execution is not verified from this checkout.
+> 21, and 25) call `./build.sh --java-only`; the Python, Go, Rust, TypeScript, C#, Zig, and Lua
+> jobs call the corresponding selectors after provisioning those toolchains on the Centralia VMs
+> (the TypeScript job installs a checksum-verified Node.js 26 LTS tarball, and the C# job installs
+> a SHA-512 verified .NET SDK 10.0.116 tarball; Zig 0.17.1 and Lua 5.5 provisioning is declared
+> through the same `centralia-tool setup` convention and is unverified from this checkout). External
+> CI execution is not verified from this checkout.
 
 ## Contributing
 

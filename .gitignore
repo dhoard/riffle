@@ -42,3 +42,7 @@ implementations/csharp/artifacts/
 implementations/csharp/coverage.*
 implementations/csharp/**/coverage.*
 implementations/csharp/**/TestResults/
+
+# Zig
+implementations/zig/.zig-cache/
+implementations/zig/zig-out/

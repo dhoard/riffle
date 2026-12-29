@@ -1,7 +1,7 @@
 # Riffle 0.1.0 conformance suite
 
 This directory is a language-independent test contract for Riffle 0.1.0. It is derived from
-[`LANGUAGE_SPEC.md`](../LANGUAGE_SPEC.md), not from any implementation. The Java, Python, Go, Rust, TypeScript, and C# implementations all execute these fixtures directly,
+[`LANGUAGE_SPEC.md`](../LANGUAGE_SPEC.md), not from any implementation. The Java, Python, Go, Rust, TypeScript, C#, Zig, and Lua implementations all execute these fixtures directly,
 and any other implementation can use them without reading implementation source.
 
 The live fixtures use the five value introducers of LANGUAGE_SPEC.md §5 and §9.2: `key = text` or

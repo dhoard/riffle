@@ -11,6 +11,8 @@
 #   NODE       the Node.js executable for the TypeScript module (default: node); npm is taken from PATH
 #   DOTNET     the .NET SDK executable for the C# module (default: dotnet)
 #   NUGET_OFFLINE_FEED  local NuGet feed for --offline C# restore (default: $HOME/.nuget/packages)
+#   ZIG        the Zig compiler for the Zig module (default: zig)
+#   LUA        the Lua interpreter for the Lua module (default: lua)
 #
 # Shared checks and packaging inspection use python3 (standard library) even when
 # a selector other than --python-only is chosen; document this as common tooling.
@@ -19,9 +21,9 @@ set -uo pipefail
 
 usage() {
     cat <<'USAGE'
-Usage: ./build.sh [--offline] [--java-only | --python-only | --go-only | --rust-only | --typescript-only | --csharp-only] [-h | --help]
+Usage: ./build.sh [--offline] [--java-only | --python-only | --go-only | --rust-only | --typescript-only | --csharp-only | --zig-only | --lua-only] [-h | --help]
 
-  (no selector)   build and test all six implementations plus shared checks
+  (no selector)   build and test all eight implementations plus shared checks
   --java-only     build and test only the Java implementation
   --python-only   test only the Python implementation
   --go-only       build and test only the Go implementation
@@ -29,13 +31,16 @@ Usage: ./build.sh [--offline] [--java-only | --python-only | --go-only | --rust-
   --typescript-only
                   build and test only the TypeScript implementation
   --csharp-only   build and test only the C# implementation
+  --zig-only      format, build, and test only the Zig implementation
+  --lua-only      syntax-check and test only the Lua implementation
   --offline       use only locally available tools and cached dependencies
   -h, --help      show this help
 
 Environment: JAVA_HOME selects the JDK; PYTHON selects the Python interpreter
 (default python3); NODE selects the Node.js executable (default node); DOTNET
 selects the .NET SDK executable (default dotnet); NUGET_OFFLINE_FEED selects the
-local NuGet feed used by --offline for C#. Shared checks and package inspection
+local NuGet feed used by --offline for C#; ZIG selects the Zig compiler (default zig);
+LUA selects the Lua interpreter (default lua). Shared checks and package inspection
 use python3.
 USAGE
 }
@@ -45,7 +50,7 @@ selector=""
 while (($#)); do
     case "$1" in
         --offline) offline=true ;;
-        --java-only | --python-only | --go-only | --rust-only | --typescript-only | --csharp-only)
+        --java-only | --python-only | --go-only | --rust-only | --typescript-only | --csharp-only | --zig-only | --lua-only)
             if [[ -n $selector && $selector != "$1" ]]; then
                 echo "build.sh: only one --*-only selector may be given" >&2
                 usage >&2
@@ -89,15 +94,19 @@ run_go=false
 run_rust=false
 run_typescript=false
 run_csharp=false
+run_zig=false
+run_lua=false
 run_shared=false
 case "$selector" in
-    "") run_java=true; run_python=true; run_go=true; run_rust=true; run_typescript=true; run_csharp=true; run_shared=true ;;
+    "") run_java=true; run_python=true; run_go=true; run_rust=true; run_typescript=true; run_csharp=true; run_zig=true; run_lua=true; run_shared=true ;;
     --java-only) run_java=true ;;
     --python-only) run_python=true ;;
     --go-only) run_go=true ;;
     --rust-only) run_rust=true ;;
     --typescript-only) run_typescript=true ;;
     --csharp-only) run_csharp=true ;;
+    --zig-only) run_zig=true ;;
+    --lua-only) run_lua=true ;;
 esac
 
 results=()
@@ -175,6 +184,8 @@ paths = [
     "implementations/rust/LICENSE",
     "implementations/typescript/LICENSE",
     "implementations/csharp/LICENSE",
+    "implementations/zig/LICENSE",
+    "implementations/lua/LICENSE",
 ]
 for rel in paths[1:]:
     path = os.path.join(root, rel)
@@ -1098,6 +1109,77 @@ if $run_csharp; then
         cs_run run --project tests/Riffle.Conformance -c Release --no-build --no-restore -- selftest
     run_step "csharp: package contents and isolated NuGet consumer smoke test" cs_consumer_smoke
     run_step "csharp: package contents (DLL, XML docs, README, license, meta-schema)" cs_package_check
+fi
+
+
+# ------------------------------------------------------------------------------------------------
+# Zig
+
+zig_bin=${ZIG:-zig}
+
+zig_run() {
+    if ! command -v "$zig_bin" >/dev/null 2>&1; then
+        echo "build.sh: Zig compiler not found: $zig_bin (set ZIG to choose another)" >&2
+        return 1
+    fi
+    (cd implementations/zig && "$zig_bin" "$@")
+}
+
+zig_format_check() {
+    if ! command -v "$zig_bin" >/dev/null 2>&1; then
+        echo "build.sh: Zig compiler not found: $zig_bin" >&2
+        return 1
+    fi
+    local out
+    out=$(cd implementations/zig && "$zig_bin" fmt --check src build.zig 2>&1)
+    local rc=$?
+    if ((rc != 0)) || [[ -n $out ]]; then
+        echo "zig fmt found unformatted files:"
+        echo "$out"
+        return 1
+    fi
+    echo "zig fmt: clean"
+}
+
+if $run_zig; then
+    run_step "zig: zig fmt --check src build.zig" zig_format_check
+    run_step "zig: unit and contract tests (zig build test)" zig_run build test
+    run_step_captured "zig: language conformance suite" zig_run build run-conformance
+    run_step_captured "zig: schema conformance suite" zig_run build run-schema-conformance
+    run_step "zig: install runner executables (zig build)" zig_run build
+fi
+
+# ------------------------------------------------------------------------------------------------
+# Lua
+
+lua_bin=${LUA:-lua}
+
+lua_run() {
+    if ! command -v "$lua_bin" >/dev/null 2>&1; then
+        echo "build.sh: Lua interpreter not found: $lua_bin (set LUA to choose another)" >&2
+        return 1
+    fi
+    (cd implementations/lua && "$lua_bin" "$@")
+}
+
+lua_syntax_check() {
+    if ! command -v "$lua_bin" >/dev/null 2>&1; then
+        echo "build.sh: Lua interpreter not found: $lua_bin" >&2
+        return 1
+    fi
+    (
+        cd implementations/lua || exit 1
+        export LUA_FILES
+        LUA_FILES=$(printf '%s\n' riffle/*.lua run_conformance.lua run_schema_conformance.lua tests/run_tests.lua)
+        "$lua_bin" -e 'for f in string.gmatch(os.getenv("LUA_FILES"), "%S+") do local chunk, err = loadfile(f); if not chunk then io.stderr:write(tostring(err), "\n"); os.exit(1) end end; print("lua: syntax check passed")'
+    )
+}
+
+if $run_lua; then
+    run_step "lua: syntax check" lua_syntax_check
+    run_step "lua: unit and contract tests" lua_run tests/run_tests.lua
+    run_step_captured "lua: language conformance suite" lua_run run_conformance.lua
+    run_step_captured "lua: schema conformance suite" lua_run run_schema_conformance.lua
 fi
 
 printf '\n==> Summary\n'

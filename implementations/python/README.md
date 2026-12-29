@@ -1,8 +1,8 @@
 # Riffle for Python
 
 Python 3 implementation of **Riffle 0.1.0** (`LANGUAGE_SPEC.md`) and **Riffle schema version 0.1.0**
-(`SCHEMA_SPEC.md`), using only the Python standard library. It is one of four independent
-implementations in this repository (Java, Python, Go, Rust) and implements the same contract and
+(`SCHEMA_SPEC.md`), using only the Python standard library. It is one of eight independent
+implementations in this repository and implements the same contract and
 [shared conformance corpus](../../conformance/README.md).
 
 ## Requirements

@@ -4,7 +4,7 @@
 **Status:** Normative schema specification
 **Applies to:** Riffle implementations that offer schema validation, independent of host language
 **Requires:** Riffle Language Specification 0.1.0
-**Implementations:** Java, Python, Go, Rust, TypeScript, and C# (independent implementations; see the repository [README](README.md))
+**Implementations:** Java, Python, Go, Rust, TypeScript, C#, Zig, and Lua (independent implementations; see the repository [README](README.md))
 
 ## 1. Scope and terminology
 

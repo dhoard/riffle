@@ -14,7 +14,10 @@
 #
 # The Python job installs pytest, coverage and build into the centralia-tool
 # Python after setup so the repository's build orchestrator can run its coverage
-# floor and package smoke test.
+# floor and package smoke test. The Zig and Lua jobs provision Zig 0.17.1 and
+# Lua 5.5 through the same centralia-tool setup convention and pin ZIG/LUA for
+# ./build.sh; external CI execution and tool provisioning are not verified from
+# this checkout.
 # Python is pinned to the 24.04 archive: the 26.04 archive is built for
 # x86-64-v3 and fails with "CPU ISA level is lower than required" on runners
 # whose CPUs lack that ISA level, while the 24.04 archive is x86-64 baseline
@@ -199,6 +202,48 @@ jobs {
             = tar -xzf /tmp/dotnet.tar.gz -C /tools/dotnet/10
             = rm -f /tmp/dotnet.tar.gz
             = ./build.sh --csharp-only
+        ]
+    }
+
+    build-zig {
+        triggers [
+            = push
+            = pull-request
+        ]
+        labels [
+            = linux
+        ]
+        timeout = 20m
+        paths [
+            = /tools/zig/0.17.1/bin
+        ]
+        environment {
+            ZIG = /tools/zig/0.17.1/bin/zig
+        }
+        commands [
+            = centralia-tool setup zig --version 0.17.1 --link /tools/zig/0.17.1
+            = ./build.sh --zig-only
+        ]
+    }
+
+    build-lua {
+        triggers [
+            = push
+            = pull-request
+        ]
+        labels [
+            = linux
+        ]
+        timeout = 20m
+        paths [
+            = /tools/lua/5.5/bin
+        ]
+        environment {
+            LUA = /tools/lua/5.5/bin/lua
+        }
+        commands [
+            = centralia-tool setup lua --version 5.5 --link /tools/lua/5.5
+            = ./build.sh --lua-only
         ]
     }
 }
