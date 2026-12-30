@@ -60,6 +60,18 @@ for path in sorted(root.glob("*.riffle")):
     else:
         riffle.parse(data)
 
+service = riffle.load_schema((root / "service.schema.riffle").read_bytes())
+invalid = riffle.parse_one((root / "service.riffle").read_bytes())
+assert [(p.category, riffle.render_path(p.path), p.line) for p in service.validate(invalid)] == [
+    ("OUT_OF_RANGE", "/port", 1),
+    ("PATTERN_MISMATCH", "/env/region", 5),
+    ("PATTERN_MISMATCH", "/env/lower_key", 6),
+    ("UNKNOWN_KEY", "/extra", 8),
+    ("MISSING", "/name", 1),
+    ("RULE_VIOLATION", "/", 1),
+]
+assert len(riffle.parse((root / "multi-document.riffle").read_bytes())) == 2
+
 schema = riffle.load_schema((root / "schema-syntax.schema.riffle").read_bytes())
 document = riffle.parse_one((root / "schema-syntax.riffle").read_bytes())
 assert schema.validate(document) == []

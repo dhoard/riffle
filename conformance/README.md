@@ -9,7 +9,8 @@ The live fixtures use the five value introducers of LANGUAGE_SPEC.md §5 and §9
 explicit null, `key < EOF` for a heredoc, and `key {` / `key [` for block collections, whether
 empty or nonempty, closed by `}` / `]` on standalone lines; an array element is the same value
 without a key. There is no standalone quotation-mark introducer and no escape mechanism. Inline
-collection spellings such as `{}`, `[]`, and `{ a = b }` are rejected as `TRAILING_TOKENS`.
+collections such as `key {}`, `key []`, and `key { a = b }` produce `TRAILING_TOKENS`.
+At the root, `{}` and `[]` produce `INVALID_KEY` because the key is missing.
 
 Some fixtures deliberately exercise retired syntax and expect it to be rejected:
 `invalid.legacy-null`, `invalid.legacy-map`, `invalid.legacy-heredoc` and the other
@@ -17,7 +18,7 @@ Some fixtures deliberately exercise retired syntax and expect it to be rejected:
 `INVALID_VALUE`; the `invalid.legacy-colon-*` cases hold the older colon forms and expect
 `INVALID_KEY` when the line holds a value introducer (`k : {`) and `MISSING_ENTRY_DELIMITER` when
 it holds none. `valid.migrated-quoted-assignments` shows earlier quoted assignments rewritten with
-the five-introducer syntax so that each keeps its meaning (see [`MIGRATION.md`](../MIGRATION.md)).
+the five-introducer syntax so that each keeps its meaning.
 Heredoc fixtures retain some historical `raw-block` case IDs, but their syntax is the `< EOF`
 heredoc of LANGUAGE_SPEC.md §5.2.
 
@@ -30,6 +31,7 @@ conformance/
   valid/                    documents that must parse
   invalid/                  documents that must be rejected
   canonical/                expected canonical output
+  schema/                   separate schema suite and manifest
 ```
 
 ## Manifest schema
@@ -202,7 +204,7 @@ only at the first character of the stream, not of each document.
 
 Every implementation should also demonstrate:
 
-- No type inference: every scalar is a string until a program interprets it.
+- No type inference: text remains a string until a program interprets it.
 - The same interpretation for a value written as bare single-line text, as paired-quoted single-line text, or in a heredoc.
 - Exactly the forms of spec §13, without delegating to host-language number or boolean parsers.
 - Explicit null presence, equality, access, and round-trip behavior.
@@ -225,6 +227,7 @@ Every implementation should also demonstrate:
    `cd implementations/go && go test -run '^TestLanguageConformance$' ./...`; Rust runs
    `cd implementations/rust && cargo test --test language_conformance`; TypeScript runs
    `cd implementations/typescript && npm run build && node dist/test/run-conformance.js`.
+   For C#, Zig and Lua, use the [module commands](../CONTRIBUTING.md#verification).
 
 Every runner reads the manifest at runtime. Adding a manifest entry and its files is sufficient;
 no per-language fixture list needs to be edited.

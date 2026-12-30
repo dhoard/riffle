@@ -17,10 +17,10 @@ another.
 package.path = "./?.lua;./?/init.lua;" .. package.path
 local riffle = require("riffle")
 
-local doc = riffle.parse_one("port = 8080\nnullable ~\n")
+local doc = riffle.parse_one("port = 8080\nowner ~\n")
 assert(riffle.as_int64(riffle.get(doc, "/port")) == 8080)
-assert(riffle.is_null(riffle.get(doc, "/nullable")))
-assert(riffle.write_one(doc) == "port = 8080\nnullable ~\n")
+assert(riffle.is_null(riffle.get(doc, "/owner")))
+assert(riffle.write_one(doc) == "port = 8080\nowner ~\n")
 
 local schema = riffle.load_schema([[
 riffleSchema = 0.1.0
@@ -32,6 +32,9 @@ root {
             min = 1
             max = 65535
         }
+        owner {
+            type = null
+        }
         label {
             type = string
             optional = true
@@ -42,7 +45,7 @@ root {
 ]])
 assert(#schema:validate(doc) == 0)
 local filled = schema:apply_defaults(doc)
-assert(riffle.write_one(filled) == "port = 8080\nnullable ~\nlabel = service\n")
+assert(riffle.write_one(filled) == "port = 8080\nowner ~\nlabel = service\n")
 ```
 
 ## Value model and API
@@ -50,7 +53,7 @@ assert(riffle.write_one(filled) == "port = 8080\nnullable ~\nlabel = service\n")
 The module `riffle` re-exports the public API. Values are tables with a `kind` field:
 `"string"`, `"null"`, `"map"`, or `"array"`. Explicit null is a present value and is distinct from
 an absent key (`nil`) and from the empty string. Maps preserve insertion order through an ordered
-`entries` array plus an `index` lookup table, and refuse duplicate keys. Parsed values carry
+`entries` array plus an `index` lookup table, and refuse duplicate keys. The writer also rejects repeated keys in modified entry lists. Parsed values carry
 one-based `line` and byte-based `column` metadata; values built in code have `nil` metadata.
 
 | Area | Functions | Notes |
@@ -60,9 +63,9 @@ one-based `line` and byte-based `column` metadata; values built in code have `ni
 | Writing | `write(docs, max_depth?)`, `write_text`, `write_one(value, max_depth?)`, `write_one_text` | Canonical UTF-8 text with LF and four-space indentation. Streams with several documents begin with `---`. |
 | Paths | `parse_path`, `render_path`, `resolve`, `get`, `find`, `exists` | Absolute paths such as `/server/endpoints[0]/port`. `find` suppresses only `MISSING`. |
 | Access | `as_string`, `as_int32`, `as_int64`, `as_decimal`, `as_boolean`, `as_map`, `as_array`, `as_null`, `is_null`; `interpret_*`, `decimal_compare` | Interpretations accept only the exact forms of spec §13; numbers and decimals never use floating point. |
-| Patterns | `compile_pattern(source)` returning a pattern with `fullmatch(subject)` | Strict I-Regexp profile with a non-backtracking Thompson NFA. |
+| Patterns | `compile_pattern(source)` returning a pattern used as `pattern:fullmatch(subject)` | Strict I-Regexp profile with a non-backtracking Thompson NFA. |
 | Schemas | `load_schema`, `load_schema_document`, `parse_with_schema`, `schema:validate(doc)`, `schema:apply_defaults(doc, max_depth?)`, `validate_documents`, `apply_defaults_documents`, `META_SCHEMA_TEXT` | Problems carry `category`, `path`, `line`, `column`, and a reason that never contains document scalar values. |
-| Errors | Tables with `kind` (`parse`, `access`, `write`, `configuration`, `document_count`, `schema`, `validation`, `stream_validation`, `pattern`) and the normative fields | Lua functions raise error tables; catch them with `pcall` and inspect `errors.is_error` or the `kind`/`category` fields. |
+| Errors | Tables with `kind` (`parse`, `access`, `write`, `configuration`, `document_count`, `schema`, `validation`, `stream_validation`, `pattern`) and the normative fields | Lua functions raise error tables; catch them with `pcall` and inspect `riffle.errors.is_error` or the `kind`/`category` fields. |
 
 Validation never inserts defaults and never mutates its input. `apply_defaults` validates first,
 then returns a new tree with absent defaulted optional members appended in declaration order;
@@ -100,7 +103,7 @@ The runners discover cases from the shared JSON manifests at runtime and reject 
 manifest or case fields. `--json OUT` writes a summary, `-v` prints full failure details, exit
 status is 0 when every case passes, 1 when a case fails, and 2 when the manifest is rejected.
 From the repository root, `./build.sh --lua-only` runs syntax checks, unit tests, both conformance
-suites, and the shared meta-schema/Unicode/license checks.
+suites. Run `./build.sh` without a selector to include the shared checks.
 
 ## Packaging
 

@@ -158,6 +158,7 @@ pub fn renderString(allocator: std.mem.Allocator, text: []const u8, level: usize
 const Frame = struct {
     is_map: bool,
     map_entries: []const model.Entry = &.{},
+    seen: std.StringHashMapUnmanaged(void) = .empty,
     array_items: []const model.Value = &.{},
     index: usize = 0,
     level: usize,
@@ -179,7 +180,10 @@ pub fn writeDocument(allocator: std.mem.Allocator, tree: *const model.Value, max
 
     var out: std.ArrayList(u8) = .empty;
     var stack: std.ArrayList(Frame) = .empty;
-    defer stack.deinit(allocator);
+    defer {
+        for (stack.items) |*frame| frame.seen.deinit(allocator);
+        stack.deinit(allocator);
+    }
     switch (tree.data) {
         .map => |*map| try stack.append(allocator, .{ .is_map = true, .map_entries = map.entries.items, .level = 0 }),
         else => unreachable,
@@ -188,7 +192,8 @@ pub fn writeDocument(allocator: std.mem.Allocator, tree: *const model.Value, max
         var frame = &stack.items[stack.items.len - 1];
         const count = if (frame.is_map) frame.map_entries.len else frame.array_items.len;
         if (frame.index >= count) {
-            const done = stack.pop().?;
+            var done = stack.pop().?;
+            done.seen.deinit(allocator);
             if (done.closer) |closer| {
                 try appendIndent(allocator, &out, done.level - 1);
                 try out.appendSlice(allocator, closer);
@@ -206,6 +211,8 @@ pub fn writeDocument(allocator: std.mem.Allocator, tree: *const model.Value, max
             frame.index += 1;
             if (try checkText(allocator, entry.key, "key")) |d| return .{ .failure = d };
             if (!model.isValidKey(entry.key)) return failure("INVALID_TREE", "a key is outside the key alphabet");
+            const key = try frame.seen.getOrPut(allocator, entry.key);
+            if (key.found_existing) return failure("INVALID_TREE", "a map cannot hold the same key twice");
             try prefix_buf.appendSlice(allocator, entry.key);
             try prefix_buf.append(allocator, ' ');
             value = &entry.value;

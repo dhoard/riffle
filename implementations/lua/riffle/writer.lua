@@ -111,7 +111,7 @@ local function write_document(tree, max_depth)
     end
     local out = {}
     -- frame: { map = bool, entries/items, index, level, closer }
-    local stack = { { map = true, entries = tree.entries, index = 1, level = 0, closer = nil } }
+    local stack = { { map = true, seen = {}, entries = tree.entries, index = 1, level = 0, closer = nil } }
     while #stack > 0 do
         local frame = stack[#stack]
         local count = frame.map and #frame.entries or #frame.items
@@ -128,6 +128,8 @@ local function write_document(tree, max_depth)
                 frame.index = frame.index + 1
                 check_text(entry.key, "key")
                 if not model.is_valid_key(entry.key) then error(errors.write_error("a key is outside the key alphabet")) end
+                if frame.seen[entry.key] then error(errors.write_error("a map cannot hold the same key twice")) end
+                frame.seen[entry.key] = true
                 prefix = indent .. entry.key .. " "
                 value = entry.value
             else
@@ -146,7 +148,7 @@ local function write_document(tree, max_depth)
                     error(errors.write_error("nesting exceeds the limit of " .. tostring(max_depth), "RESOURCE_LIMIT_EXCEEDED"))
                 end
                 out[#out + 1] = prefix .. "{\n"
-                stack[#stack + 1] = { map = true, entries = value.entries, index = 1, level = depth, closer = "}" }
+                stack[#stack + 1] = { map = true, seen = {}, entries = value.entries, index = 1, level = depth, closer = "}" }
             elseif value.kind == "array" then
                 local depth = frame.level + 1
                 if depth > max_depth then

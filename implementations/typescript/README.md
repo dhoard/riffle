@@ -20,10 +20,10 @@ another.
 ```ts
 import { RiffleSchema, parseOne, writeOne } from "riffle";
 
-const doc = parseOne("port = 8080\nnullable ~\n");
+const doc = parseOne("port = 8080\nowner ~\n");
 doc.get("/port").asInt64();        // 8080n
-doc.get("/nullable").isNull();     // true
-writeOne(doc);                     // "port = 8080\nnullable ~\n"
+doc.get("/owner").isNull();     // true
+writeOne(doc);                     // "port = 8080\nowner ~\n"
 
 const schema = RiffleSchema.load(`riffleSchema = 0.1.0
 root {
@@ -34,7 +34,7 @@ root {
             min = 1
             max = 65535
         }
-        nullable {
+        owner {
             type = null
         }
         label {
@@ -46,14 +46,14 @@ root {
 }
 `);
 schema.validate(doc);              // [] when valid
-writeOne(schema.applyDefaults(doc)); // "port = 8080\nnullable ~\nlabel = service\n"
+writeOne(schema.applyDefaults(doc)); // "port = 8080\nowner ~\nlabel = service\n"
 ```
 
 ## Value model and API
 
 Riffle has four value kinds, which map to the classes `RiffleString`, `RiffleNull`, `RiffleMap` and `RiffleArray`, all subclasses of `RiffleValue`:
 
-- **Strings.** `RiffleString.value` holds the text. There is no type inference, so every scalar is a string until a program reads it with an accessor.
+- **Strings.** `RiffleString.value` holds the text. Text remains a string until a program interprets it with an accessor.
 - **Explicit null.** `RiffleNull` is a present value of its own kind. It is distinct from an absent key and from the empty string.
 - **Maps.** `RiffleMap` is insertion-ordered (backed by a JavaScript `Map`, so integer-like keys keep their order) and refuses duplicate keys.
 - **Immutability and metadata.** Values are immutable. Parsed values carry `location` (1-based line and code-point column) and `path`. Values built in code have neither. Metadata never affects `equals`.
@@ -93,7 +93,7 @@ Validation never inserts defaults and never changes its input. `applyDefaults` v
 ## Documented limits
 
 - **Nesting.** Parsing, writing, schema loading, validation and defaults apply the portable nesting limit `MAX_DEPTH` (256, spec §12).
-  - Pass `{ maxDepth: n }` with an integer from 0 to 256 for a lower limit. Any other value throws `RiffleConfigurationError`.
+  - Pass `{ maxDepth: n }` with an integer from 0 to 256 for a lower limit. A schema retains the limit from `load` or `fromDocument`. An out-of-range or non-integer limit throws `RiffleConfigurationError`.
   - The limit counts every explicit map or array block, including empty blocks. The implicit root map is depth zero.
   - In a stream, the limit applies per document.
   - Trees built in code are traversed without recursion, so a tree deeper than the limit is refused with an ordinary error rather than a stack overflow.
@@ -114,7 +114,7 @@ From this directory (`implementations/typescript`):
 npm ci                      # install the pinned dev tools
 npm run build               # embed the meta-schema and compile with tsc (strict)
 npm test                    # unit tests (node --test)
-npm run coverage            # unit tests with line/branch/function coverage floors
+npm run coverage            # unit tests with 98% line, 96% branch and 98% function floors
 node dist/test/run-conformance.js          # language suite (../../conformance)
 node dist/test/run-schema-conformance.js   # schema suite (../../conformance/schema)
 ```
@@ -122,7 +122,7 @@ node dist/test/run-schema-conformance.js   # schema suite (../../conformance/sch
 The runners accept `--suite DIR`, `--json OUT` (a summary), and `-v` (failure details). They exit
 with 0 on success, 1 when a case fails, and 2 when the manifest is rejected; an undefined manifest
 field or case field is never ignored. From the repository root, `./build.sh --typescript-only` runs
-all of the above and then packs the library with `npm pack` and installs the tarball into a
+the coverage version of the unit tests and both suites, then packs the library with `npm pack` and installs the tarball into a
 temporary consumer project as a smoke test.
 
 `src/meta-schema.riffle` is the package's byte-identical copy of the schema spec §15 meta-schema;

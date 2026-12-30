@@ -31,9 +31,7 @@ public final class RiffleObject implements RiffleContainer {
      *
      * @param entries the entries
      * @return the map
-     * @throws IllegalArgumentException if a key is not a Riffle key, because such a map could not be
-     *         written as a document that parses again; a key that holds an unpaired surrogate is
-     *         reported as such
+     * @throws IllegalArgumentException if a key is invalid or two keys have identical text
      * @throws NullPointerException if the map, a key, or a value is null
      */
     public static RiffleObject of(Map<String, ? extends RiffleValue> entries) {
@@ -50,7 +48,9 @@ public final class RiffleObject implements RiffleContainer {
             if (!Syntax.isValidKey(key)) {
                 throw new IllegalArgumentException("key must match [A-Za-z0-9_][A-Za-z0-9_.-]*");
             }
-            copy.put(key, Objects.requireNonNull(value, "value"));
+            if (copy.putIfAbsent(key, Objects.requireNonNull(value, "value")) != null) {
+                throw new IllegalArgumentException("a map cannot hold the same key twice");
+            }
         });
         return new RiffleObject(copy, null, null, null);
     }

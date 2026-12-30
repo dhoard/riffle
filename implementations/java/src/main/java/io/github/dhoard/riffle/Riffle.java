@@ -20,8 +20,8 @@ import java.util.Objects;
  * the list of root maps; {@link #parseOne} is the convenience for a stream that must hold exactly
  * one document. Writing takes a non-empty list of root maps; {@link #writeOne} writes one root.</p>
  *
- * <p>The document root is always an implicit map, and every scalar is a string. Parsing reads the
- * whole stream into memory and applies the nesting limit to each document.</p>
+ * <p>Each document has an implicit root map. Keys are strings and explicit null is a value.
+ * Parsing reads the whole stream into memory and applies the nesting limit to each document.</p>
  */
 public final class Riffle {
     private Riffle() {}

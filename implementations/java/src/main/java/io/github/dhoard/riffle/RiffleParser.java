@@ -11,10 +11,10 @@ import java.util.List;
  * and every value started by one of the five value introducers {@code = ~ { [ <}.
  *
  * <p>Lines are scanned in one pass with three modes: normal mode, block-comment mode and heredoc
- * mode. In normal mode a line is blank, a comment, a map entry, an array element, or a closer. Map
- * entries and array elements share one value classifier that dispatches on the introducer.</p>
+ * mode. Normal mode handles blank lines, comments, document separators, map entries, array
+ * elements and closers. Entries and elements share a classifier that dispatches on the introducer.</p>
  *
- * <p>Before any line is read, the whole document is checked once for document-level faults. The line
+ * <p>Before parsing entries, the parser checks the whole stream for encoding and line faults. The line
  * scanner therefore never meets malformed UTF-8, a lone carriage return, or a misplaced
  * byte-order mark.</p>
  */
@@ -275,10 +275,10 @@ final class RiffleParser {
 
     /**
      * Rejects a document that breaks a document-level rule before any line is read. The rules are
-     * checked in three passes over the whole document, and each pass reports its first fault:
+     * checked in three passes over the whole stream, and each pass reports its first fault:
      * malformed UTF-8 (marked by {@link Riffle} as an unpaired surrogate) or an unpaired surrogate,
      * then a carriage return without its line feed, then a byte-order mark after the start of the
-     * document. Line splitting has already removed the carriage return of every CRLF, so any
+     * stream. Line splitting has already removed the carriage return of every CRLF, so any
      * carriage return left in a line is a lone one.
      */
     private void checkDocument() {

@@ -22,14 +22,14 @@ import (
 )
 
 func main() {
-	doc, err := riffle.ParseOne([]byte("port = 8080\nnullable ~\n"))
+	doc, err := riffle.ParseOne([]byte("port = 8080\nowner ~\n"))
 	if err != nil {
 		panic(err)
 	}
 	port, _ := riffle.Get(doc, "/port")
 	n, _ := port.AsInt64()
-	nullable, _ := riffle.Get(doc, "/nullable")
-	fmt.Println(n, riffle.IsNull(nullable))
+	owner, _ := riffle.Get(doc, "/owner")
+	fmt.Println(n, riffle.IsNull(owner))
 	out, _ := riffle.WriteOne(doc)
 	fmt.Print(string(out))
 }
@@ -39,12 +39,12 @@ func main() {
 
 `Value` is an immutable handle to one of four kinds: `KindString`, `KindNull`, `KindMap` (ordered
 pairs plus a lookup index), or `KindArray`. Constructors are `NewString`, `NewNull`, `NewMap`
-(refuses duplicate keys), and `NewArray`. `Null` is distinct from the zero `Value` and from an
+(refuses duplicate keys), and `NewArray`. `KindNull` is distinct from the zero `Value` and from an
 absent member; `Value.Lookup` reports presence separately.
 
 Key API:
 
-- `Parse`, `ParseString` return a non-empty `[]Value` of documents; `ParseOne`, `ParseOneString` require exactly one document. `Write`, `WriteText` take a non-empty `[]Value`; `WriteOne`, `WriteOneText` serialize one document. All accept optional `Options{MaxDepth: n}`, applied per document. A standalone `---` line separates documents at root depth; it is content inside heredocs and block comments.
+- `Parse`, `ParseString` return a non-empty `[]Value` of documents; `ParseOne`, `ParseOneString` require exactly one document. `Write`, `WriteText` take a non-empty `[]Value`; `WriteOne`, `WriteOneText` serialize one document. All accept optional `Options{MaxDepth: n}`, applied per document. A standalone `---` starts a document at root depth. It is content inside heredocs and block comments and raises `UNEXPECTED_SEPARATOR` inside an open collection.
 - `ParsePath`, `RenderPath`, `Get`, `Find`, `Exists`, `Resolve`.
 - `Value.Kind`, `AsString`, `AsInt32`, `AsInt64`, `AsDecimal`, `AsBoolean`, `AsNull`, `AsMap`,
   `AsArray`; `InterpretInt32`, `InterpretInt64`, `InterpretDecimal`, `InterpretBoolean`, and `Decimal`.
@@ -66,7 +66,7 @@ repository checkout.
 - Range-quantifier counts above 1000, more than 100 nested pattern groups, or a pattern size
   (SCHEMA_SPEC §14) above 100,000 are rejected as `*PatternError`.
 - Parsing, writing, and defaults apply the portable nesting limit `MaxDepthLimit` (256, spec §12).
-  `Options.MaxDepth` 0 means that limit; 1 to 256 selects a lower one, and any other value returns
+  The last supplied `Options` wins. `MaxDepth` 0 selects 256, 1–256 sets the limit, and other values return
   `*ConfigurationError`. The limit counts every explicit map or array block, including empty blocks; the implicit root map is depth zero, and
   strings, nulls, heredocs, and comments do not count. In a stream the limit applies per document
   and resets at each `---` separator.
@@ -88,8 +88,13 @@ go test -coverprofile=coverage.out ./...
 `TestLanguageConformance` and `TestSchemaConformance` discover every case in
 `../../conformance/manifest.json` and `../../conformance/schema/manifest.json` at run time; missing
 manifests fail the tests. From the repository root, `./build.sh --go-only` runs the full gate plus
-a standalone consumer smoke test. A temporary consumer module can use the package from a local
-checkout with a `replace ../path/implementations/go => ...` directive.
+a standalone consumer smoke test. To use a local checkout from a consumer module, add these entries to its `go.mod` and adjust
+the relative path to the checkout.
+
+```go
+require github.com/dhoard/riffle/implementations/go v0.0.0
+replace github.com/dhoard/riffle/implementations/go => ../riffle/implementations/go
+```
 
 ## Packaging
 

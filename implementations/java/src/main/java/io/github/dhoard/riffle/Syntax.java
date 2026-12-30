@@ -3,8 +3,7 @@ package io.github.dhoard.riffle;
 /** Lexical rules shared by the parser and the writer. */
 final class Syntax {
     /**
-     * The byte-order mark. It is legal only as the document's first character, so it is escaped
-     * wherever the writer would otherwise emit it inside a value or key.
+     * The byte-order mark is legal only at the start of a stream. The writer rejects it in values.
      */
     static final char BYTE_ORDER_MARK = '\uFEFF';
 

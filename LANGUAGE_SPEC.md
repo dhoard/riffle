@@ -25,7 +25,7 @@ Core properties:
 - A map member occupies **one logical line**, except that a collection or heredoc value spans its own block of subsequent lines. An array holds one value per logical line, except that a collection or heredoc element spans its own block.
 - `{` and `[` open map and array blocks, closed on separate lines by `}` and `]`. Every collection, empty or nonempty, uses these block openers; there are no inline collection forms. Indentation and trailing horizontal whitespace have no syntactic significance outside heredocs (§4).
 - No commas or semicolons delimit entries. A **newline**, not whitespace alone, terminates each entry.
-- `#` starts a line comment as the first non-whitespace character of a line; `//` is ordinary text. A line holding `/#` and a line holding `#/` delimit a nestable block comment region. Comments occupy whole lines and are never part of a value (§8).
+- `#` starts a line comment as the first non-whitespace character of a line; `//` is ordinary text. A line starting with `/#` opens a nestable block comment. A line containing only `#/` apart from horizontal whitespace closes one level. Comments occupy whole lines and are never part of a value (§8).
 - The value model has four kinds: string, explicit null, map, and array. Single-line text and a heredoc are two spellings of one string kind; `~` is the explicit null value.
 - Keys are always strings. The format does not perform variable expansion, environment substitution, includes, computation, merging, or coercion.
 
@@ -124,12 +124,12 @@ The value model contains exactly these four kinds:
 
 | Kind | Syntax | Portable semantics |
 | --- | --- | --- |
-| `string` | single-line text (`= text`) or a heredoc (`< EOF`) | A finite sequence of Unicode scalar values other than `U+0000` (§3.1) |
+| `string` | single-line text (`= text`) or a heredoc (`< EOF`) | A finite sequence of Unicode scalar values other than `U+0000` (§3.1), subject to the text and serialization rules of §5 and §11.2 |
 | `null` | `~` | Explicit null: a present value of its own kind, with no payload |
 | `map` | `{` … `}` | An ordered map from strings to values |
 | `array` | `[` … `]` | An ordered sequence of values |
 
-There is **no type inference**. `123`, `true`, `null`, `false`, and `~` after `= ` are strings. A program that wants the number 123 or the boolean true asks for that interpretation (§13). An absent key is not a value at all; explicit null is a present value of kind `null` and is distinct from an absent key, from the empty string, and from every string or collection.
+There is **no type inference**. `123`, `true`, `null`, `false`, and `~` after `= ` are strings. A program that wants the number 123 or the boolean true asks for that interpretation (§13). Keys are always strings. In `owner ~`, the key `owner` is present with a value of kind `null`. Explicit null is distinct from an absent key, the empty string, and every other string or collection.
 
 | State | Example | Member presence | Kind |
 | --- | --- | --- | --- |
@@ -143,11 +143,11 @@ There is **no type inference**. `123`, `true`, `null`, `false`, and `~` after `=
 
 ### 3.1 Strings and Unicode
 
-A string is a sequence of Unicode scalar values: Unicode code points excluding the surrogate range `U+D800`–`U+DFFF`. `U+0000` MUST NOT occur in a string or key, so implementations can use NUL-terminated strings safely. Equality is exact code-point sequence equality: `1.0` and `1.00` are different strings, and compare equal only after a program interprets them as decimals. Implementations MUST NOT apply Unicode normalization, case folding, locale-specific transformations, or replacement of unrecognized characters when comparing strings.
+A string is a sequence of Unicode scalar values: Unicode code points excluding the surrogate range `U+D800`–`U+DFFF`. A parsed string or key MUST NOT contain `U+0000`. A writer MUST reject a tree containing it (§11.2). Equality is exact code-point sequence equality: `1.0` and `1.00` are different strings, and compare equal only after a program interprets them as decimals. Implementations MUST NOT apply Unicode normalization, case folding, locale-specific transformations, or replacement of unrecognized characters when comparing strings.
 
 Literal input MUST be UTF-8 (§4). Text containing an encoded surrogate code point or an unpaired surrogate in a host-language string is not a valid Riffle string and MUST be rejected with `INVALID_UTF8`.
 
-`U+FEFF` is a Unicode scalar value, but a literal `U+FEFF` is legal only as the first character of a document, where it is a byte-order mark (BOM) and is ignored. Anywhere else a literal `U+FEFF` is `INVALID_CHARACTER` (§4 item 10). Riffle 0.1.0 has no escape mechanism, so no string value can hold `U+FEFF`; a key cannot hold one either, because it is outside the key alphabet (§6.2), and the canonical serializer rejects a value tree whose string holds one (§11.2).
+`U+FEFF` is a Unicode scalar value, but a literal `U+FEFF` is legal only as the first character of the stream, where it is a byte-order mark (BOM) and is ignored. Anywhere else a literal `U+FEFF` is `INVALID_CHARACTER` (§4 item 10). The key alphabet excludes `U+FEFF` (§6.2). A string constructed in code can contain it, but the canonical serializer MUST reject that tree (§11.2).
 
 ### 3.2 Maps, arrays, and null
 
@@ -157,27 +157,27 @@ An array preserves element order for parsing, semantic iteration, canonical writ
 
 All explicit null values are equal to one another regardless of source metadata, and distinct from every string, map, and array. Explicit null is never treated as absence or as empty text.
 
-Keys are compared as exact strings. Duplicate keys within one map MUST be rejected, even if their values are equal. The same key MAY occur in different nested maps.
+Keys are compared as exact strings. Duplicate keys within one map MUST be rejected, even if their values are equal. A parser reports `DUPLICATE_KEY` at the later entry. For a map built in code, construction or serialization MUST reject repeated key text. The same key MAY occur in different nested maps.
 
 Source locations, key paths, comments, and the spelling of a string (single-line text or heredoc) are diagnostic or authoring metadata. They are not part of semantic equality.
 
 ## 4. Character encoding, lines, and whitespace
 
-1. Files MUST be valid UTF-8. A UTF-8 BOM at the start MAY be accepted and ignored; implementations in this repository accept and ignore it. A BOM elsewhere is invalid and MUST be reported as `INVALID_CHARACTER`.
+1. Files MUST be valid UTF-8. A UTF-8 BOM at the start of the stream MAY be accepted and ignored. All eight implementations accept it, including before a leading separator. A BOM elsewhere is invalid and MUST be reported as `INVALID_CHARACTER`.
 2. Line endings MAY be LF (`\n`) or CRLF (`\r\n`). A lone CR (`\r`) is invalid. The final line MAY omit its line terminator.
-3. Spaces (`U+0020`) and horizontal tabs (`U+0009`) are indentation and horizontal separators. Outside heredoc content, **leading and trailing horizontal whitespace on a line is never significant**: a parser reads a line as if that whitespace had been removed. Indentation may therefore be any number of spaces and tabs in any order, and any amount of trailing whitespace may follow a complete entry, element, opener, closer, or null. An interior space stays data; a horizontal tab is also allowed in single-line text and is data there, including at the value's boundaries when the trimmed value is wrapped in paired quotation marks (§5.1). A value cannot hold other control characters (§5.1). A heredoc has exactly two exceptions: the closer's leading whitespace is not ignored, because it defines the indentation removed from every content line, and trailing whitespace on a content line is preserved (§5.2).
+3. Spaces (`U+0020`) and horizontal tabs (`U+0009`) are indentation and horizontal separators. Outside heredoc content, **leading and trailing horizontal whitespace on a line is never significant**: a parser reads a line as if that whitespace had been removed. Indentation may therefore be any number of spaces and tabs in any order, and any amount of trailing whitespace may follow a complete entry, element, opener, closer, or null. An interior space stays data; a horizontal tab is also allowed in single-line text and is data there, including at the value's boundaries when the trimmed value is wrapped in paired quotation marks (§5.1). Single-line text excludes other ASCII control characters and DEL (§5.1). A heredoc has exactly two exceptions: the closer's leading whitespace is not ignored, because it defines the indentation removed from every content line, and trailing whitespace on a content line is preserved (§5.2).
 4. Blank lines and comment-only lines are ignored, including inside collections. Inside a heredoc they are content.
 5. An entry, element, or close delimiter MUST terminate at EOL, followed only by optional horizontal whitespace. No two map members or array elements may occur on the same line.
 6. **Separators are explicit.** A named map key MUST be followed by at least one horizontal space or tab and then its value introducer: `name = text`, `name ~`, `name {`, `name [`, and `name < EOF` are entries, while `name= text`, `name~`, `name{`, `name[`, and `name< EOF` are not. Nonempty single-line text MUST have at least one horizontal space or tab after `=`; `key =`, an array element `=`, and `=` followed only by horizontal whitespace are the empty string. A heredoc MUST have at least one horizontal space or tab between `<` and its delimiter: `< EOF` is an opener and `<EOF` is not. Wherever a separator is required, any number of spaces and tabs is accepted, and canonical output writes exactly one space. **Whitespace never selects a value kind:** the introducer does, and a missing required separator is an error, never a different kind of value. Trailing horizontal whitespace is permitted after any complete single-line text, null, opener, or closer, but is trimmed and never part of a single-line value.
-7. The collection openers `{` and `[` MUST end their lines apart from trailing horizontal whitespace; their contents begin on following lines. Their closers `}` and `]` MUST be on their own lines, apart from indentation and trailing horizontal whitespace. An empty block (`key {` then `}` on separate lines, likewise `key [` and `]`) uses exactly the same syntax as a nonempty block and is canonical in that form. Any non-horizontal-whitespace character after a collection opener on its line is `TRAILING_TOKENS`, reported on the opener line at its first offending character: this includes the inline empty spellings `{}` and `[]`, spaced empties `{ }` and `[ ]`, inline content `{ x = y }` and `[ = x ]`, a comment, or any other text. The root map is implicit: a root line that starts with a value introducer has an empty key and is `INVALID_KEY`.
+7. The collection openers `{` and `[` MUST end their lines apart from trailing horizontal whitespace; their contents begin on following lines. Their closers `}` and `]` MUST be on their own lines, apart from indentation and trailing horizontal whitespace. An empty block (`key {` then `}` on separate lines, likewise `key [` and `]`) uses exactly the same syntax as a nonempty block and is canonical in that form. Any non-horizontal-whitespace character after a collection opener on its line is `TRAILING_TOKENS`, reported on the opener line at its first offending character: this includes the inline empty spellings `{}` and `[]`, spaced empties `{ }` and `[ ]`, inline content `{ x = y }` and `[ = x ]`, a comment, or any other text. The root map is implicit. A root line that starts with a value introducer has an empty key and is `INVALID_KEY`.
 8. A string spans physical lines only through a heredoc (§5.2). There is no continuation character.
 9. **Line terminators and whitespace are exactly these characters.** Only LF and CRLF end a line. `U+000B` (vertical tab), `U+000C` (form feed), `U+0085` (next line), `U+2028` (line separator), and `U+2029` (paragraph separator) do not end a line: they are characters on the line, subject to the character rules of the construct that holds them. Only `U+0020` and `U+0009` are horizontal whitespace. `U+00A0`, `U+3000`, and every other Unicode space character are ordinary characters, never trimmed and never a separator. Lines are numbered from 1, and a CRLF counts as one line terminator. Many host functions for splitting lines or trimming whitespace use broader definitions (Appendix B), so an implementation MUST NOT rely on them.
-10. **Document-level character rules.** Three rules apply to every character of the document, including comment lines, block-comment regions, and heredoc content:
+10. **Document-level character rules.** Three rules apply to every character of the stream, including comment lines, block-comment regions, and heredoc content:
     - malformed UTF-8, an encoded surrogate code point, or an unpaired surrogate in host-language text is `INVALID_UTF8`;
     - a CR that is not immediately followed by LF is `INVALID_LINE_ENDING`;
-    - a `U+FEFF` that is not the first character of the document is `INVALID_CHARACTER`.
+    - a `U+FEFF` that is not the first character of the stream is `INVALID_CHARACTER`.
 
-    Every other character rule is a **token-level** rule. These are the control-character rules of §5, the key alphabet of §6.2, and the heredoc delimiter alphabet of §5.2. Token-level rules apply to keys, values, and heredoc content, and never to the text of a comment. A line comment or a block-comment region may therefore hold any character that the document-level rules allow, including `U+0000` and other control characters. A document that breaks one of these rules is rejected before any other rule is applied, so a document-level fault is reported even when another fault is on an earlier line (§9.2).
+    Every other character rule is a **token-level** rule. These are the control-character rules of §5, the key alphabet of §6.2, and the heredoc delimiter alphabet of §5.2. Token-level rules apply to keys, values, and heredoc content, and never to the text of a comment. A line comment or a block-comment region may therefore hold any character that the document-level rules allow, including `U+0000` and other control characters. A stream that breaks one of these rules is rejected before any other rule is applied, so a document-level fault is reported even when another fault is on an earlier line (§9.2).
 
 ## 5. Scalar values and heredocs
 
@@ -205,7 +205,7 @@ blank =
 
 **Decoding rules.** These rules are normative and apply identically to map entries and array elements:
 
-1. `=` is recognized as the value introducer only when followed by an ASCII space (`U+0020`), a horizontal tab (`U+0009`), or the end of the line. `=` followed directly by any other character — including the retired contiguous operators `={`, `=[`, `=~`, `=<`, `=\"`, and `==` — is `INVALID_VALUE` (§9.2.2).
+1. `=` is recognized as the value introducer only when followed by an ASCII space (`U+0020`), a horizontal tab (`U+0009`), or the end of the line. `=` followed directly by any other character — including the retired contiguous operators `={`, `=[`, `=~`, `=<`, `="`, and `==` — is `INVALID_VALUE` (§9.2.2).
 2. Take the remainder of the physical line after `=`. Trim ASCII space (`U+0020`) and horizontal tab (`U+0009`) from both ends. Do not use language-dependent Unicode trim functions, and do not trim any other character.
 3. If the trimmed remainder has at least two characters and both its first and last character are U+0022 (`"`), remove exactly one character from each end. Do not trim again.
 4. Return the remaining text verbatim. Never scan for an interior closing quote, balance quotation marks, recursively remove quotation marks, interpret backslashes, or decode escape sequences. A boundary quotation mark without a matching one at the other boundary is ordinary text.
@@ -421,7 +421,7 @@ A block comment is a region of whole lines. Its delimiters are lines, not tokens
 - Block comments **nest**. Every opening line inside an open block comment opens another level and every closing line closes one; the region ends when the nesting level returns to zero. Each level requires its own closing line.
 - Inside a block comment every line is ignored, including lines that look like entries, collection delimiters, line comments, heredoc delimiters, or invalid Riffle. Keys, values, elements, delimiters, quotes, and comment markers are not recognized there. A document is never rejected for text inside a region, except under the document-level rules of §4 item 10, which apply to every line.
 - Inside a heredoc, `/#` and `#/` lines are content and do not open or close a comment (§5.2).
-- Document text outside a block comment keeps its usual meaning. A `/#` or `#/` that is not on a line of its own is ordinary text: in `k = value /# note #/` the whole fragment after `= ` is the literal text `value /# note #/`. Inline block comments do not exist, and a block comment cannot follow a value.
+- Document text outside a block comment keeps its usual meaning. A `/#` or `#/` within single-line text is ordinary data: in `k = value /# note #/` the whole fragment after `= ` is the literal text `value /# note #/`. Inline block comments do not exist, and a block comment cannot follow a value.
 - A block comment that is still open at the end of the document MUST be rejected with `UNCLOSED_COMMENT`, reported at the location of the outermost open `/#`.
 - A leading `#/` line with no open block comment is an ordinary line comment, because `#` starts a line comment as the first character of a line.
 - `/# #/` on one line opens a region and does not close it on the same line; a separate closing line is required.
@@ -481,7 +481,7 @@ HWS1           = ( " " | TAB ), HWS0 ;
 HWS0           = { " " | TAB } ;
 ```
 
-`AssociatedBody` is present only for a map, an array, or a heredoc, and consumes the matching physical lines including the closer, even when a collection has zero children; a map body is a `MapBody` and an array body is an `ArrayBody`. Single-line text and null have no associated body, and the implicit root has no closer. `LiteralFragment` is the single-line text of §5.1, decoded by its trimming and paired-quotation-mark rules. Blank and comment lines are handled in normal mode and are not entries; comments are not tokens in the value grammar. Trailing horizontal whitespace is permitted after every complete production; `=` followed only by horizontal whitespace is the empty string, not an empty fragment. The heredoc body lines are read by the heredoc scanner (§5.2, §9.2.3), not by this grammar. `Key` is the key alphabet of §6.2, which excludes every value introducer, so a quoted spelling is never a key. The document root is an implicit map, not an explicit root entry. A `Separator` is recognized only in normal mode at root collection depth, with leading and trailing horizontal whitespace stripped; the scanner, context, and heredoc body rules below are normative and define its exact effect on document boundaries.
+`AssociatedBody` is present only for a map, an array, or a heredoc, and consumes the matching physical lines including the closer, even when a collection has zero children; a map body is a `MapBody` and an array body is an `ArrayBody`. Single-line text and null have no associated body, and the implicit root has no closer. `LiteralFragment` is the single-line text of §5.1, decoded by its trimming and paired-quotation-mark rules. Blank and comment lines are handled in normal mode and are not entries; comments are not tokens in the value grammar. Trailing horizontal whitespace is permitted after every complete production; `=` followed only by horizontal whitespace is the empty string, not an empty fragment. The heredoc body lines are read by the heredoc scanner (§5.2, §9.2.3), not by this grammar. `Key` is the key alphabet of §6.2, which excludes every value introducer, so a quoted spelling is never a key. The document root is an implicit map, not an explicit root entry. A `Separator` is valid only in normal mode at root collection depth, with leading and trailing horizontal whitespace stripped; the scanner, context, and heredoc body rules below are normative and define its exact effect on document boundaries.
 
 ### 9.1 Parser algorithm (normative behavior)
 
@@ -514,7 +514,7 @@ A stream can hold several faults at once. A parser MUST report the fault that th
 
 - A **line** is the text of one physical line without its terminator (§4 items 2 and 9).
 - The **content** of a line is the line with its leading and trailing horizontal whitespace removed.
-- A **document separator** is a normal-mode line whose content is exactly `---`. It is recognized at root collection depth only.
+- A **document separator** is a normal-mode line whose content is exactly `---`. It starts a document at root depth and reports `UNEXPECTED_SEPARATOR` inside a collection.
 
 **Stream check.** Before any line is read, the whole stream is checked against the document-level rules of §4 item 10 in three passes. Each pass looks for one kind of fault in the whole stream, and the first pass that finds one reports the first such fault in the stream:
 
@@ -599,7 +599,7 @@ These steps give the following results (each line considered individually at the
 | `k {` followed by EOF | `UNCLOSED_COLLECTION` | A closer is expected |
 | `k < EOF` followed by EOF | `UNTERMINATED_STRING` | Reported at the opener |
 
-A key holding a tab or another control character is `INVALID_KEY`; a key holding `U+FEFF` is `INVALID_CHARACTER` under the document check.
+A tab within the key text is `INVALID_KEY`. A tab after the key is a separator. A key holding `U+FEFF` is `INVALID_CHARACTER` under the stream check.
 
 #### 9.2.2 Shared value classification
 
@@ -619,8 +619,8 @@ A collection opener is evaluated only after all key checks of §9.2.1. Opener-li
 
 After a valid opener line, scan forward for the first subsequent physical line whose content, after trimming horizontal whitespace only, equals the chosen delimiter. The lines in between are not examined while the closer is found. If no such line exists, report `UNTERMINATED_STRING` at the opener, which outranks any content fault. Otherwise each content line is processed in order, and the first fault found is reported:
 
-1. Report `INVALID_CHARACTER` for any control character other than a tab (§5.2 item 7).
-2. Report `INVALID_INDENTATION` if the line does not start with the closer's indentation (§5.2 item 4).
+1. Report `INVALID_CHARACTER` for ASCII control characters other than a tab (§5.2 item 7).
+2. Treat an empty line or a shorter whitespace-only line as empty. For all other lines, report `INVALID_INDENTATION` if the line does not start with the closer’s exact indentation (§5.2 item 4).
 
 Normal mode then resumes on the line after the closer.
 
@@ -636,7 +636,7 @@ The following categories, triggering conditions, and reported lines are normativ
 | --- | --- | --- |
 | `INVALID_UTF8` | Malformed UTF-8, an encoded surrogate code point, or an unpaired surrogate in decoded text | The line holding the offending bytes or code unit |
 | `INVALID_LINE_ENDING` | A carriage return not followed by a line feed | The line holding the CR |
-| `INVALID_CHARACTER` | A control character where §5 forbids one (including any control character other than tab in single-line text), or a literal `U+FEFF` outside the stream start | The line holding the character |
+| `INVALID_CHARACTER` | An ASCII control character where §5 forbids one (including DEL), or a literal `U+FEFF` outside the stream start | The line holding the character |
 | `UNTERMINATED_STRING` | A heredoc has no closer | The line of its opener |
 | `INVALID_INDENTATION` | A heredoc content line does not begin with the closer's indentation | The content line |
 | `INVALID_KEY` | A map key is empty or holds a character outside the key alphabet of §6.2 | The entry line |
@@ -730,7 +730,7 @@ Canonical output bytes MUST be:
 - A map entry emits the key plus exactly one ASCII space, then the value expression. An array element emits only its indentation before the same value expression. Every value expression starts with its own introducer, which is not always `=`.
 - An array emits one element per line in element order. A collection at nesting level `n` writes its entries or elements with `4n` spaces of indentation. The root map is level 0. Every map or array, including one with zero children, is written in block form: `{` or `[` at the end of the entry line (or alone as an array element), followed by its children (zero or more) one level deeper, and then a closer line with the indentation of the line that opened it. `{}` and `[]` are never emitted.
 - Every key is emitted as its exact text. The key alphabet of §6.2 is the only key syntax, so no key is quoted and a canonical document holds no quoted key.
-- Every value form has exactly one spelling:
+- Canonical rendering uses these forms. The writer selects the text form and heredoc delimiter by the rules below.
 
   | Value form | Named entry | Array element |
   | --- | --- | --- |
@@ -743,7 +743,7 @@ Canonical output bytes MUST be:
 
 - A string value is emitted in the first of these forms that applies:
   1. **Empty**, as `=` with no trailing separator space. The empty string is never emitted as `""`.
-  2. **Heredoc**, when the string contains at least one LF and meets the heredoc content eligibility of §5.2: no CR, no `U+FEFF`, and no control character other than horizontal tab and LF. The serializer selects the first noncolliding delimiter from `EOF`, `EOF1`, `EOF2`, ... in ascending integer order, comparing exact case-sensitive content lines trimmed only of ASCII horizontal whitespace. Delimiter collision is not a ground for another form. The serializer builds the conflicting-line set in one scan and selects without repeated full-text rescans or overflow. Output is `< ` plus the identifier and LF, then content lines split on LF preserving trailing empty segments, then the delimiter. Each genuinely empty content line is emitted with no indentation; every other content line, including whitespace-only lines, is prefixed with the closer's indentation, which is four spaces deeper than the value opener. The delimiter line uses that same indentation. The serializer does not preserve authored delimiter spellings.
+  2. **Heredoc**, when the string contains at least one LF and meets the heredoc content eligibility of §5.2: no CR, no `U+FEFF`, and no ASCII control character other than horizontal tab and LF. The serializer selects the first noncolliding delimiter from `EOF`, `EOF1`, `EOF2`, ... in ascending integer order, comparing exact case-sensitive content lines trimmed only of ASCII horizontal whitespace. Delimiter collision is not a ground for another form. The serializer builds the conflicting-line set in one scan and selects without repeated full-text rescans or overflow. Output is `< ` plus the identifier and LF, then content lines split on LF preserving trailing empty segments, then the delimiter. Each genuinely empty content line is emitted with no indentation; every other content line, including whitespace-only lines, is prefixed with the closer's indentation, which is four spaces deeper than the value opener. The delimiter line uses that same indentation. The serializer does not preserve authored delimiter spellings.
   3. **Single-line text**, for any single-line string that contains no forbidden character: emit `= ` followed by the exact value, except that when the value begins or ends with an ASCII space (`U+0020`) or horizontal tab (`U+0009`), or has length at least two and begins and ends with U+0022 (`"`), surround the value with exactly one additional pair of double quotes: `= "` + value + `"`. Do not escape interior quotation marks or backslashes and do not trim after adding the outer pair. A single literal quotation mark may be emitted bare; a literal pair of quotation marks is wrapped, yielding four quotation marks. No prefix is reserved: values beginning with `"`, `#`, `/#`, `@`, `{`, `[`, `}`, `]`, `~`, `<`, or `=` are emitted in single-line form in both map and array contexts. A horizontal tab interior to the value is emitted literally; boundary horizontal whitespace selects the paired form.
   4. **Rejection.** A string that fits none of the three forms above cannot be represented under the Riffle 0.1.0 grammar. A serializer MUST reject the value tree with its existing write-error model and produce no output; it MUST NOT drop, replace, or normalize characters, emit an escape sequence, or alter heredoc semantics to make the value writable. See the representability domain below.
 
@@ -751,7 +751,7 @@ Canonical output bytes MUST be:
   - it holds no `U+0000` and no unpaired surrogate (§3.1);
   - it holds no `U+FEFF`;
   - it holds no carriage return `U+000D`, no `U+007F`, and no control character `U+0001`–`U+001F` other than horizontal tab `U+0009` and, when the string is multiline, LF `U+000A`.
-  When the string contains at least one LF and meets the second and third conditions with only tab and LF controls, it is written as a heredoc (§5.2). Otherwise a single-line string is written in the bare or paired `=` form above. A string holding CR, `U+FEFF`, `U+007F`, or another control character (including a multiline string holding such a character) is refused by the writer. This is the deterministic writer rejection required for values that the removed escaped-string introducer could previously encode; no escape mechanism or compatibility form exists.
+  When the string contains at least one LF and meets the second and third conditions with only tab and LF controls, it is written as a heredoc (§5.2). Otherwise a single-line string is written in the bare or paired `=` form above. A string holding CR, `U+FEFF`, `U+007F`, or another forbidden ASCII control character (including a multiline string holding such a character) is refused by the writer. This is the deterministic writer rejection required for values that the removed escaped-string introducer could previously encode; no escape mechanism or compatibility form exists.
 - Examples of canonical string spellings:
 
   | String | Canonical entry |
@@ -792,7 +792,7 @@ Canonical output bytes MUST be:
 
 ## 12. Resource limits
 
-Riffle 0.1.0 has a **portable nesting limit of 256**. Every conforming parser MUST accept a document whose collections nest at most 256 levels deep, and MUST reject a deeper document with `RESOURCE_LIMIT_EXCEEDED`. A canonical serializer MUST accept every value tree at most 256 levels deep and MUST reject a deeper tree. Because every implementation uses the same limit, a document accepted by one conforming parser is accepted by all of them, and a canonical serializer never emits a document that another conforming parser rejects.
+Riffle 0.1.0 has a **portable nesting limit of 256**. Every conforming parser MUST accept an otherwise valid document whose collections nest at most 256 levels deep, and MUST reject a deeper document with `RESOURCE_LIMIT_EXCEEDED`. A canonical serializer MUST accept every otherwise writable document tree at most 256 levels deep and MUST reject a deeper tree. These requirements use the default limit. A host may choose a lower limit as described below.
 
 The limit counts **every explicit map or array block** between the implicit root map and a value, including empty blocks and blocks whose bodies hold only comments or blank lines. The implicit root map itself is depth zero; a string, null, heredoc, comment, blank line, or separator does not increment collection depth. The limit applies independently to each document in a stream and resets at every `---` separator. The same counting rule applies in depth helpers, native conversions, and schema/default-materialization paths.
 
@@ -885,7 +885,7 @@ url = https://example.org/a#fragment
 note = prod # primary
 
 # explicit null and literal collections
-nullable ~
+owner ~
 emptyMap {
 }
 emptyArray [
@@ -919,11 +919,11 @@ disabled = 1
 #/
 ```
 
-Expected notable distinctions: `stringTrue` is the string `true`, which a boolean accessor reads as true; `stringNull` is the string `null` and `stringTilde` the string `~`; `nullable` is explicit null, present and of kind null, distinct from `stringNull` and from an absent key; `empty` is `""`; `port` and `escapedPort` are equal strings that read as the integer 8080 (paired outer quotation marks in `escapedPort = "8080"` are delimiters), while `quotedPort` is the six-character string `"8080"` with its quotation marks, because `""8080""` has one outer pair removed and keeps the inner pair; `literalAt` is `@scope/name`; `dotted.key` is `a=b`; `note` is `prod # primary`; `query` is `SELECT *`, LF, `  FROM users`; `complex` has six array elements, the fourth of them explicit null; `disabled` is absent, because a block-comment region removes whole lines (§8.2).
+Expected notable distinctions: `stringTrue` is the string `true`, which a boolean accessor reads as true; `stringNull` is the string `null` and `stringTilde` the string `~`; `owner` holds explicit null, present and of kind null, distinct from `stringNull` and from an absent key; `empty` is `""`; `port` and `escapedPort` are equal strings that read as the integer 8080 (paired outer quotation marks in `escapedPort = "8080"` are delimiters), while `quotedPort` is the six-character string `"8080"` with its quotation marks, because `""8080""` has one outer pair removed and keeps the inner pair; `literalAt` is `@scope/name`; `dotted.key` is `a=b`; `note` is `prod # primary`; `query` is `SELECT *`, LF, `  FROM users`; `complex` has six array elements, the fourth of them explicit null; `disabled` is absent, because a block-comment region removes whole lines (§8.2).
 
-### 15.2 Invalid cases (each snippet is a separate document)
+### 15.2 Parse cases (each snippet is a separate stream)
 
-In the inputs, `\n` separates lines and `<TAB>` is a horizontal tab. Each row gives the required category and the line it is reported at (§10). Rows marked — are valid documents listed for contrast.
+In the inputs, `\n` separates lines, except in the literal backslash examples. `<TAB>` is a horizontal tab and `<U+hhhh>` represents the indicated code point. Each row gives the required category and the line it is reported at (§10). Rows marked — are valid documents listed for contrast.
 
 | Input | Category | Line | Note |
 | --- | --- | --- | --- |
@@ -942,11 +942,13 @@ In the inputs, `\n` separates lines and `<TAB>` is a horizontal tab. Each row gi
 | `x = {}`, `x = []`, `x = < EOF`, `x = # comment` | — | — | Valid single-line text |
 | `x = a<TAB>b` | — | — | Valid: horizontal tab inside single-line text is data |
 | `x = "<TAB>tab<TAB>"` | — | — | Valid: paired quotes preserve boundary tabs |
-| `x "{}"` or `x "hello"` | `MISSING_ENTRY_DELIMITER` | 1 | Retired standalone quote syntax has no introducer |
+| `x "hello"` | `MISSING_ENTRY_DELIMITER` | 1 | The line contains no value introducer |
+| `x "{}"` | `INVALID_KEY` | 1 | The first introducer is `{`, so the key span includes the opening quotation mark (§9.2.1) |
 | `"text"` at the root | `MISSING_ENTRY_DELIMITER` | 1 | No value introducer |
 | `x [\n    "hello"\n]` | `INVALID_VALUE` | 2 | An array element must start with a value introducer |
 | `x = a<U+0001>b` | `INVALID_CHARACTER` | 1 | Control character other than tab |
 | `x = a<U+007F>b` | `INVALID_CHARACTER` | 1 | DEL is a control character |
+| `x = a<U+0085>b` | — | — | Valid text. U+0085 is neither an ASCII control nor a line terminator |
 | `x = a<U+FEFF>b` | `INVALID_CHARACTER` | 1 | Document-level rule rejects a stray U+FEFF |
 | `x {} y = 2` | `TRAILING_TOKENS` | 1 | The inline closer is trailing on the collection opener line |
 | `x {} # comment` | `TRAILING_TOKENS` | 1 | Inline text after the collection opener (§8.1) |
@@ -984,7 +986,8 @@ In the inputs, `\n` separates lines and `<TAB>` is a horizontal tab. Each row gi
 | `x [\n  ] x\n]` | `TRAILING_TOKENS` | 2 | The right closer kind, then trailing text |
 | `x {\n  y [\n` | `UNCLOSED_COLLECTION` | 2 | Reported at the innermost opener |
 | `x {` followed by EOF | `UNCLOSED_COLLECTION` | 1 | Reported at the opener |
-| `x = a\nx = b` | `DUPLICATE_KEY` | 2 | |
+| `x = a\nx = b` | `DUPLICATE_KEY` | 2 | The key appears twice in one map |
+| `owner ~\nowner ~` | `DUPLICATE_KEY` | 2 | Explicit null still occupies the key |
 | `x = first\nx {` | `DUPLICATE_KEY` | 2 | Duplicate precedes the value or collection syntax |
 | `x = first\nx{`, `x = first\nx < EOF` | `DUPLICATE_KEY` | 2 | Duplicate precedes a missing separator or an unterminated heredoc |
 | `@int 1 = a` | `INVALID_KEY` | 1 | |
@@ -1053,8 +1056,8 @@ This appendix describes one Java mapping of the language. It is informative and 
 | --- | --- |
 | `string` | `String` |
 | `null` | `RiffleNull` (distinct from absent; converts to Java `null` only at the explicit native boundary) |
-| `map` | immutable insertion-ordered `Map<String, RiffleValue>` |
-| `array` | immutable ordered `List<RiffleValue>` |
+| `map` | `RiffleObject` with immutable insertion-ordered entries |
+| `array` | `RiffleArray` with immutable ordered elements |
 | integer (32-bit) | `int`, through `asInt()` |
 | integer (64-bit) | `long`, through `asLong()` |
 | decimal | `BigDecimal`, through `asDecimal()`, normalized with `stripTrailingZeros()` |

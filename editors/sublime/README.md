@@ -46,18 +46,18 @@ key/value grammar, so these cases behave as the language defines them:
   scope, and there is no backslash escape highlighting.
 - Comments occupy whole lines. `#` is a comment only as the first
   non-whitespace character of a line; `//` is never a comment marker. A line
-  holding `/#` opens a block comment region and a line holding only `#/`
+  starting with `/#` opens a block comment region and a line holding only `#/`
   closes one nesting level; everything between is `comment.block.riffle`.
 - A heredoc opener `< DELIMITER` embeds raw content as
   `string.unquoted.heredoc.riffle`, with no comment, escape, or entry scopes.
   The embed's escape pattern refers back to the opener's delimiter, so only a
-  line equal to that exact delimiter ends the heredoc, and the delimiter-shaped
+  line equal to that delimiter after trimming spaces and tabs ends the heredoc, and the delimiter-shaped
   content lines of another heredoc do not.
 - Collections are block-only: `{` or `[` must end its line, and `}` or `]`
   must be alone on its line. Inline text after an opener (`{}`, `[ = x ]`) is
   `invalid.illegal.trailing-tokens.riffle`.
 - Retired and malformed spellings are marked invalid: the contiguous
-  operators `=~`, `={`, `=[`, and `=<`, and any `=` without a following space
+  operators `=~`, `={`, `=[`, and `=<`, and a nonempty value immediately after `=` without a space or tab
   (`invalid.illegal.missing-separator.riffle`); a key written against its
   introducer (`key{`); a heredoc opener without a space or a valid delimiter
   (`<EOF`, `<< EOF`); a line that starts with introducer and so has no key
@@ -91,8 +91,8 @@ The root scope is `source.riffle`. Theme authors can rely on:
 
 ## Limits
 
-Highlighting is a lexical pass, not a parser. These are deliberately not
-reported, because they are semantic or runtime errors:
+The syntax definition highlights tokens. It does not track document boundaries or report
+`UNEXPECTED_SEPARATOR`. Other checks handled by the parser include
 
 - duplicate keys, the nesting limit, and heredoc indentation errors;
 - malformed UTF-8, a lone carriage return, and a BOM inside the document (the

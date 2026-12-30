@@ -18,8 +18,8 @@ public final class RiffleString implements RiffleValue {
     /**
      * Creates a string value.
      *
-     * @param text the text; any Unicode text except U+0000, including control characters, which
-     *     are escaped when the value is written
+     * @param text Unicode scalar values excluding U+0000. The writer rejects U+FEFF, DEL, and
+     *     other ASCII control characters except tab and line feed.
      * @return the value
      * @throws IllegalArgumentException if the text contains an unpaired surrogate or U+0000
      */

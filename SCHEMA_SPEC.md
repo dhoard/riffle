@@ -160,11 +160,11 @@ and no validation of anything runs on a partially parsed schema. Loading reads e
 document: input that parses to a stream of more than one document (§9.2 of `LANGUAGE_SPEC.md`) is
 refused before any schema check, and how it is refused is host-specific.
 
-A schema is read with the ordinary line rules of §4 of `LANGUAGE_SPEC.md`: leading and trailing
-horizontal whitespace on a schema line is never part of a key or a value, so indentation and
-trailing whitespace never change what a schema declares. Schema text that must itself begin or end
+A schema follows §4 of `LANGUAGE_SPEC.md`. Leading and trailing
+horizontal whitespace outside heredoc content is trimmed. The heredoc closer sets the indentation
+prefix, and content lines preserve trailing whitespace. Schema text that must itself begin or end
 with horizontal whitespace — a `pattern`, a `keyPattern`, a `values` entry, a `default`, or a
-`description` — is therefore written with paired outer quotation marks (§5.1 of `LANGUAGE_SPEC.md`),
+`description` — uses paired outer quotation marks in single-line text (§5.1 of `LANGUAGE_SPEC.md`),
 such as `pattern = "a "`; bare single-line text after `= ` loses those characters before the
 schema sees them.
 
@@ -326,7 +326,7 @@ value's own problems have been reported.
 
 `pattern` and `keyPattern` hold an **I-Regexp** as defined by RFC 9485, with the clarifications
 below. Patterns are matched over Unicode scalar values, and the match MUST cover the **whole**
-string: no searching, no partial match, and no implicit anchors. A `keyPattern` narrows which
+string: the matcher starts at the beginning and succeeds only at the end. A `keyPattern` narrows which
 keys a document may use; it can never widen what a key may be, because a string outside the key
 alphabet of §6.2 of `LANGUAGE_SPEC.md` never reaches validation: the document fails to parse.
 
@@ -379,21 +379,19 @@ Clarifications, where RFC 9485 leaves a choice open:
 A pattern that does not conform to the profile is a problem when the schema is loaded (§11), not
 when data is validated.
 
-A pattern is written as an ordinary Riffle string value, and the ordinary value rules of
-`LANGUAGE_SPEC.md` §§5, 9 and 11 decide its spelling. After `= `, every character is data: a
-pattern may begin or end with a quotation mark, and may begin with `[`, `{`, `@`, `}`, `]`, `#`,
-`/#`, `~`, `<`, `=`, or any otherwise valid character. Backslashes are pattern escapes, not Riffle
-escapes, and no escape processing occurs (`LANGUAGE_SPEC.md` §5.1). So `pattern = ^"[a-z]+"$` is a
-pattern that holds two quotation marks, `pattern = \d+` is the pattern `\d+`, and
-`pattern = [a-z]+` and `pattern = "[a-z]+"` denote the same pattern, because the paired outer
+The parser first decodes a pattern as a Riffle string (§5 of `LANGUAGE_SPEC.md`). Schema loading
+then checks the decoded text against the pattern grammar. For example, `pattern = \d+` parses as
+the text `\d+` but fails schema loading with `INVALID_PATTERN`. Use `pattern = [0-9]+` for ASCII
+digits. In `pattern = ^"[a-z]+"$` both quotation marks are part of the pattern.
+The spellings `pattern = [a-z]+` and `pattern = "[a-z]+"` denote the same pattern, because the paired outer
 quotation marks are delimiters. A pattern whose text itself begins and ends with quotation marks
 is written with one extra pair: `pattern = ""[a-z]+""` holds `"[a-z]+"` with its quotation marks.
 An array element whose pattern text is `#x` is written `= #x` (`LANGUAGE_SPEC.md` §8.1). Paired
 outer quotation marks are required when a pattern begins or ends with a literal space or tab
-(bare single-line text is trimmed, `LANGUAGE_SPEC.md` §4.3); a tab inside the pair is data. A
-pattern that must contain a line feed may be written as a heredoc. Characters that no Riffle 0.1.0
-string can hold, such as CR, `U+FEFF`, and control characters other than tab, cannot be written in
-a schema document.
+(bare single-line text is trimmed, `LANGUAGE_SPEC.md` §4 item 3); a tab inside the pair is data. A
+pattern that must contain a line feed may be written as a heredoc. A literal CR, `U+FEFF`, DEL,
+or an ASCII control character other than tab or LF cannot appear in a pattern value. The pattern
+escapes `\r` and `\n` can match CR and LF respectively.
 
 A validator matches the string a value holds, never the whitespace that surrounded it on its line:
 a data value written `= a ` is the string `a` before any pattern is applied, and
@@ -619,7 +617,7 @@ The offending text, which gives both the path and the line, is:
 Loading a schema document MUST run these phases in order. A later phase runs only when the earlier
 phases produced no problem, because the semantic checks of phase 3 need well-formed structure.
 
-1. **Version.** If the document has no `riffleSchema` key, report `MISSING` at the root, on the
+1. **Version.** If the document has no `riffleSchema` key, report `MISSING` at `/riffleSchema`, on the
    root map's line (§10).
    If its value is anything other than the string `0.1.0`, report `UNSUPPORTED_VERSION`; a map, an
    array, and the strings `01`, `1.0`, `2`, and `"0.1.0"` (written `riffleSchema = ""0.1.0""`, with
@@ -1762,18 +1760,18 @@ not define Riffle schemas.
 | Spec concept | Java 17 |
 | --- | --- |
 | schema | `RiffleSchema`, immutable and thread-safe |
-| loading | `RiffleSchema.parse(String)`, `parse(Reader)`, `parse(Path)`; a syntax error is `RiffleParseException`, an invalid schema is `RiffleSchemaException` |
+| loading | `RiffleSchema.parse(String)`, `parse(Reader)`, `parse(Path)`. Syntax errors raise `RiffleParseException` and schema problems raise `RiffleSchemaException`. |
 | validating | `RiffleSchema.validate(RiffleObject)`, returning an immutable `List<RiffleProblem>` that is empty exactly when the document is valid; and `Riffle.parseOne(text, schema)`, which is `Riffle.parseOne(text)` followed by validation and throws `RiffleValidationException` when the document is invalid |
 | defaults | `RiffleSchema.applyDefaults(RiffleObject)` |
-| stream validating | `Riffle.validateDocuments(List<RiffleObject>, RiffleSchema)` or a positional `List<RiffleSchema>`, returning `List<RiffleDocumentProblem>` with zero-based document indexes; `Riffle.applyDefaultsDocuments` applies per-document defaults atomically and throws `RiffleStreamValidationException` |
+| stream validating | `Riffle.validateDocuments(List<RiffleObject>, RiffleSchema)` or a positional `List<RiffleSchema>` or a `RiffleSchemaSelector`, returning `List<RiffleDocumentProblem>` with zero-based document indexes; `Riffle.applyDefaultsDocuments` applies defaults atomically and throws `RiffleStreamValidationException` on validation failure |
 | stream parsing | `Riffle.parse(...)` returns a non-empty `List<RiffleObject>`; `Riffle.write(List<...>)` writes the canonical stream, and `parseOne`/`writeOne` are the single-document conveniences |
-| explicit null | `RiffleNull`, immutable and metadata-free with `RiffleNull.of()`, returned by `RiffleValue.asNull()`; `RiffleJavaValues.toJava` maps it to Java `null` and `fromJava(null)` maps back to explicit `RiffleNull` while preserving it inside maps and lists |
+| explicit null | `RiffleNull`, immutable and metadata-free when created with `RiffleNull.of()`, returned by `RiffleValue.asNull()`; `RiffleJavaValues.toJava` maps it to Java `null` and `fromJava(null)` maps back to explicit `RiffleNull` while preserving it inside maps and lists |
 | problem | `RiffleProblem`: `category()`, `path()`, `location()`, `reason()`, value equality |
 | category | `RiffleValidationError`, one constant per category of §10 |
-| path | `RifflePath`, which renders the absolute syntax of §10.1 of `LANGUAGE_SPEC.md`; `RiffleValue.path()` and `RiffleAccessException.path()` return it, and `RiffleAccessor` resolves one against a root |
+| path | `RifflePath`, which renders the absolute syntax of §10.1 of `LANGUAGE_SPEC.md`; `RiffleValue.path()` and `RiffleAccessException.path()` return `Optional<RifflePath>`, and `RiffleAccessor` resolves one against a root |
 
-All three `parseOne` forms exist for both a schema and a document, so a caller can hold both in
-memory and need never touch a file. `parse(Reader)` does not close the reader; `parse(Path)` decodes
+Use `RiffleSchema.parse` for a schema and `Riffle.parseOne` for a single data document. Both
+accept a `String`, `Reader` or `Path` and throw `IllegalArgumentException` for multiple documents. `parse(Reader)` does not close the reader; `parse(Path)` decodes
 strict UTF-8 and names the file in locations. Stream forms of `parse` and the stream validation
 helpers accept multiple documents and preserve the same per-document paths and stream-global line
 numbers in diagnostics.
@@ -1803,19 +1801,19 @@ These notes are guidance for other implementations, not requirements.
 `conformance/schema/meta-schema.riffle` and in each implementation's package
 (`implementations/java/src/main/resources/io/github/dhoard/riffle/meta-schema.riffle`,
 `implementations/python/riffle/meta-schema.riffle`, `implementations/go/meta-schema.riffle`,
-`implementations/rust/src/meta-schema.riffle`, and
-`implementations/typescript/src/meta-schema.riffle`); `scripts/check-meta-schema.py` checks them against
-§15.
+`implementations/rust/src/meta-schema.riffle`,
+`implementations/typescript/src/meta-schema.riffle`,
+`implementations/csharp/src/Riffle/Resources/meta-schema.riffle`,
+`implementations/zig/src/meta-schema.riffle`, and `implementations/lua/riffle/meta-schema.riffle`).
+`scripts/check-meta-schema.py` checks all nine copies against §15.
 
-**Pattern engines.** RFC 9485 §5 maps an I-Regexp onto other dialects: replace every unescaped `.`
-outside a character class with `[^\n\r]`, then anchor the whole expression with `^(?:` … `)$` for
-ECMAScript, or `\A(?:` … `)\z` for PCRE, RE2 and Ruby. That mapping is enough to *evaluate* an
-I-Regexp, but two parts of this specification need care:
+**Pattern engines.** The implementations use Thompson NFAs over Unicode scalar values. A port
+must preserve whole-string matching, the exclusions for `.`, and the assertion semantics in §6.
+The grammar permits quantified assertions such as `^*a`. A host regex engine can reject these
+or interpret them differently, even with whole-string matching enabled.
 
-- An engine that backtracks can take exponential time on a pattern such as `(a+)+b` (§6, §14),
-  which the ECMAScript, PCRE, and .NET `Regex` mappings do not prevent. A mapping onto a guaranteed
-  linear-time engine — RE2, Go `regexp`, Rust `regex`, or a Thompson construction of your own —
-  satisfies §6 and §14 directly.
+- Backtracking can take exponential time on `(a+)+b`. Use an engine with the linear-time
+  guarantee of §14.
 - The RFC 9485 grammar is narrower than the dialects it maps to. Checking that a pattern conforms
   to the profile of §6, rather than accepting whatever the host dialect parses, needs a small
   parser over the grammar of Appendix C.
@@ -1834,21 +1832,21 @@ surrogates omitted) and generates every implementation's table from it with
 through `chars().count()` and `len()`. Use code points.
 
 **Decimal equality.** §5 needs mathematical equality: `BigDecimal.compareTo` in Java, `a == b` on
-`decimal.Decimal` in Python, `==` on a decimal or rational type in Rust, and a comparison of the
-normalized coefficient and exponent in any language that keeps the text and an exponent directly.
+`RDecimal` in Python and `Decimal` in Rust. When storing digits and an exponent directly,
+compare the normalized sign, coefficient and exponent.
 Scale-sensitive equality — `BigDecimal.equals` in Java, or comparing two digit strings — is wrong.
 In C#, keep sign, normalized coefficient digits, and a `long` exponent and compare those directly;
 `decimal` has a fixed 96-bit mantissa and cannot represent every valid Riffle decimal.
 
 **Ordered maps.** Riffle maps preserve insertion order (Appendix B of `LANGUAGE_SPEC.md`), and a
 `keys` map, a `cases` map, and a `definitions` map in a schema document are read in that order,
-because §11 and §12 walk them in document order. In C#, `Dictionary` does not preserve insertion
-order; keep an ordered entry sequence alongside any lookup index.
+because §11 and §12 walk them in document order. The C# implementation keeps an ordered
+entry sequence alongside its lookup index.
 
 **Explicit null.** Riffle explicit null is a present value of its own kind, distinct from an
 absent key and from an empty string. In a host language where the same null or `None` value means
-both absence and explicit null, keep a presence flag alongside it (as the Python implementation does), or
-use a distinct null wrapper (as the C# implementation does with `RiffleNull`). Never let explicit null satisfy a check for absence, and never let it
+both absence and explicit null, keep a presence flag alongside it. Python uses `Null` and C#
+uses `RiffleNull` for explicit null. Never let explicit null satisfy a check for absence, and never let it
 be converted to text.
 
 > **Guidance for an AI implementer:** Load a schema in the three phases of §11 and stop as soon as

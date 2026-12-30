@@ -9,7 +9,7 @@
 - **Values are text, with no escape processing.** After `= `, the text is the value after ASCII horizontal-space trimming and removing one pair of outer quotation marks: there is no type guessing, interpolation, or backslash decoding. `password = a#b"c\d` is exactly `a#b"c\d`.
 - **The program decides what a value means.** `port = 8080` is a string until the program asks for an integer, and the spec defines exactly which text each accessor accepts.
 - **The first character of a value chooses its form.** `=` single-line text, `~` explicit null, `{` a map, `[` an array, `<` a heredoc. Nothing after `= ` is ever structural.
-- **Explicit null, maps, arrays, and strings are the four value kinds.** `nullable ~` is a present value of kind null, distinct from an absent key and from every string.
+- **Explicit null, maps, arrays, and strings are the four value kinds.** `owner ~` gives the key `owner` a present value of kind null, distinct from an absent key and from every string.
 - **Block comments nest and occupy whole lines**, so you can disable a section that already contains comments.
 - **Heredocs hold multiline text with no escaping at all**, including certificates, SQL and scripts.
 
@@ -62,16 +62,16 @@ Riffle is narrower than these formats. It has no inline collections of any cardi
 ## Language
 
 ### Lines and whitespace
-- Files are UTF-8. A byte-order mark at the start is ignored; a BOM anywhere else is an error.
-  No string or key can hold U+FEFF; the writer refuses a tree that contains one.
+- Files are UTF-8. A byte-order mark at the start of the stream is ignored; a BOM anywhere else is an error.
+  A string built in code can contain U+FEFF. The writer rejects it.
 - Line endings are LF or CRLF. A lone carriage return is an error.
 - Spaces and tabs separate tokens and indent lines. Outside heredoc content, leading and trailing
   horizontal whitespace on a line is ignored, so any indentation works and trailing spaces are
   never part of a key or value. A heredoc's closer indentation is significant, and trailing
   whitespace on its content lines is preserved.
 - Single-line text may hold interior spaces (`displayName = Jane Doe`) and horizontal tabs, but no
-  other control character. A value holding CR, `U+FEFF`, or a control character other than tab
-  cannot be represented in Riffle 0.1.0; the writer refuses such a tree.
+  other ASCII control character. Use a heredoc for LF. The writer rejects CR, `U+FEFF`, DEL and
+  other ASCII control characters except tab and LF.
 - Blank lines and comment lines are ignored, including inside collections.
 - Every entry and array element occupies its own line. A named entry is a key, a space or tab, and
   a value that starts with one of five introducers: `key = text` or paired `key = "text"`
@@ -144,7 +144,7 @@ Explicit null is a present value of its own kind: it is distinct from an absent 
 - `=` directly followed by anything but a space or tab is `INVALID_VALUE`: `key =text`, `key ==`, `key ={}`, and the retired operators `key =~`, `key ={`, `key =[`, and `key =< EOF`.
 - There is no standalone `"` value introducer and no escape mechanism. `key "text"` is `MISSING_ENTRY_DELIMITER`, and an array element `"text"` is `INVALID_VALUE`.
 - `#`, `//` and backslashes are ordinary data.
-- A horizontal tab is allowed in single-line text, including at protected boundaries. Other control characters are `INVALID_CHARACTER`.
+- A horizontal tab is allowed in single-line text, including at protected boundaries. Other ASCII control characters are `INVALID_CHARACTER`.
 
 ```riffle
 scopedPackage = @scope/name
@@ -177,10 +177,10 @@ query < EOF
 
 - Content is raw. Backslashes, quotes, `#`, `/#`, `{`, `[`, `@`, nested-looking heredoc operators and every other character are literal, and no line inside is a comment or an entry.
 - Only ASCII space and tab may surround the closer. A delimiter line with any other character, such as a non-breaking space or a different case, is content; a block whose only delimiter-like line is one of those is `UNTERMINATED_STRING`.
-- The closer's indentation is removed from every content line. A line that does not start with exactly that indentation is an `INVALID_INDENTATION` error, and tabs and spaces are not interchangeable. Whitespace-only lines shorter than the indentation become empty.
+- Empty lines and whitespace-only lines shorter than the closer’s indentation become empty. Every other content line must start with the exact indentation of the closer, including the order of tabs and spaces. The parser strips that prefix or reports `INVALID_INDENTATION`.
 - Trailing whitespace is preserved, and lines join with LF whatever the file's line endings.
 - There is no newline after the last line. To end the value with one, leave an empty last line.
-- A content line that is exactly the chosen delimiter cannot occur inside that heredoc; choose another delimiter such as `EOF1`. The canonical writer selects the first of `EOF`, `EOF1`, `EOF2`, … that does not collide with any content line.
+- Choose another delimiter such as `EOF1` if a content line matches the delimiter after trimming spaces and tabs. The canonical writer selects the first of `EOF`, `EOF1`, `EOF2`, … that does not collide with any content line.
 - An opener immediately followed by its closer represents the empty string. A heredoc is a string spelling, not a separate kind; there is no delimiter metadata.
 
 ### Arrays
@@ -220,7 +220,7 @@ values [
 | `x < EOF extra` | the opener alone on its line |
 | `port = @int 8080` | `port = 8080` |
 | `x {} y = 2` | one entry per line |
-| a value holding CR, `U+FEFF`, or a control character other than tab | no Riffle 0.1.0 spelling exists; the writer refuses the tree |
+| a value holding CR, `U+FEFF`, DEL or another ASCII control character except tab or LF | no Riffle 0.1.0 spelling exists; the writer refuses the tree |
 | a lone CR | LF or CRLF |
 | a trailing comment after a value | the comment on its own line |
 
@@ -241,6 +241,8 @@ values [
   empty or comment-only block, adds one nesting level.
 
 ## Java API
+
+Save the first example as `profile.riffle` in the working directory. The following statements run inside a method that declares `throws IOException`.
 
 ```java
 import io.github.dhoard.riffle.*;
@@ -271,10 +273,10 @@ String canonical = Riffle.writeOne(profile);
 - Equality includes the kind and ignores source locations; map order does not affect equality, array order does. All `RiffleNull` values are equal to one another and distinct from every string, map, array, and absent member. String equality is exact, so `1.0` and `1.00` are different strings. They compare equal only after `asDecimal()`.
 
 ### Parsing and writing
-- `Riffle.parse` accepts a `String`, a `Reader` (which it does not close), or a UTF-8 `Path`, and returns a non-empty `List<RiffleObject>` of documents; `Riffle.parseOne` requires exactly one. A standalone `---` line separates documents at root depth; it is content inside heredocs and block comments.
+- `Riffle.parse` accepts a `String`, a `Reader` (which it does not close), or a UTF-8 `Path`, and returns a non-empty `List<RiffleObject>` of documents; `Riffle.parseOne` requires exactly one. A standalone `---` starts a document at root depth. It is content inside heredocs and block comments and raises `UNEXPECTED_SEPARATOR` inside an open collection.
 - `Riffle.write` takes a non-empty `List<? extends RiffleContainer>` and returns canonical stream text; `Riffle.writeOne` serializes one root map. Parsing the output yields equal documents. An array cannot be a root, and an empty document list is refused, both with `IllegalArgumentException`.
 - Canonical output is UTF-8 without a BOM, uses LF and four-space indentation, and drops comments and blank lines. It is byte-exact; see the [conformance suite](../../conformance/README.md).
-- The writer picks the first form that fits each string: empty string as `=`; heredoc for representable multiline text (choosing the first noncolliding delimiter from `EOF`, `EOF1`, `EOF2`, …); otherwise single-line text as bare `= text`, or paired `= "text"` when the value begins or ends with space or tab or has at least two characters and begins and ends with `"`. There is no escaping. A value holding CR, `U+FEFF`, or a control character other than tab makes the writer throw `IllegalArgumentException` with the message `a string holds a character that cannot be represented in Riffle 0.1.0`. Explicit null is written `~`, maps and arrays `{` and `[`.
+- The writer picks the first form that fits each string: empty string as `=`; heredoc for representable multiline text (choosing the first noncolliding delimiter from `EOF`, `EOF1`, `EOF2`, …); otherwise single-line text as bare `= text`, or paired `= "text"` when the value begins or ends with space or tab or has at least two characters and begins and ends with `"`. There is no escaping. A value holding CR, `U+FEFF`, DEL or another ASCII control character except tab or LF makes the writer throw `IllegalArgumentException` with the message `a string holds a character that cannot be represented in Riffle 0.1.0`. Explicit null is written `~`, maps and arrays `{` and `[`.
 
 ### Access
 - `get(key)` for a required key, `find(key)` for an optional one, `entries()` for the map.
@@ -346,7 +348,7 @@ RiffleValue port = RiffleJavaValues.fromJava((Object) 8080);
 | map | unmodifiable, insertion-ordered `Map<String, Object>` |
 | array | unmodifiable `List<Object>` |
 
-`toJava` maps explicit null to Java `null` at the value boundary and retains it inside maps and lists. `fromJava` accepts `null` as explicit Riffle null, along with `String`, `Integer`, `Long`, `BigDecimal`, `Boolean`, `Map` with `String` keys, and `List`. Numbers and booleans become canonical text that the matching accessor accepts. Map entries and list positions holding null are retained in both directions; the `toJava(RiffleObject)` overload still returns a non-null Java map for a root map. `fromJava` rejects unsupported types and cycles with `IllegalArgumentException`; an optional `RiffleOptions` cap can also bound nesting. Source locations and paths are lost in a round trip.
+`toJava` maps explicit null to Java `null` at the value boundary and retains it inside maps and lists. `fromJava` accepts `null` as explicit Riffle null, along with `String`, `Integer`, `Long`, `BigDecimal`, `Boolean`, `Map` with `String` keys, and `List`. Numbers and booleans become canonical text that the matching accessor accepts. Map entries and list positions holding null are retained in both directions; the `toJava(RiffleObject)` overload still returns a non-null Java map for a root map. `fromJava` rejects unsupported types, cycles and duplicate key text with `IllegalArgumentException`; an optional `RiffleOptions` cap can also bound nesting. Source locations and paths are lost in a round trip.
 
 ### Errors
 - `RiffleParseException` reports invalid documents. It carries a stable `RiffleError` category, a location, and a message of the form `location: reason`.
@@ -369,7 +371,7 @@ RiffleValue port = RiffleJavaValues.fromJava((Object) 8080);
 - Construction errors are `IllegalArgumentException`s; I/O failures are `IOException`s. Malformed UTF-8 in a file is a parse error with category `INVALID_UTF8`.
 
 ### Constructing values
-`RiffleObject.of(Map)`, `RiffleArray.of(List)`, `RiffleString.of(String)`, and `RiffleNull.of()` (or `RiffleNull` values produced by parsing/defaults). Text containing U+0000 or an unpaired surrogate is rejected, as is a key outside the key pattern above, so a value built in code can always be written as a document that parses again. Explicit null is a present value; omitted map entries are not.
+`RiffleObject.of(Map)`, `RiffleArray.of(List)`, `RiffleString.of(String)`, and `RiffleNull.of()` (or `RiffleNull` values produced by parsing/defaults). Construction rejects U+0000, unpaired surrogates, invalid keys and repeated key text. The writer also checks the root kind, depth and string representability (§11.2). Explicit null is a present value; omitted map entries are not.
 
 ### Application-specific types
 Conversions for durations, URIs, colors or enums belong in the application as functions over `asString()`. Throw `new RiffleAccessException(value, reason)` to report them in the same form as Riffle's own errors; the category is `INVALID_VALUE`.
@@ -430,10 +432,10 @@ RiffleSchema schema = RiffleSchema.parse(Path.of("examples/service.schema.riffle
 
 // choose a nesting limit lower than the portable 256
 RiffleOptions options = RiffleOptions.maxDepth(128);
-RiffleObject bounded = Riffle.parseOne(text, schema, options);
+String text = "name = gateway\nurl = https://example.org/x\n";
 
 // parse and validate in one step; an invalid document throws
-RiffleObject service = Riffle.parseOne(Path.of("service.riffle"), schema);
+RiffleObject service = Riffle.parseOne(text, schema, options);
 
 // or validate a document you already hold and read every problem
 List<RiffleProblem> problems = schema.validate(Riffle.parseOne(Path.of("examples/service.riffle")));
@@ -442,10 +444,10 @@ for (RiffleProblem problem : problems) {
 }
 
 // defaults are a separate operation, because validation never inserts anything
-RiffleObject filled = schema.applyDefaults(Riffle.parseOne("name = gateway\nurl = https://example.org/x\n"));
+RiffleObject filled = schema.applyDefaults(service);
 ```
 
-`examples/service.riffle` is invalid against that schema, and the loop above prints:
+Run this example from the repository root. `examples/service.riffle` is invalid against that schema, and the loop above prints:
 
 ```
 examples/service.riffle:1:8: /port: expected at least 1
@@ -461,7 +463,7 @@ examples/service.riffle:1:1: /: at most one of `command`, `url` may be present
   LANGUAGE_SPEC.md §10.1, and the root is `/`.
 - `RiffleSchema` is immutable and thread-safe, so one schema can validate every document a program reads. The
   three forms load one schema - a `String`, a `Reader` (which it does not close), or a UTF-8 `Path` - and the
-  same three forms parse a document. A broken schema is a `RiffleSchemaException`; invalid configuration is a
+  same three forms parse a document. A schema with validation problems raises `RiffleSchemaException`. Invalid data raises a
   `RiffleValidationException`; both carry the same ordered problem list.
 - Loading a schema is three phases - the version, then structure against the meta-schema, then semantics - and
   a failing phase stops the later ones. A problem in a schema document names a path **in the schema**, such as
@@ -523,13 +525,9 @@ Main sources have no runtime dependencies. Tests use JUnit 6 and AssertJ.
 `verify` also builds Javadoc with full doclint and enforces JaCoCo coverage floors: 98% of
 instructions and lines, 95% of branches, 99% of methods, and 100% of classes.
 
-> **External configuration dependency:** `../../.centralia/build.riffle` is CI configuration consumed by
-> an external Centralia installation, not a repository-owned Riffle document read by this parser or
-> by `./build.sh`. It intentionally remains in the older colon-prefixed collection syntax because
-> the installed consumer has not been verified to accept the current value-introducer grammar; migrating
-> it blindly would break external CI. It must not be treated as a live compatibility requirement of
-> this repository's parser. Migrate it only after the external Centralia consumer is verified to
-> accept the new grammar.
+The external Centralia configuration in `../../.centralia/build.riffle` uses the current block
+syntax and calls `./build.sh --java-only` for JDK 17, 21 and 25. See the
+[repository build guide](../../README.md#build-and-test).
 
 ## Scope and limitations
 - Human-authored application configuration only; not a data interchange or protocol format.

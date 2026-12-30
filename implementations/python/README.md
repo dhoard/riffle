@@ -17,10 +17,10 @@ implementations in this repository and implements the same contract and
 ```python
 import riffle
 
-doc = riffle.parse_one(b"port = 8080\nnullable ~\n")
+doc = riffle.parse_one(b"port = 8080\nowner ~\n")
 riffle.as_int64(riffle.get(doc, "/port"))      # 8080
-riffle.is_null(riffle.get(doc, "/nullable"))   # True
-riffle.write_one(doc)                          # b"port = 8080\nnullable ~\n"
+riffle.is_null(riffle.get(doc, "/owner"))   # True
+riffle.write_one(doc)                          # b"port = 8080\nowner ~\n"
 
 schema = riffle.load_schema(b"""
 riffleSchema = 0.1.0
@@ -32,6 +32,9 @@ root {
             min = 1
             max = 65535
         }
+        owner {
+            type = null
+        }
         label {
             type = string
             optional = true
@@ -40,8 +43,9 @@ root {
     }
 }
 """)
-schema.validate(doc)                           # [] when valid
-schema.apply_defaults(riffle.parse_one(b"port = 8080\n"))
+assert schema.validate(doc) == []
+filled = schema.apply_defaults(doc)
+assert riffle.write_one(filled) == b"port = 8080\nowner ~\nlabel = service\n"
 ```
 
 ## Value model and API
@@ -53,7 +57,9 @@ which is ignored by `semantic_equal`.
 
 Public exports include:
 
-- Parsing and writing: `parse(data, max_depth=None)` returns a non-empty list of documents (bytes or text); `parse_one` requires exactly one; `write(documents)`, `write_text(documents)` take a non-empty list; `write_one`/`write_one_text` serialize one document. A standalone `---` line separates documents at root depth; it is content inside heredocs and block comments.
+- Patterns: `compile_pattern(source)` returns a pattern with `fullmatch(subject)`.
+
+- Parsing and writing: `parse(data, max_depth=None)` takes UTF-8 bytes or text and returns a non-empty list of root maps; `parse_one` requires exactly one; `write(documents)` returns bytes and `write_text(documents)` returns text for a non-empty sequence; `write_one`/`write_one_text` serialize one document. A standalone `---` starts a document at root depth. It is content inside heredocs and block comments and raises `UNEXPECTED_SEPARATOR` inside an open collection.
 - Paths: `parse_path`, `render_path`, `resolve`, `get`, `find`, `exists`.
 - Typed interpretations: `interpret_int32`, `interpret_int64`, `interpret_decimal`,
   `interpret_boolean`, `as_string`, `as_int32`, `as_int64`, `as_decimal`, `as_boolean`, `as_map`,
@@ -96,7 +102,8 @@ python3 run_schema_conformance.py --suite ../../conformance/schema
 The runners default to those shared suite paths; `--json OUT` writes a summary and `-v` prints
 failure details. Exit status is 0 on success, 1 when a case fails, and 2 when the manifest is
 rejected. From the repository root, `./build.sh --python-only` runs the unit tests, both suites,
-and the package smoke test.
+a 94% combined statement and branch coverage check, and the package smoke test.
+With `--offline` the package smoke test is skipped.
 
 ## Packaging
 

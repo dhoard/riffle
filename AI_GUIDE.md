@@ -97,19 +97,21 @@ meant: validate whenever a schema exists.
 
 ## Rules
 
-1. One entry or array element per line. No commas or semicolons.
+1. One entry or array element per line. Commas and semicolons in text are data.
 2. Maps and arrays, including empty ones, are always multiline. `{` or `[` ends the line; `}` and
    `]` go alone on their own line.
 3. Every array element starts with one of the five introducers: `= text`, `= "text"`, `=`, `~`,
    `{`, `[`, or `< EOF`. Never `- text`, `"text"`, or a bare word.
 4. The document root is already a map. Do not wrap it in braces.
-5. Every scalar is a string. The reading program interprets `8080` or `true`; booleans are lowercase.
+5. The reading program interprets strings such as `8080` or `true`. Booleans are lowercase.
+   In `owner ~`, the string key `owner` has an explicit null value.
 6. Keys match `[A-Za-z0-9_][A-Za-z0-9_.-]*`. No spaces, slashes, quotes or `@`; a key cannot be
    quoted. For other names, use an array of maps with a `name` entry.
 7. A dot in a key is literal: `a.b = x` does not create a nested map.
 8. Keys are unique within a map. To change a value, edit the existing line; do not add a second one.
 9. Use four-space indentation. It is cosmetic, except in multiline text.
-10. `/#` and `#/`, each on its own line, delimit a block comment. `//` is not a comment.
+10. A line starting with `/#` opens a block comment. A line containing only `#/` closes one
+    nesting level. `//` is ordinary text.
 
 ## Quotation marks, whitespace, and limits
 
@@ -121,19 +123,19 @@ meant: validate whenever a schema exists.
   `name = ""quoted""` holds `"quoted"` with its quotation marks. A single `"` is written
   `name = "`, and an unmatched boundary quote is literal.
 - A horizontal tab is allowed in single-line text, both inside and at protected boundaries.
-- There is no way to write a string holding a carriage return, `U+FEFF`, or a control character
-  other than a tab. The writer refuses such a value tree instead of escaping it.
+- Use a heredoc for LF. The writer rejects CR, `U+FEFF`, DEL, and ASCII control characters
+  other than tab and LF.
 - Everything after `= ` is data, so a comment cannot follow a value on the same line: `key = a # x`
   holds `a # x`. `key ~`, `key {`, `key [`, and `key < EOF` take no trailing text either.
 
 ## Multiline text
 
 - Write `key < EOF` (a space after `<` is required), the content lines, then `EOF` alone on a line.
-  The word can be any identifier, such as `END_PROMPT`; it is case-sensitive.
-- The closing word's indentation is removed from every line, so indent every nonblank content line
-  at least as far as the closing word. Do not mix tabs and spaces.
+  The word is case-sensitive and must match `[A-Za-z_][A-Za-z0-9_]*`, such as `END_PROMPT`.
+- Start each nonblank line with the exact spaces and tabs before the closing word. The parser
+  strips that prefix. Empty lines and shorter whitespace-only lines become empty.
 - Nothing inside is escaped or treated as a comment.
-- If a content line is exactly the closing word, choose another word.
+- Choose another word if any content line matches it after trimming ASCII spaces and tabs.
 - There is no final newline unless the content ends with a blank line.
 
 ## Schemas
@@ -216,7 +218,7 @@ note ~
 - Maps reject undeclared keys unless they have `otherKeys`. Arrays must have `items`.
 - Unknown schema keywords are errors. Do not use JSON Schema names such as `required`,
   `properties`, `enum` or `additionalProperties`.
-- A pattern is single-line text: `pattern = ^[a-z]+$` and `pattern = "^[a-z]+$"` both hold
+- For single-line patterns, `pattern = ^[a-z]+$` and `pattern = "^[a-z]+$"` both hold
   `^[a-z]+$`, because the paired outer quotation marks are delimiters. To include literal boundary
   quotation marks in the pattern, write `pattern = ""[a-z]+""`; to keep boundary whitespace, write
   `pattern = " a "`. Patterns match the whole value. `\d`, `\w` and `\s` are not supported; use
@@ -233,7 +235,10 @@ note ~
 3. Check that every value's first character is one of `=`, `~`, `{`, `[`, `<`, with a space before
    it, and that every heredoc has a space after `<`.
 4. Parse the file, and validate it if it has a schema. Parsing alone misses the silent mistakes above.
-5. Remember that `riffle.parse` returns a list of documents. A file with `---` lines holds several documents; use `parse_one` only when exactly one is expected. A `---` line is content inside a heredoc or block comment.
+5. Remember that `riffle.parse` returns a list of documents. Use `parse_one` for exactly one document.
+   A standalone `---` at root depth starts a document. A leading separator skips an empty preamble.
+   A trailing separator starts an empty final document. Inside a heredoc or block comment, `---`
+   is content. Inside an open collection it raises `UNEXPECTED_SEPARATOR`.
 
 With the Python library installed, or with `PYTHONPATH=implementations/python` from the repository root:
 
@@ -247,15 +252,15 @@ for document in documents:
         print(problem)
 ```
 
-Parse errors include a code and a line. Common ones:
+Python parse errors expose `category`, `line` and `column`. Common ones:
 
 | Error | Likely cause |
 | --- | --- |
-| `MISSING_ENTRY_DELIMITER` | No value introducer on the line (`key: value`, `key "text"`), or no space between the key and its value (`key=x`, `key{`) |
+| `MISSING_ENTRY_DELIMITER` | No value introducer (`key: value`, `key "text"`), or no space or tab between the key and its introducer (`key=x`, `key{`) |
 | `UNEXPECTED_CLOSER` | A `}` or `]` with nothing open, often after writing `key = {` for a map |
 | `UNEXPECTED_SEPARATOR` | A standalone `---` line inside an open map or array |
-| `INVALID_KEY` | Illegal character in a key, a quoted key such as `"k" = v`, or a value with no key at the root |
+| `INVALID_KEY` | Illegal character in a key, a quoted key such as `"k" = v`, or a value with no key at the root. In `x "{}"` the first introducer is `{`, so the preceding quote makes the key invalid |
 | `INVALID_VALUE` | Old `=~`, `={`, `=[`, `=<`, or `="`; `==`; no space after `=` or `<`; an array element without a value introducer |
 | `TRAILING_TOKENS` | Text after `~`, a heredoc word, or a collection opener such as `{}` or `[]` |
 | `UNTERMINATED_STRING` | A heredoc without its closing word |
-| `INVALID_INDENTATION` | Multiline text indented less than its closing word |
+| `INVALID_INDENTATION` | A content line lacks the exact indentation prefix of the closer |

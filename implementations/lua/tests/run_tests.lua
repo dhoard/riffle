@@ -45,6 +45,14 @@ test("parse and canonical write", function()
     assert_true(riffle.is_null(riffle.get(doc, "/nullable")))
 end)
 
+test("writer rejects duplicate keys within a mutable map", function()
+    local doc = riffle.parse_one("owner ~\nchild {\n    owner ~\n}\n")
+    assert_eq(riffle.write_one(doc), "owner ~\nchild {\n    owner ~\n}\n")
+    local child = doc.index.child
+    child.entries[2] = { key = "owner", value = riffle.Str("other") }
+    expect_error(function() riffle.write_one(doc) end, "write", "INVALID_TREE")
+end)
+
 test("single-line text and paired quotation marks", function()
     local doc = riffle.parse_one('a = hello\nb = "  keep  "\nc = ""hello""\nd = "hello\ne = hello"\nf =\ng = ""\nh = a\\nb\n')
     assert_eq(doc.index.a.text, "hello")

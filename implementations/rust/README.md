@@ -15,12 +15,12 @@ Rust implementation of **Riffle 0.1.0** (`LANGUAGE_SPEC.md`) and **Riffle schema
 use riffle::{parse_one, write_one, Schema, parse_with_schema, Kind};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let doc = parse_one(b"port = 8080\nnullable ~\n")?;
+    let doc = parse_one(b"port = 8080\nowner ~\n")?;
     let port = doc.get("/port")?.as_i64()?;
-    let nullable = doc.get("/nullable")?;
-    assert_eq!(nullable.kind(), Kind::Null);
+    let owner = doc.get("/owner")?;
+    assert_eq!(owner.kind(), Kind::Null);
     let out = write_one(&doc)?;
-    assert_eq!(out, b"port = 8080\nnullable ~\n");
+    assert_eq!(out, b"port = 8080\nowner ~\n");
 
     let schema = Schema::load(br#"
 riffleSchema = 0.1.0
@@ -32,6 +32,9 @@ root {
             min = 1
             max = 65535
         }
+        owner {
+            type = null
+        }
         label {
             type = string
             optional = true
@@ -40,8 +43,8 @@ root {
     }
 }
 "#)?;
-    let _validated = parse_with_schema(b"port = 8080\n", &schema)?;
-    let filled = schema.apply_defaults(&parse_one(b"port = 8080\n")?)?;
+    let validated = parse_with_schema(b"port = 8080\nowner ~\n", &schema)?;
+    let filled = schema.apply_defaults(&validated)?;
     assert_eq!(filled.get_member("label").unwrap().as_str()?, "service");
     let _ = port;
     Ok(())
@@ -61,7 +64,7 @@ dropping deeply nested trees are iterative and do not recurse on the host stack.
 
 Key API:
 
-- `parse`, `parse_str`, `parse_with_options` return a non-empty `Vec<Value>` of documents; `parse_one`, `parse_one_str`, `parse_one_with_options` require exactly one. `write`, `write_text`, `write_with_options` take a non-empty document slice; `write_one`, `write_one_text`, `write_one_with_options` serialize one document. A standalone `---` line separates documents at root depth; it is content inside heredocs and block comments.
+- `parse`, `parse_str`, `parse_with_options` return a non-empty `Vec<Value>` of documents; `parse_one`, `parse_one_str`, `parse_one_with_options` require exactly one. `write`, `write_text`, `write_with_options`, `write_text_with_options` take a non-empty document slice; `write_one`, `write_one_text`, `write_one_with_options` serialize one document. A standalone `---` starts a document at root depth. It is content inside heredocs and block comments and raises `UNEXPECTED_SEPARATOR` inside an open collection.
 - `Path::parse`, `Path::render`, `Value::get`, `get_path`, `find`, `exists`.
 - `Value::kind`, `as_str`, `as_i32`, `as_i64`, `as_decimal`, `as_bool`, `as_null`, `as_map`,
   `as_array`; exact `Decimal` type and `interpret_*` functions.
@@ -115,7 +118,7 @@ is a test failure. From the repository root, `./build.sh --rust-only` runs these
 
 `Cargo.toml` names the crate `riffle` version `0.1.0` with MIT license metadata and a package-local
 byte-identical `LICENSE`. Repository-only conformance tests are excluded from the packaged crate so
-`cargo package --verify` succeeds without the shared corpus, while package unit tests still run.
+`cargo package --locked` can verify the packaged build without the shared corpus. Run `cargo test --locked` in the checkout to execute tests.
 Nothing is published from this repository; registry availability is unverified.
 
 ## Links

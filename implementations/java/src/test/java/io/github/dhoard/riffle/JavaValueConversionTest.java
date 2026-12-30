@@ -3,6 +3,7 @@ package io.github.dhoard.riffle;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -14,6 +15,15 @@ import org.junit.jupiter.api.Test;
  * itself.
  */
 class JavaValueConversionTest {
+
+    @Test
+    void distinctJavaObjectsWithEqualKeyTextAreDuplicates() {
+        Map<String, RiffleValue> entries = new IdentityHashMap<>();
+        entries.put(new String("owner"), RiffleNull.of());
+        entries.put(new String("owner"), RiffleString.of("other"));
+        assertThatThrownBy(() -> RiffleObject.of(entries)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> RiffleJavaValues.fromJava(entries)).isInstanceOf(IllegalArgumentException.class);
+    }
 
     @Test
     void anEmptyRiffleCollectionBecomesAnEmptyJavaCollection() {

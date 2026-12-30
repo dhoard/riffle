@@ -103,7 +103,9 @@ pub fn mapHas(map: *const Map, key: []const u8) bool {
     return mapGet(map, key) != null;
 }
 
+/// Append a new entry. A duplicate key leaves the map unchanged.
 pub fn mapAppend(allocator: std.mem.Allocator, map: *Map, key: []const u8, value: Value) !void {
+    if (mapHas(map, key)) return error.DuplicateKey;
     try map.entries.append(allocator, .{ .key = key, .value = value });
 }
 

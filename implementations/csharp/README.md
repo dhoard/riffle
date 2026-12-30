@@ -22,10 +22,10 @@ of another.
 ```csharp
 using Riffle;
 
-RiffleMap document = RiffleCodec.ParseOne("port = 8080\nnullable ~\n");
+RiffleMap document = RiffleCodec.ParseOne("port = 8080\nowner ~\n");
 document.Get("/port").AsInt64();          // 8080
-document.Get("/nullable").IsNull();       // true
-RiffleCodec.WriteOne(document);           // "port = 8080\nnullable ~\n"
+document.Get("/owner").IsNull();       // true
+RiffleCodec.WriteOne(document);           // "port = 8080\nowner ~\n"
 
 RiffleSchema schema = RiffleSchema.Load("""
     riffleSchema = 0.1.0
@@ -37,7 +37,7 @@ RiffleSchema schema = RiffleSchema.Load("""
                 min = 1
                 max = 65535
             }
-            nullable {
+            owner {
                 type = null
             }
             label {
@@ -48,10 +48,10 @@ RiffleSchema schema = RiffleSchema.Load("""
         }
     }
     """);
-schema.Validate(document).Count;                       // 0 when valid
+int problemCount = schema.Validate(document).Count;    // 0 when valid
 RiffleCodec.WriteOne(schema.ApplyDefaults(document));  // adds "label = service\n"
 RiffleSchema meta = RiffleSchema.Load(RiffleSchema.MetaSchemaText);
-meta.Validate(RiffleCodec.ParseOne(RiffleSchema.MetaSchemaText)).Count; // 0
+int metaProblems = meta.Validate(RiffleCodec.ParseOne(RiffleSchema.MetaSchemaText)).Count; // 0
 ```
 
 The assembly and namespace are `Riffle`; the package ID is `Dhoard.Riffle` version `0.1.0`.
@@ -60,7 +60,7 @@ The assembly and namespace are `Riffle`; the package ID is `Dhoard.Riffle` versi
 
 | Area | Members | Notes |
 | --- | --- | --- |
-| Parse and write | `RiffleCodec.Parse`, `ParseOne`, `Write`, `WriteOne`, `WriteUtf8`, `WriteOneUtf8` | `Parse` accepts `string` or `ReadOnlySpan<byte>` and returns a non-empty `IReadOnlyList<RiffleMap>`. `ParseOne` requires exactly one document. `WriteUtf8`/`WriteOneUtf8` return canonical UTF-8 bytes without BOM. `RiffleOptions.MaxDepth` applies to parsing, writing, schema loading, validation, and defaults. |
+| Parse and write | `RiffleCodec.Parse`, `ParseOne`, `Write`, `WriteOne`, `WriteUtf8`, `WriteOneUtf8` | `Parse` accepts `string` or `ReadOnlySpan<byte>` and returns a non-empty `IReadOnlyList<RiffleMap>`. `ParseOne` requires exactly one document. `WriteUtf8`/`WriteOneUtf8` return canonical UTF-8 bytes without BOM. `RiffleOptions.MaxDepth` applies to parsing and writing. A loaded schema retains its configured limit for validation and defaults. |
 | Value model | `RiffleValue`, `RiffleString`, `RiffleNull`, `RiffleMap`, `RiffleArray`, `ValueKind`, `SourceLocation`, `RiffleValue.ValuesEqual` | Values are immutable and defensively copy caller-owned collections. Maps preserve insertion order and refuse duplicate keys; `Keys`, `Values`, `Entries`, `EntryAt`, `Member`, `Require`, `ContainsKey`, and indexers provide ordered access. Arrays expose `Count`, `Items`, and a zero-based indexer. CLR `null` is never a stored value. |
 | Values and paths | `RiffleValue.Get`, `TryGet`, `Exists`, `IsNull`, `AsString`, `AsInt32`, `AsInt64`, `AsDecimal`, `AsBoolean`, `AsMap`, `AsArray`, `AsNull`; `RifflePath.Parse`, `Of`, `Child`, `Index`, `Concat`, `ToString`, `RifflePathSegment` | `Get` accepts an absolute path string or a `RifflePath`. `TryGet` and `Exists` suppress only `MISSING`; a present explicit null is returned successfully. Parsed subtrees retain their document path and location. Invalid direct-access keys render quoted for diagnostic display. |
 | Interpretations | `RiffleInterpreter.InterpretInt32`, `InterpretInt64`, `InterpretBoolean`, `InterpretDecimal`; `RiffleDecimal.Parse`, `Compare`, `CompareTo`, `ToString` | Every grammar is matched by hand; no host number or boolean parser decides what is accepted. `RiffleDecimal` stores sign, normalized coefficient digits, and a signed 64-bit exponent. |
@@ -135,7 +135,7 @@ The conformance executable prints `language conformance: N/M passed` and
 rejected manifest or bad invocation. `selftest` exercises all three outcomes with owned temporary
 fixtures. The unit test project runs both live suites in-process so the coverage calculation includes
 the full corpus; the generated `src/Riffle/Generated/UnicodeCategories.g.cs` is excluded from the
-line floor (90%, measured 97.7%) by file and checked by the generator.
+line floor (90%) by file and checked by the generator.
 
 From the repository root:
 

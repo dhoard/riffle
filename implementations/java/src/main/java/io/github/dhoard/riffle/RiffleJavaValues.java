@@ -165,7 +165,7 @@ public final class RiffleJavaValues {
      * @param options the resource options
      * @return the corresponding Riffle value, with no source metadata
      * @throws IllegalArgumentException if the value is unsupported, cyclic, exceeds a configured cap,
-     *         or a map key is not a Riffle key
+     *         or a map key is invalid or repeated
      */
     public static RiffleValue fromJava(Object value, RiffleOptions options) {
         Objects.requireNonNull(options, "options");
@@ -183,7 +183,9 @@ public final class RiffleJavaValues {
                     return result;
                 }
                 if (frame.key != null) {
-                    frame.parent.map.put(frame.key, result);
+                    if (frame.parent.map.putIfAbsent(frame.key, result) != null) {
+                        throw new IllegalArgumentException("a map cannot hold the same key twice");
+                    }
                 } else {
                     frame.parent.list.add(result);
                 }
@@ -266,6 +268,8 @@ public final class RiffleJavaValues {
      *
      * @param object the Java map
      * @return the corresponding Riffle map, with no source metadata
+     * @throws IllegalArgumentException if a key is invalid or repeated, a value is unsupported,
+     *     the tree is cyclic, or the nesting limit is exceeded
      */
     public static RiffleObject fromJava(Map<String, ?> object) {
         return fromJava(object, RiffleOptions.DEFAULT);

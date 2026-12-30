@@ -55,6 +55,21 @@ test "quick example" {
     try std.testing.expect(riffle.access.isNullValue(nullable.success));
 }
 
+test "duplicate keys are refused in builders and nested maps" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const a = arena.allocator();
+    var doc = try parseOk(a, "owner ~\nchild {\n    owner ~\n}\n");
+    try std.testing.expectError(error.DuplicateKey, model.mapAppend(a, &doc.data.map, "owner", model.Value.nullValue(null, null)));
+    try std.testing.expectEqualStrings("owner ~\nchild {\n    owner ~\n}\n", try writeOk(a, &doc));
+
+    const child = model.mapGetMut(&doc.data.map, "child").?;
+    try child.data.map.entries.append(a, .{ .key = "owner", .value = model.Value.str("other", null, null) });
+    const result = try riffle.writeOne(a, &doc, .{});
+    try std.testing.expect(result == .failure);
+    try std.testing.expectEqualStrings("INVALID_TREE", result.failure.category);
+}
+
 test "single-line text and paired quotation marks" {
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena.deinit();

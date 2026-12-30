@@ -103,11 +103,11 @@ root {
 - For `pattern-invalid`, loading MUST report exactly one problem: `INVALID_PATTERN` at
   `/root/keys/value/pattern`. Its category, path, and count are compared; its line is not, because
   the spelling of the pattern, and so its line, is up to the runner.
-- For `pattern-valid`, loading MUST succeed. Validating the document `value = <text>` MUST then
+- For `pattern-valid`, loading MUST succeed. Validating a map whose `value` member holds the exact test string MUST
   report no problem for each text of `matches`. For each text of `nonMatches`, it MUST report
   exactly one problem, `PATTERN_MISMATCH` at `/value`.
 - A text may hold characters that no Riffle 0.1.0 string spelling can represent (for example CR,
-  `U+FEFF`, or a control character other than tab); build the document in code. A representable
+  `U+FEFF`, DEL or another ASCII control character except tab and LF). Build the document in code. A representable
   multiline text can use a heredoc, and boundary whitespace or tabs can use paired outer quotation
   marks. Either way the string the validator sees is exactly the JSON string.
 
@@ -162,11 +162,11 @@ Implementations should also demonstrate, with their own tests rather than with t
 
 ## Adding a case
 
-1. Add the schema under `schemas/valid/` or `schemas/invalid/`, and for a `document` or `defaults`
-   case the data under `documents/` and, for `defaults`, the expected bytes under `defaults/`. A
-   pattern case needs no file. Keep each fixture small and name it after the behavior it pins.
-2. Add one manifest entry with a stable `id` and the ordered `problems` list the specification
-   requires. Derive the list from `SCHEMA_SPEC.md` §10 to §12; do not generate it from one
+1. Add any new schema under `schemas/valid/` or `schemas/invalid/`. Document and stream cases
+   use data under `documents/`. Successful defaults cases also need expected bytes under
+   `defaults/`. Pattern cases need no files.
+2. Add a manifest entry with a stable `id` and the fields required for its expectation. When
+   the case specifies `problems`, preserve their order. Derive the list from `SCHEMA_SPEC.md` §10 to §12; do not generate it from one
    implementation and accept whatever that implementation happens to report.
 3. Run the suite in every implementation: from the repository root use `./build.sh` (or a
    language selector such as `./build.sh --rust-only`). The Java runner is
@@ -175,6 +175,7 @@ Implementations should also demonstrate, with their own tests rather than with t
    `cd implementations/go && go test -run '^TestSchemaConformance$' ./...`; Rust runs
    `cd implementations/rust && cargo test --test schema_conformance`; TypeScript runs
    `cd implementations/typescript && npm run build && node dist/test/run-schema-conformance.js`.
+   For C#, Zig and Lua, use the [module commands](../../CONTRIBUTING.md#verification).
 
 Every runner reads the manifest at runtime. Adding a manifest entry and its files is sufficient; no
 per-language fixture list needs to be edited.

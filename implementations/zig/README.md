@@ -21,13 +21,15 @@ pub fn main() !void {
     defer arena.deinit();
     const a = arena.allocator();
 
-    const parsed = try riffle.parseOne(a, "port = 8080\nnullable ~\n", .{});
+    const parsed = try riffle.parseOne(a, "port = 8080\nowner ~\n", .{});
     const doc = switch (parsed) {
         .success => |docs| docs[0],
         .failure => return error.InvalidDocument,
     };
     const out = try riffle.writeOne(a, &doc, .{});
-    // out.success == "port = 8080\nnullable ~\n"
+    if (out != .success or !std.mem.eql(u8, out.success, "port = 8080\nowner ~\n")) {
+        return error.InvalidOutput;
+    }
 
     const loaded = try riffle.loadSchema(a, serviceSchema, .{});
     const schema = switch (loaded) {
@@ -35,9 +37,9 @@ pub fn main() !void {
         .parse_error, .schema_error => return error.InvalidSchema,
     };
     const problems = try riffle.validateSchema(a, &schema, &doc);
-    // problems.len == 0 when valid
+    if (problems.len != 0) return error.InvalidDocument;
     const filled = try riffle.applyDefaults(a, &schema, &doc, .{});
-    // filled.success is a new tree with defaulted members appended
+    if (filled != .success) return error.DefaultsFailed;
 }
 
 const serviceSchema =
@@ -50,6 +52,9 @@ const serviceSchema =
     \\            min = 1
     \\            max = 65535
     \\        }
+    \\        owner {
+    \\            type = null
+    \\        }
     \\        label {
     \\            type = string
     \\            optional = true
@@ -61,16 +66,14 @@ const serviceSchema =
 ;
 ```
 
-(The switch example above shows the result-union style used throughout the API: every failable
-operation returns `error{OutOfMemory}!Result`, where `Result` is a tagged union whose variants
-carry either the value or a structured diagnostic.)
+(Use `try` to propagate allocation failures. Parsing, writing, loading schemas and applying
+defaults return tagged unions. `validateSchema` returns a slice of problems, empty on success.)
 
 ## Value model, ownership, and API
 
-`Value` holds one of four kinds: `.string` (`[]const u8`), `.null_value`, `.map` (`Map`, an
-insertion-ordered `std.ArrayList(Entry)`), or `.array` (`std.ArrayList(Value)`). Explicit null is a
-real value distinct from an absent key. Maps reject duplicate keys when constructed through the
-conformance tree builder and preserve insertion order. Parsed values carry one-based `line` and
+`Value.data` holds one of four kinds: `.string` (`[]const u8`), `.null_value`, `.map` (`Map` with insertion-ordered
+`entries: std.ArrayList(Entry)`), or `.array` (`std.ArrayList(Value)`). Explicit null is a
+real value distinct from an absent key. Maps preserve insertion order. The parser, `mapAppend` and the writer reject duplicate keys. Parsed values carry one-based `line` and
 byte-based `column` metadata (`null` for values built in code).
 
 All allocations use the allocator passed to each call. The intended lifetime model is an arena:
@@ -95,9 +98,11 @@ inserted values carry no source metadata. Stream schema policies are `riffle.sch
 
 ### Value-tree construction
 
-Construct programmatic values with `model.Value.str`, `nullValue`, `emptyMap`, `emptyArray`, and
-append entries with `model.mapAppend` / `entries.append`. The conformance runner's tree notation
-builder rejects duplicate map keys as a write refusal.
+Use `riffle.Value.str(text, null, null)`, `nullValue(null, null)`, `emptyMap(null, null)` or
+`emptyArray(null, null)` for values without source positions. Append entries with
+`riffle.model.mapAppend(allocator, &doc.data.map, key, value)`. A repeated key returns
+`error.DuplicateKey` and leaves the map unchanged. The writer also rejects duplicate entries
+added directly to a map with `INVALID_TREE`.
 
 ## Documented limits
 
@@ -106,7 +111,7 @@ builder rejects duplicate map keys as a write refusal.
 - Range-quantifier counts above 1000, groups nested more than 100 levels, and pattern size
   (SCHEMA_SPEC §14) above 100,000 are rejected with an `INVALID_PATTERN` result. Size arithmetic
   saturates so oversized nested quantifiers fail promptly.
-- Parsing, writing, and defaults apply the portable nesting limit `MAX_DEPTH` (256, spec §12).
+- Parsing, writing, and defaults apply the portable nesting limit `riffle.model.MAX_DEPTH` (256, spec §12).
   `Options.max_depth = null` means 256; 0 to 256 selects a lower limit; larger values produce an
   `INVALID_CONFIGURATION` failure. The limit counts every explicit map or array block, including
   empty blocks; the implicit root map is depth zero. In a stream it applies per document.
@@ -132,7 +137,8 @@ schemas/defaults, deep trees, secrecy, runner manifest checks). The runner execu
 cases from the shared JSON manifests at runtime, reject undefined fields, support `--suite`,
 `--json OUT`, and `--verbose`/`-v`, and exit 0 on success, 1 on a case failure, and 2 when the
 manifest is rejected. From the repository root, `./build.sh --zig-only` runs formatting, unit
-tests, both conformance suites, and shared meta-schema/Unicode/license checks.
+tests, both conformance suites and `zig build` to install the runners. The shared checks run
+with `./build.sh` without a selector.
 
 ## Packaging
 

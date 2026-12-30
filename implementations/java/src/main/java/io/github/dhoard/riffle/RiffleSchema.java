@@ -44,6 +44,7 @@ public final class RiffleSchema {
      *
      * @param schema the schema document
      * @return the loaded schema
+     * @throws IllegalArgumentException if the stream contains more than one document
      * @throws RiffleParseException if the schema text is not a Riffle document
      * @throws RiffleSchemaException if the schema document is not a usable schema, carrying every
      *     problem the load found
@@ -58,6 +59,7 @@ public final class RiffleSchema {
      * @param schema the schema document
      * @param options the resource options
      * @return the loaded schema
+     * @throws IllegalArgumentException if the stream contains more than one document
      * @throws RiffleParseException if the schema text is not a Riffle document, or exceeds a cap
      * @throws RiffleSchemaException if the schema document is not a usable schema
      */
@@ -71,6 +73,7 @@ public final class RiffleSchema {
      * @param reader the reader to consume
      * @return the loaded schema
      * @throws IOException if the reader fails
+     * @throws IllegalArgumentException if the stream contains more than one document
      * @throws RiffleParseException if the schema text is not a Riffle document
      * @throws RiffleSchemaException if the schema document is not a usable schema
      */
@@ -85,6 +88,7 @@ public final class RiffleSchema {
      * @param options the resource options
      * @return the loaded schema
      * @throws IOException if the reader fails
+     * @throws IllegalArgumentException if the stream contains more than one document
      * @throws RiffleParseException if the schema text is invalid, or exceeds a cap
      * @throws RiffleSchemaException if the schema document is not a usable schema
      */
@@ -98,6 +102,7 @@ public final class RiffleSchema {
      * @param file the file to read
      * @return the loaded schema
      * @throws IOException if the file cannot be read
+     * @throws IllegalArgumentException if the stream contains more than one document
      * @throws RiffleParseException if the schema text is not a Riffle document
      * @throws RiffleSchemaException if the schema document is not a usable schema
      */
@@ -112,6 +117,7 @@ public final class RiffleSchema {
      * @param options the resource options
      * @return the loaded schema
      * @throws IOException if the file cannot be read
+     * @throws IllegalArgumentException if the stream contains more than one document
      * @throws RiffleParseException if the schema text is invalid, or exceeds a cap
      * @throws RiffleSchemaException if the schema document is not a usable schema
      */

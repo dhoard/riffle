@@ -55,14 +55,15 @@ contributing are:
 | TypeScript | Node.js 18+ at runtime; the build uses Node.js 22.8+ (for coverage floors) with npm, and pinned `typescript`/`@types/node` dev dependencies; no runtime dependencies | `implementations/typescript` | [TypeScript guide](implementations/typescript/README.md) |
 | C# | .NET 10 LTS runtime (`net10.0`) and SDK 10.0.116 (module-local `global.json`); standard library runtime; pinned xUnit, test SDK, and Coverlet test packages; no runtime dependencies | `implementations/csharp` | [C# guide](implementations/csharp/README.md) |
 | Zig | Zig 0.17.1; standard library only; no runtime or build dependencies | `implementations/zig` | [Zig guide](implementations/zig/README.md) |
-| Lua | Lua 5.4/5.5 (tested 5.5.0); standard library only; no runtime dependencies | `implementations/lua` | [Lua guide](implementations/lua/README.md) |
-| Shared checks | `python3` (standard library only) for `scripts/check-meta-schema.py` and `scripts/generate-unicode-categories.py` | repository root | — |
+| Lua | Lua 5.4/5.5 with 64-bit integers; standard library only; no runtime dependencies | `implementations/lua` | [Lua guide](implementations/lua/README.md) |
+| Shared checks | `PYTHON` (defaults to `python3`, standard library only) for `scripts/check-meta-schema.py` and `scripts/generate-unicode-categories.py` | repository root | — |
 
 Each implementation guide documents its idiomatic API, error model, paths, schemas, limits, and
 exact build and test commands. `./build.sh --help` lists the root orchestrator options; `JAVA_HOME`
 selects the JDK, `PYTHON` selects the Python interpreter, `NODE` selects the Node.js executable,
 `ZIG` selects the Zig compiler, and `LUA` selects the Lua interpreter, while Go and Rust honor
-their standard toolchain environment conventions.
+their standard toolchain environment conventions. The root script also uses `PYTHON` for shared
+checks and Java, Python and C# package inspection.
 
 ## Workflow
 
@@ -106,14 +107,20 @@ Individual implementations and options:
 ./build.sh --go-only
 ./build.sh --rust-only
 ./build.sh --typescript-only
+./build.sh --csharp-only
+./build.sh --zig-only
+./build.sh --lua-only
 ./build.sh --offline     # use only locally cached tools and dependencies
 ./build.sh --help
 ```
 
-The full run executes each module's verification, package-consumer smoke tests, and the shared
+The full run executes each module’s verification, applicable package-consumer smoke tests, and the shared
 checks: meta-schema copy verification and self-test, Unicode category table verification, and
-package `LICENSE` copy verification. The
-`--offline` mode skips steps that would require downloading or installing packages.
+package `LICENSE` copy verification.
+
+With `--offline`, Maven, Cargo and npm use offline mode, Go module downloads are disabled, and
+NuGet uses a local feed. It skips the Python package smoke test. Other package
+checks still run, including local consumer tests. Provision toolchains and dependencies first.
 
 ### Module-local commands
 
@@ -304,8 +311,8 @@ root gate.
   without explicit authorization.
 
 > **External CI configuration note:** `.centralia/build.riffle` is a Riffle document read by the
-> external Centralia CI, with one job per implementation that calls the matching `./build.sh`
-> selector. When you add an implementation or change a toolchain, update its job there too.
+> external Centralia CI, with three Java jobs and one job for each of the seven other implementations. Each calls its
+> matching `./build.sh` selector. Update the relevant jobs when changing toolchains.
 
 ## Reporting issues and asking questions
 
